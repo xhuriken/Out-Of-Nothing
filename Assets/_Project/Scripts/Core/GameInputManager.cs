@@ -1,6 +1,5 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
-using DG.Tweening;
 using System.Collections.Generic;
 
 /// <summary>
@@ -20,27 +19,57 @@ public class GameInputManager : MonoBehaviour
 
     [Header("Multi-Selection Settings")]
     [SerializeField]
-    private bool _isMultiSelectionUnlocked = true;
+    [Tooltip("Canvas that shows the selection box. Only active while the player draws the box.")]
+    private Canvas _selectionBoxCanvas;
+
+    [SerializeField]
+    [Tooltip("The box itself. Its anchors follow the two corners drawn with the mouse.")]
+    private RectTransform _selectionBox;
 
     private Camera _mainCamera;
-    private IDraggable _currentDraggedObject;
+    private Vector2 _lastMouseScreenPosition;
     private BallShop _hoveredBallShop;
 
     private bool _isSelecting;
-    private bool _isMultiDragging;
     private Vector2 _selectionStartMousePos;
-    private GameObject _selectionBoxObj;
-    private UnityEngine.UI.Image _selectionBoxImage;
-    private List<IDraggable> _selectedObjects = new List<IDraggable>();
-    private Dictionary<IDraggable, Vector2> _multiDragOffsets = new Dictionary<IDraggable, Vector2>();
-    private float _unlockCheckTimer;
 
-    public IDraggable CurrentDraggedObject => _currentDraggedObject;
+    // Objects in the selection and objects in the player's hand. An object that is disabled or destroyed leaves both lists by itself.
+    private readonly Dictionary<IDraggable, (SelectionHighlight highlight, HeldObjectWatcher watcher)> _selectedObjects = new Dictionary<IDraggable, (SelectionHighlight, HeldObjectWatcher)>();
+    private readonly List<(IDraggable target, Vector2 offset, HeldObjectWatcher watcher)> _draggedObjects = new List<(IDraggable, Vector2, HeldObjectWatcher)>();
+
+    // Reused by the physics queries and the selection box, which run each frame
+    private readonly List<Collider2D> _overlapResults = new List<Collider2D>();
+    private readonly HashSet<IDraggable> _objectsInBox = new HashSet<IDraggable>();
+    private readonly List<IDraggable> _objectsToDeselect = new List<IDraggable>();
+
+    /// <summary>
+    /// Gets the object that is dragged alone, or null when nothing or a whole selection is dragged.
+    /// </summary>
+    public IDraggable CurrentDraggedObject => _draggedObjects.Count == 1 ? _draggedObjects[0].target : null;
+
+    /// <summary>
+    /// Gets the interaction radius around the cursor, in world units.
+    /// </summary>
     public float CursorActionRadius => _cursorActionRadius;
-    public bool IsMultiSelectionUnlocked
+
+    /// <summary>
+    /// Gets the position of the real mouse on the screen, in pixels.
+    /// Without a connected mouse, it is the last known position.
+    /// </summary>
+    private Vector2 MouseScreenPosition
     {
-        get => _isMultiSelectionUnlocked;
-        set => _isMultiSelectionUnlocked = value;
+        get
+        {
+            if (Mouse.current != null)
+            {
+                Vector2 position = Mouse.current.position.ReadValue();
+                if (!float.IsNaN(position.x) && !float.IsNaN(position.y))
+                {
+                    _lastMouseScreenPosition = position;
+                }
+            }
+            return _lastMouseScreenPosition;
+        }
     }
 
     private void Awake()
@@ -53,52 +82,56 @@ public class GameInputManager : MonoBehaviour
         Instance = this;
 
         _mainCamera = Camera.main; // TODO: STOP USING CAMERA.MAIN, CACHE THAT IN A SINGLETON OR PASS IT VIA INSPECTOR
+        _selectionBoxCanvas.worldCamera = _mainCamera;
     }
 
     private void Update()
     {
         if (MenuController.Instance != null && MenuController.Instance.IsOpen)
         {
-            if (_currentDraggedObject != null)
-            {
-                ForceDrop();
-            }
-            ClearSelection();
+            ReleaseEverything();
             return;
         }
 
-        if (Application.isPlaying)
+        if (!MultiSelectorMachine.IsAnyActive)
         {
-            UpdateHoverState();
-            UpdateMultiSelectionUnlockState();
-            HandleMultiSelectionInput();
+            ClearSelection();
         }
 
-        if (_currentDraggedObject != null && !_isMultiDragging && !_isSelecting)
+        UpdateHoverState();
+
+        if (_isSelecting)
         {
-            if (_currentDraggedObject as UnityEngine.Object == null)
-            {
-                ForceDrop();
-                return;
-            }
-            _currentDraggedObject.OnDragUpdate(GetCursorWorldPosition());
+            UpdateSelectionBox();
+        }
+
+        Vector2 cursorPos = GetCursorWorldPosition();
+        foreach (var dragged in _draggedObjects)
+        {
+            dragged.target.OnDragUpdate(cursorPos + dragged.offset);
         }
     }
 
     private void OnDisable()
     {
-        if (_hoveredBallShop != null)
+        ClearHoveredSlot();
+        ReleaseEverything();
+    }
+
+    private void OnApplicationFocus(bool hasFocus)
+    {
+        // The release of the button is not seen while the player is in another window
+        if (!hasFocus)
         {
-            _hoveredBallShop.SetHovered(false);
-            _hoveredBallShop = null;
+            EndSelectionBox();
+            ForceDrop();
         }
-        ClearSelection();
     }
 
     public void OnClick(InputAction.CallbackContext context)
     {
         if (MenuController.Instance != null && MenuController.Instance.IsOpen) return;
-        if (_isSelecting || _isMultiDragging) return;
+        if (_isSelecting || _draggedObjects.Count > 1) return;
 
         if (context.performed)
         {
@@ -110,7 +143,7 @@ public class GameInputManager : MonoBehaviour
                 return;
             }
 
-            if (_currentDraggedObject == null || _currentDraggedObject as UnityEngine.Object == null)
+            if (_draggedObjects.Count == 0)
             {
                 GameCursor.Instance?.PlayClickAnimation();
                 HandleClick();
@@ -119,30 +152,28 @@ public class GameInputManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Handles the Drag input action. Starts or ends the drag state.
+    /// Handles the Drag input action. Starts or ends the drag of one object or of the selection, or the selection box with Shift.
     /// </summary>
     public void OnDrag(InputAction.CallbackContext context)
     {
         if (MenuController.Instance != null && MenuController.Instance.IsOpen) return;
-        if (_isSelecting || _isMultiDragging) return;
 
         // Allow dragging even in crafting mode
         if (context.performed)
         {
-            Vector2 cursorPos = GetCursorWorldPosition();
-            IDraggable draggable = FindClosestTarget<IDraggable>(cursorPos, _cursorActionRadius, ~0);
-
-            if (draggable != null)
+            bool isShiftPressed = Keyboard.current != null && Keyboard.current.shiftKey.isPressed;
+            if (isShiftPressed && MultiSelectorMachine.IsAnyActive)
             {
-                if (draggable.OnDragStart())
-                {
-                    _currentDraggedObject = draggable;
-                    GameCursor.Instance?.SetDragAnimation(true);
-                }
+                StartSelectionBox();
+            }
+            else
+            {
+                StartDragUnderCursor();
             }
         }
         else if (context.canceled)
         {
+            EndSelectionBox();
             ForceDrop();
         }
     }
@@ -166,20 +197,14 @@ public class GameInputManager : MonoBehaviour
                 scrollValue = context.ReadValue<float>();
             }
 
-            if (_currentDraggedObject != null)
+            if (CurrentDraggedObject != null)
             {
-                if (_currentDraggedObject as UnityEngine.Object == null)
-                {
-                    ForceDrop();
-                    return;
-                }
-                
-                _currentDraggedObject.OnDragRotate(scrollValue);
+                CurrentDraggedObject.OnDragRotate(scrollValue);
             }
             else
             {
                 // If not dragging any object, scroll zooms the camera
-                CameraController.Instance?.AdjustZoom(scrollValue);
+                CameraController.Instance?.AdjustZoom(scrollValue, GetCursorWorldPosition());
             }
         }
     }
@@ -244,16 +269,12 @@ public class GameInputManager : MonoBehaviour
 
     #region Helpers
     /// <summary>
-    /// Returns the world position of the game cursor.
-    /// Falls back to the screen-to-world position of the system mouse if the GameCursor instance is missing.
+    /// Returns the world position of the real mouse, where the player points.
+    /// The drawn cursor follows it with a small delay, so its own position is only good for visuals.
     /// </summary>
     public Vector2 GetCursorWorldPosition()
     {
-        if (GameCursor.Instance != null)
-        {
-            return GameCursor.Instance.transform.position;
-        }
-        return GetMouseWorldPosition();
+        return _mainCamera.ScreenToWorldPoint(MouseScreenPosition);
     }
 
     /// <summary>
@@ -261,18 +282,15 @@ public class GameInputManager : MonoBehaviour
     /// </summary>
     public T FindClosestTarget<T>(Vector2 center, float radius, LayerMask mask) where T : class
     {
-        Collider2D[] colliders = Physics2D.OverlapCircleAll(center, radius, mask);
-        if (colliders == null || colliders.Length == 0) return null;
+        Physics2D.OverlapCircle(center, radius, CreateFilter(mask), _overlapResults);
 
         T closestComponent = null;
         float closestDist = float.MaxValue;
 
-        foreach (var col in colliders)
+        foreach (var col in _overlapResults)
         {
-            if (col == null || !col.enabled) continue;
-
             // Exclude proxy colliders from being targets (since they only forward collision events)
-            if (col.GetComponent<MachineColliderProxy>() != null) continue;
+            if (col.TryGetComponent(out MachineColliderProxy _)) continue;
 
             T comp = col.GetComponentInParent<T>();
             if (comp != null)
@@ -301,17 +319,23 @@ public class GameInputManager : MonoBehaviour
     }
 
     /// <summary>
+    /// Filter by layer that finds triggers as the project settings say, like the other physics queries.
+    /// </summary>
+    private static ContactFilter2D CreateFilter(LayerMask mask)
+    {
+        ContactFilter2D filter = new ContactFilter2D { useTriggers = Physics2D.queriesHitTriggers };
+        filter.SetLayerMask(mask);
+        return filter;
+    }
+
+    /// <summary>
     /// Scans for the closest BallShop slot under the custom cursor and updates its hover state.
     /// </summary>
     private void UpdateHoverState()
     {
-        if (_currentDraggedObject != null)
+        if (_draggedObjects.Count > 0)
         {
-            if (_hoveredBallShop != null)
-            {
-                _hoveredBallShop.SetHovered(false);
-                _hoveredBallShop = null;
-            }
+            ClearHoveredSlot();
             return;
         }
 
@@ -322,11 +346,7 @@ public class GameInputManager : MonoBehaviour
 
         if (closestBallShop != _hoveredBallShop)
         {
-            if (_hoveredBallShop != null)
-            {
-                _hoveredBallShop.SetHovered(false);
-            }
-
+            ClearHoveredSlot();
             _hoveredBallShop = closestBallShop;
 
             if (_hoveredBallShop != null)
@@ -348,372 +368,180 @@ public class GameInputManager : MonoBehaviour
             _hoveredBallShop = null;
         }
     }
-
-    /// <summary>
-    /// Converts current mouse screen position to world coordinates.
-    /// </summary>
-    private Vector2 GetMouseWorldPosition()
-    {
-        Vector2 mouseScreenPos = Mouse.current.position.ReadValue();
-        if (float.IsNaN(mouseScreenPos.x) || float.IsNaN(mouseScreenPos.y)) return Vector2.zero;
-
-        return _mainCamera.ScreenToWorldPoint(mouseScreenPos);
-    }
     #endregion
 
+    #region Drag Logic
     /// <summary>
-    /// Forces the currently dragged object to be dropped. 
+    /// Drags the object under the cursor, with the whole selection if it is part of it.
+    /// </summary>
+    private void StartDragUnderCursor()
+    {
+        Vector2 cursorPos = GetCursorWorldPosition();
+        IDraggable target = FindClosestTarget<IDraggable>(cursorPos, _cursorActionRadius, ~0);
+
+        if (target != null && _selectedObjects.ContainsKey(target))
+        {
+            foreach (IDraggable selected in _selectedObjects.Keys)
+            {
+                StartDrag(selected, (Vector2)((Component)selected).transform.position - cursorPos);
+            }
+            return;
+        }
+
+        // Empty space or an object out of the selection: deselect all
+        ClearSelection();
+        if (target != null && StartDrag(target, Vector2.zero))
+        {
+            GameCursor.Instance?.SetDragAnimation(true);
+        }
+    }
+
+    /// <summary>
+    /// Puts an object in the player's hand, if it accepts.
+    /// </summary>
+    private bool StartDrag(IDraggable target, Vector2 offset)
+    {
+        if (!target.OnDragStart()) return false;
+
+        _draggedObjects.Add((target, offset, HeldObjectWatcher.Watch((Component)target, () => ForceDrop(target))));
+        return true;
+    }
+
+    /// <summary>
+    /// Ends the drag of an object, or of every dragged object when none is given.
+    /// Does nothing for an object that is not dragged.
     /// Can be called externally by machines claiming a ball.
     /// </summary>
     public void ForceDrop(IDraggable specificObject = null)
     {
-        if (_currentDraggedObject != null)
+        if (_draggedObjects.Count == 0) return;
+
+        for (int i = _draggedObjects.Count - 1; i >= 0; i--)
         {
-            if (specificObject == null || _currentDraggedObject == specificObject)
-            {
-                if (_currentDraggedObject as UnityEngine.Object != null)
-                {
-                    _currentDraggedObject.OnDragEnd();
-                }
-                
-                _currentDraggedObject = null;
-                GameCursor.Instance?.SetDragAnimation(false);
-            }
+            var (target, _, watcher) = _draggedObjects[i];
+            if (specificObject != null && target != specificObject) continue;
+
+            _draggedObjects.RemoveAt(i);
+            watcher.StopWatching();
+            target.OnDragEnd();
+        }
+
+        if (_draggedObjects.Count == 0)
+        {
+            GameCursor.Instance?.SetDragAnimation(false);
         }
     }
+
+    /// <summary>
+    /// Lets go of everything the player holds: dragged objects, selection box and selection.
+    /// </summary>
+    private void ReleaseEverything()
+    {
+        ForceDrop();
+        ClearSelection();
+    }
+    #endregion
 
     #region Multi-Selection Logic
-    private void UpdateMultiSelectionUnlockState()
+    private void StartSelectionBox()
     {
-        _unlockCheckTimer += Time.deltaTime;
-        if (_unlockCheckTimer < 0.25f) return;
-        _unlockCheckTimer = 0f;
-
-        MachineEntity[] activeMachines = FindObjectsByType<MachineEntity>(FindObjectsSortMode.None);
-        bool hasMachine = false;
-        foreach (var machine in activeMachines)
-        {
-            if (machine != null && machine.gameObject.name.Replace("(Clone)", "").Trim() == "MultiSelectorMachine")
-            {
-                hasMachine = true;
-                break;
-            }
-        }
-
-        if (hasMachine != _isMultiSelectionUnlocked)
-        {
-            _isMultiSelectionUnlocked = hasMachine;
-            if (!_isMultiSelectionUnlocked)
-            {
-                ClearSelection();
-            }
-        }
+        _isSelecting = true;
+        _selectionStartMousePos = MouseScreenPosition;
+        _selectionBoxCanvas.gameObject.SetActive(true);
     }
 
-    private void HandleMultiSelectionInput()
+    /// <summary>
+    /// Fits the box between its start corner and the mouse, and selects the objects inside.
+    /// </summary>
+    private void UpdateSelectionBox()
     {
-        if (!_isMultiSelectionUnlocked) return;
+        Vector2 minCorner = Vector2.Min(_selectionStartMousePos, MouseScreenPosition);
+        Vector2 maxCorner = Vector2.Max(_selectionStartMousePos, MouseScreenPosition);
 
-        Vector2 mousePos = Mouse.current.position.ReadValue();
-        Vector2 cursorPos = GetCursorWorldPosition();
+        _selectionBox.anchorMin = _mainCamera.ScreenToViewportPoint(minCorner);
+        _selectionBox.anchorMax = _mainCamera.ScreenToViewportPoint(maxCorner);
 
-        // 1. Check for starting selection box (Shift + Right Click)
-        if (Keyboard.current.shiftKey.isPressed && Mouse.current.rightButton.wasPressedThisFrame && !_isMultiDragging)
-        {
-            _isSelecting = true;
-            _selectionStartMousePos = mousePos;
-            UpdateSelectionBox(mousePos);
-            return;
-        }
-
-        // 2. While drawing selection box
-        if (_isSelecting)
-        {
-            UpdateSelectionBox(mousePos);
-            PerformSelectionOverlap(mousePos);
-
-            if (Mouse.current.rightButton.wasReleasedThisFrame)
-            {
-                _isSelecting = false;
-                if (_selectionBoxObj != null)
-                {
-                    _selectionBoxObj.SetActive(false);
-                }
-            }
-            return;
-        }
-
-        // 3. Right Click clicked or drag check
-        if (Mouse.current.rightButton.wasPressedThisFrame && !Keyboard.current.shiftKey.isPressed)
-        {
-            CleanSelectedObjects();
-
-            // Check if clicked on a selected object to start multi-drag
-            IDraggable hitDraggable = FindClosestTarget<IDraggable>(cursorPos, _cursorActionRadius, ~0);
-
-            // Exclude NightmareBall
-            if (hitDraggable is BallEntity ball && ball.Behavior is NightmareBall)
-            {
-                hitDraggable = null;
-            }
-
-            if (hitDraggable != null && _selectedObjects.Contains(hitDraggable))
-            {
-                ForceDrop(); // Clear any single-drag state before starting multi-drag!
-                
-                // Start Multi-Drag!
-                _isMultiDragging = true;
-                _multiDragOffsets.Clear();
-                foreach (var draggable in _selectedObjects)
-                {
-                    if (draggable is MonoBehaviour mb && mb != null)
-                    {
-                        _multiDragOffsets[draggable] = (Vector2)mb.transform.position - cursorPos;
-                        draggable.OnDragStart();
-                    }
-                }
-            }
-            else
-            {
-                // Clicked in empty space or unselected object -> Deselect all
-                ClearSelection();
-            }
-        }
-
-        // 4. While multi-dragging
-        if (_isMultiDragging)
-        {
-            CleanSelectedObjects();
-
-            if (Mouse.current.rightButton.isPressed)
-            {
-                foreach (var draggable in _selectedObjects)
-                {
-                    if (draggable != null && _multiDragOffsets.TryGetValue(draggable, out Vector2 offset))
-                    {
-                        draggable.OnDragUpdate(cursorPos + offset);
-                    }
-                }
-            }
-
-            if (Mouse.current.rightButton.wasReleasedThisFrame)
-            {
-                foreach (var draggable in _selectedObjects)
-                {
-                    if (draggable != null)
-                    {
-                        draggable.OnDragEnd();
-                    }
-                }
-                _isMultiDragging = false;
-                _multiDragOffsets.Clear();
-                ForceDrop(); // Clear any trailing/stuck drag state on release!
-            }
-        }
+        SelectObjectsBetween(_mainCamera.ScreenToWorldPoint(minCorner), _mainCamera.ScreenToWorldPoint(maxCorner));
     }
 
-    private void PerformSelectionOverlap(Vector2 currentMousePos)
+    private void EndSelectionBox()
     {
-        if (_mainCamera == null) _mainCamera = Camera.main;
-        if (_mainCamera == null) return;
+        _isSelecting = false;
+        _selectionBoxCanvas.gameObject.SetActive(false);
+    }
 
-        Vector2 startWorld = _mainCamera.ScreenToWorldPoint(_selectionStartMousePos);
-        Vector2 currentWorld = _mainCamera.ScreenToWorldPoint(currentMousePos);
+    /// <summary>
+    /// Makes the selection match the objects in a world area.
+    /// </summary>
+    private void SelectObjectsBetween(Vector2 minCorner, Vector2 maxCorner)
+    {
+        Physics2D.OverlapArea(minCorner, maxCorner, CreateFilter(~0), _overlapResults);
 
-        float minX = Mathf.Min(startWorld.x, currentWorld.x);
-        float maxX = Mathf.Max(startWorld.x, currentWorld.x);
-        float minY = Mathf.Min(startWorld.y, currentWorld.y);
-        float maxY = Mathf.Max(startWorld.y, currentWorld.y);
-
-        Vector2 boxCenter = new Vector2((minX + maxX) * 0.5f, (minY + maxY) * 0.5f);
-        Vector2 boxSize = new Vector2(maxX - minX, maxY - minY);
-
-        Collider2D[] colliders = Physics2D.OverlapBoxAll(boxCenter, boxSize, 0f);
-        HashSet<IDraggable> foundDraggables = new HashSet<IDraggable>();
-
-        foreach (var col in colliders)
+        _objectsInBox.Clear();
+        foreach (var col in _overlapResults)
         {
-            if (col == null || !col.enabled) continue;
-
             // Skip proxy colliders
-            if (col.GetComponent<MachineColliderProxy>() != null) continue;
+            if (col.TryGetComponent(out MachineColliderProxy _)) continue;
 
             IDraggable draggable = col.GetComponentInParent<IDraggable>();
-            if (draggable != null)
-            {
-                if (draggable is MonoBehaviour mb && (!mb.gameObject.activeInHierarchy || !mb.enabled))
-                {
-                    continue;
-                }
+            if (draggable == null || !((MonoBehaviour)draggable).isActiveAndEnabled) continue;
 
-                // Exclude NightmareBall
-                if (draggable is BallEntity ball && ball.Behavior is NightmareBall)
-                {
-                    continue;
-                }
+            // Exclude NightmareBall
+            if (draggable is BallEntity ball && ball.Behavior is NightmareBall) continue;
 
-                foundDraggables.Add(draggable);
-            }
+            _objectsInBox.Add(draggable);
         }
 
-        // Remove highlights of things no longer in selection
-        foreach (var oldDraggable in _selectedObjects)
+        // Remove things no longer in selection
+        foreach (IDraggable selected in _selectedObjects.Keys)
         {
-            if (oldDraggable != null && !foundDraggables.Contains(oldDraggable))
-            {
-                if (oldDraggable is MonoBehaviour mb && mb != null)
-                {
-                    var highlight = mb.GetComponent<SelectionHighlight>();
-                    if (highlight != null) Destroy(highlight);
-                }
-            }
+            if (!_objectsInBox.Contains(selected)) _objectsToDeselect.Add(selected);
         }
+        DeselectListedObjects();
 
-        // Add highlights to new things
-        foreach (var newDraggable in foundDraggables)
+        // Add new things
+        foreach (IDraggable draggable in _objectsInBox)
         {
-            if (newDraggable is MonoBehaviour mb && mb != null)
-            {
-                if (mb.GetComponent<SelectionHighlight>() == null)
-                {
-                    mb.gameObject.AddComponent<SelectionHighlight>();
-                }
-            }
+            if (!_selectedObjects.ContainsKey(draggable)) Select(draggable);
         }
-
-        _selectedObjects.Clear();
-        _selectedObjects.AddRange(foundDraggables);
     }
 
-    private void CreateSelectionBoxUI()
+    private void Select(IDraggable target)
     {
-        Canvas canvas = FindMainCanvas();
-        if (canvas == null) return;
-
-        _selectionBoxObj = new GameObject("SelectionBoxUI");
-        _selectionBoxObj.transform.SetParent(canvas.transform, false);
-        
-        _selectionBoxImage = _selectionBoxObj.AddComponent<UnityEngine.UI.Image>();
-        _selectionBoxImage.color = new Color(1f, 0.92f, 0.016f, 0.12f); // Weak yellow fill
-
-        var outline = _selectionBoxObj.AddComponent<UnityEngine.UI.Outline>();
-        outline.effectColor = new Color(1f, 0.92f, 0.016f, 0.85f); // Yellow outline border
-        outline.effectDistance = new Vector2(2f, -2f);
-
-        RectTransform rect = _selectionBoxObj.GetComponent<RectTransform>();
-        rect.anchorMin = new Vector2(0.5f, 0.5f);
-        rect.anchorMax = new Vector2(0.5f, 0.5f);
-        rect.pivot = new Vector2(0.5f, 0.5f);
-        _selectionBoxObj.SetActive(false);
+        Component component = (Component)target;
+        SelectionHighlight highlight = component.gameObject.AddComponent<SelectionHighlight>();
+        _selectedObjects.Add(target, (highlight, HeldObjectWatcher.Watch(component, () => Deselect(target))));
     }
 
-    private void UpdateSelectionBox(Vector2 currentMousePos)
+    /// <summary>
+    /// Takes an object out of the selection. If it is dragged with the selection, its drag ends too.
+    /// </summary>
+    private void Deselect(IDraggable target)
     {
-        if (_selectionBoxObj == null)
-        {
-            CreateSelectionBoxUI();
-        }
+        ForceDrop(target);
 
-        if (_selectionBoxObj == null) return;
-
-        _selectionBoxObj.SetActive(true);
-
-        Canvas canvas = FindMainCanvas();
-        if (canvas == null) return;
-
-        RectTransform canvasRect = canvas.GetComponent<RectTransform>();
-        Vector2 localStart, localCurrent;
-        
-        RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, _selectionStartMousePos, canvas.worldCamera, out localStart);
-        RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, currentMousePos, canvas.worldCamera, out localCurrent);
-
-        float minX = Mathf.Min(localStart.x, localCurrent.x);
-        float maxX = Mathf.Max(localStart.x, localCurrent.x);
-        float minY = Mathf.Min(localStart.y, localCurrent.y);
-        float maxY = Mathf.Max(localStart.y, localCurrent.y);
-
-        RectTransform rect = _selectionBoxObj.GetComponent<RectTransform>();
-        rect.anchoredPosition = new Vector2((minX + maxX) * 0.5f, (minY + maxY) * 0.5f);
-        rect.sizeDelta = new Vector2(maxX - minX, maxY - minY);
+        _selectedObjects.Remove(target, out var selected);
+        selected.watcher.StopWatching();
+        Destroy(selected.highlight);
     }
 
+    private void DeselectListedObjects()
+    {
+        foreach (IDraggable target in _objectsToDeselect)
+        {
+            Deselect(target);
+        }
+        _objectsToDeselect.Clear();
+    }
+
+    /// <summary>
+    /// Closes the selection box and deselects every object. The ones being dragged are dropped.
+    /// </summary>
     public void ClearSelection()
     {
-        CleanSelectedObjects();
-        foreach (var draggable in _selectedObjects)
-        {
-            if (draggable is MonoBehaviour mb && mb != null)
-            {
-                var highlight = mb.GetComponent<SelectionHighlight>();
-                if (highlight != null)
-                {
-                    Destroy(highlight);
-                }
-            }
-        }
-        _selectedObjects.Clear();
-        _multiDragOffsets.Clear();
-    }
-
-    private void CleanSelectedObjects()
-    {
-        for (int i = _selectedObjects.Count - 1; i >= 0; i--)
-        {
-            var obj = _selectedObjects[i];
-            if (obj == null || (obj is MonoBehaviour mb && mb == null))
-            {
-                _selectedObjects.RemoveAt(i);
-            }
-        }
-    }
-
-    private Canvas FindMainCanvas()
-    {
-        Canvas[] canvases = FindObjectsByType<Canvas>(FindObjectsSortMode.None);
-        
-        // Phase 1: Prioritize exact matches for "Canvas", "HUD", or "HUDCanvas" with ScreenSpaceOverlay
-        foreach (Canvas c in canvases)
-        {
-            if (c != null && c.gameObject.activeInHierarchy && c.renderMode == RenderMode.ScreenSpaceOverlay)
-            {
-                if (c.name == "Canvas" || c.name == "HUD" || c.name == "HUDCanvas")
-                {
-                    return c;
-                }
-            }
-        }
-
-        // Phase 2: Prioritize standard UI/HUD canvases (contains HUD, Main, or UI) with ScreenSpaceOverlay
-        foreach (Canvas c in canvases)
-        {
-            if (c != null && c.gameObject.activeInHierarchy && c.renderMode == RenderMode.ScreenSpaceOverlay)
-            {
-                if (c.name.Contains("UI") || c.name.Contains("HUD") || c.name.Contains("Main"))
-                {
-                    return c;
-                }
-            }
-        }
-
-        // Phase 3: Fallback to first ScreenSpaceOverlay canvas found
-        foreach (Canvas c in canvases)
-        {
-            if (c != null && c.gameObject.activeInHierarchy && c.renderMode == RenderMode.ScreenSpaceOverlay)
-            {
-                return c;
-            }
-        }
-
-        // Phase 4: Fallback to any active canvas in the hierarchy
-        foreach (Canvas c in canvases)
-        {
-            if (c != null && c.gameObject.activeInHierarchy)
-            {
-                return c;
-            }
-        }
-
-        return null;
+        EndSelectionBox();
+        _objectsToDeselect.AddRange(_selectedObjects.Keys);
+        DeselectListedObjects();
     }
     #endregion
 }

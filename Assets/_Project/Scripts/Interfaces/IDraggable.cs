@@ -18,7 +18,8 @@ public interface IDraggable
     void OnDragUpdate(Vector2 position);
 
     /// <summary>
-    /// Triggered when the drag interaction ends.
+    /// Triggered when the drag interaction ends, exactly once for each accepted OnDragStart.
+    /// The object may already be disabled, when leaving the game is what ended the drag.
     /// </summary>
     void OnDragEnd();
 
