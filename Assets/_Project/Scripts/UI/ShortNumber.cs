@@ -2,7 +2,7 @@ using System;
 using System.Globalization;
 
 /// <summary>
-/// The one place that turns points and prices into text: 950, 1.25K, 3.40M, 1.20Qa, 7.00UDc...
+/// The one place that turns points and prices into a short text: 950, 1.25K, 3.40M, 1.20Qa, 7.00UDc...
 /// Every value a double can hold has its suffix, up to 179.76UCe (1.8e308).
 /// </summary>
 public static class ShortNumber
