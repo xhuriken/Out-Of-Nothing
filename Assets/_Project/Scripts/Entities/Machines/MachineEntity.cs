@@ -26,15 +26,12 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     [SerializeField] protected float _physicalRadius = 1.0f;
     [SerializeField] protected float _maxStorage = 100f;
 
-    [Header("Settings")]
-    [SerializeField] private float _dragForceMultiplier = 15f;
-    [SerializeField] private float _maxDragSpeed = 30f;
-
     [Header("Debug/Live")]
     [SerializeField] protected bool _isRunning = true;
     [SerializeField] private bool _isBeingDragged;
     [SerializeField] protected float _currentEnergy;
     private Rigidbody2D _rb;
+    private bool _isAttracted;
 
     // Every machine is drawn within this distance of its center
     private const float LookRadius = 4f;
@@ -44,6 +41,22 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
 
     public bool IsRunning => _isRunning;
     public bool IsBeingDragged => _isBeingDragged;
+
+    /// <summary>
+    /// Set by the black hole while it pulls the machine. The machine lets its ball go and takes no other one.
+    /// </summary>
+    public bool IsAttracted
+    {
+        get => _isAttracted;
+        set
+        {
+            if (_isAttracted == value) return;
+
+            _isAttracted = value;
+            if (value) ReleaseCapturedBall();
+            if (_captureHandler != null) _captureHandler.enabled = !value;
+        }
+    }
 
     /// <summary>
     /// Speed of the machine: 1 when its network gives it all it asks for, less when energy is missing.
@@ -171,12 +184,9 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
         return true;
     }
 
-    public virtual void OnDragUpdate(Vector2 position)
+    public virtual void OnDragUpdate(Vector2 velocity)
     {
-        Vector2 direction = position - _rb.position;
-        Vector2 desiredVelocity = direction * _dragForceMultiplier;
-        Vector2 clampedVelocity = Vector2.ClampMagnitude(desiredVelocity, _maxDragSpeed);
-        _rb.linearVelocity = clampedVelocity;
+        _rb.linearVelocity = velocity;
     }
 
     public virtual void OnDragEnd()

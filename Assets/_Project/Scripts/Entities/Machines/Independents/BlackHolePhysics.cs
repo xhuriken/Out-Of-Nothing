@@ -20,6 +20,11 @@ public struct AttractedObjectData
     /// The Shop component of the attracted object, if it is the shop.
     /// </summary>
     public Shop Shop;
+
+    /// <summary>
+    /// The MachineEntity component of the attracted object, if it is a machine.
+    /// </summary>
+    public MachineEntity Machine;
 }
 
 /// <summary>
@@ -105,7 +110,7 @@ public class BlackHolePhysics : MonoBehaviour
 
             // Nightmare Ball is completely immune to the black hole attraction and consumption
             bool isBall = targetRb.TryGetComponent(out BallEntity ball);
-            if (isBall && ball.Behavior is NightmareBall)
+            if (isBall && ball.IsUnmovable)
             {
                 continue;
             }
@@ -125,10 +130,8 @@ public class BlackHolePhysics : MonoBehaviour
                 AttractEntity(targetRb, isBall, direction, distanceToEdge, gRadius, currentAttractRadius);
 
                 Shop shop = null;
-                if (!isBall && !targetRb.TryGetComponent(out shop) && targetRb.TryGetComponent(out MachineEntity machine))
-                {
-                    machine.ReleaseCapturedBall();
-                }
+                MachineEntity machine = null;
+                if (!isBall && !targetRb.TryGetComponent(out shop)) targetRb.TryGetComponent(out machine);
 
                 // Track for visual glitch
                 float range = currentAttractRadius - gRadius;
@@ -140,7 +143,8 @@ public class BlackHolePhysics : MonoBehaviour
                     { 
                         Depth = depth, 
                         Ball = ball, 
-                        Shop = shop 
+                        Shop = shop,
+                        Machine = machine
                     };
                 }
             }

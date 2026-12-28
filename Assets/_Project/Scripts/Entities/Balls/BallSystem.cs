@@ -12,6 +12,9 @@ public class BallSystem : MonoBehaviour
 {
     private static readonly List<BallEntity> _balls = new List<BallEntity>();
 
+    [Tooltip("Speed a free ball never passes, even hit by an object dragged very fast. Keep it above the bumper (22) and the First Ball leaving the black hole (24).")]
+    [SerializeField] private float _maxBallSpeed = 25f;
+
     /// <summary>
     /// Starts to run a ball.
     /// </summary>
@@ -38,7 +41,7 @@ public class BallSystem : MonoBehaviour
         float deltaTime = Time.deltaTime;
         for (int i = 0; i < _balls.Count; i++)
         {
-            _balls[i].Step(time, deltaTime);
+            _balls[i].Step(time, deltaTime, _maxBallSpeed);
         }
     }
 

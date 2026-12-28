@@ -17,6 +17,15 @@ public class GameInputManager : MonoBehaviour
     [Tooltip("The action/interaction radius for the custom cursor (in world units).")]
     private float _cursorActionRadius = 0.5f;
 
+    [Header("Drag Settings")]
+    [SerializeField]
+    [Tooltip("How hard a dragged object is pulled to the mouse: the speed it gets for each unit of distance. At 50 it is on the mouse at each physics step, lower is smoother.")]
+    private float _dragPull = 30f;
+
+    [SerializeField]
+    [Tooltip("Top speed of a dragged object when it touches something, in the normal view. It grows with the view. Nothing limits the speed while the way is free.")]
+    private float _maxTouchSpeed = 60f;
+
     [Header("Multi-Selection Settings")]
     [SerializeField]
     [Tooltip("Canvas that shows the selection box. Only active while the player draws the box.")]
@@ -35,10 +44,11 @@ public class GameInputManager : MonoBehaviour
 
     // Objects in the selection and objects in the player's hand. An object that is disabled or destroyed leaves both lists by itself.
     private readonly Dictionary<IDraggable, (SelectionHighlight highlight, HeldObjectWatcher watcher)> _selectedObjects = new Dictionary<IDraggable, (SelectionHighlight, HeldObjectWatcher)>();
-    private readonly List<(IDraggable target, Vector2 offset, HeldObjectWatcher watcher)> _draggedObjects = new List<(IDraggable, Vector2, HeldObjectWatcher)>();
+    private readonly List<(IDraggable target, Rigidbody2D body, Vector2 offset, HeldObjectWatcher watcher)> _draggedObjects = new List<(IDraggable, Rigidbody2D, Vector2, HeldObjectWatcher)>();
 
     // Reused by the physics queries and the selection box, which run each frame
     private readonly List<Collider2D> _overlapResults = new List<Collider2D>();
+    private readonly List<RaycastHit2D> _wayResults = new List<RaycastHit2D>();
     private readonly HashSet<IDraggable> _objectsInBox = new HashSet<IDraggable>();
     private readonly List<IDraggable> _objectsToDeselect = new List<IDraggable>();
 
@@ -104,11 +114,15 @@ public class GameInputManager : MonoBehaviour
         {
             UpdateSelectionBox();
         }
+    }
 
+    private void FixedUpdate()
+    {
+        // Aims again before each physics step: with several steps in a slow frame, an old speed would carry the object past the mouse
         Vector2 cursorPos = GetCursorWorldPosition();
-        foreach (var dragged in _draggedObjects)
+        foreach (var (target, body, offset, _) in _draggedObjects)
         {
-            dragged.target.OnDragUpdate(cursorPos + dragged.offset);
+            target.OnDragUpdate(GetDragVelocity(body, cursorPos + offset));
         }
     }
 
@@ -403,8 +417,49 @@ public class GameInputManager : MonoBehaviour
     {
         if (!target.OnDragStart()) return false;
 
-        _draggedObjects.Add((target, offset, HeldObjectWatcher.Watch((Component)target, () => ForceDrop(target))));
+        Component component = (Component)target;
+        _draggedObjects.Add((target, component.GetComponent<Rigidbody2D>(), offset, HeldObjectWatcher.Watch(component, () => ForceDrop(target))));
         return true;
+    }
+
+    /// <summary>
+    /// Speed that brings a dragged object to the hand. Nothing slows it down on a free way.
+    /// It stops short of what it meets, then touches it slowly enough to push it and not to throw it away.
+    /// </summary>
+    private Vector2 GetDragVelocity(Rigidbody2D body, Vector2 hand)
+    {
+        Vector2 velocity = (hand - body.position) * _dragPull;
+        float touchSpeed = _maxTouchSpeed * Mathf.Max(1f, CameraController.ViewScale);
+        float speed = velocity.magnitude;
+        if (speed <= touchSpeed) return velocity;
+
+        float freeSpeed = GetFreeDistance(body, velocity, speed * Time.fixedDeltaTime) / Time.fixedDeltaTime;
+        return velocity * (Mathf.Min(speed, Mathf.Max(touchSpeed, freeSpeed)) / speed);
+    }
+
+    /// <summary>
+    /// Distance a dragged object can move before it touches something the player does not hold. At most the given distance.
+    /// </summary>
+    private float GetFreeDistance(Rigidbody2D body, Vector2 direction, float distance)
+    {
+        ContactFilter2D filter = new ContactFilter2D { useTriggers = false };
+        filter.SetLayerMask(Physics2D.GetLayerCollisionMask(body.gameObject.layer));
+        body.Cast(direction, filter, _wayResults, distance);
+
+        foreach (RaycastHit2D hit in _wayResults)
+        {
+            if (hit.distance < distance && !IsDragged(hit.rigidbody)) distance = hit.distance;
+        }
+        return distance;
+    }
+
+    private bool IsDragged(Rigidbody2D body)
+    {
+        foreach (var dragged in _draggedObjects)
+        {
+            if (dragged.body == body) return true;
+        }
+        return false;
     }
 
     /// <summary>
@@ -418,7 +473,7 @@ public class GameInputManager : MonoBehaviour
 
         for (int i = _draggedObjects.Count - 1; i >= 0; i--)
         {
-            var (target, _, watcher) = _draggedObjects[i];
+            var (target, _, _, watcher) = _draggedObjects[i];
             if (specificObject != null && target != specificObject) continue;
 
             _draggedObjects.RemoveAt(i);

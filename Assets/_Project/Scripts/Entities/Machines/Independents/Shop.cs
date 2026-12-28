@@ -64,10 +64,6 @@ public class Shop : MonoBehaviour, IDraggable
     [SerializeField] [Tooltip("Circular distance multiplier relative to GRadius.")] private float _radius = 1.5f;
     [SerializeField] private float _expelForce = 6f;
 
-    [Header("Dragging Settings")]
-    [SerializeField] private float _dragForceMultiplier = 15f;
-    [SerializeField] private float _maxDragSpeed = 30f;
-
     [Header("Black Hole Interaction Settings")]
 
     [SerializeField]
@@ -386,14 +382,11 @@ public class Shop : MonoBehaviour, IDraggable
     }
 
     /// <summary>
-    /// Translates the drag position to physical velocities.
+    /// Follows the hand of the player.
     /// </summary>
-    public void OnDragUpdate(Vector2 position)
+    public void OnDragUpdate(Vector2 velocity)
     {
-        Vector2 direction = position - _rb.position;
-        Vector2 desiredVelocity = direction * _dragForceMultiplier;
-        Vector2 clampedVelocity = Vector2.ClampMagnitude(desiredVelocity, _maxDragSpeed);
-        _rb.linearVelocity = clampedVelocity;
+        _rb.linearVelocity = velocity;
     }
 
     /// <summary>

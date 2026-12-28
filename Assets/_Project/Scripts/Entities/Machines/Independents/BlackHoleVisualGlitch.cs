@@ -51,6 +51,11 @@ public class BlackHoleVisualGlitch : MonoBehaviour
         public Shop Shop;
 
         /// <summary>
+        /// The machine this state belongs to, if it is a machine.
+        /// </summary>
+        public MachineEntity Machine;
+
+        /// <summary>
         /// The current random scale offset applied by the glitch effect.
         /// </summary>
         public Vector3 GlitchOffset;
@@ -132,6 +137,11 @@ public class BlackHoleVisualGlitch : MonoBehaviour
                 data.Ball.IsAttracted = true;
             }
 
+            if (data.Machine != null)
+            {
+                data.Machine.IsAttracted = true;
+            }
+
             float depth = data.Depth;
             bool isBall = data.Ball != null;
 
@@ -155,6 +165,7 @@ public class BlackHoleVisualGlitch : MonoBehaviour
                 {
                     Ball = data.Ball,
                     Shop = data.Shop,
+                    Machine = data.Machine,
                     GlitchOffset = Vector3.zero,
                     NextGlitchTime = 0f
                 };
@@ -219,6 +230,11 @@ public class BlackHoleVisualGlitch : MonoBehaviour
         if (state.Shop != null)
         {
             state.Shop.SetAttractionVisualState(1f, 0f);
+        }
+
+        if (state.Machine != null)
+        {
+            state.Machine.IsAttracted = false;
         }
 
         if (state.Ball != null)

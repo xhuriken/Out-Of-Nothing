@@ -11,13 +11,16 @@ public class BallCaptureHandler : MonoBehaviour
     private const float EjectionDuration = 0.15f;
     private const float HeavyMassDuration = 0.4f;
 
+    // A ball closer than this is already in its place (loaded game): it has no side
+    private const float CenteredDistance = 0.1f;
+
     [Header("Capture Animation Settings")]
     [SerializeField] private float _captureMoveDuration = 0.4f;
     [SerializeField] private Ease _captureEase = Ease.OutQuad;
     [SerializeField] private float _disableCollisionDuration = 0.5f;
 
     private BallEntity _capturedBall;
-    private Vector3 _lastCapturePosition;
+    private Vector3 _localHoldPosition; // In the space of the machine: something can push it while it holds a ball
     private Collider2D[] _machineColliders;
 
     // Animation of the ball being turned into another one. It belongs to that ball and ends with it
@@ -44,7 +47,12 @@ public class BallCaptureHandler : MonoBehaviour
     /// </summary>
     public bool IsTransforming => _transformTween.IsActive();
 
+    /// <summary>
+    /// Side the ball came from, seen from the place where the machine holds it. The ball leaves on the other side.
+    /// </summary>
     public Vector2 EntryDirection { get; set; }
+
+    private Vector3 HoldPosition => transform.TransformPoint(_localHoldPosition);
 
     private void Awake()
     {
@@ -53,13 +61,13 @@ public class BallCaptureHandler : MonoBehaviour
 
     /// <summary>
     /// Attempts to capture a ball. Locks its physics and tweens its position to the target.
-    /// Refuses a ball that something else already moves (craft, bumper, other machine).
+    /// Refuses a ball that something else already moves (craft, bumper, other machine), and any ball while this component is off.
     /// </summary>
     public bool Capture(BallEntity ball, Vector3 targetPosition, System.Action onComplete = null)
     {
-        if (CapturedBall != null || ball == null || ball.IsProcessing) return false;
+        if (!enabled || CapturedBall != null || ball == null || ball.IsProcessing || ball.IsUnmovable) return false;
 
-        _lastCapturePosition = targetPosition;
+        _localHoldPosition = transform.InverseTransformPoint(targetPosition);
         IsCentering = true;
 
         // Force input drop only if the player is holding this specific ball
@@ -68,30 +76,15 @@ public class BallCaptureHandler : MonoBehaviour
             GameInputManager.Instance.ForceDrop(ball);
         }
 
-        // Calculate entry direction based on velocity or spatial offset relative to target capture center
-        Vector2 velocity = ball.Passport.TrueVelocity;
-        Vector2 offset = (Vector2)ball.transform.position - (Vector2)targetPosition;
-
-        if (velocity.sqrMagnitude > 0.05f)
-        {
-            // If the ball is moving, it entered from the opposite side of its travel direction
-            EntryDirection = -velocity.normalized;
-        }
-        else if (offset.sqrMagnitude > 0.0001f)
-        {
-            // Fallback for static/dropped balls: use spatial offset from the capture center
-            EntryDirection = offset.normalized;
-        }
-        else
-        {
-            EntryDirection = Vector2.right; // Fallback
-        }
+        Vector3 start = ball.transform.position;
+        EntryDirection = FindEntryDirection(ball.Passport.TruePosition - (Vector2)targetPosition, ball.Passport.TrueVelocity);
 
         CapturedBall = ball;
         ball.Lock();
 
-        // Move the ball fluidly to the center/target position
-        ball.transform.DOMove(targetPosition, _captureMoveDuration)
+        // Move the ball fluidly to the machine, wherever the machine goes in the meantime
+        DOVirtual.Float(0f, 1f, _captureMoveDuration, progress => ball.transform.position = Vector3.LerpUnclamped(start, HoldPosition, progress))
+            .SetTarget(ball.transform)
             .SetEase(_captureEase)
             .OnComplete(() =>
             {
@@ -100,6 +93,23 @@ public class BallCaptureHandler : MonoBehaviour
             });
 
         return true;
+    }
+
+    /// <summary>
+    /// Finds the side a ball comes from.
+    /// </summary>
+    /// <param name="offset">Where the ball is, from the place where the machine holds it.</param>
+    private Vector2 FindEntryDirection(Vector2 offset, Vector2 velocity)
+    {
+        bool isMoving = velocity.sqrMagnitude > 0.05f;
+
+        // A ball that comes to the machine keeps its line
+        if (isMoving && (offset.magnitude < CenteredDistance || Vector2.Angle(-velocity, offset) < 45f)) return -velocity.normalized;
+
+        // A ball that rests there, passes along the machine or is pushed by it: only its place tells the side
+        Vector2 local = transform.InverseTransformDirection(offset);
+        Vector2 side = Mathf.Abs(local.x) >= Mathf.Abs(local.y) ? new Vector2(Mathf.Sign(local.x), 0f) : new Vector2(0f, Mathf.Sign(local.y));
+        return transform.TransformDirection(side);
     }
 
     /// <summary>
@@ -147,7 +157,6 @@ public class BallCaptureHandler : MonoBehaviour
     public void TransformCapturedBall(BallDataSO newData, float duration, Vector2 exitDirection, float ejectionForce, System.Action onEjected = null)
     {
         BallEntity oldBall = CapturedBall;
-        Vector3 center = _lastCapturePosition;
 
         // Sequence: Scale down the old ball, swap it with the new ball at scale 0, scale it up, then eject it!
         Sequence shrinkSeq = DOTween.Sequence().SetTarget(oldBall);
@@ -163,9 +172,9 @@ public class BallCaptureHandler : MonoBehaviour
             BallPoolManager.Instance.ReleaseBall(oldBall);
 
             // Capture the new ball instantly (which locks it and disables collider)
-            BallEntity newBall = BallPoolManager.Instance.SpawnBall(newData, center);
+            BallEntity newBall = BallPoolManager.Instance.SpawnBall(newData, HoldPosition);
             newBall.transform.localScale = Vector3.zero;
-            Capture(newBall, center);
+            Capture(newBall, HoldPosition);
 
             // Scale it up
             _transformTween = newBall.transform.DOScale(Vector3.one, duration * 0.5f)
@@ -182,6 +191,7 @@ public class BallCaptureHandler : MonoBehaviour
     /// <summary>
     /// Slides a locked ball out of the machine, then gives it back to physics with an impulse.
     /// The ball carries the whole ejection: it goes on if the machine disappears.
+    /// It leaves on the other side if a wall of the zone is in the way.
     /// </summary>
     public void Eject(BallEntity ball, Vector2 direction, float ejectionForce)
     {
@@ -192,16 +202,23 @@ public class BallCaptureHandler : MonoBehaviour
             ball.IgnoreCollisionFor(machineCollider, EjectionDuration + _disableCollisionDuration);
         }
 
+        Vector3 exit = HoldPosition + (Vector3)direction * EjectionDistance;
+        GameZone zone = GameZone.Instance;
+        if (zone != null && zone.Clamp(exit, ball.ColliderRadius) != exit)
+        {
+            direction = -direction;
+            exit = zone.Clamp(HoldPosition + (Vector3)direction * EjectionDistance, ball.ColliderRadius);
+        }
+
         // Tween to exit position smoothly
-        ball.transform.DOMove(_lastCapturePosition + (Vector3)direction * EjectionDistance, EjectionDuration)
+        ball.transform.DOMove(exit, EjectionDuration)
             .SetEase(Ease.OutQuad)
             .OnComplete(() =>
             {
-                ball.Unlock();
+                ball.Throw(direction * ejectionForce);
 
                 // Temporarily increase mass to easily push other balls out of the way
                 ball.SetTemporaryHeavyMass(HeavyMassDuration);
-                ball.Rb.AddForce(direction * (ejectionForce * ball.Rb.mass), ForceMode2D.Impulse);
             });
     }
 
@@ -212,7 +229,8 @@ public class BallCaptureHandler : MonoBehaviour
         {
             // Physics takes every write for a move, even with the same position
             Transform ball = CapturedBall.transform;
-            if (ball.position != _lastCapturePosition) ball.position = _lastCapturePosition;
+            Vector3 position = HoldPosition;
+            if (ball.position != position) ball.position = position;
             CapturedBall.Rb.linearVelocity = Vector2.zero;
         }
     }

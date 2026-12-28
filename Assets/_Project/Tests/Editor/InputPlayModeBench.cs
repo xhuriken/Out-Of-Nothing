@@ -92,7 +92,8 @@ public abstract class InputPlayModeBench
     /// </summary>
     protected static DragSpy CreateSpy(Vector2 position)
     {
-        GameObject spy = new GameObject("DragSpy", typeof(CircleCollider2D));
+        GameObject spy = new GameObject("DragSpy", typeof(CircleCollider2D), typeof(Rigidbody2D));
+        spy.GetComponent<Rigidbody2D>().bodyType = RigidbodyType2D.Kinematic;
         spy.transform.position = position;
         return spy.AddComponent<DragSpy>();
     }
@@ -119,7 +120,7 @@ public abstract class InputPlayModeBench
             return true;
         }
 
-        public void OnDragUpdate(Vector2 position) { }
+        public void OnDragUpdate(Vector2 velocity) { }
         public void OnDragEnd() => EndCount++;
         public void OnDragRotate(float scrollDelta) { }
     }

@@ -13,6 +13,31 @@
 
 
 
+## [2026-12-28] - Bugs entre le drag, les billes et les machines
+**Date** : 2026-12-28
+
+### 1. Bumper
+- Il pousse aussi une bille déjà dessus (`OnPartTriggerStay`), et il marche dans la main. Avant, il n'écoutait que l'entrée dans son trigger et l'ignorait pendant le drag.
+- Il fait lâcher la bille que le joueur tient dessus, puis il la lance.
+- L'ancien code de répulsion entre machines est retiré : il cherchait un layer `Objects` qui n'existe pas.
+
+### 2. Lancer une bille
+- `BallEntity.Throw(vitesse)` sert au Bumper et à toutes les éjections de machine. La vitesse ne dépend pas de la masse.
+- La BlueBall fait sa pause de 2 s quand une machine la lance (`OnThrown`). Avant, son oscillation effaçait la poussée vers le haut ou le bas.
+
+### 3. Machines qui prennent une bille (`BallCaptureHandler`)
+- La bille sort en face du côté où elle est entrée. Si elle roule vers la machine, elle garde sa ligne. Sinon (posée, portée le long de la machine, poussée par elle), c'est sa place qui donne le côté.
+- `BallPhysicsPassport.TruePosition` garde la place de la bille avant le pas de physique : une bille rechargée au milieu d'une machine est éjectée de 1,9 avant que la machine la voie.
+- Si un mur de la zone bouche la sortie, la bille repart par où elle est venue. Avant, elle sortait de la zone.
+- La bille tenue suit la machine quand le Shop la pousse.
+
+### 4. Trou noir et NightmareBall
+- Une machine attirée lâche sa bille une fois et n'en prend plus tant qu'elle est dans le champ (`MachineEntity.IsAttracted`). La bille est mangée à part et donne ses points.
+- Aucune machine ne prend la NightmareBall (`BallEntity.IsUnmovable`).
+- Tests : `DragStateTests`. Chaque bug y a un test qui échoue sur l'ancien code.
+
+---
+
 ## [2026-12-28] - Piston à ressort, BrownBall lourde et YellowBall qui explose
 **Date** : 2026-12-28
 
@@ -107,6 +132,18 @@
 | 3 anneaux, 304 machines | 9,7 ms | 3,9 ms |
 | 6 anneaux, 688 machines | 33,4 ms | 7,5 ms |
 | 6 anneaux, toute la map à l'écran | 45,2 ms | 17,5 ms |
+
+### 8. Zoom, curseur et drag
+- Un cran de molette change la taille de la vue de 15 %, de près comme de loin (`_zoomPerNotch`, sur le `CameraController`). Avant, il ajoutait 0,6 à chaque fois : 6 % à la taille de départ, 1 % sur la grande map.
+- Tous les crans reçus dans la même image comptent. Avant, dès 2 crans dans une image, le zoom ne bougeait presque plus. Plus le jeu ramait, plus ça arrivait.
+- Le curseur garde la même taille à l'écran dans toutes les scènes. Il suit `CameraController.ViewScale` : la vue actuelle comparée à la vue normale (`_normalViewSize`, 9,8). Avant, c'était la caméra de départ de chaque scène, donc il était 4,6 fois trop petit dans `StressFactories` et 2,7 fois dans `StressTest`.
+- Drag : les réglages sont sur le `GameInputManager`, et plus sur chaque bille et chaque machine. Ce qu'on tient colle à la souris : la traction (`_dragPull`) passe de 15 à 30, et rien ne limite la vitesse quand la voie est libre. Avant, elle était bloquée à 30, donc traverser la grande map prenait 4,5 s.
+- Avant de toucher quelque chose, l'objet tenu ralentit à 60 dans la vue normale (`_maxTouchSpeed`), un peu plus en dézoom. Il pousse les billes sans les éjecter.
+- Le drag vise la souris à chaque pas de physique. Avant, il le faisait à chaque image, et une image lente envoyait l'objet trop loin.
+- La Press a les collisions continues comme les autres machines. Sans ça, elle traversait le mur quand on la lançait vite.
+- Une bille libre ne dépasse jamais 25 (`_maxBallSpeed`, sur le `BallSystem`), même frappée par un objet tenu qui va très vite. Il faut rester au-dessus du bumper (22) et de la First Ball qui sort du trou noir (24).
+- Une bille écrasée contre le mur reste dans la zone. Le mur était une ligne fine : dès que le centre de la bille la passait, il la poussait dehors. Il est maintenant épais vers l'extérieur (`WallDepth`, dans `GameZone`) et repousse toujours vers l'intérieur. Un gros choc peut encore y enfoncer une bille un court instant.
+- Tests : `CameraZoomTests` et `DragSpeedTests`.
 
 
 ## [2026-06-23] - UI ShaderGraph Aspect Ratio Explanation

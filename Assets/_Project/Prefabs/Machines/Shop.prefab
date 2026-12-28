@@ -8921,10 +8921,7 @@ MonoBehaviour:
   _postHideDelay: 0.2
   _moveDuration: 0.5
   _radius: 2
-  _shopDetectionRadius: 0.8
   _expelForce: 25
-  _dragForceMultiplier: 15
-  _maxDragSpeed: 30
   _expelDuration: 0.6
   _firstContactMonologue: {fileID: 0}
   _secondContactMonologue: {fileID: 0}

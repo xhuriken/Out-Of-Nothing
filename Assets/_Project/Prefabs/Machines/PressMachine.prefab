@@ -66,7 +66,7 @@ Rigidbody2D:
     m_Bits: 0
   m_Interpolate: 0
   m_SleepingMode: 1
-  m_CollisionDetection: 0
+  m_CollisionDetection: 1
   m_Constraints: 4
 --- !u!61 &2911687555092145191
 BoxCollider2D:
@@ -131,8 +131,6 @@ MonoBehaviour:
   _connectionRadius: 3.5
   _physicalRadius: 1
   _maxStorage: 100
-  _dragForceMultiplier: 15
-  _maxDragSpeed: 30
   _isRunning: 1
   _isBeingDragged: 0
   _currentEnergy: 0

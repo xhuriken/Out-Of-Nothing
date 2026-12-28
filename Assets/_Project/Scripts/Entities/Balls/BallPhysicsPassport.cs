@@ -41,6 +41,11 @@ public class BallPhysicsPassport : MonoBehaviour
     public Rigidbody2D Rb => _rb;
     public Vector2 TrueVelocity => _trueVelocity;
 
+    /// <summary>
+    /// Place of the ball before the physics step. Colliders that overlap it can push it far away during the step.
+    /// </summary>
+    public Vector2 TruePosition { get; private set; }
+
     private void Awake()
     {
         _rb = GetComponent<Rigidbody2D>();
@@ -91,7 +96,8 @@ public class BallPhysicsPassport : MonoBehaviour
     /// <summary>
     /// Applies the requests received since the last physics step. Called by the ball, just before physics moves it.
     /// </summary>
-    public void ApplyRequests()
+    /// <param name="maxSpeed">The ball leaves with this speed at most, whatever hit it.</param>
+    public void ApplyRequests(float maxSpeed)
     {
         // Apply the resolved override if one was requested
         if (_hasOverrideThisFrame)
@@ -103,8 +109,14 @@ public class BallPhysicsPassport : MonoBehaviour
         _hasOverrideThisFrame = false;
         _currentMaxPriority = PhysicsPriority.Default;
 
-        // Store the actual physics velocity so other scripts can read it during collisions
+        // Store the actual physics state so other scripts can read it during collisions
+        TruePosition = _rb.position;
         _trueVelocity = _rb.linearVelocity;
+        if (_trueVelocity.sqrMagnitude > maxSpeed * maxSpeed)
+        {
+            _trueVelocity = _trueVelocity.normalized * maxSpeed;
+            _rb.linearVelocity = _trueVelocity;
+        }
         SmoothOnlyIfMoving();
     }
 

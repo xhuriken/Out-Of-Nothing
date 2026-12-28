@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// Defines the contract for any object that can be dragged by the input system.
+/// Defines the contract for any object that can be dragged by the input system. The object needs a Rigidbody2D.
 /// </summary>
 public interface IDraggable
 {
@@ -12,10 +12,10 @@ public interface IDraggable
     bool OnDragStart();
 
     /// <summary>
-    /// Triggered every frame while the object is being dragged.
+    /// Triggered before each physics step while the object is being dragged.
     /// </summary>
-    /// <param name="position">The new world position for the object.</param>
-    void OnDragUpdate(Vector2 position);
+    /// <param name="velocity">The velocity that brings the object to the hand of the player.</param>
+    void OnDragUpdate(Vector2 velocity);
 
     /// <summary>
     /// Triggered when the drag interaction ends, exactly once for each accepted OnDragStart.

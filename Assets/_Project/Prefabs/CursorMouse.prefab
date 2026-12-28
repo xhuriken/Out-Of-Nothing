@@ -911,7 +911,6 @@ MonoBehaviour:
   _smallDisc: {fileID: 2462415929695300727}
   _smoothTime: 0.05
   _maxSpeed: Infinity
-  _clickPunchScale: -0.3
   _clickDuration: 0.15
   _dragThicknessMultiplier: 1.5
   _dragDuration: 0.2

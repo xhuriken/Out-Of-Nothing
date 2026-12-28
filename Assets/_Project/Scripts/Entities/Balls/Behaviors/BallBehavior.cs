@@ -44,6 +44,11 @@ public abstract class BallBehavior : MonoBehaviour
     /// <param name="wallSpeed">Speed the wall gives back.</param>
     public virtual float GetWallBounceSpeed(float impactSpeed, float wallSpeed) => wallSpeed;
 
+    /// <summary>
+    /// Triggered when a machine throws the ball.
+    /// </summary>
+    public virtual void OnThrown(BallEntity ball) { }
+
     public virtual void OnEnableBehavior(BallEntity ball) { }
 
     public virtual void OnDisableBehavior(BallEntity ball) { }

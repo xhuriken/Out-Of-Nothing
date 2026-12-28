@@ -201,8 +201,6 @@ MonoBehaviour:
   _particlesDuplicate: {fileID: 6714387808311327339}
   _isProcessing: 0
   _isDuplicating: 0
-  _dragForceMultiplier: 15
-  _maxDragSpeed: 30
   _prepDuration: 0.35
   _splitDuration: 0.45
   _vibrationIntensity: 0.08

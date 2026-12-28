@@ -23,10 +23,6 @@ public class BallEntity : MonoBehaviour, IDraggable
     [SerializeField] private bool _isProcessing;
     [SerializeField] private bool _isDuplicating;
 
-    [Header("Settings")]
-    [SerializeField] private float _dragForceMultiplier = 15f;
-    [SerializeField] private float _maxDragSpeed = 30f;
-
     [Header("Duplication Feel Settings (Mitosis)")]
     [SerializeField, FoldoutGroup("Duplication Settings")]
     [Tooltip("The duration of the initial preparation/elongation phase.")]
@@ -126,6 +122,11 @@ public class BallEntity : MonoBehaviour, IDraggable
 
     public bool IsDuplicating => _isDuplicating;
 
+    /// <summary>
+    /// True for the Nightmare Ball: no hand, no machine and no black hole can take it.
+    /// </summary>
+    public bool IsUnmovable => _behavior is NightmareBall;
+
     public int CurrentClickCount
     {
         get => _currentClickCount;
@@ -156,14 +157,15 @@ public class BallEntity : MonoBehaviour, IDraggable
     /// <summary>
     /// Does what the ball has to do before each physics step. Called by BallSystem.
     /// </summary>
-    public void Step(float time, float deltaTime)
+    /// <param name="maxSpeed">Speed a free ball never passes. A dragged ball follows the hand, however fast it is.</param>
+    public void Step(float time, float deltaTime, float maxSpeed)
     {
         EndExpiredEffects(time);
 
         // Skip behavior execution if being dragged
         if (!_isProcessing && !_isBeingDragged) _behavior?.ExecuteFixedUpdate(this, deltaTime);
 
-        _passport.ApplyRequests();
+        _passport.ApplyRequests(_isBeingDragged ? Mathf.Infinity : maxSpeed);
         Jelly.DetectImpact(_passport.TrueVelocity, time);
     }
 
@@ -268,7 +270,7 @@ public class BallEntity : MonoBehaviour, IDraggable
     public bool OnDragStart()
     {
         if (_isDuplicating) return false;
-        if (_behavior is NightmareBall) return false;
+        if (IsUnmovable) return false;
 
         if (_isProcessing)
         {
@@ -284,14 +286,10 @@ public class BallEntity : MonoBehaviour, IDraggable
         return true;
     }
 
-    public void OnDragUpdate(Vector2 position)
+    public void OnDragUpdate(Vector2 velocity)
     {
-        Vector2 direction = position - _rb.position;
-        Vector2 desiredVelocity = direction * _dragForceMultiplier;
-        Vector2 clampedVelocity = Vector2.ClampMagnitude(desiredVelocity, _maxDragSpeed);
-
         // Use the passport instead of direct RB access
-        _passport.RequestVelocity(clampedVelocity, PhysicsPriority.Drag, VelocityMode.Override);
+        _passport.RequestVelocity(velocity, PhysicsPriority.Drag, VelocityMode.Override);
     }
 
     public void OnDragEnd()
@@ -367,6 +365,16 @@ public class BallEntity : MonoBehaviour, IDraggable
         _isProcessing = false;
         _collider.enabled = true;
         _passport.SetLockState(false);
+    }
+
+    /// <summary>
+    /// Gives a locked ball back to the game with the speed a machine throws it at, whatever its mass.
+    /// </summary>
+    public void Throw(Vector2 velocity)
+    {
+        Unlock();
+        _behavior?.OnThrown(this);
+        _passport.RequestVelocity(velocity, PhysicsPriority.Machine, VelocityMode.Override);
     }
 
     /// <summary>

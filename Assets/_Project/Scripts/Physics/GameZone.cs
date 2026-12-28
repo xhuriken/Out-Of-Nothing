@@ -23,6 +23,9 @@ public class GameZone : MonoBehaviour
     [Header("Debug")]
     [SerializeField] private bool _enableDebugLogs = false;
 
+    // A thin wall pushes out a ball that is crushed past its line. This deep, it always pushes back inside.
+    private const float WallDepth = 20f;
+
     private EdgeCollider2D _edgeCollider;
 
     // Size the zone is growing to: x = width, y = height, z = thickness.
@@ -65,6 +68,16 @@ public class GameZone : MonoBehaviour
     public float MinY => -_height / 2f + _tickness;
     public float MaxY => _height / 2f - _tickness;
 
+    /// <summary>
+    /// Brings a position back between the walls, at least this far from them.
+    /// </summary>
+    public Vector3 Clamp(Vector3 position, float margin)
+    {
+        position.x = Mathf.Clamp(position.x, MinX + margin, MaxX - margin);
+        position.y = Mathf.Clamp(position.y, MinY + margin, MaxY - margin);
+        return position;
+    }
+
     private void Awake()
     {
         // Singleton pattern: if an instance already exists, destroy this one
@@ -99,6 +112,7 @@ public class GameZone : MonoBehaviour
 
     /// <summary>
     /// Updates the EdgeCollider2D points to form a closed rectangle based on current dimensions.
+    /// The line runs in the middle of the wall, outside of the zone, and its radius brings the surface of the wall to the border.
     /// </summary>
     public void UpdateBoundaries()
     {
@@ -114,13 +128,14 @@ public class GameZone : MonoBehaviour
 
         // Define the 5 points to create a closed rectangular loop
         Vector2[] boundaryPoints = new Vector2[5];
-        boundaryPoints[0] = new Vector2(MinX, MaxY); // Top Left
-        boundaryPoints[1] = new Vector2(MaxX, MaxY); // Top Right
-        boundaryPoints[2] = new Vector2(MaxX, MinY); // Bottom Right
-        boundaryPoints[3] = new Vector2(MinX, MinY); // Bottom Left
-        boundaryPoints[4] = new Vector2(MinX, MaxY); // Top Left (close loop)
+        boundaryPoints[0] = new Vector2(MinX - WallDepth, MaxY + WallDepth); // Top Left
+        boundaryPoints[1] = new Vector2(MaxX + WallDepth, MaxY + WallDepth); // Top Right
+        boundaryPoints[2] = new Vector2(MaxX + WallDepth, MinY - WallDepth); // Bottom Right
+        boundaryPoints[3] = new Vector2(MinX - WallDepth, MinY - WallDepth); // Bottom Left
+        boundaryPoints[4] = boundaryPoints[0]; // Top Left (close loop)
 
         _edgeCollider.points = boundaryPoints;
+        _edgeCollider.edgeRadius = WallDepth;
     }
 
 

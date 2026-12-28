@@ -218,13 +218,13 @@ EdgeCollider2D:
   m_CompositeOperation: 0
   m_CompositeOrder: 0
   m_Offset: {x: 0, y: 0}
-  m_EdgeRadius: 0
+  m_EdgeRadius: 20
   m_Points:
-  - {x: -17.65, y: 9.9}
-  - {x: 17.65, y: 9.9}
-  - {x: 17.65, y: -9.9}
-  - {x: -17.65, y: -9.9}
-  - {x: -17.65, y: 9.9}
+  - {x: -37.65, y: 29.9}
+  - {x: 37.65, y: 29.9}
+  - {x: 37.65, y: -29.9}
+  - {x: -37.65, y: -29.9}
+  - {x: -37.65, y: 29.9}
   m_AdjacentStartPoint: {x: 0, y: 0}
   m_AdjacentEndPoint: {x: 0, y: 0}
   m_UseAdjacentStartPoint: 0

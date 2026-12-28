@@ -63,8 +63,6 @@ MonoBehaviour:
   _connectionRadius: 3.5
   _physicalRadius: 1
   _maxStorage: 20
-  _dragForceMultiplier: 15
-  _maxDragSpeed: 30
   _isRunning: 1
   _isBeingDragged: 0
   _currentEnergy: 0
@@ -72,7 +70,6 @@ MonoBehaviour:
   _productionPerTick: 1
   _outputTransferSpeed: 5
   _animSpeed: 0.5
-  _enableLogs: 1
 --- !u!50 &9150112361051098576
 Rigidbody2D:
   serializedVersion: 5
@@ -1298,7 +1295,7 @@ MonoBehaviour:
     snap: 1
     size: 20
     spacing: 1
-    offset: 0.016745951
+    offset: 0
     shapeModifier: 1
   fill:
     type: 0

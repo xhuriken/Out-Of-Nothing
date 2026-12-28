@@ -1533,8 +1533,6 @@ MonoBehaviour:
   _connectionRadius: 3.5
   _physicalRadius: 1.4
   _maxStorage: 20
-  _dragForceMultiplier: 15
-  _maxDragSpeed: 30
   _isRunning: 1
   _isBeingDragged: 0
   _currentEnergy: 0

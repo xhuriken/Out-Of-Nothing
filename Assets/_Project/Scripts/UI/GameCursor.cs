@@ -37,9 +37,7 @@ public class GameCursor : MonoBehaviour
     [Header("Mode Switch")]
     [SerializeField] private float _modeSwitchDuration = 0.3f;
 
-    private Camera _mainCamera;
     private Vector3 _velocity = Vector3.zero;
-    private float _initialOrthoSize = 5f;
 
     private float _largeDiscInitialRadius;
     private float _largeDiscInitialThickness;
@@ -72,12 +70,6 @@ public class GameCursor : MonoBehaviour
 
     private void Start()
     {
-        _mainCamera = Camera.main; // TODO: Cache this properly based on project rules
-        if (_mainCamera != null)
-        {
-            _initialOrthoSize = _mainCamera.orthographicSize;
-        }
-
         if (_largeDisc != null)
         {
             _largeDiscInitialRadius = _largeDisc.Radius;
@@ -97,27 +89,12 @@ public class GameCursor : MonoBehaviour
 
     private void Update()
     {
-        if (_mainCamera == null)
-        {
-            _mainCamera = Camera.main;
-            if (_mainCamera != null)
-            {
-                _initialOrthoSize = _mainCamera.orthographicSize;
-            }
-        }
-
-        if (_mainCamera == null) return;
-
         // Automatically toggle cursor visibility based on the menu state
         bool isMenuOpen = MenuController.Instance != null && MenuController.Instance.IsOpen;
         Cursor.visible = isMenuOpen;
 
-        float scaleFactor = 1f;
-        if (_initialOrthoSize > 0.001f)
-        {
-            scaleFactor = _mainCamera.orthographicSize / _initialOrthoSize;
-        }
-        transform.localScale = isMenuOpen ? Vector3.zero : (Vector3.one * scaleFactor);
+        // Same size on the screen at every zoom, in every scene
+        transform.localScale = isMenuOpen ? Vector3.zero : (Vector3.one * CameraController.ViewScale);
 
         if (isMenuOpen || GameInputManager.Instance == null) return; // Skip tracking and smoothing when menu is open
 

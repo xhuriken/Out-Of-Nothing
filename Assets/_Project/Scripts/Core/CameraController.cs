@@ -12,16 +12,19 @@ public class CameraController : MonoBehaviour
     public static CameraController Instance { get; private set; }
 
     [Header("Zoom Limits & Sensitivity")]
+    [Tooltip("Size of the normal view, the one the game starts with. What must feel the same at every zoom is measured from it.")]
+    [SerializeField] private float _normalViewSize = 9.8f;
+
     [Tooltip("Maximum zoom (smallest orthographic size allowed).")]
     [SerializeField] private float _maxZoomSize = 3f;
 
-    [Tooltip("Sensitivity of the scroll wheel zoom.")]
-    [SerializeField] private float _zoomSpeed = 0.05f;
+    [Tooltip("How much one notch of the wheel changes the size of the view (0.15 = 15%). It feels the same at every zoom level.")]
+    [SerializeField] private float _zoomPerNotch = 0.15f;
 
     [Tooltip("Smooth time for camera orthographic size transitions.")]
     [SerializeField] private float _smoothTime = 0.2f;
 
-    [Tooltip("Multiplier applied to zoom speed when holding Control.")]
+    [Tooltip("How many notches one notch counts for when holding Control.")]
     [SerializeField] private float _ctrlZoomMultiplier = 5f;
 
     private Camera _camera;
@@ -82,6 +85,11 @@ public class CameraController : MonoBehaviour
             && center.y > view.yMin - radius && center.y < view.yMax + radius;
     }
 
+    /// <summary>
+    /// Gets how many times larger than the normal view the current view is. It is 1 when the scene has no camera controller.
+    /// </summary>
+    public static float ViewScale => Instance == null ? 1f : Instance.CurrentOrthoSize / Instance._normalViewSize;
+
     private void ReadView()
     {
         if (_camera == null) return;
@@ -94,20 +102,12 @@ public class CameraController : MonoBehaviour
     /// Adjusts the target orthographic size based on scroll input.
     /// Positive values zoom in, negative values zoom out.
     /// </summary>
-    /// <param name="scrollDelta">The scroll wheel input value.</param>
+    /// <param name="notches">Notches of the wheel since the last frame. A fast scroll gives several at once, a trackpad gives fractions.</param>
     /// <param name="focusPoint">World point that stays at the same place on the screen during the zoom.</param>
-    public void AdjustZoom(float scrollDelta, Vector2 focusPoint)
+    public void AdjustZoom(float notches, Vector2 focusPoint)
     {
         if (_camera == null) return;
-        if (Mathf.Approximately(scrollDelta, 0f)) return;
-
-        // Auto-scale normalized/small scroll values (e.g. from trackpads or specific OS configurations)
-        // A typical scroll wheel notch is +/-120. If we receive a small value (e.g., +/-1), we scale it up.
-        float normalizedDelta = scrollDelta;
-        if (Mathf.Abs(normalizedDelta) > 0f && Mathf.Abs(normalizedDelta) < 1.5f)
-        {
-            normalizedDelta *= 120f;
-        }
+        if (Mathf.Approximately(notches, 0f)) return;
 
         // Calculate the maximum dezoom limit based on the current GameZone size and camera aspect ratio
         float maxDezoomSize = GetMaxDezoomSize();
@@ -122,16 +122,15 @@ public class CameraController : MonoBehaviour
         // Ensure target ortho size starts clamped within bounds if it was out of bounds
         _targetOrthoSize = Mathf.Clamp(_targetOrthoSize, minZoomSize, maxDezoomSize);
 
-        // Calculate new target orthographic size. 
-        // We invert the sign of normalizedDelta because scrolling UP (positive) should zoom IN (reduce size).
-        float speedMultiplier = 1f;
         if (Keyboard.current != null && (Keyboard.current.leftCtrlKey.isPressed || Keyboard.current.rightCtrlKey.isPressed))
         {
-            speedMultiplier = _ctrlZoomMultiplier;
+            notches *= _ctrlZoomMultiplier;
         }
-        float change = -normalizedDelta * _zoomSpeed * 0.1f * speedMultiplier;
-        
-        float newTargetOrthoSize = Mathf.Clamp(_targetOrthoSize + change, minZoomSize, maxDezoomSize);
+
+        // Each notch multiplies the size, so it looks the same from close and from far.
+        // The sign is inverted because scrolling UP (positive) should zoom IN (reduce size).
+        float zoomFactor = Mathf.Pow(1f + _zoomPerNotch, -notches);
+        float newTargetOrthoSize = Mathf.Clamp(_targetOrthoSize * zoomFactor, minZoomSize, maxDezoomSize);
 
         // Calculate target camera position to keep the focus point at the same screen viewport position
         float sizeOld = _camera.orthographicSize;

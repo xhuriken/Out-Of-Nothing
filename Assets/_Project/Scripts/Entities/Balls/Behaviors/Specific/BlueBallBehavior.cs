@@ -3,7 +3,7 @@ using System;
 using UnityEngine;
 
 /// <summary>
-/// Specific behavior for the Blue Ball, pausing on collision.
+/// Specific behavior for the Blue Ball, pausing on collision and when a machine throws it.
 /// </summary>
 [Serializable]
 public class BlueBallBehavior : BallBehavior
@@ -114,6 +114,15 @@ public class BlueBallBehavior : BallBehavior
             //_positionStart = ball.transform.position;
             //_oscillationTime = 0f;
         }
+    }
+
+    /// <summary>
+    /// The ball flies where the machine throws it: the wave waits, even if a pause was about to end.
+    /// </summary>
+    public override void OnThrown(BallEntity ball)
+    {
+        _isPaused = true;
+        _currentPauseTimer = _pauseDuration;
     }
 
     /// <summary>
