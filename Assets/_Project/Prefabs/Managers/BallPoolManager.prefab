@@ -58,4 +58,4 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ad56c772c51e4ad44b823048b275aaba, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::BallJellySystem
+  m_EditorClassIdentifier: Assembly-CSharp::BallSystem

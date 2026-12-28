@@ -1,0 +1,53 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// Runs every active ball in one loop: its physics at each physics step, its jelly at each frame.
+/// Unity calls this script once instead of calling each ball, which counts with thousands of balls.
+/// It comes after the other scripts, so what they ask of a ball is done in the same physics step.
+/// Sits next to the BallPoolManager.
+/// </summary>
+[DefaultExecutionOrder(100)]
+public class BallSystem : MonoBehaviour
+{
+    private static readonly List<BallEntity> _balls = new List<BallEntity>();
+
+    /// <summary>
+    /// Starts to run a ball.
+    /// </summary>
+    public static void Add(BallEntity ball)
+    {
+        ball.SystemIndex = _balls.Count;
+        _balls.Add(ball);
+    }
+
+    /// <summary>
+    /// Stops running a ball. The last ball of the list takes its place, so the cost does not depend on the number of balls.
+    /// </summary>
+    public static void Remove(BallEntity ball)
+    {
+        int last = _balls.Count - 1;
+        _balls[ball.SystemIndex] = _balls[last];
+        _balls[ball.SystemIndex].SystemIndex = ball.SystemIndex;
+        _balls.RemoveAt(last);
+    }
+
+    private void FixedUpdate()
+    {
+        float time = Time.time;
+        float deltaTime = Time.deltaTime;
+        for (int i = 0; i < _balls.Count; i++)
+        {
+            _balls[i].Step(time, deltaTime);
+        }
+    }
+
+    private void Update()
+    {
+        float deltaTime = Time.deltaTime;
+        for (int i = 0; i < _balls.Count; i++)
+        {
+            _balls[i].Jelly.Animate(deltaTime);
+        }
+    }
+}

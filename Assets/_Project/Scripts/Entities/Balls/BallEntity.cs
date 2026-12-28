@@ -85,7 +85,7 @@ public class BallEntity : MonoBehaviour, IDraggable
         public System.Action<BallEntity> OnSplit;
     }
 
-    // Effects that end by themselves. FixedUpdate watches their end time (game time).
+    // Effects that end by themselves. Step() watches their end time (game time).
     private readonly List<IgnoredCollider> _ignoredColliders = new List<IgnoredCollider>();
     private float _heavyMassEndTime;
 
@@ -105,6 +105,16 @@ public class BallEntity : MonoBehaviour, IDraggable
 
     private BallPhysicsPassport _passport;
     public BallPhysicsPassport Passport => _passport;
+
+    /// <summary>
+    /// Squishy look of the ball.
+    /// </summary>
+    public BallJellyBounce Jelly { get; private set; }
+
+    /// <summary>
+    /// Place of this ball in the list of BallSystem.
+    /// </summary>
+    public int SystemIndex { get; set; }
 
     public float ColliderRadius => _data.radius + (_renderer.Thickness / 2);
 
@@ -134,6 +144,7 @@ public class BallEntity : MonoBehaviour, IDraggable
         _rb = GetComponent<Rigidbody2D>();
         _collider = GetComponent<CircleCollider2D>();
         _passport = GetComponent<BallPhysicsPassport>();
+        Jelly = GetComponent<BallJellyBounce>();
         // Find the behavior component added to the prefab
         _behavior = GetComponent<BallBehavior>();
 
@@ -142,16 +153,18 @@ public class BallEntity : MonoBehaviour, IDraggable
         if (_data != null) ApplyData(_data);
     }
 
-    private void FixedUpdate()
+    /// <summary>
+    /// Does what the ball has to do before each physics step. Called by BallSystem.
+    /// </summary>
+    public void Step(float time, float deltaTime)
     {
-        EndExpiredEffects();
-
-        if (_isProcessing) return;
+        EndExpiredEffects(time);
 
         // Skip behavior execution if being dragged
-        if (_isBeingDragged) return;
+        if (!_isProcessing && !_isBeingDragged) _behavior?.ExecuteFixedUpdate(this, deltaTime);
 
-        _behavior?.ExecuteFixedUpdate(this, Time.fixedDeltaTime);
+        _passport.ApplyRequests();
+        Jelly.DetectImpact(_passport.TrueVelocity, time);
     }
 
     /// <summary>
@@ -303,6 +316,7 @@ public class BallEntity : MonoBehaviour, IDraggable
 
     private void OnEnable()
     {
+        BallSystem.Add(this);
         _behavior?.OnEnableBehavior(this);
     }
 
@@ -310,6 +324,7 @@ public class BallEntity : MonoBehaviour, IDraggable
     {
         // Debug.Log($"[DIAGNOSTIC] Ball {gameObject.name} (ID: {(_data != null ? _data.id : "null")}) was deactivated. Stack Trace:\n{System.Environment.StackTrace}");
 
+        BallSystem.Remove(this);
         Removed?.Invoke();
         ResetState();
         _behavior?.OnDisableBehavior(this);
@@ -402,13 +417,13 @@ public class BallEntity : MonoBehaviour, IDraggable
     /// <summary>
     /// Ends the temporary effects whose time is over.
     /// </summary>
-    private void EndExpiredEffects()
+    private void EndExpiredEffects(float time)
     {
-        if (Time.time >= _heavyMassEndTime) EndHeavyMass();
+        if (time >= _heavyMassEndTime) EndHeavyMass();
 
         for (int i = _ignoredColliders.Count - 1; i >= 0; i--)
         {
-            if (Time.time >= _ignoredColliders[i].EndTime) EndIgnoredCollision(i);
+            if (time >= _ignoredColliders[i].EndTime) EndIgnoredCollision(i);
         }
     }
 

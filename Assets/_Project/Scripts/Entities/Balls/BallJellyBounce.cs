@@ -3,7 +3,7 @@ using UnityEngine;
 
 /// <summary>
 /// Handles the squishy jelly-like bounce feedback upon collision.
-/// Each ball has one damped spring. BallJellySystem moves the springs of all the balls in one loop.
+/// Each ball has one damped spring. BallSystem moves the springs of all the balls in one loop.
 /// </summary>
 public class BallJellyBounce : MonoBehaviour
 {
@@ -46,11 +46,6 @@ public class BallJellyBounce : MonoBehaviour
     private BallEntity _ball;
     private Rigidbody2D _rb;
 
-    /// <summary>
-    /// Place of this ball in the list of BallJellySystem.
-    /// </summary>
-    public int SystemIndex { get; set; }
-
     private void Awake()
     {
         _ball = GetComponent<BallEntity>();
@@ -61,16 +56,14 @@ public class BallJellyBounce : MonoBehaviour
     {
         // Reset last velocity to prevent false-positive impacts upon spawning from object pools
         _lastVelocity = _rb.linearVelocity;
-        BallJellySystem.Add(this);
     }
 
     /// <summary>
     /// Looks for an impact since the last physics step and pushes the spring.
     /// </summary>
-    public void DetectImpact(float time)
+    public void DetectImpact(Vector2 currentVelocity, float time)
     {
         // Calculate the change in velocity (delta V) to detect impacts and sudden forces
-        Vector2 currentVelocity = _rb.linearVelocity;
         Vector2 velocityChange = currentVelocity - _lastVelocity;
         _lastVelocity = currentVelocity;
 
@@ -144,7 +137,6 @@ public class BallJellyBounce : MonoBehaviour
 
     private void OnDisable()
     {
-        BallJellySystem.Remove(this);
         ResetJellyState();
         _lastCollisionTime = 0f;
     }

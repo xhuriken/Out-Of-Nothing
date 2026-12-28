@@ -8,7 +8,7 @@ using UnityEngine;
 public abstract class BallBehavior : MonoBehaviour
 {
     /// <summary>
-    /// Core physics loop executed inside FixedUpdate.
+    /// Core physics loop, executed before each physics step.
     /// </summary>
     public virtual void ExecuteFixedUpdate(BallEntity ball, float fixedDeltaTime) { }
 

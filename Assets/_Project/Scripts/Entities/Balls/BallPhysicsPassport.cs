@@ -36,6 +36,7 @@ public class BallPhysicsPassport : MonoBehaviour
     private Vector2 _nextVelocity;
     private bool _hasOverrideThisFrame;
     private Vector2 _trueVelocity;
+    private bool _isSmoothed;
 
     public Rigidbody2D Rb => _rb;
     public Vector2 TrueVelocity => _trueVelocity;
@@ -43,6 +44,7 @@ public class BallPhysicsPassport : MonoBehaviour
     private void Awake()
     {
         _rb = GetComponent<Rigidbody2D>();
+        _isSmoothed = _rb.interpolation == RigidbodyInterpolation2D.Interpolate;
     }
 
     /// <summary>
@@ -86,7 +88,10 @@ public class BallPhysicsPassport : MonoBehaviour
         }
     }
 
-    private void FixedUpdate()
+    /// <summary>
+    /// Applies the requests received since the last physics step. Called by the ball, just before physics moves it.
+    /// </summary>
+    public void ApplyRequests()
     {
         // Apply the resolved override if one was requested
         if (_hasOverrideThisFrame)
@@ -100,6 +105,19 @@ public class BallPhysicsPassport : MonoBehaviour
 
         // Store the actual physics velocity so other scripts can read it during collisions
         _trueVelocity = _rb.linearVelocity;
+        SmoothOnlyIfMoving();
+    }
+
+    /// <summary>
+    /// Only a ball that moves is smoothed between two physics steps: it costs as much for one that rests, like most cables.
+    /// </summary>
+    private void SmoothOnlyIfMoving()
+    {
+        bool isMoving = _trueVelocity != Vector2.zero;
+        if (isMoving == _isSmoothed) return;
+
+        _isSmoothed = isMoving;
+        _rb.interpolation = isMoving ? RigidbodyInterpolation2D.Interpolate : RigidbodyInterpolation2D.None;
     }
 
     /// <summary>
