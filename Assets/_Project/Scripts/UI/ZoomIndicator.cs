@@ -35,6 +35,9 @@ public class ZoomIndicator : MonoBehaviour
     private float _lastOrthoSize;
     private float _lastZoomTime;
     private float _defaultDezoomSize;
+
+    // Zoom the lines show now: x = current size, y = smallest size, z = largest size.
+    private Vector3 _drawnZoom;
     private bool _isVisible;
     private Tween _fadeTween;
 
@@ -69,8 +72,7 @@ public class ZoomIndicator : MonoBehaviour
     }
 
     /// <summary>
-    /// Updates the indicator line height based on camera zoom level relative to the background reference.
-    /// Also manages the ShapeGroup fading on zoom updates.
+    /// Follows the camera zoom: redraws the lines when it changes, and manages the ShapeGroup fading.
     /// </summary>
     private void Update()
     {
@@ -105,10 +107,20 @@ public class ZoomIndicator : MonoBehaviour
             FadeOut();
         }
 
-        if (_backgroundLine == null || _indicatorLine == null) return;
+        Vector3 zoom = new Vector3(currentOrtho, CameraController.Instance.MaxZoomSize, CameraController.Instance.MaxDezoomSize);
+        if (!zoom.Equals(_drawnZoom))
+        {
+            _drawnZoom = zoom;
+            UpdateLines(currentOrtho, zoom.y, zoom.z);
+        }
+    }
 
-        float minZoom = CameraController.Instance.MaxZoomSize;
-        float maxZoom = CameraController.Instance.MaxDezoomSize;
+    /// <summary>
+    /// Sets the indicator line height based on camera zoom level relative to the background reference.
+    /// </summary>
+    private void UpdateLines(float currentOrtho, float minZoom, float maxZoom)
+    {
+        if (_backgroundLine == null || _indicatorLine == null) return;
 
         float range = maxZoom - minZoom;
         float t = range > 0.001f ? Mathf.Clamp01((maxZoom - currentOrtho) / range) : 0f;

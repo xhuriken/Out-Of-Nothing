@@ -77,7 +77,6 @@ public class JournalToggleSlider : MonoBehaviour
     // Cette fonction sera appelée quand on clique sur la boule
     public void ToggleSlider()
     {
-        Debug.Log("press");
         // Sécurité pour éviter le spam pendant l'animation
         if (isAnimating) return;
         

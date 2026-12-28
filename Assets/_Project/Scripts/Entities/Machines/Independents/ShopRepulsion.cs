@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -21,14 +22,25 @@ public class ShopRepulsion : MonoBehaviour
     private LayerMask _repelLayerMask;
 
     private Shop _shop;
-    private readonly Collider2D[] _repelCollidersBuffer = new Collider2D[64];
+    private ContactFilter2D _repelFilter;
+    private ContactFilter2D _obstacleFilter;
+    private readonly List<Collider2D> _collidersInRange = new List<Collider2D>();
+    private readonly HashSet<Rigidbody2D> _processedBodies = new HashSet<Rigidbody2D>();
+    private readonly List<RaycastHit2D> _obstacleHits = new List<RaycastHit2D>();
 
     /// <summary>
-    /// Retrieves the reference to the main Shop component.
+    /// Retrieves the reference to the main Shop component and prepares the filters of the physics queries.
     /// </summary>
     private void Awake()
     {
         _shop = GetComponent<Shop>();
+
+        _repelFilter.SetLayerMask(_repelLayerMask);
+        _repelFilter.useTriggers = Physics2D.queriesHitTriggers;
+
+        // Only solid colliders stop a repelled machine
+        _obstacleFilter.SetLayerMask(_repelLayerMask);
+        _obstacleFilter.useTriggers = false;
     }
 
     /// <summary>
@@ -53,33 +65,19 @@ public class ShopRepulsion : MonoBehaviour
     {
         float gRadius = _shop.GRadius;
         float currentRepelRadius = gRadius + _repelRadiusOffset;
-        int count = Physics2D.OverlapCircleNonAlloc(transform.position, currentRepelRadius, _repelCollidersBuffer, _repelLayerMask);
+        Physics2D.OverlapCircle(transform.position, currentRepelRadius, _repelFilter, _collidersInRange);
+        _processedBodies.Clear();
 
-        for (int i = 0; i < count; i++)
+        foreach (Collider2D col in _collidersInRange)
         {
-            Collider2D col = _repelCollidersBuffer[i];
             if (col.gameObject == gameObject)
             {
                 continue;
             }
 
-            Rigidbody2D targetRb = col.attachedRigidbody;
-            if (targetRb == null)
-            {
-                continue;
-            }
-
             // Prevent processing the same Rigidbody multiple times if it has multiple colliders
-            bool alreadyProcessed = false;
-            for (int j = 0; j < i; j++)
-            {
-                if (_repelCollidersBuffer[j].attachedRigidbody == targetRb)
-                {
-                    alreadyProcessed = true;
-                    break;
-                }
-            }
-            if (alreadyProcessed)
+            Rigidbody2D targetRb = col.attachedRigidbody;
+            if (targetRb == null || !_processedBodies.Add(targetRb))
             {
                 continue;
             }
@@ -115,26 +113,20 @@ public class ShopRepulsion : MonoBehaviour
 
                     if (distance > 0f)
                     {
-                        ContactFilter2D contactFilter = new ContactFilter2D();
-                        contactFilter.SetLayerMask(_repelLayerMask);
-                        contactFilter.useLayerMask = true;
-                        contactFilter.useTriggers = false;
-
-                        RaycastHit2D[] hits = new RaycastHit2D[5];
-                        int hitCount = targetRb.Cast(pushDirection, contactFilter, hits, distance);
+                        int hitCount = targetRb.Cast(pushDirection, _obstacleFilter, _obstacleHits, distance);
 
                         if (hitCount > 0)
                         {
                             float minFraction = 1f;
-                            for (int hitIdx = 0; hitIdx < hitCount; hitIdx++)
+                            foreach (RaycastHit2D hit in _obstacleHits)
                             {
-                                if (hits[hitIdx].collider.gameObject == targetRb.gameObject || hits[hitIdx].collider.gameObject == gameObject)
+                                if (hit.collider.gameObject == targetRb.gameObject || hit.collider.gameObject == gameObject)
                                 {
                                     continue;
                                 }
-                                if (hits[hitIdx].fraction < minFraction)
+                                if (hit.fraction < minFraction)
                                 {
-                                    minFraction = hits[hitIdx].fraction;
+                                    minFraction = hit.fraction;
                                 }
                             }
                             distance *= minFraction;
@@ -174,7 +166,7 @@ public class ShopRepulsion : MonoBehaviour
                 {
                     // Push dynamic balls using physics forces
                     float force = _repelForce * forceMultiplier;
-                    if (targetRb.GetComponent<BallEntity>() != null)
+                    if (targetRb.TryGetComponent(out BallEntity _))
                     {
                         force *= 1.5f; // Extra push for balls to feel dynamic
                     }

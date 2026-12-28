@@ -100,12 +100,4 @@ public class MonologueEventSO : ScriptableObject
                 return lines[randomIndex];
         }
     }
-
-    /// <summary>
-    /// Resets the sequential index back to 0.
-    /// </summary>
-    public void ResetSequence()
-    {
-        _currentIndex = 0;
-    }
 }

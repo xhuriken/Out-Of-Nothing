@@ -16,9 +16,8 @@ public class JournalSlot : MonoBehaviour, IPointerEnterHandler, IPointerExitHand
 
     private GameObject currentPreview;
     private Vector3 originalSlotScale;
-    private readonly Vector3 targetPreviewScale = Vector3.one;
 
-    // Sauvegarde locale des données de ce slot
+    // Sauvegarde locale des donnÃ©es de ce slot
     private ItemData itemData;
     private JournalManager manager;
 
@@ -27,7 +26,7 @@ public class JournalSlot : MonoBehaviour, IPointerEnterHandler, IPointerExitHand
         originalSlotScale = transform.localScale;
     }
 
-    // On passe maintenant le manager en paramètre pour pouvoir l'avertir du clic
+    // On passe maintenant le manager en paramÃ¨tre pour pouvoir l'avertir du clic
     public void Setup(ItemData data, JournalManager journalManager)
     {
         itemData = data;
@@ -45,15 +44,15 @@ public class JournalSlot : MonoBehaviour, IPointerEnterHandler, IPointerExitHand
                 previewRt.anchoredPosition = Vector2.zero;
 
                 // --- LA CORRECTION EST ICI ---
-                // Au lieu d'imposer Vector3.one, on va lire l'échelle configurée sur ton PREFAB visuel
+                // Au lieu d'imposer Vector3.one, on va lire l'Ã©chelle configurÃ©e sur ton PREFAB visuel
                 Vector3 originalPrefabScale = data.previewPrefab.transform.localScale;
 
-                // On applique cette échelle d'origine pour que le visuel garde sa vraie taille dans le slot
+                // On applique cette Ã©chelle d'origine pour que le visuel garde sa vraie taille dans le slot
                 previewRt.localScale = originalPrefabScale;
             }
         }
 
-        // Gestion des états (Débloqué / Bloqué)
+        // Gestion des Ã©tats (DÃ©bloquÃ© / BloquÃ©)
         if (data.isUnlocked)
         {
             if (currentPreview != null) currentPreview.SetActive(true);
@@ -76,7 +75,7 @@ public class JournalSlot : MonoBehaviour, IPointerEnterHandler, IPointerExitHand
     // --- DETECTION DU CLIC ---
     public void OnPointerClick(PointerEventData eventData)
     {
-        // On n'autorise le clic que si l'objet est débloqué !
+        // On n'autorise le clic que si l'objet est dÃ©bloquÃ© !
         if (itemData != null && itemData.isUnlocked && manager != null)
         {
             // Petit effet visuel de "pression" au clic
@@ -85,14 +84,14 @@ public class JournalSlot : MonoBehaviour, IPointerEnterHandler, IPointerExitHand
                 transform.DOScale(originalSlotScale * hoverScale, 0.1f);
             });
 
-            // On envoie les données de cet objet au manager du journal
+            // On envoie les donnÃ©es de cet objet au manager du journal
             manager.SelectItem(itemData);
         }
     }
 
     public void OnPointerEnter(PointerEventData eventData)
     {
-        if (itemData != null && !itemData.isUnlocked) return; // Pas de survol si bloqué
+        if (itemData != null && !itemData.isUnlocked) return; // Pas de survol si bloquÃ©
 
         transform.DOKill();
         transform.DOScale(originalSlotScale * hoverScale, hoverDuration).SetEase(hoverEase);

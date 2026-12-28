@@ -11,6 +11,7 @@ This document provides a comprehensive technical audit of the "Out-Of-Nothing" p
     - `BallPoolManager`: Handles object pooling for all ball entities.
     - `EnergyManager`: Orchestrates the energy grid topology and recalculations.
     - `GameInputManager`: Routes unified input to world entities.
+    - `IncrementManager`: Holds the points and shows them once per frame at most, written by `ShortNumber` (950, 1.25K, 3.40M, 1.20e15).
 - **Strategy & Prototype Pattern**: Used for Ball logic. `BallDataSO` holds a `BallBehavior` template which is cloned by each instance of `BallEntity`. This ensures logic is separate from physical representation and avoids shared state issues.
 - **Graph-Based Distribution**: The energy system uses a Flood Fill (BFS) algorithm to detect isolated clusters of connected machines/balls, forming independent `EnergyNetwork` instances.
 - **Proxy Pattern**: Machines (e.g., `PressMachine`, `BumperMachine`) use `MachineColliderProxy` to forward physics events from child objects to the main machine logic.
@@ -89,16 +90,16 @@ This document provides a comprehensive technical audit of the "Out-Of-Nothing" p
 | Feature | Details |
 | :--- | :--- |
 | **Purpose** | A machine that acts as a purchasable spawner for balls. It spawns selectable ball slots in a circle and ejects the purchased ball. |
-| **Logic & Algorithms** | Inherits directly from `MonoBehaviour` and implements `IDraggable` (decoupled from the energy grid). Uses the `[ExecuteAlways]` attribute to update visuals and parameters dynamically both in the editor scene view and at runtime. Uses `DOTween` for spawning slots and hiding slots in **local space** (ensuring they follow the parent Shop transform perfectly when dragged). Performs currency verification with `IncrementManager.Instance.Points`. Ejection instantiates the purchased ball at the center, sets its scale initially to zero, applies a temporary heavy mass via `SetTemporaryHeavyMass(2f, 50f)` on the `BallEntity`, applies a physical dynamic impulse force via `Rb.AddForce` in the direction of the purchased slot, and tweens its scale to normal size (`Vector3.one`) over `0.5s`. Synchronizes `_gRadius` in `OnValidate`, `Start`, and `Update` to the visual discs, colliders, and shader properties. Continuously tracks `_lastPosition` to dynamically update the shader's `_ReflectCenter` property block in `LateUpdate()` whenever the Shop moves. Closes the shop interface when dragged or attracted by the black hole, and reopens it when the drag ends (if it was previously open and is not being expelled/attracted). |
-| **Exposed Members** | `_ballShopContainer` (GameObject), `_discComponent` (Disc), `_backgroundDisc` (Disc), `_shaderRenderer` (SpriteRenderer), `_reflectRenderer` (SpriteRenderer), `_gRadius` (float), `_mainDiscOffset` (float), `_backgroundOffset` (float), `_shaderOffset` (float), `_reflectShaderOffset` (float), `_radius` (float) (spawner layout multiplier), `_moveDuration` (float), `_spawnDelay` (float), `_hideDelay` (float), `_postHideDelay` (float), `_shopDetectionRadius` (float), `_expelForce` (float), `_dragForceMultiplier` (float), `_maxDragSpeed` (float), `_wasOpenBeforeDrag` (bool). |
+| **Logic & Algorithms** | Inherits directly from `MonoBehaviour` and implements `IDraggable` (decoupled from the energy grid). Uses the `[ExecuteAlways]` attribute to update visuals and parameters dynamically both in the editor scene view and at runtime. Uses `DOTween` for spawning slots and hiding slots in **local space** (ensuring they follow the parent Shop transform perfectly when dragged). Performs currency verification with `IncrementManager.Instance.Points`. Ejection instantiates the purchased ball at the center, sets its scale initially to zero, ignores collisions with the Shop for `0.5s` or until the ball goes back to the pool, applies a temporary heavy mass via `SetTemporaryHeavyMass(2f, 50f)` on the `BallEntity`, applies a physical dynamic impulse force via `Rb.AddForce` in the direction of the purchased slot, and tweens its scale to normal size (`Vector3.one`) over `0.5s`. Synchronizes `_gRadius` to the visual discs, collider, and shader properties when the radius or the black hole attraction changes. Tracks `_lastPosition` to dynamically update the shader's `_ReflectCenter` property block in `LateUpdate()` whenever the Shop moves. Closes the shop interface when dragged or attracted by the black hole, and reopens it when the drag ends (if it was previously open and is not being expelled/attracted). |
+| **Exposed Members** | `_ballShopContainer` (GameObject), `_discComponent` (Disc), `_backgroundDisc` (Disc), `_shaderRenderer` (SpriteRenderer), `_reflectRenderer` (SpriteRenderer), `_gRadius` (float), `_mainDiscOffset` (float), `_backgroundOffset` (float), `_shaderOffset` (float), `_reflectShaderOffset` (float), `_radius` (float) (spawner layout multiplier), `_moveDuration` (float), `_spawnDelay` (float), `_hideDelay` (float), `_postHideDelay` (float), `_expelForce` (float), `_dragForceMultiplier` (float), `_maxDragSpeed` (float), `_wasOpenBeforeDrag` (bool). |
 | **Dependencies** | `MonoBehaviour`, `IDraggable`, `BallShop`, `IncrementManager`, `BallPoolManager`, `DOTween`, `BallEntity`, `Shapes.Disc`, `SpriteRenderer`. |
 | **Debug Logs** | `[Shop] BallShopContainer is not assigned!` |
 
 #### **ShopRepulsion.cs** (Repulsion Field Component)
 | Feature | Details |
 | :--- | :--- |
-| **Purpose** | A separate component dedicated to repelling balls and other machines away from the shop when the shop GUI is inactive. |
-| **Logic & Algorithms** | Runs in `FixedUpdate`. Searches for colliders in a radius defined by the Shop's `GRadius` and `_repelRadiusOffset`. Repels dynamic rigidbodies (balls) via `AddForce` and kinematic rigidbodies (machines) via `MovePosition`. To prevent machines from overlapping or crossing out of bounds when repelled, kinematic bodies perform a `Rigidbody2D.Cast` sweep along their repulsion vector, shortening their movement to stop at the first obstacle contact point. Additionally, their target positions are mathematically clamped within the boundaries of `GameZone` using their physical radius. |
+| **Purpose** | A separate component dedicated to repelling balls and other machines away from the shop, whether its slots are open or not. |
+| **Logic & Algorithms** | Runs in `FixedUpdate`. Searches for every collider, without a limit, in a radius defined by the Shop's `GRadius` and `_repelRadiusOffset`. Repels dynamic rigidbodies (balls) via `AddForce` and kinematic rigidbodies (machines) via `MovePosition`. To prevent machines from overlapping or crossing out of bounds when repelled, kinematic bodies perform a `Rigidbody2D.Cast` sweep along their repulsion vector, shortening their movement to stop at the first obstacle contact point. Additionally, their target positions are mathematically clamped within the boundaries of `GameZone` using their physical radius. |
 | **Exposed Members** | `_repelForce` (float), `_repelRadiusOffset` (float), `_repelLayerMask` (LayerMask). |
 | **Dependencies** | `Shop`, `BallEntity`, `Rigidbody2D`, `Physics2D`. |
 | **Debug Logs** | N/A |
@@ -107,7 +108,7 @@ This document provides a comprehensive technical audit of the "Out-Of-Nothing" p
 | Feature | Details |
 | :--- | :--- |
 | **Purpose** | An individual purchasable ball slot child of the Shop. |
-| **Logic & Algorithms** | Exposes pricing and `BallDataSO` templates. Animates scale/movement during spawn/hide. Features an `IsInteractive` state flag that prevents clicks and hovers until deployment animations are fully complete. Exposes hover control via `SetHovered(bool)` (disabling Unity's native mouse messages). Features a visual shake and flash color feedback if funds are insufficient (`FlashPriceTextRed`). |
+| **Logic & Algorithms** | Exposes pricing (written by `ShortNumber`) and `BallDataSO` templates. Animates scale/movement during spawn/hide. Features an `IsInteractive` state flag that prevents clicks and hovers until deployment animations are fully complete. Exposes hover control via `SetHovered(bool)` (disabling Unity's native mouse messages). Features a visual shake and flash color feedback if funds are insufficient (`FlashPriceTextRed`). |
 | **Exposed Members** | `_identity` (BallIdentityData), `_priceText` (TMP_Text), `_visualDisc` (Disc). |
 | **Dependencies** | `BallDataSO`, `TextMeshPro`, `DOTween`, `Shapes.Disc`. |
 | **Debug Logs** | N/A |
@@ -150,8 +151,8 @@ This document provides a comprehensive technical audit of the "Out-Of-Nothing" p
 #### **BlackHolePhysics.cs** (Physics Attraction)
 | Feature | Details |
 | :--- | :--- |
-| **Purpose** | Handles gravity attraction forces and event horizon consumption. Excludes the Shop machine from consumption. |
-| **Logic & Algorithms** | **Hybrid Pull**: Applies a constant force to dynamic Rigidbody2D balls, and translates kinematic Rigidbody2D machines directly using `MovePosition`. Consumption is checked center-to-center (`distanceToCenter <= GRadius`) while attraction range is checked edge-to-edge. Reads `CurrentAttractPhysicsRadius` during overrides. |
+| **Purpose** | Handles gravity attraction forces and event horizon consumption. The Nightmare Ball is immune; `BlackHole.ConsumeEntity` expels the Shop instead of consuming it. |
+| **Logic & Algorithms** | Searches for every collider in range, without a limit, and processes each body once. **Hybrid Pull**: Applies a constant force to dynamic Rigidbody2D balls, and translates kinematic Rigidbody2D machines directly using `MovePosition`. Consumption is checked center-to-center (`distanceToCenter <= GRadius`) while attraction range is checked edge-to-edge. Reads `CurrentAttractPhysicsRadius` during overrides. |
 | **Exposed Members** | `_attractForce` (float), `_attractRadiusOffset` (float), `_targetLayerMask` (LayerMask). |
 | **Dependencies** | `BlackHole`, `Rigidbody2D`, `Collider2D`. |
 | **Debug Logs** | N/A |
@@ -169,7 +170,7 @@ This document provides a comprehensive technical audit of the "Out-Of-Nothing" p
 | Feature | Details |
 | :--- | :--- |
 | **Purpose** | Applies spaghettification and jitter/glitch rendering to attracted entities. |
-| **Logic & Algorithms** | Processes attracted entities inside the capture zone. Computes non-linear scale squashing/stretching based on target depth raised to `_shrinkPower`. Jitters scale and rotation at independent frequencies (`_glitchFrequencyBalls` / `_glitchFrequencyMachines`) to create organic glitches. |
+| **Logic & Algorithms** | Processes attracted entities inside the capture zone. Computes non-linear scale squashing/stretching based on target depth raised to `_shrinkPower`. Jitters the scale at independent frequencies (`_glitchFrequencyBalls` / `_glitchFrequencyMachines`) to create organic glitches. The Shop is scaled through its radius. An object that leaves the zone gets its normal look back, except a ball already recycled by the pool. |
 | **Exposed Members** | `_maxGlitchIntensityBalls` (float), `_maxGlitchIntensityMachines` (float), `_glitchFrequencyBalls` (float), `_glitchFrequencyMachines` (float), `_shrinkPower` (float). |
 | **Dependencies** | `BlackHole`, `BlackHolePhysics`. |
 | **Debug Logs** | N/A |

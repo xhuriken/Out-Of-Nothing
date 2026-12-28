@@ -6,6 +6,9 @@ using System.Collections.Generic;
 
 using Febucci.UI;
 
+/// <summary>
+/// Shows the monologue lines one after the other in their panel.
+/// </summary>
 public class MonologueUI : MonoBehaviour
 {
     [Header("UI References")]
@@ -20,12 +23,11 @@ public class MonologueUI : MonoBehaviour
     [SerializeField] private bool applyMysteriousTags = true;
     [SerializeField] [Range(0.01f, 3f)] private float typewriterSpeedMultiplier = 0.6f;
 
-    private Coroutine _displayCoroutine;
-    
-#pragma warning disable 0414
     private bool _isTypingFinished = false;
-#pragma warning restore 0414
 
+    /// <summary>
+    /// A line waiting for its turn.
+    /// </summary>
     private struct QueueItem
     {
         public string text;
@@ -35,6 +37,9 @@ public class MonologueUI : MonoBehaviour
     private Queue<QueueItem> _dialogueQueue = new Queue<QueueItem>();
     private bool _isDisplaying = false;
 
+    /// <summary>
+    /// Drops the waiting lines: a disabled panel stops its coroutines.
+    /// </summary>
     private void OnDisable()
     {
         if (_dialogueQueue != null)
@@ -42,9 +47,11 @@ public class MonologueUI : MonoBehaviour
             _dialogueQueue.Clear();
         }
         _isDisplaying = false;
-        _displayCoroutine = null;
     }
 
+    /// <summary>
+    /// Hides the panel and finds the text components that are not assigned.
+    /// </summary>
     private void Start()
     {
         // Hide panel at start
@@ -78,6 +85,9 @@ public class MonologueUI : MonoBehaviour
         
     }
 
+    /// <summary>
+    /// Stops listening to the typewriter.
+    /// </summary>
     private void OnDestroy()
     {
 
@@ -103,7 +113,7 @@ public class MonologueUI : MonoBehaviour
 
         if (!_isDisplaying)
         {
-            _displayCoroutine = StartCoroutine(Co_ProcessQueue());
+            StartCoroutine(Co_ProcessQueue());
         }
     }
 
@@ -121,9 +131,11 @@ public class MonologueUI : MonoBehaviour
         }
 
         _isDisplaying = false;
-        _displayCoroutine = null;
     }
 
+    /// <summary>
+    /// Types one line, keeps it on screen, then makes it disappear.
+    /// </summary>
     private IEnumerator Co_ShowLine(string text, float exposureTime)
     {
         monologuePanel.SetActive(true);
@@ -193,6 +205,9 @@ public class MonologueUI : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Called by the typewriter when the whole line is visible.
+    /// </summary>
     private void OnTypingFinished()
     {
         _isTypingFinished = true;

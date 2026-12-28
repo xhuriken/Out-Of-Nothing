@@ -25,7 +25,6 @@ public class JournalManager : MonoBehaviour
     [Header("Données du Jeu")]
     public List<ItemData> allItems;
 
-    private List<JournalSlot> spawnedSlots = new List<JournalSlot>();
     private List<GameObject> spawnedCraftSlots = new List<GameObject>();
     private GameObject currentLargePreview;
     private ItemData currentSelectedItem;
@@ -74,7 +73,6 @@ public class JournalManager : MonoBehaviour
         {
             Destroy(child.gameObject);
         }
-        spawnedSlots.Clear();
 
         List<ItemData> filteredItems = allItems.FindAll(item => item.type == targetType);
 
@@ -82,7 +80,6 @@ public class JournalManager : MonoBehaviour
         {
             GameObject newSlotObj = Instantiate(slotPrefab, gridLayoutGroup);
             JournalSlot slot = newSlotObj.GetComponent<JournalSlot>();
-            spawnedSlots.Add(slot);
 
             // On lui passe "this" (ce manager) en plus pour activer la détection du clic
             slot.Setup(filteredItems[i], this);

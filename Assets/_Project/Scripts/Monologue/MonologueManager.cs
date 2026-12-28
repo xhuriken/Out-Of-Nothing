@@ -3,8 +3,14 @@ using System.Collections;
 using System.Collections.Generic;
 using DG.Tweening;
 
+/// <summary>
+/// Triggers the monologues when their conditions are met, and spawns the First Ball, the Black Hole and the Shop at their story moment.
+/// </summary>
 public class MonologueManager : MonoBehaviour
 {
+    /// <summary>
+    /// Gets the manager of the current scene.
+    /// </summary>
     public static MonologueManager Instance { get; private set; }
 
     [Header("UI Reference")]
@@ -81,9 +87,9 @@ public class MonologueManager : MonoBehaviour
     private readonly HashSet<MonologueEventSO> _triggeredEvents = new HashSet<MonologueEventSO>();
     private readonly HashSet<MonologueEventSO> _metBallRequirements = new HashSet<MonologueEventSO>();
 
-    private Coroutine _ballCheckCoroutine;
-    private Coroutine _randomCheckCoroutine;
-
+    /// <summary>
+    /// Sets the singleton and finds the monologue panel if it is not assigned.
+    /// </summary>
     private void Awake()
     {
         // Setup Singleton
@@ -105,11 +111,14 @@ public class MonologueManager : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Starts the periodic checks and the monologues of the game start.
+    /// </summary>
     private void Start()
     {
         // Initialize evaluations
-        _ballCheckCoroutine = StartCoroutine(Co_CheckBallCounts());
-        _randomCheckCoroutine = StartCoroutine(Co_RandomPlaytimeCheck());
+        StartCoroutine(Co_CheckBallCounts());
+        StartCoroutine(Co_RandomPlaytimeCheck());
         
         CraftingManager.OnCraftExecuted += OnCraftExecuted;
 
@@ -117,11 +126,11 @@ public class MonologueManager : MonoBehaviour
         TriggerGameStartMonologues();
     }
 
+    /// <summary>
+    /// Stops listening to the crafts.
+    /// </summary>
     private void OnDestroy()
     {
-        if (_ballCheckCoroutine != null) StopCoroutine(_ballCheckCoroutine);
-        if (_randomCheckCoroutine != null) StopCoroutine(_randomCheckCoroutine);
-
         CraftingManager.OnCraftExecuted -= OnCraftExecuted;
     }
 
@@ -137,18 +146,8 @@ public class MonologueManager : MonoBehaviour
             return;
         }
 
-        if (monologueUI == null)
-        {
-            monologueUI = FindAnyObjectByType<MonologueUI>();
-            if (monologueUI == null)
-            {
-                Debug.LogError("MonologueManager: Cannot show monologue because MonologueUI is missing from the scene!");
-                return;
-            }
-        }
-
         MonologueLine line = monologueEvent.GetLine();
-        monologueUI.ShowLine(line.text, line.exposureTime);
+        TriggerMonologueDirect(line.text, line.exposureTime);
     }
 
     /// <summary>
@@ -160,12 +159,8 @@ public class MonologueManager : MonoBehaviour
     {
         if (monologueUI == null)
         {
-            monologueUI = FindAnyObjectByType<MonologueUI>();
-            if (monologueUI == null)
-            {
-                Debug.LogError("MonologueManager: Cannot show monologue because MonologueUI is missing from the scene!");
-                return;
-            }
+            Debug.LogError("MonologueManager: Cannot show monologue because MonologueUI is missing from the scene!");
+            return;
         }
 
         monologueUI.ShowLine(text, exposureTime);
@@ -174,6 +169,9 @@ public class MonologueManager : MonoBehaviour
 
     // --- EVALUATION UTILITIES ---
 
+    /// <summary>
+    /// Tells if this event can still trigger.
+    /// </summary>
     private bool ShouldEvaluate(MonologueEventSO mEvent)
     {
         if (mEvent == null) return false;
@@ -182,6 +180,9 @@ public class MonologueManager : MonoBehaviour
     }
 
     // --- GAME START EVALUATION ---
+    /// <summary>
+    /// Schedules every monologue of the game start.
+    /// </summary>
     private void TriggerGameStartMonologues()
     {
         foreach (var mEvent in monologueEvents)
@@ -193,6 +194,9 @@ public class MonologueManager : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Triggers a monologue of the game start after its delay, then the First Ball.
+    /// </summary>
     private IEnumerator Co_TriggerAfterDelay(MonologueEventSO mEvent)
     {
         yield return new WaitForSeconds(mEvent.StartDelay);
@@ -219,6 +223,9 @@ public class MonologueManager : MonoBehaviour
     }
 
     // --- BALL COUNT EVALUATION ---
+    /// <summary>
+    /// Checks the ball and point conditions at a fixed interval.
+    /// </summary>
     private IEnumerator Co_CheckBallCounts()
     {
         var wait = new WaitForSeconds(ballCountCheckInterval);
@@ -230,7 +237,7 @@ public class MonologueManager : MonoBehaviour
             if (!_hasTriggered20PointsEvent && IncrementManager.Instance != null && IncrementManager.Instance.Points >= 20)
             {
                 _hasTriggered20PointsEvent = true;
-                Trigger20PointsEvent();
+                RequestShopSpawn();
             }
 
             foreach (var mEvent in monologueEvents)
@@ -284,6 +291,9 @@ public class MonologueManager : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Tells if enough balls of each required type are in the game.
+    /// </summary>
     private bool AreBallRequirementsMet(MonologueEventSO mEvent)
     {
         var requirements = mEvent.BallRequirements;
@@ -303,27 +313,18 @@ public class MonologueManager : MonoBehaviour
         return true;
     }
 
+    /// <summary>
+    /// Counts the balls of one type that are in the game.
+    /// </summary>
     private int GetActiveBallCount(string ballId)
     {
-        if (BallPoolManager.Instance != null)
-        {
-            return BallPoolManager.Instance.GetActiveBallCount(ballId);
-        }
-
-        // Fallback: Search hierarchy if manager is missing (e.g. in test scenes)
-        int count = 0;
-        BallEntity[] balls = FindObjectsByType<BallEntity>(FindObjectsSortMode.None);
-        foreach (var ball in balls)
-        {
-            if (ball != null && ball.Data != null && ball.Data.id == ballId && ball.gameObject.activeInHierarchy)
-            {
-                count++;
-            }
-        }
-        return count;
+        return BallPoolManager.Instance != null ? BallPoolManager.Instance.GetActiveBallCount(ballId) : 0;
     }
 
     // --- CRAFTING EVALUATION ---
+    /// <summary>
+    /// Triggers the monologues that wait for this craft.
+    /// </summary>
     private void OnCraftExecuted(CraftRecipeSO recipe)
     {
         foreach (var mEvent in monologueEvents)
@@ -341,6 +342,9 @@ public class MonologueManager : MonoBehaviour
     }
 
     // --- RANDOM PLAYTIME EVALUATION ---
+    /// <summary>
+    /// Tries the random monologues at a fixed interval.
+    /// </summary>
     private IEnumerator Co_RandomPlaytimeCheck()
     {
         var wait = new WaitForSeconds(randomCheckInterval);
@@ -385,7 +389,7 @@ public class MonologueManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Spawns the Black Hole at Vector3.zero, sets GRadius to 0, and animates it to StartRadius over YDuration using InOutElastic.
+    /// Spawns the Black Hole at Vector3.zero, sets GRadius to 0, and animates it to StartRadius.
     /// </summary>
     private void SpawnBlackHole()
     {
@@ -413,21 +417,13 @@ public class MonologueManager : MonoBehaviour
 
             // Animate GRadius from 0 to targetRadius using the specified Ease and duration
             DOTween.To(() => bh.GRadius, x => bh.GRadius = x, targetRadius, _blackHoleSpawnDuration)
-                   .SetEase(_blackHoleSpawnEase);
+                   .SetEase(_blackHoleSpawnEase)
+                   .SetLink(bhObj);
         }
     }
 
     /// <summary>
-    /// Triggers the 20 points monologue and schedules the Shop spawn.
-    /// </summary>
-    private void Trigger20PointsEvent()
-    {
-       
-        StartCoroutine(Co_SpawnShopAfterDelay(_shopSpawnDelay));
-    }
-
-    /// <summary>
-    /// Triggers the Shop spawn sequence with the configured delay and animation.
+    /// Triggers the Shop spawn sequence with the configured delay and animation, when 20 points are reached.
     /// Exposes a public interface for spawning the Shop after Black Hole implosions/explosions.
     /// </summary>
     public void RequestShopSpawn()
@@ -499,7 +495,8 @@ public class MonologueManager : MonoBehaviour
 
             // Animate GRadius from 0 to targetRadius using the specified Ease and duration (Xtemps)
             DOTween.To(() => shop.GRadius, x => shop.GRadius = x, targetRadius, _shopSpawnDuration)
-                   .SetEase(_shopSpawnEase);
+                   .SetEase(_shopSpawnEase)
+                   .SetLink(shopObj);
         }
     }
 
@@ -522,6 +519,9 @@ public class MonologueManager : MonoBehaviour
     }
 
     #region Save/Load State Restoration
+    /// <summary>
+    /// Restores which events already happened, from a save.
+    /// </summary>
     public void RestoreState(List<string> triggeredEventNames, bool hasTriggered20PointsEvent)
     {
         _hasTriggered20PointsEvent = hasTriggered20PointsEvent;
@@ -540,6 +540,9 @@ public class MonologueManager : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Gets the names of the events that already happened, for the save.
+    /// </summary>
     public List<string> GetTriggeredEventNames()
     {
         List<string> list = new List<string>();
@@ -553,6 +556,9 @@ public class MonologueManager : MonoBehaviour
         return list;
     }
 
+    /// <summary>
+    /// Gets whether the Shop spawn at 20 points already happened, for the save.
+    /// </summary>
     public bool HasTriggered20PointsEvent => _hasTriggered20PointsEvent;
     #endregion
 }

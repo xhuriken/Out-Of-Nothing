@@ -41,6 +41,16 @@ public class BlackHoleVisualGlitch : MonoBehaviour
     private struct GlitchState
     {
         /// <summary>
+        /// The ball this state belongs to, if it is a ball.
+        /// </summary>
+        public BallEntity Ball;
+
+        /// <summary>
+        /// The shop this state belongs to, if it is the shop.
+        /// </summary>
+        public Shop Shop;
+
+        /// <summary>
         /// The current random scale offset applied by the glitch effect.
         /// </summary>
         public Vector3 GlitchOffset;
@@ -76,36 +86,12 @@ public class BlackHoleVisualGlitch : MonoBehaviour
 
         // 1. Identify objects that left the attraction zone
         _toRemove.Clear();
-        foreach (var tx in _glitchedObjects.Keys)
+        foreach (var kvp in _glitchedObjects)
         {
-            if (tx == null)
+            if (kvp.Key == null || !attractedObjects.ContainsKey(kvp.Key))
             {
-                _toRemove.Add(tx);
-                continue;
-            }
-
-            if (!attractedObjects.ContainsKey(tx))
-            {
-                tx.localScale = Vector3.one;
-                
-                var shop = tx.GetComponent<Shop>();
-                if (shop != null)
-                {
-                    shop.SetAttractionVisualState(1f, 0f);
-                }
-
-                var ball = tx.GetComponent<BallEntity>();
-                if (ball != null)
-                {
-                    ball.IsAttracted = false;
-                    var jelly = ball.GetComponent<BallJellyBounce>();
-                    if (jelly != null)
-                    {
-                        jelly.ResetJellyState();
-                    }
-                }
-
-                _toRemove.Add(tx);
+                RestoreObject(kvp.Key, kvp.Value);
+                _toRemove.Add(kvp.Key);
             }
         }
 
@@ -132,12 +118,11 @@ public class BlackHoleVisualGlitch : MonoBehaviour
             if (isProcessing)
             {
                 // Reset scale and clear glitch state for this object so that it gets a clean state
-                tx.localScale = Vector3.one;
-                if (data.Ball != null)
+                if (_glitchedObjects.Remove(tx))
                 {
+                    tx.localScale = Vector3.one;
                     data.Ball.IsAttracted = false;
                 }
-                _glitchedObjects.Remove(tx);
                 continue;
             }
 
@@ -168,6 +153,8 @@ public class BlackHoleVisualGlitch : MonoBehaviour
             {
                 glitchState = new GlitchState
                 {
+                    Ball = data.Ball,
+                    Shop = data.Shop,
                     GlitchOffset = Vector3.zero,
                     NextGlitchTime = 0f
                 };
@@ -185,12 +172,11 @@ public class BlackHoleVisualGlitch : MonoBehaviour
             // Save the updated state back to the dictionary
             _glitchedObjects[tx] = glitchState;
 
-            // Retrieve Shop if applicable to scale it using GRadius rather than localScale
-            Shop shop = tx.GetComponent<Shop>();
-            if (shop != null)
+            // The Shop is scaled using GRadius rather than localScale
+            if (data.Shop != null)
             {
                 float randomOffset = (glitchState.GlitchOffset.x + glitchState.GlitchOffset.y) * 0.5f;
-                shop.SetAttractionVisualState(shrinkFactor, randomOffset);
+                data.Shop.SetAttractionVisualState(shrinkFactor, randomOffset);
                 tx.localScale = Vector3.one;
             }
             else
@@ -212,27 +198,36 @@ public class BlackHoleVisualGlitch : MonoBehaviour
     {
         foreach (var kvp in _glitchedObjects)
         {
-            if (kvp.Key != null)
-            {
-                kvp.Key.localScale = Vector3.one;
-                var shop = kvp.Key.GetComponent<Shop>();
-                if (shop != null)
-                {
-                    shop.SetAttractionVisualState(1f, 0f);
-                }
-
-                var ball = kvp.Key.GetComponent<BallEntity>();
-                if (ball != null)
-                {
-                    ball.IsAttracted = false;
-                    var jelly = ball.GetComponent<BallJellyBounce>();
-                    if (jelly != null)
-                    {
-                        jelly.ResetJellyState();
-                    }
-                }
-            }
+            RestoreObject(kvp.Key, kvp.Value);
         }
         _glitchedObjects.Clear();
+    }
+
+    /// <summary>
+    /// Gives an object that left the attraction zone its normal look back.
+    /// </summary>
+    private static void RestoreObject(Transform tx, GlitchState state)
+    {
+        // The pool already reset a ball that lost its IsAttracted mark. It may live again elsewhere, with its own animations.
+        if (tx == null || (state.Ball != null && !state.Ball.IsAttracted))
+        {
+            return;
+        }
+
+        tx.localScale = Vector3.one;
+
+        if (state.Shop != null)
+        {
+            state.Shop.SetAttractionVisualState(1f, 0f);
+        }
+
+        if (state.Ball != null)
+        {
+            state.Ball.IsAttracted = false;
+            if (state.Ball.TryGetComponent(out BallJellyBounce jelly))
+            {
+                jelly.ResetJellyState();
+            }
+        }
     }
 }
