@@ -11,7 +11,7 @@ This document provides a comprehensive technical audit of the "Out-Of-Nothing" p
     - `BallPoolManager`: Handles object pooling for all ball entities.
     - `EnergyManager`: Orchestrates the energy grid topology and recalculations.
     - `GameInputManager`: Routes unified input to world entities.
-    - `IncrementManager`: Holds the points and shows them once per frame at most, written by `ShortNumber` (950, 1.25K, 3.40M, 1.20e15).
+    - `IncrementManager`: Holds the points and shows them once per frame at most, written by `ShortNumber` (950, 1.25K, 3.40M, 1.20Qa, 7.00UDc, up to 1.8e308).
 - **Strategy & Prototype Pattern**: Used for Ball logic. `BallDataSO` holds a `BallBehavior` template which is cloned by each instance of `BallEntity`. This ensures logic is separate from physical representation and avoids shared state issues.
 - **Graph-Based Distribution**: The energy system uses a Flood Fill (BFS) algorithm to detect isolated clusters of connected machines/balls, forming independent `EnergyNetwork` instances.
 - **Proxy Pattern**: Machines (e.g., `PressMachine`, `BumperMachine`) use `MachineColliderProxy` to forward physics events from child objects to the main machine logic.
