@@ -19,6 +19,7 @@
 - **Jaune dans la centrifugeuse** : une jaune remise à sa place par une sauvegarde n'était pas reprise. La physique la poussait hors de la machine avant le contrôle. La machine lit maintenant sa place d'avant ce pas (`TruePosition`).
 - **Durée de la fusion** : la vitesse est lue une fois, au départ, comme sur la Press. Avant, la machine payait ses 40 d'énergie, redemandait du courant et ralentissait sa propre fusion : 22 s sans générateur au lieu de 2,2 s.
 - **Trou noir** : la centrifugeuse ne reprend plus la jaune pendant qu'il l'aspire.
+- **Attraper la Press** : le clic droit au milieu de la machine ne prenait rien. Son relais `CENTER` est maintenant sur un enfant, comme sur les autres machines, et la racine garde un collider que la souris voit.
 - **PressTests** : les places de la machine suivent la vraie taille de la zone (35,5 sur 20). Les tests attendent la sortie de la brune au lieu d'un temps fixe, car elle rebondit ensuite sur les murs.
 - **CentrifugeTests** : la jaune est relâchée quand le joueur attrape la machine, comme en jeu. Au repos, la machine la reprend.
 
