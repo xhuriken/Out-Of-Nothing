@@ -61,7 +61,10 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     public virtual Vector3 CapturePosition => transform.position;
     #endregion
 
-    private void Awake()
+    /// <summary>
+    /// Finds the components. Physics can call the machine between OnEnable and Start, so lookups belong here.
+    /// </summary>
+    protected virtual void Awake()
     {
         _rb = GetComponent<Rigidbody2D>();
     }
