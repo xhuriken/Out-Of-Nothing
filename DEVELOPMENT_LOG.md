@@ -21,12 +21,12 @@
 - Machines, générateurs et billes jaunes s'enregistrent auprès de l'`EnergyManager`. Il lit leurs positions une fois par tick et ne refait les réseaux que si un lien ou un nœud a changé.
 - L'énergie bouge en une fois à chaque tick. Les jauges et les couleurs le montrent petit à petit. Les câbles se remplissent du plus proche au plus loin.
 - Le jeu tient 6 ticks par seconde (environ 5,6 avant), donc les machines vont environ 8 % plus vite.
-- Les arcs passent par une seule boucle et partagent leur matériau.
+- Les arcs sont dans un seul maillage (`ElectricArcs`), refait toutes les 0,04 s. Mille arcs coûtent un seul dessin.
 - Mesures sans affichage, 200 billes et 40 machines : 0,36 ms par tick quand les liens changent (20,43 avant), 0,66 ms pour les arcs (3,61 avant).
 
 ### 2. Billes et physique
 - Chaque bille porte ses effets temporaires (collisions ignorées, masse, duplication, éjection) et les termine quand elle est désactivée. Une bille recyclée est identique à une neuve.
-- Jelly : un ressort par bille et une seule boucle (`BallJellySystem`, sur le prefab BallPoolManager). Le dessin est dans un enfant `Visual`, le collider ne change plus de taille.
+- Jelly : un ressort par bille et une seule boucle (`BallSystem`, sur le prefab BallPoolManager). Le dessin est dans un enfant `Visual`, le collider ne change plus de taille.
 - Bumper : son collider solide exclut le layer Balls. Il ne prend plus les billes d'un craft.
 - Clicker : il suit la règle de la bille. La First Ball donne une rouge, la blanche agrandit la zone. Il ne plante plus quand il apparaît sur une bille.
 - Clicker, Blue Oscillator, Piston et Press partagent le `BallCaptureHandler` trouvé par `MachineEntity`. Une machine ne prend plus une bille déjà tenue ailleurs.
@@ -62,6 +62,22 @@
 - Supprimés car inutilisés : `BumpPiston`, `PhysicsSurface`, `IBallBehavior`, les scènes de `_Recovery`.
 - Packages retirés car rien ne les utilise : Visual Scripting, Timeline, Version Control, Multiplayer Center et le pack 2D. Du pack 2D, on garde le Sprite Editor (`com.unity.2d.sprite`) pour découper les sprites.
 - Les tests sont dans `Assets/_Project/Tests/Editor` (Window > General > Test Runner, onglet EditMode).
+
+### 7. Le build passé au Profiler
+- Pas de nombre maximum de billes : on en met autant que le PC peut en tenir. La cible est un PC moyen, et un bon PC va plus loin.
+- `BallSystem` est la seule boucle des billes : effets, comportement, demandes de vitesse et jelly. Une bille n'a plus de `FixedUpdate` à elle.
+- Ce qui n'est pas à l'écran ne s'anime plus (`CameraController.IsInView`) : arcs, jauges, Animators. Le jeu, lui, continue de tourner.
+- L'interpolation d'un Rigidbody n'est active que sur ce qui bouge. Une machine posée ou une bille arrêtée n'en a pas.
+- Bumper : le rebond est un tween sur l'enfant `Visual`, sans Animator. Ses colliders gardent leur taille.
+- Les traits et les antennes du Generator et du Multi Selector, et les points du Blue Oscillator, utilisent le matériau commun de Shapes. Avec un réglage à part (Render Queue ou Z Test), chaque forme devient un dessin de plus : il y en avait 1293 par image, il en reste 24.
+- Windows utilise D3D11. D3D12 était plus lent ici, et il plantait une fois sur trois à la fermeture du jeu.
+- Mesures de `StressFactories` dans un build, à l'écran en 1920x1080, i7-13620H et RTX 5060 portable :
+
+| Situation | Avant | Après |
+|---|---|---|
+| 3 anneaux, 304 machines | 9,7 ms | 3,9 ms |
+| 6 anneaux, 688 machines | 33,4 ms | 7,5 ms |
+| 6 anneaux, toute la map à l'écran | 45,2 ms | 17,5 ms |
 
 
 ## [2026-06-23] - UI ShaderGraph Aspect Ratio Explanation
