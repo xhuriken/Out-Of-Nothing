@@ -154,6 +154,11 @@ public class WorldRestorer
         {
             battery.CurrentEnergy = data.currentEnergy;
         }
+
+        if (ball.Behavior is GreenBallBehavior green && data.circleTurn != 0f)
+        {
+            green.RestoreCircle(data.circleCenter, data.circleTurn);
+        }
     }
 
     private void RestoreMachine(MachineSaveData data)
@@ -167,6 +172,7 @@ public class WorldRestorer
 
         GameObject machine = Object.Instantiate(prefab, data.position, Quaternion.Euler(0f, 0f, data.rotationZ));
         machine.GetComponent<MachineEntity>().CurrentEnergy = data.currentEnergy;
+        if (machine.TryGetComponent(out PressMachine press)) press.StoredBalls = data.storedBalls;
     }
 
     // Destroy waits for the end of the frame: switched off, the object leaves the game at once

@@ -31,4 +31,14 @@ public class BallSaveData
     /// The energy stored in a battery (Yellow Ball), 0 for the others.
     /// </summary>
     public float currentEnergy;
+
+    /// <summary>
+    /// The center of the circle of a Green Ball.
+    /// </summary>
+    public Vector2 circleCenter;
+
+    /// <summary>
+    /// The way a Green Ball turns on its circle (1 or -1), 0 for the others and for a ball without a circle.
+    /// </summary>
+    public float circleTurn;
 }

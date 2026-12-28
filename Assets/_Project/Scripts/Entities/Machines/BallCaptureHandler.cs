@@ -94,6 +94,14 @@ public class BallCaptureHandler : MonoBehaviour
     }
 
     /// <summary>
+    /// Moves the place where the machine holds its ball. The ball follows once it has reached the machine.
+    /// </summary>
+    public void CarryTo(Vector3 position)
+    {
+        _lastCapturePosition = position;
+    }
+
+    /// <summary>
     /// Releases the captured ball without transforming it (resets it to original state).
     /// </summary>
     public void ReleaseCapturedBall()

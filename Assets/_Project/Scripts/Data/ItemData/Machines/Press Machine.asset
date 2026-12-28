@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: Press Machine
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: Press Machine
-  description: 'The press is capable of compacting balls. '
+  description: The press compacts three red balls into a brown ball. Mind the nearest
+    wall, the brown ball goes straight to it.
   previewPrefab: {fileID: 29052955468199588, guid: f73f5a9fd39b4824bbb057737a90415b, type: 3}
   isUnlocked: 1
   type: 1

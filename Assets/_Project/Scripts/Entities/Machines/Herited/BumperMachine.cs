@@ -99,6 +99,7 @@ public class BumperMachine : MachineEntity
                 // Override velocity directly to the tip direction with repulsion force, resetting previous momentum
                 Vector2 pushDirection = _pushDirectionMode == BumperPushDirection.BumperFacingUp ? transform.up : -transform.up;
                 ball.Passport.RequestVelocity(pushDirection * _repulsionForce, _physicsPriority, VelocityMode.Override);
+                ball.Behavior?.OnBumped(ball);
             });
     }
 

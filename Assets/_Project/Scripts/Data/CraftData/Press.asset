@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5fb29fc96a470dc46adf9405412a4ed9, type: 3}
+  m_Name: Press
+  m_EditorClassIdentifier: Assembly-CSharp::CraftRecipeSO
+  requirements:
+  - ballData: {fileID: 11400000, guid: d7cdc62acaecd73468aaebc623cf8888, type: 2}
+    count: 4
+  resultPrefab: {fileID: 29052955468199588, guid: d79a183a9e9da6949a9d32e8748b550f, type: 3}
+  shadowPrefab: {fileID: 1642773296501087321, guid: a1b403ff677c42c4a6e6e3b68025d928, type: 3}

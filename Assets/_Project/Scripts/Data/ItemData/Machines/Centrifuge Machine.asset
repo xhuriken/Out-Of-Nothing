@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a7222241c763c8b4683da70fe5681bc3, type: 3}
+  m_Name: Centrifuge Machine
+  m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  itemName: Centrifuge
+  description: If a blue ball and a yellow ball enter the centrifuge, they spin until
+    they merge into a green ball, spat out on the side of the arrow.
+  previewPrefab: {fileID: 2303698143195071696, guid: 1a9d01e40cec4544ae9df97655c769b3, type: 3}
+  isUnlocked: 1
+  type: 1
+  craftRecipe:
+  - {fileID: 11400000, guid: 9ae11642822e5e54e90d2714bc863be4, type: 2}
+  - {fileID: 11400000, guid: 9ae11642822e5e54e90d2714bc863be4, type: 2}
+  - {fileID: 11400000, guid: 41ffac2d752dda047a1e41d1fe4f68f2, type: 2}
+  - {fileID: 11400000, guid: 41ffac2d752dda047a1e41d1fe4f68f2, type: 2}
+  - {fileID: 11400000, guid: bd987fc2cd5545a293465b96dbf17696, type: 2}
+  - {fileID: 11400000, guid: bd987fc2cd5545a293465b96dbf17696, type: 2}

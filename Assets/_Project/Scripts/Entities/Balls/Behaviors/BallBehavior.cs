@@ -33,6 +33,11 @@ public abstract class BallBehavior : MonoBehaviour
     public virtual void OnDragEnd(BallEntity ball) { }
 
     /// <summary>
+    /// Triggered when a bumper throws the ball.
+    /// </summary>
+    public virtual void OnBumped(BallEntity ball) { }
+
+    /// <summary>
     /// Triggered when the ball collides with another physics object.
     /// </summary>
     public virtual void OnBallCollisionEnter(BallEntity ball, Collision2D collision) { }

@@ -91,13 +91,16 @@ public static class WorldCapture
                 continue;
             }
 
+            GreenBallBehavior green = ball.Behavior as GreenBallBehavior;
             balls.Add(new BallSaveData
             {
                 ballDataId = ball.Data.id,
                 position = ball.transform.position,
                 velocity = isHeld ? -holder.EntryDirection * HeldBallSpeed : ball.Rb.linearVelocity,
                 currentClickCount = ball.CurrentClickCount,
-                currentEnergy = ball.Behavior is YellowBallBehavior battery ? battery.CurrentEnergy : 0f
+                currentEnergy = ball.Behavior is YellowBallBehavior battery ? battery.CurrentEnergy : 0f,
+                circleCenter = green != null ? green.Center : Vector2.zero,
+                circleTurn = green != null ? green.Turn : 0f
             });
         }
     }
@@ -111,7 +114,8 @@ public static class WorldCapture
                 prefabName = GetPrefabName(machine.name),
                 position = machine.transform.position,
                 rotationZ = machine.transform.eulerAngles.z,
-                currentEnergy = machine.CurrentEnergy
+                currentEnergy = machine.CurrentEnergy,
+                storedBalls = machine is PressMachine press ? press.StoredBalls : 0
             });
         }
     }
