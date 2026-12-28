@@ -502,7 +502,7 @@ MonoBehaviour:
   _isBeingDragged: 0
   _currentEnergy: 0
   _repulsionForce: 22
-  _pushDirectionMode: 2
+  _pushDirectionMode: 1
   _objectsLayerMask:
     serializedVersion: 2
     m_Bits: 0
@@ -510,7 +510,6 @@ MonoBehaviour:
   _animator: {fileID: 0}
   _bumpTriggerName: Bump
   _animationSpeed: 1
-  bumpForce: 22
 --- !u!60 &5464616689923196930
 PolygonCollider2D:
   m_ObjectHideFlags: 0
@@ -527,7 +526,7 @@ PolygonCollider2D:
     m_Bits: 0
   m_ExcludeLayers:
     serializedVersion: 2
-    m_Bits: 0
+    m_Bits: 256
   m_LayerOverridePriority: 0
   m_ForceSendLayers:
     serializedVersion: 2
