@@ -17,9 +17,9 @@ public struct AttractedObjectData
     public BallEntity Ball;
 
     /// <summary>
-    /// The MachineEntity component of the attracted object, if it is a machine.
+    /// The Shop component of the attracted object, if it is the shop.
     /// </summary>
-    public MachineEntity Machine;
+    public Shop Shop;
 }
 
 /// <summary>
@@ -42,7 +42,9 @@ public class BlackHolePhysics : MonoBehaviour
     private LayerMask _targetLayerMask;
 
     private BlackHole _blackHole;
-    private readonly Collider2D[] _collidersBuffer = new Collider2D[64];
+    private ContactFilter2D _targetFilter;
+    private readonly List<Collider2D> _collidersInRange = new List<Collider2D>();
+    private readonly HashSet<Rigidbody2D> _processedBodies = new HashSet<Rigidbody2D>();
     private readonly Dictionary<Transform, AttractedObjectData> _attractedObjectsThisFrame = new Dictionary<Transform, AttractedObjectData>();
 
     /// <summary>
@@ -56,11 +58,21 @@ public class BlackHolePhysics : MonoBehaviour
     public float AttractRadiusOffset => _attractRadiusOffset;
 
     /// <summary>
-    /// Initializes reference to the core BlackHole component.
+    /// Initializes reference to the core BlackHole component and the filter of the range query.
     /// </summary>
     private void Awake()
     {
         _blackHole = GetComponent<BlackHole>();
+        _targetFilter.SetLayerMask(_targetLayerMask);
+        _targetFilter.useTriggers = Physics2D.queriesHitTriggers;
+    }
+
+    /// <summary>
+    /// Forgets the attracted objects: nothing is attracted while this component is off.
+    /// </summary>
+    private void OnDisable()
+    {
+        _attractedObjectsThisFrame.Clear();
     }
 
     /// <summary>
@@ -75,45 +87,32 @@ public class BlackHolePhysics : MonoBehaviour
 
         float gRadius = _blackHole.GRadius;
         float currentAttractRadius = _blackHole.OverrideAttractShader ? _blackHole.CurrentAttractPhysicsRadius : (gRadius + _attractRadiusOffset);
-        int count = Physics2D.OverlapCircleNonAlloc(transform.position, currentAttractRadius, _collidersBuffer, _targetLayerMask);
+        Vector2 center = transform.position;
+        Physics2D.OverlapCircle(center, currentAttractRadius, _targetFilter, _collidersInRange);
 
         _attractedObjectsThisFrame.Clear();
+        _processedBodies.Clear();
 
-        for (int i = 0; i < count; i++)
+        foreach (Collider2D col in _collidersInRange)
         {
-            Collider2D col = _collidersBuffer[i];
             Rigidbody2D targetRb = col.attachedRigidbody;
 
-            if (targetRb == null)
+            // A body with several colliders is processed once
+            if (targetRb == null || !_processedBodies.Add(targetRb))
             {
                 continue;
             }
-
-            bool alreadyProcessed = false;
-            for (int j = 0; j < i; j++)
-            {
-                if (_collidersBuffer[j].attachedRigidbody == targetRb)
-                {
-                    alreadyProcessed = true;
-                    break;
-                }
-            }
-            if (alreadyProcessed)
-            {
-                continue;
-            }
-
-            Vector2 closestPoint = col.ClosestPoint(transform.position);
-            Vector2 direction = (Vector2)transform.position - targetRb.position;
-            float distanceToCenter = direction.magnitude;
-            float distanceToEdge = Vector2.Distance(transform.position, closestPoint);
 
             // Nightmare Ball is completely immune to the black hole attraction and consumption
-            BallEntity ball = targetRb.GetComponent<BallEntity>();
-            if (ball != null && ball.Behavior is NightmareBall)
+            bool isBall = targetRb.TryGetComponent(out BallEntity ball);
+            if (isBall && ball.Behavior is NightmareBall)
             {
                 continue;
             }
+
+            Vector2 direction = center - targetRb.position;
+            float distanceToCenter = direction.magnitude;
+            float distanceToEdge = Vector2.Distance(center, col.ClosestPoint(center));
 
             // Consume only if the center has crossed the event horizon
             if (distanceToCenter <= gRadius)
@@ -123,10 +122,10 @@ public class BlackHolePhysics : MonoBehaviour
             // Attract if the edge has entered the attraction zone
             else if (distanceToEdge <= currentAttractRadius)
             {
-                AttractEntity(targetRb, direction, distanceToEdge, gRadius, currentAttractRadius);
+                AttractEntity(targetRb, isBall, direction, distanceToEdge, gRadius, currentAttractRadius);
 
-                MachineEntity machine = targetRb.GetComponent<MachineEntity>();
-                if (machine != null)
+                Shop shop = null;
+                if (!isBall && !targetRb.TryGetComponent(out shop) && targetRb.TryGetComponent(out MachineEntity machine))
                 {
                     machine.ReleaseCapturedBalls();
                 }
@@ -137,12 +136,11 @@ public class BlackHolePhysics : MonoBehaviour
                 {
                     float distanceFromHorizon = distanceToEdge - gRadius;
                     float depth = 1f - Mathf.Clamp01(distanceFromHorizon / range);
-                    MachineEntity glitchMachine = ball == null ? machine : null;
                     _attractedObjectsThisFrame[targetRb.transform] = new AttractedObjectData 
                     { 
                         Depth = depth, 
                         Ball = ball, 
-                        Machine = glitchMachine 
+                        Shop = shop 
                     };
                 }
             }
@@ -152,7 +150,7 @@ public class BlackHolePhysics : MonoBehaviour
     /// <summary>
     /// Applies a gravitational pull to the target.
     /// </summary>
-    private void AttractEntity(Rigidbody2D targetRb, Vector2 direction, float distanceToEdge, float gRadius, float attractRadius)
+    private void AttractEntity(Rigidbody2D targetRb, bool isBall, Vector2 direction, float distanceToEdge, float gRadius, float attractRadius)
     {
         float distanceToCenter = direction.magnitude;
         if (distanceToCenter <= 0f)
@@ -181,7 +179,7 @@ public class BlackHolePhysics : MonoBehaviour
         {
             float force = _attractForce * forceMultiplier;
 
-            if (targetRb.GetComponent<BallEntity>() != null)
+            if (isBall)
             {
                 force *= 1.5f;
             }

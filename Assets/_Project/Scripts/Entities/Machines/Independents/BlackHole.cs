@@ -2,7 +2,9 @@ using DG.Tweening;
 using Sirenix.OdinInspector;
 using Shapes;
 using UnityEngine;
+#if UNITY_EDITOR
 using UnityEngine.InputSystem;
+#endif
 using System;
 
 /// <summary>
@@ -135,11 +137,6 @@ public class BlackHole : MonoBehaviour
     public float StartRadius => _startRadius;
 
     /// <summary>
-    /// Gets the duration of Phase 2 (Ytemps).
-    /// </summary>
-    public float YDuration => _yDuration;
-
-    /// <summary>
     /// Event fired whenever the event horizon radius changes.
     /// </summary>
     public event Action<float> OnRadiusChanged;
@@ -173,8 +170,9 @@ public class BlackHole : MonoBehaviour
         GRadius = _startRadius;
     }
 
+#if UNITY_EDITOR
     /// <summary>
-    /// Listens for keyboard shortcuts at runtime.
+    /// Lets a developer start the implosion with the I key, in the editor only.
     /// </summary>
     private void Update()
     {
@@ -183,6 +181,7 @@ public class BlackHole : MonoBehaviour
             ImploseNothing();
         }
     }
+#endif
 
     /// <summary>
     /// Destroys or recycles the entity and triggers the black hole growth.
@@ -329,7 +328,7 @@ public class BlackHole : MonoBehaviour
     [Button("Set Radius Animated", ButtonSizes.Large)]
     public void SetRadiusAnimated(float targetRadius, float duration = 1f)
     {
-        DOTween.To(() => GRadius, x => GRadius = x, targetRadius, duration).SetEase(Ease.InOutSine);
+        DOTween.To(() => GRadius, x => GRadius = x, targetRadius, duration).SetEase(Ease.InOutSine).SetLink(gameObject);
     }
 
     /// <summary>
