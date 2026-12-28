@@ -16,21 +16,12 @@ public class PressMachine : MachineEntity, IEnergyConsumer
     /// </summary>
     [SerializeField] private Transform _TargetTransformBall;
 
-    // Holds the ball that is currently inside the piston. (Its the one who'll be destroy)
-    private BallCaptureHandler _captureHandler;
-
     [Header("Energy Settings")]
     [SerializeField] private float _inputTransferSpeed = 0.5f;
     [SerializeField] private float _consumptionPerAction = 10f;
 
     public float InputTransferSpeed => _inputTransferSpeed;
     public float ConsumptionPerAction => _consumptionPerAction;
-
-    protected override void Awake()
-    {
-        base.Awake();
-        _captureHandler = GetComponent<BallCaptureHandler>();
-    }
 
     private void FixedUpdate()
     {
@@ -67,9 +58,5 @@ public class PressMachine : MachineEntity, IEnergyConsumer
     public override void OnPartTriggerStay(string partId, Collider2D collider)
     {
         OnPartTriggerEnter(partId, collider);
-    }
-
-    protected override void OnTickExecuted()
-    {
     }
 }

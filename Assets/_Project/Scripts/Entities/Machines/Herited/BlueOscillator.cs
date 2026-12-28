@@ -23,9 +23,10 @@ public class BlueOscillator : MachineEntity, IEnergyConsumer
     [SerializeField] private float _inputTransferSpeed = 1.0f;
     [SerializeField] private float _consumptionPerAction = 20f;
 
-    private BallCaptureHandler _captureHandler;
-    private bool _isTransforming;
-    private Sequence _transformSeq;
+    // Animation of the ball being converted. It belongs to that ball and ends with it
+    private Tween _transformTween;
+
+    private bool IsTransforming => _transformTween.IsActive();
 
     public override Vector3 CapturePosition => _targetCenterTransform != null ? _targetCenterTransform.position : transform.position;
 
@@ -47,41 +48,30 @@ public class BlueOscillator : MachineEntity, IEnergyConsumer
         {
             _animator = GetComponent<Animator>();
         }
-        _captureHandler = GetComponent<BallCaptureHandler>();
         if (_targetCenterTransform == null)
         {
             _targetCenterTransform = transform;
         }
     }
 
-    public override void ReleaseCapturedBalls()
+    public override void ReleaseCapturedBall()
     {
-        if (_isTransforming)
+        ResetAnimatorSpeed();
+        base.ReleaseCapturedBall();
+    }
+
+    private void ResetAnimatorSpeed()
+    {
+        if (_animator != null)
         {
-            if (_transformSeq != null && _transformSeq.IsActive())
-            {
-                _transformSeq.Kill();
-            }
-
-            if (_captureHandler != null && _captureHandler.CapturedBall != null)
-            {
-                DOTween.Kill(_captureHandler.CapturedBall.transform);
-                _captureHandler.CapturedBall.transform.localScale = Vector3.one;
-            }
-
-            _isTransforming = false;
-            if (_animator != null)
-            {
-                _animator.speed = 1f;
-            }
+            _animator.speed = 1f;
         }
-        base.ReleaseCapturedBalls();
     }
 
     public override bool OnDragStart()
     {
         // Prevent drag if we are performing a transformation
-        if (_isTransforming)
+        if (IsTransforming)
         {
             return false;
         }
@@ -90,8 +80,6 @@ public class BlueOscillator : MachineEntity, IEnergyConsumer
 
     private void StartTransformation()
     {
-        _isTransforming = true;
-
         // Deduct energy
         CurrentEnergy = Mathf.Max(0f, CurrentEnergy - _consumptionPerAction);
 
@@ -101,17 +89,8 @@ public class BlueOscillator : MachineEntity, IEnergyConsumer
             _animator.SetTrigger(_convertTriggerName);
         }
 
-        var redBall = _captureHandler.CapturedBall;
+        BallEntity redBall = _captureHandler.CapturedBall;
         Vector3 centerPos = _targetCenterTransform.position;
-
-        if (redBall != null)
-        {
-            redBall.transform.position = centerPos;
-            if (redBall.Rb != null)
-            {
-                redBall.Rb.linearVelocity = Vector2.zero;
-            }
-        }
 
         float efficiency = NetworkEfficiency;
 
@@ -120,20 +99,19 @@ public class BlueOscillator : MachineEntity, IEnergyConsumer
         float expandDur = (_transformationDuration * 0.5f) / efficiency;
 
         // Sequence: Scale down the red ball, swap it with blue ball at scale 0, scale it up, then eject it!
-        _transformSeq = DOTween.Sequence();
-        _transformSeq.SetLink(gameObject);
-        
+        Sequence shrinkSeq = DOTween.Sequence().SetTarget(redBall);
+        _transformTween = shrinkSeq;
+
         // Squeeze/squash slightly, then shrink to 0
-        _transformSeq.Append(redBall.transform.DOScale(new Vector3(1.2f, 0.8f, 1f), squeezeDur).SetEase(Ease.OutQuad));
-        _transformSeq.Append(redBall.transform.DOScale(Vector3.zero, shrinkDur).SetEase(Ease.InBack));
-        
-        _transformSeq.OnComplete(() =>
+        shrinkSeq.Append(redBall.transform.DOScale(new Vector3(1.2f, 0.8f, 1f), squeezeDur).SetEase(Ease.OutQuad));
+        shrinkSeq.Append(redBall.transform.DOScale(Vector3.zero, shrinkDur).SetEase(Ease.InBack));
+
+        shrinkSeq.OnComplete(() =>
         {
             Vector2 savedEntryDir = _captureHandler.EntryDirection;
 
-            // Release the red ball to the pool
+            // Release the red ball to the pool: the handler lets it go and can capture again
             BallPoolManager.Instance.ReleaseBall(redBall);
-            _captureHandler.ClearReference(); // Clear reference in the handler to allow new capture
 
             // Spawn the blue ball at the center position
             BallEntity blueBall = BallPoolManager.Instance.SpawnBall(_blueBallData, centerPos);
@@ -149,26 +127,18 @@ public class BlueOscillator : MachineEntity, IEnergyConsumer
                 _captureHandler.EntryDirection = savedEntryDir;
 
                 // Scale it up
-                blueBall.transform.DOScale(Vector3.one, expandDur)
+                _transformTween = blueBall.transform.DOScale(Vector3.one, expandDur)
                     .SetEase(Ease.OutBack)
                     .OnComplete(() =>
                     {
                         // Eject the blue ball
                         _captureHandler.EjectCapturedBall(_ejectionForce);
-                        if (_animator != null)
-                        {
-                            _animator.speed = 1f;
-                        }
-                        _isTransforming = false;
+                        ResetAnimatorSpeed();
                     });
             }
             else
             {
-                if (_animator != null)
-                {
-                    _animator.speed = 1f;
-                }
-                _isTransforming = false;
+                ResetAnimatorSpeed();
             }
         });
     }
@@ -186,7 +156,7 @@ public class BlueOscillator : MachineEntity, IEnergyConsumer
                 return;
             }
 
-            if (ball.Data == _redBallData && _captureHandler.CapturedBall == null && !_isTransforming)
+            if (ball.Data == _redBallData && _captureHandler.CapturedBall == null && !IsTransforming)
             {
                 _captureHandler.Capture(ball, _targetCenterTransform.position);
             }
@@ -203,7 +173,7 @@ public class BlueOscillator : MachineEntity, IEnergyConsumer
         if (IsBeingDragged || !_isRunning) return;
 
         // Synchronized action check on global tick
-        if (_captureHandler != null && _captureHandler.CapturedBall != null && !_isTransforming && !_captureHandler.IsCentering)
+        if (_captureHandler.CapturedBall != null && !IsTransforming && !_captureHandler.IsCentering)
         {
             if (_captureHandler.CapturedBall.Data == _redBallData)
             {

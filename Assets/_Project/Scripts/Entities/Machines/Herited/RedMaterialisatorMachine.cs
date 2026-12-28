@@ -58,9 +58,8 @@ public class RedMaterialisatorMachine : MachineEntity, IEnergyConsumer
         }
     }
 
-    protected override void Start()
+    private void Start()
     {
-        base.Start();
         if (_maxStorage < _consumptionPerAction)
         {
             Debug.LogWarning($"[RedMaterialisator] {gameObject.name} is misconfigured! MaxStorage ({_maxStorage}) is lower than ConsumptionPerAction ({_consumptionPerAction}). It will never spawn.");
@@ -167,31 +166,19 @@ public class RedMaterialisatorMachine : MachineEntity, IEnergyConsumer
             // Initial state: size 0, lock physics
             newBall.transform.localScale = Vector3.zero;
             newBall.IsProcessing = true;
-            if (newBall.Passport != null)
-            {
-                newBall.Passport.SetLockState(true);
-            }
+            newBall.Passport.SetLockState(true);
 
-            if (PhysicsCollider != null && newBall.Collider != null)
-            {
-                // Ignore collision so the ball doesn't get stuck inside the machine
-                Physics2D.IgnoreCollision(PhysicsCollider, newBall.Collider, true);
-            }
+            // Ignore collision so the ball doesn't get stuck inside the machine, for the slide and the time to exit
+            newBall.IgnoreCollisionFor(PhysicsCollider, 0.35f);
 
             // Slide out smoothly and scale up
-            Sequence spawnSeq = DOTween.Sequence();
+            Sequence spawnSeq = DOTween.Sequence().SetTarget(newBall);
             spawnSeq.Append(newBall.transform.DOScale(Vector3.one, 0.15f).SetEase(Ease.OutQuad));
             spawnSeq.Join(newBall.transform.DOMove(targetPosition, 0.15f).SetEase(Ease.OutQuad));
             
             spawnSeq.OnComplete(() =>
             {
-                if (newBall == null) return;
-
-                newBall.IsProcessing = false;
-                if (newBall.Passport != null)
-                {
-                    newBall.Passport.SetLockState(false);
-                }
+                newBall.Unlock();
 
                 // Temporarily increase mass to easily push other balls out of the way during ejection
                 float massMultiplier = newBall.SetTemporaryHeavyMass(0.4f, 50f);
@@ -201,15 +188,6 @@ public class RedMaterialisatorMachine : MachineEntity, IEnergyConsumer
                     newBall.Rb.linearVelocity = Vector2.zero;
                     newBall.Rb.AddForce(transform.right * (_ejectionForce * massMultiplier), ForceMode2D.Impulse);
                 }
-
-                // Re-enable collisions after a short delay (time to exit)
-                DOVirtual.DelayedCall(0.2f, () =>
-                {
-                    if (this != null && newBall != null && PhysicsCollider != null && newBall.Collider != null)
-                    {
-                        Physics2D.IgnoreCollision(PhysicsCollider, newBall.Collider, false);
-                    }
-                });
             });
         }
     }

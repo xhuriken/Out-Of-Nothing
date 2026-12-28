@@ -36,6 +36,9 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     [SerializeField] protected float _currentEnergy;
     private Rigidbody2D _rb;
 
+    // Holds the ball that is inside the machine. Null for a machine that never takes one
+    protected BallCaptureHandler _captureHandler;
+
     public bool IsRunning => _isRunning;
     public bool IsBeingDragged => _isBeingDragged;
 
@@ -80,6 +83,7 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     {
         _rb = GetComponent<Rigidbody2D>();
         PhysicsCollider = GetComponent<Collider2D>();
+        _captureHandler = GetComponent<BallCaptureHandler>();
     }
 
     /// <summary>
@@ -94,7 +98,7 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     }
 
     /// <summary>
-    /// Leaves the energy grid and gives the captured balls back to the pool.
+    /// Leaves the energy grid and gives the captured ball back to the pool.
     /// </summary>
     protected virtual void OnDisable()
     {
@@ -102,29 +106,21 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
         if (PowerTickManager.Instance != null) PowerTickManager.Instance.OnPowerTick -= HandleTick;
 
         // Clean up and release any captured ball to the pool so it doesn't get orphaned/stuck in the scene
-        var captureHandlers = GetComponentsInChildren<BallCaptureHandler>();
-        foreach (var handler in captureHandlers)
+        if (_captureHandler != null && _captureHandler.CapturedBall != null)
         {
-            if (handler != null && handler.CapturedBall != null)
+            BallEntity ball = _captureHandler.CapturedBall;
+            _captureHandler.ClearReference();
+
+            if (BallPoolManager.Instance != null)
             {
-                BallEntity ball = handler.CapturedBall;
-                handler.ClearReference();
-                
-                if (BallPoolManager.Instance != null)
-                {
-                    BallPoolManager.Instance.ReleaseBall(ball);
-                }
-                else
-                {
-                    Destroy(ball.gameObject);
-                }
+                BallPoolManager.Instance.ReleaseBall(ball);
+            }
+            else
+            {
+                Destroy(ball.gameObject);
             }
         }
     }
-
-    protected virtual void Start() { }
-
-    protected virtual void OnDestroy() { }
 
     private void HandleTick()
     {
@@ -144,16 +140,12 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     public virtual void OnPartTriggerStay(string partId, Collider2D collider) { }
     #endregion
 
-    public virtual void ReleaseCapturedBalls()
+    /// <summary>
+    /// Stops what the machine does to its ball and lets it go.
+    /// </summary>
+    public virtual void ReleaseCapturedBall()
     {
-        var captureHandlers = GetComponentsInChildren<BallCaptureHandler>();
-        foreach (var handler in captureHandlers)
-        {
-            if (handler != null && handler.CapturedBall != null)
-            {
-                handler.ReleaseCapturedBall();
-            }
-        }
+        if (_captureHandler != null) _captureHandler.ReleaseCapturedBall();
     }
 
     #region Drag & Drop Implementation
@@ -166,7 +158,7 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
         _rb.linearVelocity = Vector2.zero;
 
         // Release any captured ball when dragging starts
-        ReleaseCapturedBalls();
+        ReleaseCapturedBall();
 
         return true;
     }

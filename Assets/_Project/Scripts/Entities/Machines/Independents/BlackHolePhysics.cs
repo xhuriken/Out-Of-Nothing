@@ -127,7 +127,7 @@ public class BlackHolePhysics : MonoBehaviour
                 Shop shop = null;
                 if (!isBall && !targetRb.TryGetComponent(out shop) && targetRb.TryGetComponent(out MachineEntity machine))
                 {
-                    machine.ReleaseCapturedBalls();
+                    machine.ReleaseCapturedBall();
                 }
 
                 // Track for visual glitch

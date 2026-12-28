@@ -572,7 +572,8 @@ public class Shop : MonoBehaviour, IDraggable
                 newBall.transform.localScale = Vector3.zero;
                 newBall.IsProcessing = true;
 
-                IgnoreCollisionWhileLeaving(newBall);
+                // Let the ball cross the Shop collider for the time it needs to leave
+                newBall.IgnoreCollisionFor(_circleCollider, 0.5f);
 
                 // Make the ball temporarily heavy to push obstacles easily, caching the multiplier
                 float massMultiplier = newBall.SetTemporaryHeavyMass(2f, 50f);
@@ -600,24 +601,6 @@ public class Shop : MonoBehaviour, IDraggable
         }
         _isShopActive = false;
         _isClosing = false;
-    }
-
-    /// <summary>
-    /// Lets a purchased ball cross the Shop collider for the time it needs to leave (0.5 s).
-    /// The delay ends with the ball: Unity forgets the ignored pair when the ball goes back to the pool.
-    /// </summary>
-    private void IgnoreCollisionWhileLeaving(BallEntity ball)
-    {
-        Collider2D ballCollider = ball.Collider;
-        Physics2D.IgnoreCollision(_circleCollider, ballCollider, true);
-
-        DOVirtual.DelayedCall(0.5f, () =>
-        {
-            if (_circleCollider != null)
-            {
-                Physics2D.IgnoreCollision(_circleCollider, ballCollider, false);
-            }
-        }).SetLink(ball.gameObject, LinkBehaviour.KillOnDisable);
     }
 
     #endregion

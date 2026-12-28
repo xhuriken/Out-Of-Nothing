@@ -28,9 +28,6 @@ public class PistonMachine : MachineEntity
     /// </summary>
     [SerializeField] private float _energyProducedIntensity;
 
-    // Holds the ball that is currently inside the piston. (Its the one who'll be destroy)
-    private BallCaptureHandler _captureHandler;
-
     // This is local, did i need to make it in the IEnergyStorage ?
     public float AddEnergy(float amount)
     {
@@ -43,12 +40,7 @@ public class PistonMachine : MachineEntity
     protected override void Awake()
     {
         base.Awake();
-        _captureHandler = GetComponent<BallCaptureHandler>();
-    }
-
-    protected override void Start()
-    {
-        base.Start();
+        // A new piston starts full. A loaded one gets its saved energy just after
         CurrentEnergy = _maxStorage;
     }
 
@@ -118,10 +110,5 @@ public class PistonMachine : MachineEntity
     public override void OnPartTriggerStay(string partId, Collider2D collider)
     {
         OnPartTriggerEnter(partId, collider);
-    }
-
-    protected override void OnTickExecuted()
-    {
-        // Add synchronized SFX or particle triggers here
     }
 }

@@ -153,7 +153,7 @@ public class BallMachineTests : BallPlayModeTests
     /// </summary>
     [UnityTest]
     public IEnumerator Machine_CreatedOnABall_Works(
-        [Values("Bumper", "ClickMachine", "GeneratorMachine", "RedMaterialisorMachine", "PistonMachine", "PressMachine")] string machine)
+        [Values("Bumper", "ClickMachine", "BlueMachine", "GeneratorMachine", "RedMaterialisorMachine", "PistonMachine", "PressMachine")] string machine)
     {
         Spawn("RedBallSO");
         yield return null;

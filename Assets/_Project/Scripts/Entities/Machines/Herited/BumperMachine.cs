@@ -212,9 +212,4 @@ public class BumperMachine : MachineEntity
         Debug.Log("Reset " + rb.gameObject.name + " to isKinematic: " + originalState);
         CheckLayerCollisionAndRepulse();
     }
-
-    protected override void OnTickExecuted()
-    {
-        // Bumper doesn't need tick executions (doesn't consume or generate energy over ticks)
-    }
 }

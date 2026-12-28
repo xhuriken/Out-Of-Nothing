@@ -148,9 +148,8 @@ public class BallEntity : MonoBehaviour, IDraggable
 
         if (_isProcessing) return;
 
-        // Skip behavior execution if being dragged, EXCEPT for Yellow Balls 
-        // which need to rebuild topology and pump energy while moving.
-        if (_isBeingDragged && !(_behavior is YellowBallBehavior)) return;
+        // Skip behavior execution if being dragged
+        if (_isBeingDragged) return;
 
         _behavior?.ExecuteFixedUpdate(this, Time.fixedDeltaTime);
     }

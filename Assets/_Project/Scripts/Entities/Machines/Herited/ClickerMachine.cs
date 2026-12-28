@@ -26,7 +26,6 @@ public class ClickerMachine : MachineEntity, IEnergyConsumer
     // Time for the two halves of a duplication to stop overlapping
     private const float SiblingIgnoreDuration = 0.5f;
 
-    private BallCaptureHandler _captureHandler;
     private bool _isProcessingAction;
 
     public override Vector3 CapturePosition => (_targetCenterTransform != null ? _targetCenterTransform.position : transform.position) + transform.TransformDirection(_localCenterOffset);
@@ -45,7 +44,6 @@ public class ClickerMachine : MachineEntity, IEnergyConsumer
     protected override void Awake()
     {
         base.Awake();
-        _captureHandler = GetComponent<BallCaptureHandler>();
         if (_targetCenterTransform == null)
         {
             _targetCenterTransform = transform;
@@ -62,10 +60,10 @@ public class ClickerMachine : MachineEntity, IEnergyConsumer
         base.OnDisable();
     }
 
-    public override void ReleaseCapturedBalls()
+    public override void ReleaseCapturedBall()
     {
         StopAction();
-        base.ReleaseCapturedBalls();
+        base.ReleaseCapturedBall();
     }
 
     private void StopAction()
