@@ -21,7 +21,7 @@ public class PressTests : BallPlayModeTests
         Assert.AreEqual(0, CountBalls("BrownBall"), "waits for the third one");
 
         yield return Feed(1);
-        yield return Play(2.5f);
+        yield return WaitForBrownBall();
         Assert.AreEqual(0, _press.StoredBalls);
         Assert.AreEqual(0, CountBalls("RedBall"));
         Assert.AreEqual(1, CountBalls("BrownBall"));
@@ -34,15 +34,15 @@ public class PressTests : BallPlayModeTests
     }
 
     /// <summary>
-    /// The zone is 18 by 10: these places are each close to another wall.
+    /// The zone is 35.5 by 20: these places are each close to another wall.
     /// </summary>
     [UnityTest]
     public IEnumerator BrownBall_LeavesTowardsTheNearestWall([Values(0, 1, 2, 3)] int side)
     {
         Vector2 direction = new[] { Vector2.right, Vector2.up, Vector2.left, Vector2.down }[side];
-        yield return CreatePress(new Vector2(direction.x * 5f, direction.y * 1f));
+        yield return CreatePress(new Vector2(direction.x * 12f, direction.y * 4f));
         _press.StoredBalls = 3;
-        yield return Play(1.6f);
+        yield return WaitForBrownBall();
 
         Vector2 travel = Object.FindAnyObjectByType<BallEntity>().transform.position - _press.transform.position;
         Assert.Greater(Vector2.Dot(travel, direction), 1.5f);
@@ -126,6 +126,24 @@ public class PressTests : BallPlayModeTests
         _press = Create("Machines/PressMachine", position).GetComponent<PressMachine>();
         _press.CurrentEnergy = _press.ConsumptionPerAction;
         yield return null;
+    }
+
+    /// <summary>
+    /// Waits until the brown ball leaves the press. Later, it bounces on the walls and can be anywhere.
+    /// </summary>
+    private IEnumerator WaitForBrownBall()
+    {
+        float timeout = Time.time + 4f;
+        while (Time.time < timeout)
+        {
+            if (CountBalls("BrownBall") == 1)
+            {
+                Transform brown = Object.FindAnyObjectByType<BallEntity>().transform;
+                if (Vector2.Distance(brown.position, _press.transform.position) > 2f) yield break;
+            }
+            yield return null;
+        }
+        Assert.Fail("no brown ball left the press");
     }
 
     /// <summary>

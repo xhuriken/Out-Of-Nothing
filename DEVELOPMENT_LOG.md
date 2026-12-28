@@ -13,6 +13,17 @@
 
 
 
+## [2026-12-28] - Centrifugeuse et Press : corrections après la fusion de `noyade`
+**Date** : 2026-12-28
+
+- **Jaune dans la centrifugeuse** : une jaune remise à sa place par une sauvegarde n'était pas reprise. La physique la poussait hors de la machine avant le contrôle. La machine lit maintenant sa place d'avant ce pas (`TruePosition`).
+- **Durée de la fusion** : la vitesse est lue une fois, au départ, comme sur la Press. Avant, la machine payait ses 40 d'énergie, redemandait du courant et ralentissait sa propre fusion : 22 s sans générateur au lieu de 2,2 s.
+- **Trou noir** : la centrifugeuse ne reprend plus la jaune pendant qu'il l'aspire.
+- **PressTests** : les places de la machine suivent la vraie taille de la zone (35,5 sur 20). Les tests attendent la sortie de la brune au lieu d'un temps fixe, car elle rebondit ensuite sur les murs.
+- **CentrifugeTests** : la jaune est relâchée quand le joueur attrape la machine, comme en jeu. Au repos, la machine la reprend.
+
+---
+
 ## [2026-12-28] - Caméra immersive : l'image réagit aux chocs selon le zoom
 **Date** : 2026-12-28
 

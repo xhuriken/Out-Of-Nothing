@@ -61,6 +61,7 @@ public class CentrifugeMachine : MachineEntity, IEnergyConsumer
 
     private bool _isFusing;
     private float _fusionProgress;
+    private float _fusionSpeed;
 
     // The green ball on its way out. The blue holder keeps it until it leaves
     private BallEntity _output;
@@ -113,7 +114,7 @@ public class CentrifugeMachine : MachineEntity, IEnergyConsumer
 
     public override void OnPartTriggerEnter(string partId, Collider2D collider)
     {
-        if (IsBeingDragged || !_isRunning) return;
+        if (IsBeingDragged || IsAttracted || !_isRunning) return;
         if (partId != "CENTER" || !collider.gameObject.TryGetComponent(out BallEntity ball)) return;
 
         // A second ball of the same color finds its place taken: it bounces on the machine
@@ -138,8 +139,9 @@ public class CentrifugeMachine : MachineEntity, IEnergyConsumer
     /// </summary>
     private bool IsThrownAtMachine(BallEntity ball)
     {
-        // Only a ball that a save puts back in its place can be this close
-        Vector2 toCenter = transform.position - ball.transform.position;
+        // Only a ball that a save puts back in its place can be this close.
+        // Physics has already pushed it out of the machine: its place before that step is the one that counts
+        Vector2 toCenter = (Vector2)transform.position - ball.Passport.TruePosition;
         if (toCenter.magnitude < _physicalRadius) return true;
 
         return Vector2.Dot(ball.Passport.TrueVelocity, toCenter.normalized) >= _minYellowSpeed;
@@ -154,6 +156,8 @@ public class CentrifugeMachine : MachineEntity, IEnergyConsumer
         if (_isFusing || IsEjecting || !IsReady(_blueHolder) || !IsReady(_yellowHolder)) return;
         if (CurrentEnergy < _consumptionPerAction - 0.001f) return;
 
+        // The energy is paid: the need to fill the machine again must not slow this fusion down
+        _fusionSpeed = Mathf.Max(NetworkEfficiency, MinEfficiency) / _fusionDuration;
         CurrentEnergy = Mathf.Max(0f, CurrentEnergy - _consumptionPerAction);
         _isFusing = true;
         _fusionProgress = 0f;
@@ -170,7 +174,7 @@ public class CentrifugeMachine : MachineEntity, IEnergyConsumer
             return;
         }
 
-        _fusionProgress += deltaTime * Mathf.Max(NetworkEfficiency, MinEfficiency) / _fusionDuration;
+        _fusionProgress += deltaTime * _fusionSpeed;
         if (_fusionProgress >= 1f)
         {
             Merge();

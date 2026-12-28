@@ -73,8 +73,10 @@ public class CentrifugeTests : BallPlayModeTests
         Assert.IsTrue(yellow.IsProcessing);
         Assert.IsNull(cable.CurrentNetwork);
 
-        _machine.ReleaseCapturedBall();
+        // The player takes the machine: at rest, it would catch the ball again
+        Assert.IsTrue(_machine.OnDragStart());
         yield return Play(0.5f);
+        Assert.IsFalse(yellow.IsProcessing);
         Assert.IsNotNull(cable.CurrentNetwork);
     }
 
