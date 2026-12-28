@@ -98,11 +98,6 @@ public class EnergyManager : MonoBehaviour
         if (_enableLogs) Debug.Log($"[EnergyManager] Unregistered node. Total nodes: {_nodes.Count}");
     }
 
-    /// <summary>
-    /// Does nothing: moves are read on every tick. To delete with its last call, in SaveManager.LoadGame().
-    /// </summary>
-    public void MarkTopologyDirty() { }
-
     private int IndexOf(IEnergyNode node)
     {
         for (int i = 0; i < _nodes.Count; i++)
