@@ -1,7 +1,6 @@
 using DG.Tweening;
 using System;
 using UnityEngine;
-using static UnityEngine.RuleTile.TilingRuleOutput;
 
 /// <summary>
 /// Specific behavior for the Blue Ball, pausing on collision.

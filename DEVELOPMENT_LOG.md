@@ -58,6 +58,7 @@
 - `StressTest` : une scène remplie de billes jaunes, de machines et de générateurs, pour mesurer.
 - Le monologue du Red Materialisator joue, il n'était dans aucune liste.
 - Supprimés car inutilisés : `BumpPiston`, `PhysicsSurface`, `IBallBehavior`, les scènes de `_Recovery`.
+- Packages retirés car rien ne les utilise : Visual Scripting, Timeline, Version Control, Multiplayer Center et le pack 2D. Du pack 2D, on garde le Sprite Editor (`com.unity.2d.sprite`) pour découper les sprites.
 - Les tests sont dans `Assets/_Project/Tests/Editor` (Window > General > Test Runner, onglet EditMode).
 
 
