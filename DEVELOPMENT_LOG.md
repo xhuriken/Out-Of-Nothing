@@ -13,6 +13,54 @@
 
 
 
+## [2026-12-28] - Audit : bugs corrigés et jeu optimisé
+**Date** : 2026-12-28
+
+### 1. Électricité
+- Les liens se calculent à partir des distances (`EnergyTopology`), sans passer par la physique. Il n'y a plus de limite de 16 voisins.
+- Machines, générateurs et billes jaunes s'enregistrent auprès de l'`EnergyManager`. Il lit leurs positions une fois par tick et ne refait les réseaux que si un lien ou un nœud a changé.
+- L'énergie bouge en une fois à chaque tick. Les jauges et les couleurs le montrent petit à petit. Les câbles se remplissent du plus proche au plus loin.
+- Le jeu tient 6 ticks par seconde (environ 5,6 avant), donc les machines vont environ 8 % plus vite.
+- Les arcs passent par une seule boucle et partagent leur matériau.
+- Mesures sans affichage, 200 billes et 40 machines : 0,36 ms par tick quand les liens changent (20,43 avant), 0,66 ms pour les arcs (3,61 avant).
+
+### 2. Billes et physique
+- Chaque bille porte ses effets temporaires (collisions ignorées, masse, duplication, éjection) et les termine quand elle est désactivée. Une bille recyclée est identique à une neuve.
+- Jelly : un ressort par bille et une seule boucle (`BallJellySystem`, sur le prefab BallPoolManager). Le dessin est dans un enfant `Visual`, le collider ne change plus de taille.
+- Bumper : son collider solide exclut le layer Balls. Il ne prend plus les billes d'un craft.
+- Clicker : il suit la règle de la bille. La First Ball donne une rouge, la blanche agrandit la zone. Il ne plante plus quand il apparaît sur une bille.
+- Clicker, Blue Oscillator, Piston et Press partagent le `BallCaptureHandler` trouvé par `MachineEntity`. Une machine ne prend plus une bille déjà tenue ailleurs.
+- Un piston chargé garde son énergie sauvegardée.
+- Maximum Allowed Timestep à 0,1 s. Le multithreading de Physics2D était plus lent à l'essai, il reste désactivé.
+- Mesures sans affichage : 1000 billes en mouvement passent de 8,1 ms à 2,8 ms. La limite de 16,6 ms arrive vers 4250 billes au lieu de 1850.
+
+### 3. Craft et entrées
+- Chaque craft en cours possède ses billes, à part de la sélection. On peut en lancer un autre pendant l'animation.
+- Si une bille disparaît pendant un craft, le craft est annulé et les autres sont libérées.
+- Les places autour du cercle se trouvent par rotations puis échanges (`CraftSlots`) au lieu de tester toutes les permutations : moins de 0,4 ms pour 20 billes, 264 ms avant pour 9.
+- Un drag se termine une seule fois par objet : bouton relâché, objet désactivé, fenêtre quittée, craft ou menu ouvert.
+- Les clics, le drag et le zoom visent la vraie souris. Le curseur dessiné garde son lissage.
+- Le jeu marche sans souris ni clavier branché.
+
+### 4. Sauvegarde
+- La sauvegarde s'écrit dans un fichier temporaire puis remplace l'ancienne, gardée en `.bak`. Elle est vérifiée avant de toucher à la scène. Si elle est abîmée, on lit le `.bak`. Si les deux le sont, rien n'est modifié.
+- Le jeu sauvegarde aussi en quittant. Le Nightmare supprime la sauvegarde et son `.bak`.
+- Les billes tenues par une machine ou un craft reviennent libres. La MultiSelectorMachine n'est plus perdue.
+- `SaveManager` est découpé par rôle : `SaveFile`, `WorldCapture`, `WorldRestorer`, `NightmareSequence`.
+
+### 5. Trou noir, boutique et points
+- Le trou noir et la répulsion agissent sur toutes les billes (64 au plus avant). La touche I ne marche que dans l'éditeur.
+- `ShortNumber` écrit les points et les prix de la même façon, de K jusqu'à la limite du `double` (1,8e308).
+- Le nombre complet s'affiche en grand, la forme courte dessous à droite. `Preview Numbers`, sur l'IncrementManager, fait défiler les tailles en Play.
+
+### 6. Scènes et ménage
+- `DevLog.0.0.6` est la scène du build. Elle part de `DevLog.Incendie` et reprend de `DevLog.0.0.4` la ZoomBar, le matériau `MenuTex`, l'ordre d'affichage des billes du menu et la marge de 2,5 autour de la boutique.
+- `StressTest` : une scène remplie de billes jaunes, de machines et de générateurs, pour mesurer.
+- Le monologue du Red Materialisator joue, il n'était dans aucune liste.
+- Supprimés car inutilisés : `BumpPiston`, `PhysicsSurface`, `IBallBehavior`, les scènes de `_Recovery`.
+- Les tests sont dans `Assets/_Project/Tests/Editor` (Window > General > Test Runner, onglet EditMode).
+
+
 ## [2026-06-23] - UI ShaderGraph Aspect Ratio Explanation
 **Date** : 2026-06-23
 **Auteur** : Antigravity (AI)

@@ -10,4 +10,5 @@ Il refuse de demarrer si Company Name (Project Settings > Player) n'est pas Benc
    Ajouter -benchset2 (nouveau reseau, arcs, jelly) ou -benchset3 (craft, saves, endurance).
 5. Les resultats sont dans bench.txt, a la racine de la copie.
 
-Les lignes "old" appellent RebuildNetworks. Quand cette methode sera supprimee, retirer ces lignes.
+Ce banc mesure le code d'avant les corrections (commit 538258c). Il ne compile plus avec le code actuel.
+Pour le jeu actuel, lancer le test StressTests sur la scene StressTest.

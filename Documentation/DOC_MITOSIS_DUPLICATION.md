@@ -41,7 +41,7 @@ graph TD
   1. The child ball is spawned from `BallPoolManager` at the exact current position of the parent.
   2. The child inherits the parent's current scale, rotation, and kinematic state to form a perfectly contiguous double-cell shape at the moment of splitting.
   3. Both parent and child trigger a burst of particles (`_particlesDuplicate`) to provide visual flair at the split point.
-  4. **Selective Collision Ignore**: To allow the two halves of the dividing cell to slide through and away from each other without glitching, `Physics2D.IgnoreCollision(parentCollider, childCollider, true)` is called.
+  4. **Selective Collision Ignore**: To allow the two halves of the dividing cell to slide through and away from each other without glitching, each half calls `IgnoreCollisionFor(other, _splitDuration)`.
 
 ### Phase 3: Separation & Natural Drift
 * **Goal**: Separate the cells using pure dynamic forces, creating a seamless, realistic drift that integrates with other world collisions.
@@ -55,7 +55,7 @@ graph TD
 * **Goal**: Animate visual scale recovery and restore regular collision states.
 * **Mechanics**:
   1. In parallel to the physics separation, both scales are tweened back to normal `(1, 1, 1)` over `_splitDuration` using `Ease.OutElastic`. This creates a beautiful, organic mitosis wobble that resolves as they fly apart.
-  2. A delayed callback (`DOVirtual.DelayedCall(_splitDuration, ...)`) is scheduled to re-enable collisions between them: `Physics2D.IgnoreCollision(parentCollider, childCollider, false)`.
+  2. Each ball gives the collisions back by itself at the end of `_splitDuration`, or as soon as it leaves the scene.
 
 ---
 

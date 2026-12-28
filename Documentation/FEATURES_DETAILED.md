@@ -32,7 +32,7 @@ This document provides a comprehensive technical audit of the "Out-Of-Nothing" p
 | Feature | Details |
 | :--- | :--- |
 | **Purpose** | Manages physical representation, handles interactions, and delegates logic to `BallBehavior`. |
-| **Logic & Algorithms** | Uses `DOTween` for scaling, click punch animations, and advanced mitosis-style cell duplication animations. Aligns transforms along a randomized split direction, triggers vibratory shakes, disables collision between duplicating halves using `Physics2D.IgnoreCollision`, moves kinematic rigidbodies via `DOMove` (pushing dynamic entities aside), and recovers shape with dynamic elastic overshoots. |
+| **Logic & Algorithms** | Uses `DOTween` for scaling, click punch animations, and advanced mitosis-style cell duplication animations. Aligns transforms along a randomized split direction, triggers vibratory shakes, disables collision between duplicating halves using `IgnoreCollisionFor`, which ends by itself, moves kinematic rigidbodies via `DOMove` (pushing dynamic entities aside), and recovers shape with dynamic elastic overshoots. |
 | **Exposed Members** | `_data` (BallDataSO), `_renderer` (Disc), `_dragForceMultiplier` (float), `_prepDuration` (float), `_splitDuration` (float), `_splitDistance` (float), `_vibrationIntensity` (float), `_maxStretch` (float), `_minSquash` (float), `_partingImpulse` (float), `_splitEase` (Ease), `_scaleEase` (Ease). |
 | **Dependencies** | `Rigidbody2D`, `CircleCollider2D`, `BallPhysicsPassport`, `BallDataSO`, `BallPoolManager`, `DOTween`. |
 | **Debug Logs** | N/A |
@@ -81,10 +81,10 @@ This document provides a comprehensive technical audit of the "Out-Of-Nothing" p
 | Feature | Details |
 | :--- | :--- |
 | **Purpose** | Processes specific ball types (Capture -> Animation -> Eject). |
-| **Logic & Algorithms** | Uses `OnPartTriggerEnter` to capture "RedBall". Moves ball via `DOMove`. |
-| **Exposed Members** | `_ballInside`, `_ballOut`, `_TargetTransformBall`. |
-| **Dependencies** | `IEnergyConsumer` (Not Implementied), `BallPoolManager`. |
-| **Debug Logs** | `[PressMachine] Capture animation completed ! Ready for ejection`. |
+| **Logic & Algorithms** | Uses `OnPartTriggerEnter` to capture "RedBall" with `BallCaptureHandler`, then releases it to the pool. The output ball is not made yet. |
+| **Exposed Members** | `_ballOut`, `_TargetTransformBall`. |
+| **Dependencies** | `IEnergyConsumer`, `BallCaptureHandler`, `BallPoolManager`. |
+| **Debug Logs** | `[PressMachine] Line Center triggered. Capturing RedBall.` |
 
 #### **Shop.cs** (Independent Machine)
 | Feature | Details |
@@ -186,7 +186,7 @@ This document provides a comprehensive technical audit of the "Out-Of-Nothing" p
 - **Ball Behaviors**: Base system finished, `BlueBallBehavior` serves as a stable reference.
 
 ### Technical Debt (KISS Audit)
-1. **PressMachine Implementation**: `IEnergyConsumer` methods throw `NotImplementedException`.
+1. **PressMachine Implementation**: it consumes red balls and gives nothing back yet.
 2. **Camera Access**: `GameInputManager` uses `Camera.main` in a hot path. Requires caching.
 3. **Machine Colliders**: Raycasting for dragging triggers `GetComponentInParent`, which may be slow if complex hierarchies are used.
 4. **Energy Visuals**: Connection Gizmos are strictly for Editor. A runtime visual system (cables/glow) is missing.
