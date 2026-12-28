@@ -18,11 +18,6 @@ public class BallShop : MonoBehaviour
 
         [Tooltip("The data configuration asset for this ball type.")]
         public BallDataSO BallData;
-
-        /// <summary>
-        /// Returns the associated prefab GameObject for the ball.
-        /// </summary>
-        public GameObject instanceBall => BallData != null && BallData.prefab != null ? BallData.prefab.gameObject : null;
     }
 
     [Header("Identity")]
@@ -66,6 +61,7 @@ public class BallShop : MonoBehaviour
 
     private float _nextRuneChangeTime = 0f;
     private const float RuneChangeInterval = 0.1f;
+    private readonly char[] _runes = new char[3];
 
     /// <summary>
     /// Gets the parent Shop coordinator linked to this slot.
@@ -121,7 +117,7 @@ public class BallShop : MonoBehaviour
             }
             else if (_identity != null)
             {
-                _priceText.text = _identity.Price.ToString("F0");
+                _priceText.text = ShortNumber.Format(_identity.Price);
                 if (!_hasCachedOriginalColor)
                 {
                     _originalPriceColor = _priceText.color;
@@ -283,16 +279,16 @@ public class BallShop : MonoBehaviour
         // Trigger red HDR glow intensity on the outer disc
         if (_visualDisc != null)
         {
-            _visualDisc.DOKill();
             Color originalColor = _isLocked ? Color.gray : (_identity != null && _identity.BallData != null ? _identity.BallData.color : Color.gray);
             _visualDisc.ColorOuter = Color.red * 5.0f; // High intensity HDR glow red
-            DOTween.To(() => _visualDisc.ColorOuter, x => _visualDisc.ColorOuter = x, originalColor, 0.5f).SetEase(Ease.OutQuad);
+            DOTween.To(() => _visualDisc.ColorOuter, x => _visualDisc.ColorOuter = x, originalColor, 0.5f).SetEase(Ease.OutQuad).SetId(shakeId);
         }
     }
 
     /// <summary>
     /// Scales up/down and brightens/resets the slot visuals based on hover state.
     /// Tweens are directed at the _visualDisc to prevent interrupting parent slot movement.
+    /// Unity built-in mouse messages are not used: GameInputManager calls this from its custom cursor and action radius.
     /// </summary>
     public void SetHovered(bool hovered)
     {
@@ -324,23 +320,17 @@ public class BallShop : MonoBehaviour
         }
     }
 
-    // Unity built-in mouse messages are disabled in favor of GameInputManager's custom cursor and action radius tracking.
-    // private void OnMouseEnter() { ... }
-    // private void OnMouseExit() { ... }
-    // private void OnMouseDown() { ... }
-
     /// <summary>
-    /// Generates a random 3-character string from a specific set of runes/symbols.
+    /// Shows 3 random characters from a specific set of runes/symbols.
     /// </summary>
-    private string GetRandomRuneString()
+    private void ShowRandomRunes()
     {
         const string glyphs = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789#@$&?*!%+=<>";
-        char[] chars = new char[3];
-        for (int i = 0; i < 3; i++)
+        for (int i = 0; i < _runes.Length; i++)
         {
-            chars[i] = glyphs[Random.Range(0, glyphs.Length)];
+            _runes[i] = glyphs[Random.Range(0, glyphs.Length)];
         }
-        return new string(chars);
+        _priceText.SetCharArray(_runes);
     }
 
     /// <summary>
@@ -352,7 +342,7 @@ public class BallShop : MonoBehaviour
         {
             if (Time.time >= _nextRuneChangeTime)
             {
-                _priceText.text = GetRandomRuneString();
+                ShowRandomRunes();
                 _nextRuneChangeTime = Time.time + RuneChangeInterval;
             }
         }

@@ -1,7 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using DG.Tweening;
 using Shapes;
 
@@ -63,7 +62,6 @@ public class Shop : MonoBehaviour, IDraggable
     [SerializeField] private float _postHideDelay = 0.05f;
     [SerializeField] private float _moveDuration = 0.2f;
     [SerializeField] [Tooltip("Circular distance multiplier relative to GRadius.")] private float _radius = 1.5f;
-    [SerializeField] private float _shopDetectionRadius = 0.8f;
     [SerializeField] private float _expelForce = 6f;
 
     [Header("Dragging Settings")]
@@ -92,7 +90,7 @@ public class Shop : MonoBehaviour, IDraggable
     private float _attractionScaleFactor = 1f;
     private float _attractionGlitchOffset = 0f;
     private bool _isExpelling = false;
-    private float _cooldownTimer = 0f;
+    private float _nextContactTime = 0f;
     private CircleCollider2D _circleCollider;
     private float _baseGRadius;
 
@@ -115,11 +113,6 @@ public class Shop : MonoBehaviour, IDraggable
     /// </summary>
     private Coroutine _hideCoroutine;
 
-    /// <summary>
-    /// Reference to the active purchase and ejection coroutine.
-    /// </summary>
-    private Coroutine _purchaseCoroutine;
-
     private readonly List<BallShop> _ballShops = new List<BallShop>();
 
     /// <summary>
@@ -141,11 +134,6 @@ public class Shop : MonoBehaviour, IDraggable
     public float BaseGRadius => _baseGRadius;
 
     /// <summary>
-    /// Gets whether the shop user interface is currently open.
-    /// </summary>
-    public bool IsShopActive => _isShopActive;
-
-    /// <summary>
     /// Gets whether the shop is currently in a transition animation.
     /// </summary>
     public bool IsAnimating => _isOpening || _isClosing;
@@ -154,11 +142,6 @@ public class Shop : MonoBehaviour, IDraggable
     /// Gets whether this object is currently being dragged.
     /// </summary>
     public bool IsBeingDragged => _isBeingDragged;
-
-    /// <summary>
-    /// Gets the Rigidbody2D component of the shop.
-    /// </summary>
-    public Rigidbody2D Rb => _rb;
 
     /// <summary>
     /// Caches references to critical components.
@@ -203,21 +186,7 @@ public class Shop : MonoBehaviour, IDraggable
     }
 
     /// <summary>
-    /// Updates shader centers and collider bounds. Click toggles are routed centrally via GameInputManager.
-    /// </summary>
-    private void Update()
-    {
-        if (_cooldownTimer > 0f)
-        {
-            _cooldownTimer -= Time.deltaTime;
-        }
-
-        // Always update shader centers and collider bounds in Update
-        UpdateVisualsAndCollider();
-    }
-
-    /// <summary>
-    /// Toggles the shop active state (opens or closes it). Exposes interface routing for GameInputManager.
+    /// Toggles the shop active state (opens or closes it). Click toggles are routed centrally via GameInputManager.
     /// </summary>
     public void ToggleShopActiveState()
     {
@@ -265,6 +234,7 @@ public class Shop : MonoBehaviour, IDraggable
 
     /// <summary>
     /// Syncs GRadius to the Shapes Discs, SpriteRenderers, and CircleCollider2D inside Unity editor and at runtime.
+    /// Called when the radius or the black hole attraction changes. LateUpdate follows the position.
     /// </summary>
     private void UpdateVisualsAndCollider()
     {
@@ -323,6 +293,7 @@ public class Shop : MonoBehaviour, IDraggable
     {
         _attractionScaleFactor = scaleFactor;
         _attractionGlitchOffset = glitchOffset;
+        UpdateVisualsAndCollider();
 
         if (scaleFactor < 1f && _isShopActive && !_isClosing)
         {
@@ -385,7 +356,7 @@ public class Shop : MonoBehaviour, IDraggable
             }
             _isClosing = false;
 
-            _purchaseCoroutine = StartCoroutine(HideBallShopsAndPurchaseRoutine(selectedBall));
+            StartCoroutine(HideBallShopsAndPurchaseRoutine(selectedBall));
         }
         else
         {
@@ -450,39 +421,6 @@ public class Shop : MonoBehaviour, IDraggable
     public void OnDragRotate(float scrollDelta)
     {
         // Rotation is disabled for the Shop.
-    }
-
-    #endregion
-
-    #region Input Overlaps
-
-    /// <summary>
-    /// Checks if the visual cursor is hovering over the shop detection radius (including custom cursor action tolerance).
-    /// </summary>
-    public bool IsMouseOverShop()
-    {
-        Vector2 cursorPos = Vector2.zero;
-        float actionRadius = 0.5f;
-
-        if (GameInputManager.Instance != null)
-        {
-            cursorPos = GameInputManager.Instance.GetCursorWorldPosition();
-            actionRadius = GameInputManager.Instance.CursorActionRadius;
-        }
-        else if (GameCursor.Instance != null)
-        {
-            cursorPos = GameCursor.Instance.transform.position;
-        }
-        else
-        {
-            if (Camera.main == null || Mouse.current == null) return false;
-            Vector2 mouseScreenPos = Mouse.current.position.ReadValue();
-            if (float.IsNaN(mouseScreenPos.x) || float.IsNaN(mouseScreenPos.y)) return false;
-            cursorPos = Camera.main.ScreenToWorldPoint(mouseScreenPos);
-        }
-
-        float distance = Vector2.Distance(cursorPos, transform.position);
-        return distance <= (_shopDetectionRadius + actionRadius);
     }
 
     #endregion
@@ -634,21 +572,7 @@ public class Shop : MonoBehaviour, IDraggable
                 newBall.transform.localScale = Vector3.zero;
                 newBall.IsProcessing = true;
 
-                // Temporarily ignore collision between the spawned ball and the Shop collider to prevent physical overlap issues
-                Collider2D shopCollider = GetComponent<Collider2D>();
-                if (shopCollider != null && newBall.Collider != null)
-                {
-                    Physics2D.IgnoreCollision(shopCollider, newBall.Collider, true);
-                    
-                    // Re-enable collisions after a short delay (time to exit)
-                    DOVirtual.DelayedCall(0.5f, () =>
-                    {
-                        if (this != null && newBall != null && shopCollider != null && newBall.Collider != null)
-                        {
-                            Physics2D.IgnoreCollision(shopCollider, newBall.Collider, false);
-                        }
-                    });
-                }
+                IgnoreCollisionWhileLeaving(newBall);
 
                 // Make the ball temporarily heavy to push obstacles easily, caching the multiplier
                 float massMultiplier = newBall.SetTemporaryHeavyMass(2f, 50f);
@@ -676,7 +600,24 @@ public class Shop : MonoBehaviour, IDraggable
         }
         _isShopActive = false;
         _isClosing = false;
-        _purchaseCoroutine = null;
+    }
+
+    /// <summary>
+    /// Lets a purchased ball cross the Shop collider for the time it needs to leave (0.5 s).
+    /// The delay ends with the ball: Unity forgets the ignored pair when the ball goes back to the pool.
+    /// </summary>
+    private void IgnoreCollisionWhileLeaving(BallEntity ball)
+    {
+        Collider2D ballCollider = ball.Collider;
+        Physics2D.IgnoreCollision(_circleCollider, ballCollider, true);
+
+        DOVirtual.DelayedCall(0.5f, () =>
+        {
+            if (_circleCollider != null)
+            {
+                Physics2D.IgnoreCollision(_circleCollider, ballCollider, false);
+            }
+        }).SetLink(ball.gameObject, LinkBehaviour.KillOnDisable);
     }
 
     #endregion
@@ -689,12 +630,12 @@ public class Shop : MonoBehaviour, IDraggable
     /// </summary>
     public void HandleBlackHoleCollision(BlackHole blackHole)
     {
-        if (_isExpelling || _cooldownTimer > 0f || blackHole == null)
+        if (_isExpelling || Time.time < _nextContactTime || blackHole == null)
         {
             return;
         }
 
-        _cooldownTimer = 1f;
+        _nextContactTime = Time.time + 1f;
         _blackHoleContactCount++;
 
         // Force drop dragging to prevent conflict with repulsion physics
