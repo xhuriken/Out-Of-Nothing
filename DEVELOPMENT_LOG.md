@@ -13,6 +13,32 @@
 
 
 
+## [2026-12-28] - Piston à ressort, BrownBall lourde et YellowBall qui explose
+**Date** : 2026-12-28
+
+### 1. Piston
+- Plus de joint. `PistonHead` déplace le plateau sur un rail avec un ressort écrit dans le script : il ne peut ni pencher, ni se coincer, ni sortir de ses limites. Au repos, il est éteint et ne coûte rien.
+- La bille et le plateau descendent ensemble tant que la bille pousse, puis le ressort la renvoie. Plus elle est lourde et rapide, plus le plateau descend.
+- L'énergie d'un coup suit la masse et le carré de la vitesse. Un petit coup donne quelques points, une BrownBall qui claque remplit tout d'un coup.
+- Un piston neuf démarre vide. Un rond jaune grandit dans la boîte avec l'énergie. Plein, il change la RedBall en YellowBall, qui sort par le côté.
+- Il se fabrique avec 2 RedBall, 2 BlueBall et 2 BrownBall. La liste des recettes est entière sur le prefab `CraftingManager`, les scènes n'ont plus la leur. Exception : `DevLog.0.0.7` garde l'ancienne tant qu'on n'a pas fait Revert sur `Recipes`.
+- Pendant le drag, le plateau ne bouge plus et le piston pousse les billes comme un bloc.
+
+### 2. BrownBall
+- Elle pèse 5 fois une bille normale. Le mur l'attire de plus en plus fort (`_magnetRange`, `_contactForce`), elle claque, rebondit à peine et reste collée. Avant, le mur la relançait à 15 et elle revenait sans fin.
+- Un noyau bouge dans l'anneau : il penche vers le mur et continue sur sa lancée quand la bille s'arrête.
+- Les impulsions tiennent compte de la masse (split, Shop, machines) : elle part à la même vitesse que les autres.
+
+### 3. Onde de choc
+- Commune à toutes les billes (`Shockwaves`, sur le prefab BallPoolManager) : un anneau qui grandit et déforme ce qu'il y a derrière. Sa taille suit la vitesse du choc, et `shockwavePower` du `BallDataSO` la règle par bille (2 pour la BrownBall).
+- Toutes les ondes sont dans un seul maillage. Un choc sous 6 n'en fait pas.
+
+### 4. YellowBall
+- 5 clics ne la dupliquent plus : elle devient blanche, puis explose et pousse les billes autour. Pour en avoir d'autres : le piston, ou le Shop.
+- Tests : `PistonTests`, `BallImpactTests` et `PistonIsCraftable` dans `CraftRunTests`.
+
+---
+
 ## [2026-12-28] - Audit : bugs corrigés et jeu optimisé
 **Date** : 2026-12-28
 
