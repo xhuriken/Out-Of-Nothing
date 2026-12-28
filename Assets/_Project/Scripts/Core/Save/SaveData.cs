@@ -1,0 +1,85 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// The whole content of a save file. The field names are the file format: renaming one loses it in existing saves.
+/// </summary>
+[Serializable]
+public class SaveData
+{
+    /// <summary>
+    /// The version this game writes. Raise it when the meaning of the data changes.
+    /// </summary>
+    public const int CurrentVersion = 1;
+
+    /// <summary>
+    /// The version the file was written with. The first saves had none: they read as 0 and load like version 1.
+    /// </summary>
+    public int version;
+
+    /// <summary>
+    /// The score.
+    /// </summary>
+    public double points;
+
+    /// <summary>
+    /// The width of the zone, once its expansion has ended.
+    /// </summary>
+    public float zoneWidth;
+
+    /// <summary>
+    /// The height of the zone, once its expansion has ended.
+    /// </summary>
+    public float zoneHeight;
+
+    /// <summary>
+    /// The thickness of the zone border, once its expansion has ended.
+    /// </summary>
+    public float zoneThickness;
+
+    /// <summary>
+    /// Whether the Black Hole is in the world.
+    /// </summary>
+    public bool blackHoleExists;
+
+    /// <summary>
+    /// The position of the Black Hole.
+    /// </summary>
+    public Vector2 blackHolePosition;
+
+    /// <summary>
+    /// The event horizon radius of the Black Hole.
+    /// </summary>
+    public float blackHoleRadius;
+
+    /// <summary>
+    /// Whether the Shop is in the world.
+    /// </summary>
+    public bool shopExists;
+
+    /// <summary>
+    /// The position of the Shop.
+    /// </summary>
+    public Vector2 shopPosition;
+
+    /// <summary>
+    /// Whether the player already reached the 20 points that bring the Shop.
+    /// </summary>
+    public bool hasTriggered20PointsEvent;
+
+    /// <summary>
+    /// The names of the monologue events already told.
+    /// </summary>
+    public List<string> triggeredMonologueEvents = new List<string>();
+
+    /// <summary>
+    /// Every ball of the world.
+    /// </summary>
+    public List<BallSaveData> balls = new List<BallSaveData>();
+
+    /// <summary>
+    /// Every machine of the world.
+    /// </summary>
+    public List<MachineSaveData> machines = new List<MachineSaveData>();
+}

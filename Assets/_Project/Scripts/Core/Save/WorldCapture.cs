@@ -1,0 +1,118 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// Reads the running scene into the data of a save.
+/// </summary>
+public static class WorldCapture
+{
+    // A ball held by a machine is saved as if it was arriving there: the machine catches it again after the load,
+    // and sends it out on the same side as before
+    private const float HeldBallSpeed = 1f;
+
+    /// <summary>
+    /// Describes the current world. Objects that are switched off are not part of it:
+    /// the scenes keep an inactive copy of most prefabs.
+    /// </summary>
+    public static SaveData Capture()
+    {
+        SaveData data = new SaveData();
+
+        if (IncrementManager.Instance != null)
+        {
+            data.points = IncrementManager.Instance.Points;
+        }
+
+        if (GameZone.Instance != null)
+        {
+            Vector3 zoneSize = GameZone.Instance.TargetSize;
+            data.zoneWidth = zoneSize.x;
+            data.zoneHeight = zoneSize.y;
+            data.zoneThickness = zoneSize.z;
+        }
+
+        if (MonologueManager.Instance != null)
+        {
+            data.hasTriggered20PointsEvent = MonologueManager.Instance.HasTriggered20PointsEvent;
+            data.triggeredMonologueEvents = MonologueManager.Instance.GetTriggeredEventNames();
+        }
+
+        BlackHole blackHole = Object.FindAnyObjectByType<BlackHole>();
+        if (blackHole != null)
+        {
+            data.blackHoleExists = true;
+            data.blackHolePosition = blackHole.transform.position;
+            data.blackHoleRadius = blackHole.GRadius;
+        }
+
+        Shop shop = Object.FindAnyObjectByType<Shop>();
+        if (shop != null)
+        {
+            data.shopExists = true;
+            data.shopPosition = shop.transform.position;
+        }
+
+        CaptureBalls(data.balls);
+        CaptureMachines(data.machines);
+        return data;
+    }
+
+    /// <summary>
+    /// Gives the name of the prefab an object was made from: "Bumper" for "Bumper(Clone)" or "Bumper (2)".
+    /// </summary>
+    public static string GetPrefabName(string objectName)
+    {
+        return objectName.Split('(')[0].Trim();
+    }
+
+    private static void CaptureBalls(List<BallSaveData> balls)
+    {
+        Dictionary<BallEntity, BallCaptureHandler> holders = new Dictionary<BallEntity, BallCaptureHandler>();
+        foreach (BallCaptureHandler handler in Object.FindObjectsByType<BallCaptureHandler>(FindObjectsSortMode.None))
+        {
+            if (handler.CapturedBall != null)
+            {
+                holders[handler.CapturedBall] = handler;
+            }
+        }
+
+        foreach (BallEntity ball in Object.FindObjectsByType<BallEntity>(FindObjectsSortMode.None))
+        {
+            if (ball.Data == null)
+            {
+                continue;
+            }
+
+            bool isHeld = holders.TryGetValue(ball, out BallCaptureHandler holder);
+
+            // An exploding White Ball has already given its zone growth: it is gone, only its animation is left
+            if (ball.Behavior is WhiteBallBehavior && !ball.Collider.enabled && !isHeld)
+            {
+                continue;
+            }
+
+            balls.Add(new BallSaveData
+            {
+                ballDataId = ball.Data.id,
+                position = ball.transform.position,
+                velocity = isHeld ? -holder.EntryDirection * HeldBallSpeed : ball.Rb.linearVelocity,
+                currentClickCount = ball.CurrentClickCount,
+                currentEnergy = ball.Behavior is YellowBallBehavior battery ? battery.CurrentEnergy : 0f
+            });
+        }
+    }
+
+    private static void CaptureMachines(List<MachineSaveData> machines)
+    {
+        foreach (MachineEntity machine in Object.FindObjectsByType<MachineEntity>(FindObjectsSortMode.None))
+        {
+            machines.Add(new MachineSaveData
+            {
+                prefabName = GetPrefabName(machine.name),
+                position = machine.transform.position,
+                rotationZ = machine.transform.eulerAngles.z,
+                currentEnergy = machine.CurrentEnergy
+            });
+        }
+    }
+}

@@ -1,0 +1,178 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// Rebuilds the world described by a save, in place of what the scene holds.
+/// </summary>
+public class WorldRestorer
+{
+    private const string FirstBallId = "FirstBall";
+    private const string BlackHoleEventName = "BlackHoleStart";
+
+    private readonly List<BallDataSO> _ballTypes;
+    private readonly List<GameObject> _machinePrefabs;
+    private readonly GameObject _blackHolePrefab;
+    private readonly GameObject _shopPrefab;
+    private readonly GameObject _firstBallPrefab;
+
+    /// <summary>
+    /// Creates a restorer that builds the world from the given ball types and prefabs.
+    /// </summary>
+    public WorldRestorer(List<BallDataSO> ballTypes, List<GameObject> machinePrefabs, GameObject blackHolePrefab, GameObject shopPrefab, GameObject firstBallPrefab)
+    {
+        _ballTypes = ballTypes;
+        _machinePrefabs = machinePrefabs;
+        _blackHolePrefab = blackHolePrefab;
+        _shopPrefab = shopPrefab;
+        _firstBallPrefab = firstBallPrefab;
+    }
+
+    /// <summary>
+    /// Replaces the current world by the saved one.
+    /// </summary>
+    public void Restore(SaveData data)
+    {
+        ClearBallsAndMachines();
+
+        if (IncrementManager.Instance != null)
+        {
+            IncrementManager.Instance.SetPoints(data.points);
+        }
+
+        if (GameZone.Instance != null && data.zoneWidth > 0f && data.zoneHeight > 0f)
+        {
+            GameZone.Instance.SetSize(data.zoneWidth, data.zoneHeight, data.zoneThickness);
+        }
+
+        if (MonologueManager.Instance != null)
+        {
+            MonologueManager.Instance.RestoreState(data.triggeredMonologueEvents, data.hasTriggered20PointsEvent);
+        }
+
+        RestoreBlackHole(data);
+        RestoreShop(data);
+
+        foreach (BallSaveData ball in data.balls)
+        {
+            RestoreBall(ball);
+        }
+
+        foreach (MachineSaveData machine in data.machines)
+        {
+            RestoreMachine(machine);
+        }
+    }
+
+    private static void ClearBallsAndMachines()
+    {
+        // Machines first: one that is switched off sends the ball it holds back to the pool
+        foreach (MachineEntity machine in Object.FindObjectsByType<MachineEntity>(FindObjectsSortMode.None))
+        {
+            Remove(machine.gameObject);
+        }
+
+        foreach (BallEntity ball in Object.FindObjectsByType<BallEntity>(FindObjectsSortMode.None))
+        {
+            ball.gameObject.SetActive(false);
+            BallPoolManager.Instance.ReleaseBall(ball);
+        }
+    }
+
+    private void RestoreBlackHole(SaveData data)
+    {
+        BlackHole blackHole = Object.FindAnyObjectByType<BlackHole>();
+
+        // Nothing destroys the Black Hole once the story has called it. A save can still miss it:
+        // it appears a moment after its event
+        if (!data.blackHoleExists && !data.triggeredMonologueEvents.Contains(BlackHoleEventName))
+        {
+            if (blackHole != null)
+            {
+                Remove(blackHole.gameObject);
+            }
+            return;
+        }
+
+        if (blackHole == null)
+        {
+            blackHole = Object.Instantiate(_blackHolePrefab, data.blackHolePosition, Quaternion.identity).GetComponent<BlackHole>();
+        }
+
+        blackHole.transform.position = data.blackHolePosition;
+
+        // It only grows: a smaller radius was saved while it was appearing
+        blackHole.GRadius = Mathf.Max(blackHole.StartRadius, data.blackHoleRadius);
+    }
+
+    private void RestoreShop(SaveData data)
+    {
+        Shop shop = Object.FindAnyObjectByType<Shop>();
+
+        if (data.shopExists)
+        {
+            if (shop == null)
+            {
+                shop = Object.Instantiate(_shopPrefab, data.shopPosition, Quaternion.identity).GetComponentInChildren<Shop>();
+            }
+
+            shop.transform.position = data.shopPosition;
+            return;
+        }
+
+        if (shop != null)
+        {
+            // The visuals of the shop are next to it, under the same parent
+            Transform parent = shop.transform.parent;
+            Remove(parent != null ? parent.gameObject : shop.gameObject);
+        }
+
+        // The Shop was on its way when the game was saved
+        if (data.hasTriggered20PointsEvent && MonologueManager.Instance != null)
+        {
+            MonologueManager.Instance.RequestShopSpawn();
+        }
+    }
+
+    private void RestoreBall(BallSaveData data)
+    {
+        BallDataSO type = _ballTypes.Find(ballType => ballType != null && ballType.id == data.ballDataId);
+        if (type == null)
+        {
+            Debug.LogWarning($"[WorldRestorer] A ball of the save is lost: no ball type has the id '{data.ballDataId}'.");
+            return;
+        }
+
+        // The First Ball is unique and does not come from the pool
+        BallEntity ball = type.id == FirstBallId
+            ? Object.Instantiate(_firstBallPrefab, data.position, Quaternion.identity).GetComponent<BallEntity>()
+            : BallPoolManager.Instance.SpawnBall(type, data.position);
+
+        ball.CurrentClickCount = data.currentClickCount;
+        ball.Rb.linearVelocity = data.velocity;
+
+        if (ball.Behavior is YellowBallBehavior battery)
+        {
+            battery.CurrentEnergy = data.currentEnergy;
+        }
+    }
+
+    private void RestoreMachine(MachineSaveData data)
+    {
+        GameObject prefab = _machinePrefabs.Find(machinePrefab => machinePrefab != null && machinePrefab.name == data.prefabName);
+        if (prefab == null)
+        {
+            Debug.LogWarning($"[WorldRestorer] A machine of the save is lost: the SaveManager has no prefab named '{data.prefabName}'.");
+            return;
+        }
+
+        GameObject machine = Object.Instantiate(prefab, data.position, Quaternion.Euler(0f, 0f, data.rotationZ));
+        machine.GetComponent<MachineEntity>().CurrentEnergy = data.currentEnergy;
+    }
+
+    // Destroy waits for the end of the frame: switched off, the object leaves the game at once
+    private static void Remove(GameObject target)
+    {
+        target.SetActive(false);
+        Object.Destroy(target);
+    }
+}
