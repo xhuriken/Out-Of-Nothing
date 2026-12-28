@@ -14867,14 +14867,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
-    - target: {fileID: 1331824736443378874, guid: a45ae814110eb9040979e5ab191e3d66, type: 3}
-      propertyPath: _recipes.Array.size
-      value: 6
-      objectReference: {fileID: 0}
-    - target: {fileID: 1331824736443378874, guid: a45ae814110eb9040979e5ab191e3d66, type: 3}
-      propertyPath: '_recipes.Array.data[5]'
-      value: 
-      objectReference: {fileID: 11400000, guid: 171ba2c7513df9f4f85dc5321329ac79, type: 2}
     - target: {fileID: 5011585707292654492, guid: a45ae814110eb9040979e5ab191e3d66, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 

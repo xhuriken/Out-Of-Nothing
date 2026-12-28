@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -80,6 +81,31 @@ public class CraftRunTests : InputPlayModeBench
 
         Assert.That(CountResults(), Is.EqualTo(1));
         Assert.That(balls, Has.All.Matches<BallEntity>(ball => !ball.gameObject.activeInHierarchy && !ball.IsProcessing));
+    }
+
+    [UnityTest]
+    public IEnumerator PistonIsCraftable()
+    {
+        Spawn<GameZone>("Prefabs/Main/ZONE.prefab");
+        List<BallEntity> balls = CreateBalls(0);
+
+        // The brown balls come first: they are selected before the wall pulls them away
+        List<CraftRecipeSO.BallRequirement> requirements = Load<CraftRecipeSO>("Scripts/Data/CraftData/Piston.asset").requirements;
+        foreach (CraftRecipeSO.BallRequirement requirement in Enumerable.Reverse(requirements))
+        {
+            for (int i = 0; i < requirement.count; i++)
+            {
+                balls.Add(BallPoolManager.Instance.SpawnBall(requirement.ballData, new Vector2(balls.Count * 1.5f - 4f, 0f)));
+            }
+        }
+        yield return Select(balls);
+        yield return Wait(0.6f);
+        yield return PressCraftKey();
+        yield return Wait(LongerThanACraft);
+
+        PistonMachine piston = Object.FindAnyObjectByType<PistonMachine>();
+        Assert.That(piston, Is.Not.Null);
+        Assert.That(piston.CurrentEnergy, Is.EqualTo(0f));
     }
 
     [UnityTest]

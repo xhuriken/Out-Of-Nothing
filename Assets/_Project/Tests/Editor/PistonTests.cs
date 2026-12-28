@@ -1,0 +1,137 @@
+using System.Collections;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+/// <summary>
+/// The piston: its plate on a spring, the energy of the hits and the yellow ball it makes.
+/// </summary>
+public class PistonTests : BallPlayModeTests
+{
+    [UnityTest]
+    public IEnumerator Plate_GoesDownWithTheBall_ThenThrowsItBack([Values(0f, 90f)] float angle)
+    {
+        PistonMachine piston = CreatePiston(angle);
+        PistonHead head = piston.GetComponentInChildren<PistonHead>();
+        Vector2 up = piston.transform.up;
+        Vector3 rest = head.transform.localPosition;
+        yield return null;
+        Assert.IsFalse(head.enabled, "a piston at rest does nothing");
+
+        BallEntity ball = Throw(piston, 15f);
+        float deepest = 0f;
+        for (float end = Time.time + 1.5f; Time.time < end;)
+        {
+            yield return new WaitForFixedUpdate();
+            deepest = Mathf.Max(deepest, head.Depth);
+            Assert.AreEqual(rest.x, head.transform.localPosition.x, 0.001f, "the plate left its rail");
+            Assert.LessOrEqual(head.Depth, 1f);
+        }
+
+        Assert.That(deepest, Is.InRange(0.2f, 0.6f));
+        Assert.Greater(Vector2.Dot(ball.Rb.position, up), 4f);
+        Assert.Less(Vector3.Distance(rest, head.transform.localPosition), 0.001f);
+        Assert.IsFalse(head.enabled);
+    }
+
+    [UnityTest]
+    public IEnumerator Energy_GrowsWithTheSpeedAndTheWeight()
+    {
+        float slow = 0f, fast = 0f, heavy = 0f;
+        yield return Hit(6f, 1f, energy => slow = energy);
+        yield return Hit(12f, 1f, energy => fast = energy);
+        yield return Hit(12f, 5f, energy => heavy = energy);
+
+        Assert.Greater(slow, 0f);
+        Assert.Greater(fast, slow * 3f);
+        Assert.AreEqual(100f, heavy);
+    }
+
+    [UnityTest]
+    public IEnumerator SideHit_GivesNothing()
+    {
+        PistonMachine piston = CreatePiston(0f);
+        yield return null;
+        BallEntity ball = Spawn("RedBallSO", new Vector2(3f, 1.7f));
+        ball.Rb.linearVelocity = Vector2.left * 15f;
+        yield return Play(0.5f);
+
+        Assert.AreEqual(0f, piston.CurrentEnergy);
+        Assert.AreEqual(0f, piston.GetComponentInChildren<PistonHead>().Depth);
+    }
+
+    [UnityTest]
+    public IEnumerator FullPiston_TurnsItsRedBallIntoAYellowOne()
+    {
+        PistonMachine piston = CreatePiston(0f);
+        Spawn("RedBallSO", new Vector2(1.2f, 0f));
+        yield return Play(1f);
+        Assert.AreEqual(0, CountBalls("YellowBall"));
+
+        piston.CurrentEnergy = piston.MaxStorage;
+        yield return Play(1.5f);
+
+        Assert.AreEqual(0, CountBalls("RedBall"));
+        Assert.AreEqual(1, CountBalls("YellowBall"));
+        Assert.AreEqual(0f, piston.CurrentEnergy);
+        Assert.AreEqual(null, piston.GetComponent<BallCaptureHandler>().CapturedBall);
+    }
+
+    [UnityTest]
+    public IEnumerator DraggedPiston_KeepsItsPlate_AndWorksAgain()
+    {
+        PistonMachine piston = CreatePiston(0f);
+        PistonHead head = piston.GetComponentInChildren<PistonHead>();
+        Vector3 rest = head.transform.localPosition;
+        Throw(piston, 15f);
+        while (!head.enabled) yield return null;
+
+        piston.OnDragStart();
+        for (int i = 0; i < 50; i++)
+        {
+            piston.OnDragUpdate(new Vector2(6f, 3f));
+            yield return new WaitForFixedUpdate();
+            Assert.Less(Vector3.Distance(rest, head.transform.localPosition), 0.001f);
+        }
+        piston.OnDragEnd();
+        Assert.Greater(piston.transform.position.x, 3f);
+
+        float energy = piston.CurrentEnergy;
+        Throw(piston, 15f);
+        yield return Play(0.5f);
+        Assert.Greater(piston.CurrentEnergy, energy);
+    }
+
+    private static PistonMachine CreatePiston(float angle)
+    {
+        GameObject piston = Create("Machines/PistonMachine");
+        piston.transform.rotation = Quaternion.Euler(0f, 0f, angle);
+        return piston.GetComponent<PistonMachine>();
+    }
+
+    /// <summary>
+    /// Throws a ball at the plate, from above.
+    /// </summary>
+    private static BallEntity Throw(PistonMachine piston, float speed)
+    {
+        Transform machine = piston.transform;
+        BallEntity ball = Spawn("RedBallSO", machine.position + machine.up * 4f + machine.right * 0.3f);
+        ball.Rb.linearDamping = 0f;
+        ball.Rb.linearVelocity = -machine.up * speed;
+        return ball;
+    }
+
+    private static IEnumerator Hit(float speed, float mass, System.Action<float> onEnd)
+    {
+        PistonMachine piston = CreatePiston(0f);
+        yield return null;
+        BallEntity ball = Throw(piston, speed);
+        ball.Rb.mass = mass;
+        yield return Play(0.6f);
+
+        onEnd(piston.CurrentEnergy);
+        Object.Destroy(piston.gameObject);
+        Object.Destroy(ball.gameObject);
+        yield return null;
+    }
+}

@@ -31,7 +31,9 @@ public class BallMachineTests : BallPlayModeTests
             Physics2D.Simulate(0.001f);
             Physics2D.simulationMode = SimulationMode2D.FixedUpdate;
 
-            Assert.AreEqual(machine != "Bumper", ball.Collider.IsTouching(wall), wall.name);
+            // The footprint of the piston holds the place of its plate, for the other machines only
+            bool stopsBalls = machine != "Bumper" && wall.name != "Footprint";
+            Assert.AreEqual(stopsBalls, ball.Collider.IsTouching(wall), wall.name);
         }
         Assert.Greater(walls, 0);
     }

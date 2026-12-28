@@ -117,9 +117,9 @@ public class SaveWorldTests
         EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects);
         yield return new EnterPlayMode();
 
-        // A new piston starts full
+        // A new piston starts empty: its first yellow ball is earned
         MachineEntity piston = Spawn<MachineEntity>("Machines/PistonMachine");
-        Assert.AreEqual(piston.MaxStorage, piston.CurrentEnergy);
+        Assert.AreEqual(0f, piston.CurrentEnergy);
 
         SaveData data = new SaveData();
         data.machines.Add(new MachineSaveData { prefabName = "PistonMachine", currentEnergy = 12f });

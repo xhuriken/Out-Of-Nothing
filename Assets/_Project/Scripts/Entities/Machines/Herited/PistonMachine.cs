@@ -1,7 +1,8 @@
+using Shapes;
 using UnityEngine;
 
 /// <summary>
-/// Machine that captures a Red ball and consumes it once it has all its energy.
+/// Machine that captures a Red ball and turns it into a Yellow ball once it has all its energy.
 /// Its energy comes from the balls that hit the piston.
 /// </summary>
 [RequireComponent(typeof(BallCaptureHandler))]
@@ -13,84 +14,109 @@ public class PistonMachine : MachineEntity
 
     [Header("References")]
     /// <summary>
-    /// Represents the ball entity used who'll be instanciated when we have enough energy.
+    /// The ball that is turned into another one.
     /// </summary>
-    [SerializeField] private BallEntity _ballOut;
+    [SerializeField] private BallDataSO _ballIn;
+    /// <summary>
+    /// Represents the ball who'll be instanciated when we have enough energy.
+    /// </summary>
+    [SerializeField] private BallDataSO _ballOut;
     /// <summary>
     /// Represent the transform where the ballInside must be.
     /// </summary>
     [SerializeField] private Transform _TargetTransformBall;
+    /// <summary>
+    /// The plate that receives the hits.
+    /// </summary>
+    [SerializeField] private PistonHead _head;
+    /// <summary>
+    /// Place of the plate at rest. It stops the other machines, and the balls too while the piston is dragged.
+    /// </summary>
+    [SerializeField] private Collider2D _headFootprint;
+    /// <summary>
+    /// Disc that grows in the box with the stored energy.
+    /// </summary>
+    [SerializeField] private Disc _core;
 
     [Header("Settings")]
     /// <summary>
-    /// When the piston is hit, the energy produced is proportional to the velocity of the ball. 
+    /// When the piston is hit, the energy produced is proportional to the energy of the impact: weight x speed x speed.
     /// This variable is a multiplier for that energy calculation.
     /// </summary>
-    [SerializeField] private float _energyProducedIntensity;
+    [SerializeField] private float _energyProducedIntensity = 0.3f;
+    [SerializeField] private float _transformationDuration = 0.6f;
+    [SerializeField] private float _ejectionForce = 6f;
 
-    // This is local, did i need to make it in the IEnergyStorage ?
-    public float AddEnergy(float amount)
-    {
-        // We clamp between 0 and Max ! 
-        CurrentEnergy = Mathf.Clamp(CurrentEnergy + amount, 0f, _maxStorage);
-        Debug.Log($"[PistonMachine] Added {amount} energy. Actually {CurrentEnergy}/{_maxStorage}");
-        return amount;
-    }
+    [Header("Core Animation")]
+    [SerializeField] private float _coreRadius = 0.24f;
+    [Tooltip("Part of the core that fills up in one second.")]
+    [SerializeField] private float _coreFillSpeed = 3f;
+
+    private LayerMask _ballLayers;
+    private float _shownFill;
 
     protected override void Awake()
     {
         base.Awake();
-        // A new piston starts full. A loaded one gets its saved energy just after
-        CurrentEnergy = _maxStorage;
+        _ballLayers = _headFootprint.excludeLayers;
+        _head.Hit += AddImpact;
+    }
+
+    private void AddImpact(float impact)
+    {
+        // We clamp between 0 and Max !
+        CurrentEnergy = Mathf.Clamp(CurrentEnergy + impact * _energyProducedIntensity, 0f, _maxStorage);
     }
 
     // I choose the fixed update because if we have a lag, i dont want the machine to be desync with other...
     private void FixedUpdate()
     {
-        //Todo  Return when dragged.
+        if (CurrentEnergy < _maxStorage || _captureHandler.IsTransforming) return;
 
-        if (CurrentEnergy >= _maxStorage)
+        // play SFX, animation, etc...
+        if (_captureHandler.CapturedBall != null && !_captureHandler.IsCentering)
         {
-            // play SFX, animation, etc...
-            if (_captureHandler.CapturedBall != null && !_captureHandler.IsCentering)
-            {
-                Debug.Log("[PistonMachine] Max energy and ball => Ejecting ball !");
-                // Animation
-                // remove the actual energy (with dotween animation too)
-                CurrentEnergy = 0f;
-                // destroy the ball inside with the BallPoolManager
-                // Instanciate the ballOut with the BallPoolManager
-                // Eject Her !
-                BallPoolManager.Instance.ReleaseBall(_captureHandler.CapturedBall);
-                //var ball = BallPoolManager.Instance.SpawnBall(, _TargetTransformBall);
-            }
+            // remove the actual energy
+            CurrentEnergy = 0f;
+
+            // The new ball leaves by the side: the piston is above. It crosses the machine, like in the other ones
+            Vector2 right = transform.right;
+            Vector2 exit = Vector2.Dot(_captureHandler.EntryDirection, right) > 0f ? -right : right;
+            _captureHandler.TransformCapturedBall(_ballOut, _transformationDuration, exit, _ejectionForce);
         }
     }
 
-    /// <summary>
-    /// Handles collisions specifically for the bumper mechanics.
-    /// </summary>
-    public override void OnPartCollisionEnter(string partId, Collision2D collision)
+    private void Update()
     {
-        if (!_isRunning || IsBeingDragged)
-        {
-            return;
-        }
+        float fill = CurrentEnergy / _maxStorage;
+        if (_shownFill == fill || !IsOnScreen) return;
 
-        // If an ball touch the piston part
-        if (partId == "Piston" && collision.gameObject.TryGetComponent(out BallEntity pusherBall))
-        {
-            // Get the velocity of the ball, Get the velocity magnitude of the good axis (x or y depending on the piston orientation)
-            // and calculate the energy produced with the multiplier
+        _shownFill = Mathf.MoveTowards(_shownFill, fill, _coreFillSpeed * Time.deltaTime);
+        _core.Radius = _coreRadius * Mathf.Sqrt(_shownFill);
+    }
 
-            Debug.Log($"[PistonMachine] Piston hit by {pusherBall.Data.id}. Calculating energy...");
+    public override bool OnDragStart()
+    {
+        // Prevent drag if we are performing a transformation
+        if (_captureHandler.IsTransforming) return false;
 
-            // its temp TODO MAKE AN BETTER THING
-            float force = collision.relativeVelocity.magnitude;
-            float energyGenerated = force * _energyProducedIntensity;
+        SetHeadFree(false);
+        return base.OnDragStart();
+    }
 
-            AddEnergy(energyGenerated);
-        }
+    public override void OnDragEnd()
+    {
+        base.OnDragEnd();
+        SetHeadFree(true);
+    }
+
+    /// <summary>
+    /// While the piston is dragged, its plate does not move and the footprint pushes the balls instead of it.
+    /// </summary>
+    private void SetHeadFree(bool isFree)
+    {
+        _head.SetFree(isFree);
+        _headFootprint.excludeLayers = isFree ? _ballLayers : 0;
     }
 
     public override void OnPartTriggerEnter(string partId, Collider2D collider)
@@ -100,10 +126,7 @@ public class PistonMachine : MachineEntity
         // If the ball touch de box part
         if (partId == "Box" && collider.gameObject.TryGetComponent(out BallEntity useBall))
         {
-            if (useBall.Data.id == "RedBall" && _captureHandler.Capture(useBall, _TargetTransformBall.position))
-            {
-                Debug.Log($"[PistonMachine] Box triggered. Capturing {useBall.Data.id}.");
-            }
+            if (useBall.Data == _ballIn) _captureHandler.Capture(useBall, _TargetTransformBall.position);
         }
     }
 
