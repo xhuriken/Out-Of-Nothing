@@ -1,13 +1,12 @@
 using System.Collections.Generic;
-using System.Linq;
 using DG.Tweening;
 using Shapes;
-using Sirenix.OdinInspector;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 /// <summary>
 /// Manages the crafting system, centralizing the crafting state and visuals.
+/// The player selects balls in craft mode. When the mode ends, a selection that matches a recipe becomes a running craft,
+/// which owns its balls until the result appears. Any other selection flashes red, then its balls are free again.
 /// </summary>
 public class CraftingManager : MonoBehaviour
 {
@@ -44,15 +43,30 @@ public class CraftingManager : MonoBehaviour
     [SerializeField] private float _lineJitter = 0.03f;
     [SerializeField] private float _lineUpdateFrequency = 0.05f;
 
-    private List<BallEntity> _selectedBalls = new List<BallEntity>();
+    /// <summary>
+    /// A craft that plays its animation. It owns its balls, so the player can already select others.
+    /// </summary>
+    private class RunningCraft
+    {
+        public CraftRecipeSO recipe;
+        public Vector3 center;
+        public List<BallEntity> balls;
+        public Tween completion;
+    }
+
+    private readonly List<BallEntity> _selectedBalls = new List<BallEntity>();
+    private readonly List<RunningCraft> _runningCrafts = new List<RunningCraft>();
+    private readonly Dictionary<BallEntity, HeldObjectWatcher> _lockedBalls = new Dictionary<BallEntity, HeldObjectWatcher>();
     private List<CraftArc> _activeLines = new List<CraftArc>();
+    private bool _areLinesDirty;
     private bool _isCrafting;
     private GameObject _currentPreview;
     private CraftRecipeSO _currentMatchingRecipe;
+    private CraftRecipeSO _previewedRecipe;
     private Color _initialDiscColor;
-    private Camera _mainCamera;
+    private Tween _discRadiusTween;
     private GameObject _additionalPreviewInstance;
-    private Dictionary<BallEntity, GameObject> _selectionFeedbacks = new Dictionary<BallEntity, GameObject>();
+    private readonly Dictionary<BallEntity, GameObject> _selectionFeedbacks = new Dictionary<BallEntity, GameObject>();
 
     [Header("Orbit Preview Settings")]
     [SerializeField] private float _previewOrbitRadius = 1.2f;
@@ -67,10 +81,17 @@ public class CraftingManager : MonoBehaviour
         public int assignedSlotIndex;
     }
 
-    private Dictionary<BallEntity, OrbitBallState> _orbitBallStates = new Dictionary<BallEntity, OrbitBallState>();
+    private readonly Dictionary<BallEntity, OrbitBallState> _orbitBallStates = new Dictionary<BallEntity, OrbitBallState>();
     private float _currentOrbitAngle;
 
+    /// <summary>
+    /// Gets whether the craft mode is on, where the player selects balls.
+    /// </summary>
     public bool IsCrafting => _isCrafting;
+
+    /// <summary>
+    /// Tells if a ball is in the current selection. A ball already taken by a running craft is not.
+    /// </summary>
     public bool IsBallSelected(BallEntity ball) => _selectedBalls.Contains(ball);
 
     private void Awake()
@@ -82,7 +103,6 @@ public class CraftingManager : MonoBehaviour
         }
         Instance = this;
 
-        _mainCamera = Camera.main;
         _initialDiscColor = _selectionDisc.Color;
         _selectionDisc.gameObject.SetActive(false);
 
@@ -92,6 +112,16 @@ public class CraftingManager : MonoBehaviour
             _additionalPreviewInstance = Instantiate(_additionalPreviewObject, transform);
             _additionalPreviewInstance.SetActive(false);
         }
+    }
+
+    private void OnDisable()
+    {
+        while (_runningCrafts.Count > 0)
+        {
+            CancelCraft(_runningCrafts[0]);
+        }
+        if (_selectedBalls.Count > 0) ClearSelection();
+        _isCrafting = false;
     }
 
     /// <summary>
@@ -108,14 +138,9 @@ public class CraftingManager : MonoBehaviour
         if (_isCrafting) return;
         _isCrafting = true;
 
-        // Safety: unlock any balls that might be left over (e.g. from an interrupted FailCraft tween)
-        foreach (var ball in _selectedBalls)
-        {
-            if (ball != null) ball.IsProcessing = false;
-        }
+        // A failed selection may still flash red: free its balls now
+        if (_selectedBalls.Count > 0) ClearSelection();
 
-        _selectedBalls.Clear();
-        _currentMatchingRecipe = null;
         GameCursor.Instance?.SetMode(CursorMode.Craft);
     }
 
@@ -132,10 +157,6 @@ public class CraftingManager : MonoBehaviour
         {
             FailCraft();
         }
-        else
-        {
-            ResetVisuals(false);
-        }
 
         GameCursor.Instance?.SetMode(CursorMode.Normal);
     }
@@ -145,9 +166,9 @@ public class CraftingManager : MonoBehaviour
         if (!_isCrafting) return;
 
         UpdateDynamicCenter();
+        ValidateSelectedBalls();
         UpdateLine();
         UpdatePreview();
-        ValidateSelectedBalls();
         UpdateFeedbackPositions();
         UpdateOrbitPreview();
     }
@@ -156,10 +177,7 @@ public class CraftingManager : MonoBehaviour
     {
         foreach (var kvp in _selectionFeedbacks)
         {
-            if (kvp.Key != null && kvp.Value != null)
-            {
-                kvp.Value.transform.position = kvp.Key.transform.position;
-            }
+            kvp.Value.transform.position = kvp.Key.transform.position;
         }
     }
 
@@ -180,49 +198,78 @@ public class CraftingManager : MonoBehaviour
 
     private void ValidateSelectedBalls()
     {
-        if (_selectedBalls.Count == 0) return;
-
         for (int i = _selectedBalls.Count - 1; i >= 0; i--)
         {
             BallEntity ball = _selectedBalls[i];
-            if (ball == null || Vector2.Distance(ball.transform.position, _selectionDisc.transform.position) > _maxRadius)
+            if (Vector2.Distance(ball.transform.position, _selectionDisc.transform.position) > _maxRadius)
             {
                 DeselectBall(ball);
             }
         }
     }
 
+    /// <summary>
+    /// Takes a ball out of the current selection and makes it free again.
+    /// </summary>
     public void DeselectBall(BallEntity ball)
     {
-        if (ball != null)
-        {
-            ball.transform.DOKill();
-            ball.transform.localScale = Vector3.one;
-            ball.transform.DOPunchScale(Vector3.one * -0.1f, 0.2f);
-            ball.IsProcessing = false;
-        }
+        if (!_selectedBalls.Contains(ball)) return;
+
+        RemoveFromSelection(ball);
+
+        ball.transform.DOKill();
+        ball.transform.localScale = Vector3.one;
+        ball.transform.DOPunchScale(Vector3.one * -0.1f, 0.2f);
+    }
+
+    private void RemoveFromSelection(BallEntity ball)
+    {
+        ClearOrbitPreview();
         _selectedBalls.Remove(ball);
-
-        // Deselection feedback animation & destruction
-        if (ball != null && _selectionFeedbacks.TryGetValue(ball, out GameObject feedback))
-        {
-            _selectionFeedbacks.Remove(ball);
-            if (feedback != null)
-            {
-                feedback.transform.DOKill();
-                feedback.transform.DOScale(Vector3.zero, _selectionFeedbackAnimationDuration).SetEase(Ease.InBack).OnComplete(() =>
-                {
-                    if (feedback != null) Destroy(feedback);
-                });
-            }
-        }
-
+        UnlockBall(ball);
+        DespawnFeedback(ball);
+        _areLinesDirty = true;
         CheckRecipes();
 
         if (_selectedBalls.Count == 0)
         {
-            ResetVisuals(false);
+            ClearSelection();
         }
+    }
+
+    /// <summary>
+    /// Locks a ball for the crafting system: behaviors and clicks are off until it is unlocked.
+    /// </summary>
+    private void LockBall(BallEntity ball)
+    {
+        ball.IsProcessing = true;
+        _lockedBalls.Add(ball, HeldObjectWatcher.Watch(ball, () => OnLockedBallLeft(ball)));
+    }
+
+    private void UnlockBall(BallEntity ball)
+    {
+        ball.IsProcessing = false;
+        _lockedBalls[ball].StopWatching();
+        _lockedBalls.Remove(ball);
+    }
+
+    /// <summary>
+    /// Called when a locked ball leaves the game (eaten, pooled or destroyed) before the crafting system is done with it.
+    /// The selection goes on without it. A running craft misses an ingredient, so it is canceled.
+    /// </summary>
+    private void OnLockedBallLeft(BallEntity ball)
+    {
+        if (_selectedBalls.Contains(ball))
+        {
+            _orbitBallStates.Remove(ball);
+            RemoveFromSelection(ball);
+            return;
+        }
+
+        RunningCraft craft = _runningCrafts.Find(c => c.balls.Contains(ball));
+        craft.balls.Remove(ball);
+        UnlockBall(ball);
+        CancelCraft(craft);
     }
 
     /// <summary>
@@ -231,7 +278,8 @@ public class CraftingManager : MonoBehaviour
     /// </summary>
     public void OnClickSelection()
     {
-        BallEntity ball = RaycastBall();
+        GameInputManager input = GameInputManager.Instance;
+        BallEntity ball = input.FindClosestTarget<BallEntity>(input.GetCursorWorldPosition(), input.CursorActionRadius, _ballLayerMask);
         if (ball == null) return;
 
         if (_selectedBalls.Contains(ball))
@@ -246,15 +294,18 @@ public class CraftingManager : MonoBehaviour
 
     private void SelectBall(BallEntity ball)
     {
+        // Already used by a running craft (even if a machine took the ball since), a machine or its own duplication
+        if (_lockedBalls.ContainsKey(ball) || ball.IsProcessing) return;
+
         if (_selectedBalls.Count == 0)
         {
             // First ball: anchor the crafting circle
+            StopDiscEffects();
             _selectionDisc.transform.position = ball.transform.position;
             _selectionDisc.gameObject.SetActive(true);
             _selectionDisc.Radius = 0;
-            _selectionDisc.Color = _initialDiscColor;
 
-            DOTween.To(() => _selectionDisc.Radius, x => _selectionDisc.Radius = x, _maxRadius, _radiusGrowthDuration).SetEase(Ease.OutBack);
+            AnimateDiscRadius(_maxRadius, _radiusGrowthDuration, Ease.OutBack);
         }
         else
         {
@@ -267,19 +318,21 @@ public class CraftingManager : MonoBehaviour
             }
         }
 
+        ClearOrbitPreview();
         _selectedBalls.Add(ball);
-        ball.IsProcessing = true; // Prevents behaviors/clicks during craft
+        LockBall(ball);
+        _areLinesDirty = true;
 
         ball.transform.DOKill();
         ball.transform.localScale = Vector3.one;
         ball.transform.DOPunchScale(Vector3.one * 0.2f, 0.2f);
 
         // Instantiate selection feedback prefab at ball position with scale animation
-        if (_ballSelectionFeedbackPrefab != null && !_selectionFeedbacks.ContainsKey(ball))
+        if (_ballSelectionFeedbackPrefab != null)
         {
             GameObject feedback = Instantiate(_ballSelectionFeedbackPrefab, ball.transform.position, Quaternion.identity, transform);
             feedback.transform.localScale = Vector3.zero;
-            feedback.transform.DOScale(Vector3.one, _selectionFeedbackAnimationDuration).SetEase(Ease.OutBack);
+            feedback.transform.DOScale(Vector3.one, _selectionFeedbackAnimationDuration).SetEase(Ease.OutBack).SetLink(feedback);
             _selectionFeedbacks.Add(ball, feedback);
         }
 
@@ -288,103 +341,95 @@ public class CraftingManager : MonoBehaviour
 
     private void FlashRedAndShake()
     {
-        // Cancel existing color/pos tweens on the disc if any
-        DOTween.Kill(_selectionDisc);
-        DOTween.Kill(_selectionDisc.transform);
+        StopDiscEffects();
 
         // Flash Red once
         DOTween.Sequence()
             .Append(DOTween.To(() => _selectionDisc.Color, x => _selectionDisc.Color = x, _failColor, 0.1f))
             .Append(DOTween.To(() => _selectionDisc.Color, x => _selectionDisc.Color = x, _initialDiscColor, 0.15f))
-            .SetTarget(_selectionDisc);
+            .SetTarget(_selectionDisc)
+            .SetLink(gameObject);
 
         // Random slight shake
         Vector2 randomDir = Random.insideUnitCircle.normalized * 0.15f;
         _selectionDisc.transform.DOPunchPosition((Vector3)randomDir, 0.25f, 10, 1f);
     }
 
-    private BallEntity RaycastBall()
+    /// <summary>
+    /// Stops the red flash and the shake of the disc.
+    /// </summary>
+    private void StopDiscEffects()
     {
-        if (GameInputManager.Instance != null)
-        {
-            Vector2 cursorPos = GameInputManager.Instance.GetCursorWorldPosition();
-            return GameInputManager.Instance.FindClosestTarget<BallEntity>(cursorPos, GameInputManager.Instance.CursorActionRadius, _ballLayerMask);
-        }
+        DOTween.Kill(_selectionDisc);
+        DOTween.Kill(_selectionDisc.transform);
+        _selectionDisc.Color = _initialDiscColor;
+    }
 
-        Vector2 mouseScreenPos = Mouse.current.position.ReadValue();
-        if (float.IsNaN(mouseScreenPos.x) || float.IsNaN(mouseScreenPos.y)) return null;
+    private void AnimateDiscRadius(float radius, float duration, Ease ease)
+    {
+        _discRadiusTween?.Kill();
+        _discRadiusTween = DOTween.To(() => _selectionDisc.Radius, x => _selectionDisc.Radius = x, radius, duration)
+            .SetEase(ease)
+            .SetLink(gameObject);
+    }
 
-        Vector2 mousePos = _mainCamera.ScreenToWorldPoint(mouseScreenPos);
-        RaycastHit2D hit = Physics2D.Raycast(mousePos, Vector2.zero, 0f, _ballLayerMask);
-        if (hit.collider != null)
-        {
-            return hit.collider.GetComponentInParent<BallEntity>();
-        }
-        return null;
+    private void HideDisc(float duration, Ease ease)
+    {
+        AnimateDiscRadius(0f, duration, ease);
+        _discRadiusTween.OnComplete(() => _selectionDisc.gameObject.SetActive(false));
     }
 
     private void CheckRecipes()
     {
-        _currentMatchingRecipe = _recipes.FirstOrDefault(r => {
-            if (r == null) return false;
-            if (!r.Matches(_selectedBalls)) return false;
+        _currentMatchingRecipe = _recipes.Find(recipe => recipe != null && recipe.Matches(_selectedBalls) && IsAvailable(recipe));
+    }
 
-            // Unique machine check: if the recipe results in MultiSelectorMachine, prevent crafting if one already exists
-            if (r.resultPrefab != null && r.resultPrefab.name == "MultiSelectorMachine")
-            {
-                MachineEntity[] activeMachines = FindObjectsByType<MachineEntity>(FindObjectsSortMode.None);
-                foreach (var machine in activeMachines)
-                {
-                    if (machine != null && machine.gameObject.name.Replace("(Clone)", "").Trim() == "MultiSelectorMachine")
-                    {
-                        return false;
-                    }
-                }
-            }
-            return true;
-        });
+    /// <summary>
+    /// Only one Multi Selector can exist, so its recipe is closed as long as one is in the scene or being crafted.
+    /// </summary>
+    private bool IsAvailable(CraftRecipeSO recipe)
+    {
+        bool isUnique = recipe.resultPrefab != null && recipe.resultPrefab.TryGetComponent(out MultiSelectorMachine _);
+        return !isUnique || (!MultiSelectorMachine.IsAnyActive && !_runningCrafts.Exists(craft => craft.recipe == recipe));
     }
 
     private void UpdatePreview()
     {
-        if (_currentMatchingRecipe != null)
+        if (_previewedRecipe != _currentMatchingRecipe)
         {
-            // Instantiate preview if it doesn't exist or is different
-            if (_currentPreview == null || _currentPreview.name != _currentMatchingRecipe.shadowPrefab.name + "(Preview)")
-            {
-                if (_currentPreview != null) DestroyPreview();
-
-                _currentPreview = Instantiate(_currentMatchingRecipe.shadowPrefab);
-                _currentPreview.name = _currentMatchingRecipe.shadowPrefab.name + "(Preview)";
-
-                // Appear animation
-                _currentPreview.transform.DOScale(1.0f, _shadowAnimationDuration).SetEase(Ease.OutBack).OnComplete(() =>
-                {
-                    if (_currentPreview != null)
-                    {
-                        // Subtle hover animation for the preview after appearing
-                        _currentPreview.transform.DOScale(1.05f, 0.8f).SetLoops(-1, LoopType.Yoyo).SetEase(Ease.InOutSine);
-                    }
-                });
-
-                if (_additionalPreviewInstance != null)
-                {
-                    _additionalPreviewInstance.SetActive(true);
-                    _additionalPreviewInstance.transform.DOKill();
-                    _additionalPreviewInstance.transform.localScale = Vector3.zero;
-                    _additionalPreviewInstance.transform.DOScale(0.5f, _shadowAnimationDuration).SetEase(Ease.OutBack);
-                }
-            }
-            // Follow the selection disc (which is at the centroid)
-            _currentPreview.transform.position = _selectionDisc.transform.position;
-            if (_additionalPreviewInstance != null)
-            {
-                _additionalPreviewInstance.transform.position = _selectionDisc.transform.position;
-            }
+            DestroyPreview();
+            if (_currentMatchingRecipe != null) SpawnPreview(_currentMatchingRecipe);
         }
-        else
+
+        if (_currentPreview == null) return;
+
+        // Follow the selection disc (which is at the centroid)
+        _currentPreview.transform.position = _selectionDisc.transform.position;
+        if (_additionalPreviewInstance != null)
         {
-            if (_currentPreview != null) DestroyPreview();
+            _additionalPreviewInstance.transform.position = _selectionDisc.transform.position;
+        }
+    }
+
+    private void SpawnPreview(CraftRecipeSO recipe)
+    {
+        GameObject preview = Instantiate(recipe.shadowPrefab);
+        _currentPreview = preview;
+        _previewedRecipe = recipe;
+
+        // Appear animation
+        preview.transform.DOScale(1.0f, _shadowAnimationDuration).SetEase(Ease.OutBack).SetLink(preview).OnComplete(() =>
+        {
+            // Subtle hover animation for the preview after appearing
+            preview.transform.DOScale(1.05f, 0.8f).SetLoops(-1, LoopType.Yoyo).SetEase(Ease.InOutSine).SetLink(preview);
+        });
+
+        if (_additionalPreviewInstance != null)
+        {
+            _additionalPreviewInstance.SetActive(true);
+            _additionalPreviewInstance.transform.DOKill();
+            _additionalPreviewInstance.transform.localScale = Vector3.zero;
+            _additionalPreviewInstance.transform.DOScale(0.5f, _shadowAnimationDuration).SetEase(Ease.OutBack).SetLink(_additionalPreviewInstance);
         }
     }
 
@@ -394,62 +439,47 @@ public class CraftingManager : MonoBehaviour
 
         GameObject previewToDestroy = _currentPreview;
         _currentPreview = null;
+        _previewedRecipe = null;
 
         previewToDestroy.transform.DOKill();
-        previewToDestroy.transform.DOScale(0, _shadowAnimationDuration).SetEase(Ease.InBack).OnComplete(() =>
-        {
-            if (previewToDestroy != null) Destroy(previewToDestroy);
-        });
+        previewToDestroy.transform.DOScale(0, _shadowAnimationDuration).SetEase(Ease.InBack).SetLink(previewToDestroy)
+            .OnComplete(() => Destroy(previewToDestroy));
 
         if (_additionalPreviewInstance != null)
         {
             _additionalPreviewInstance.transform.DOKill();
-            _additionalPreviewInstance.transform.DOScale(0, _shadowAnimationDuration).SetEase(Ease.InBack).OnComplete(() =>
-            {
-                _additionalPreviewInstance.SetActive(false);
-            });
+            _additionalPreviewInstance.transform.DOScale(0, _shadowAnimationDuration).SetEase(Ease.InBack).SetLink(_additionalPreviewInstance)
+                .OnComplete(() => _additionalPreviewInstance.SetActive(false));
         }
+    }
+
+    private void DespawnFeedback(BallEntity ball)
+    {
+        if (!_selectionFeedbacks.Remove(ball, out GameObject feedback)) return;
+
+        feedback.transform.DOKill();
+        feedback.transform.DOScale(Vector3.zero, _selectionFeedbackAnimationDuration).SetEase(Ease.InBack).SetLink(feedback)
+            .OnComplete(() => Destroy(feedback));
     }
 
     private void UpdateLine()
     {
-        int count = _selectedBalls.Count;
-        List<(BallEntity, BallEntity)> desiredPairs = new List<(BallEntity, BallEntity)>();
+        if (!_areLinesDirty) return;
+        _areLinesDirty = false;
 
-        if (count >= 2)
+        // The lines make a closed ring: by selection order, or around the circle in orbit preview to prevent diagonals/crossings
+        List<BallEntity> ring = new List<BallEntity>(_selectedBalls);
+        if (_orbitBallStates.Count > 0)
         {
-            if (_orbitBallStates.Count > 0)
-            {
-                // In orbit preview mode, draw lines based on spatial assigned slot index to prevent diagonals/crossings
-                List<BallEntity> orderedBalls = new List<BallEntity>(new BallEntity[count]);
-                foreach (var kvp in _orbitBallStates)
-                {
-                    if (kvp.Key != null && kvp.Value.assignedSlotIndex < count)
-                    {
-                        orderedBalls[kvp.Value.assignedSlotIndex] = kvp.Key;
-                    }
-                }
+            ring.Sort((a, b) => _orbitBallStates[a].assignedSlotIndex.CompareTo(_orbitBallStates[b].assignedSlotIndex));
+        }
 
-                // Clean up any nulls in orderedBalls just in case
-                orderedBalls.RemoveAll(b => b == null);
-                int orderedCount = orderedBalls.Count;
-
-                if (orderedCount >= 2)
-                {
-                    // Circle mode: Draw adjacent slot connections around the circle
-                    for (int i = 0; i < orderedCount; i++)
-                    {
-                        desiredPairs.Add((orderedBalls[i], orderedBalls[(i + 1) % orderedCount]));
-                    }
-                }
-            }
-            else
+        List<(BallEntity, BallEntity)> desiredPairs = new List<(BallEntity, BallEntity)>();
+        if (ring.Count >= 2)
+        {
+            for (int i = 0; i < ring.Count; i++)
             {
-                // Normal crafting mode: Connect sequentially by selection order
-                for (int i = 0; i < count; i++)
-                {
-                    desiredPairs.Add((_selectedBalls[i], _selectedBalls[(i + 1) % count]));
-                }
+                desiredPairs.Add((ring[i], ring[(i + 1) % ring.Count]));
             }
         }
 
@@ -458,8 +488,6 @@ public class CraftingManager : MonoBehaviour
 
         foreach (var arc in _activeLines)
         {
-            if (arc == null) continue;
-
             bool stillDesired = false;
             for (int i = desiredPairs.Count - 1; i >= 0; i--)
             {
@@ -484,10 +512,7 @@ public class CraftingManager : MonoBehaviour
         // Animate out and destroy all lines that are no longer needed
         foreach (var arc in linesToDespawn)
         {
-            if (arc != null)
-            {
-                arc.Despawn();
-            }
+            arc.Despawn();
         }
 
         // Instantiate and spawn any new lines
@@ -501,116 +526,114 @@ public class CraftingManager : MonoBehaviour
         _activeLines = linesToKeep;
     }
 
+    /// <summary>
+    /// Moves the selected balls into a running craft and plays its animation.
+    /// </summary>
     private void ExecuteCraft()
     {
-        _isCrafting = false; // Stop updates immediately
-        Vector3 center = _selectionDisc.transform.position;
-        CraftRecipeSO recipe = _currentMatchingRecipe;
+        RunningCraft craft = new RunningCraft
+        {
+            recipe = _currentMatchingRecipe,
+            center = _selectionDisc.transform.position,
+            balls = new List<BallEntity>(_selectedBalls)
+        };
+        _runningCrafts.Add(craft);
 
-        // Visual cleanup before animation
+        // The balls stay locked, but they leave the selection and its visuals
         ClearLines();
         DestroyPreview();
-        ClearOrbitPreview(false);
-
-        // Animate and destroy active selection feedback objects immediately
-        foreach (var kvp in _selectionFeedbacks)
+        foreach (var ball in craft.balls)
         {
-            GameObject feedback = kvp.Value;
-            if (feedback != null)
-            {
-                feedback.transform.DOKill();
-                feedback.transform.DOScale(Vector3.zero, _selectionFeedbackAnimationDuration).SetEase(Ease.InBack).OnComplete(() =>
-                {
-                    if (feedback != null) Destroy(feedback);
-                });
-            }
+            DespawnFeedback(ball);
         }
-        _selectionFeedbacks.Clear();
+        _orbitBallStates.Clear();
+        _selectedBalls.Clear();
+        _currentMatchingRecipe = null;
 
         // Synchronized shrink animation
-        DOTween.To(() => _selectionDisc.Radius, x => _selectionDisc.Radius = x, 0, _craftAnimationDuration).SetEase(_craftEase);
+        HideDisc(_craftAnimationDuration, _craftEase);
 
-        foreach (var ball in _selectedBalls)
+        foreach (var ball in craft.balls)
         {
-            ball.transform.DOMove(center, _craftAnimationDuration).SetEase(_craftEase);
+            GameInputManager.Instance?.ForceDrop(ball);
+            ball.Passport.SetLockState(true);
+            ball.Rb.angularVelocity = 0f;
+
+            ball.transform.DOKill();
+            ball.transform.localScale = Vector3.one;
+            ball.transform.DOMove(craft.center, _craftAnimationDuration).SetEase(_craftEase);
             ball.transform.DOScale(0, _craftAnimationDuration).SetEase(_craftEase);
         }
 
-        // Final result spawn
-        DOVirtual.DelayedCall(_craftAnimationDuration, () =>
+        craft.completion = DOVirtual.DelayedCall(_craftAnimationDuration, () => CompleteCraft(craft), false).SetLink(gameObject);
+    }
+
+    /// <summary>
+    /// Consumes the balls of a craft and spawns its result.
+    /// </summary>
+    private void CompleteCraft(RunningCraft craft)
+    {
+        _runningCrafts.Remove(craft);
+        foreach (var ball in craft.balls)
         {
-            GameObject result = Instantiate(recipe.resultPrefab, center, Quaternion.identity);
+            UnlockBall(ball);
+            BallPoolManager.Instance.ReleaseBall(ball);
+        }
 
-            // Bouncy spawn animation
-            result.transform.localScale = Vector3.zero;
-            result.transform.DOScale(1f, _resultSpawnDuration).SetEase(_resultSpawnEase);
+        GameObject result = Instantiate(craft.recipe.resultPrefab, craft.center, Quaternion.identity);
 
-            // Trigger monologue craft event
-            OnCraftExecuted?.Invoke(recipe);
+        // Bouncy spawn animation
+        result.transform.localScale = Vector3.zero;
+        result.transform.DOScale(1f, _resultSpawnDuration).SetEase(_resultSpawnEase);
 
-            foreach (var ball in _selectedBalls)
-            {
-                if (ball != null) BallPoolManager.Instance.ReleaseBall(ball);
-            }
+        // Trigger monologue craft event
+        OnCraftExecuted?.Invoke(craft.recipe);
+    }
 
-            ResetVisuals(true);
-        });
+    /// <summary>
+    /// Stops a craft before its result appears and frees its balls.
+    /// </summary>
+    private void CancelCraft(RunningCraft craft)
+    {
+        _runningCrafts.Remove(craft);
+        craft.completion.Kill();
+        foreach (var ball in craft.balls)
+        {
+            UnlockBall(ball);
+            PushOut(ball, craft.center);
+        }
     }
 
     private void FailCraft()
     {
         // Failure: Flash red and unlock balls
+        StopDiscEffects();
         DOTween.To(() => _selectionDisc.Color, x => _selectionDisc.Color = x, _failColor, 0.1f)
             .SetLoops(4, LoopType.Yoyo)
-            .OnComplete(() =>
-            {
-                foreach (var ball in _selectedBalls) ball.IsProcessing = false;
-                ResetVisuals(false);
-            });
+            .SetTarget(_selectionDisc)
+            .SetLink(gameObject)
+            .OnComplete(ClearSelection);
     }
 
-    private void ResetVisuals(bool success)
+    /// <summary>
+    /// Frees the selected balls and hides everything that shows the selection.
+    /// </summary>
+    private void ClearSelection()
     {
-        if (success)
-        {
-            // Already handled by ExecuteCraft's internal animation, but safety:
-            _selectionDisc.Radius = 0;
-            _selectionDisc.gameObject.SetActive(false);
-        }
-        else
-        {
-            DOTween.To(() => _selectionDisc.Radius, x => _selectionDisc.Radius = x, 0, 0.3f)
-                .SetEase(Ease.InSine)
-                .OnComplete(() => _selectionDisc.gameObject.SetActive(false));
-        }
-
-        // Safety: Ensure all balls are unlocked
-        foreach (var ball in _selectedBalls)
-        {
-            if (ball != null) ball.IsProcessing = false;
-        }
-
-        // Animate and clear active selection feedback objects
-        foreach (var kvp in _selectionFeedbacks)
-        {
-            GameObject feedback = kvp.Value;
-            if (feedback != null)
-            {
-                feedback.transform.DOKill();
-                feedback.transform.DOScale(Vector3.zero, _selectionFeedbackAnimationDuration).SetEase(Ease.InBack).OnComplete(() =>
-                {
-                    if (feedback != null) Destroy(feedback);
-                });
-            }
-        }
-        _selectionFeedbacks.Clear();
-
+        ClearOrbitPreview();
         ClearLines();
         DestroyPreview();
-        ClearOrbitPreview(true);
 
+        foreach (var ball in _selectedBalls)
+        {
+            UnlockBall(ball);
+            DespawnFeedback(ball);
+        }
         _selectedBalls.Clear();
         _currentMatchingRecipe = null;
+
+        StopDiscEffects();
+        HideDisc(0.3f, Ease.InSine);
     }
 
     /// <summary>
@@ -618,229 +641,123 @@ public class CraftingManager : MonoBehaviour
     /// </summary>
     public bool DetermineAnchorOnStart(BallEntity startBall, BallEntity endBall)
     {
-        if (startBall == null)
-        {
-            return false;
-        }
-        if (endBall == null)
-        {
-            return true;
-        }
-
-        bool startSelected = _selectedBalls.Contains(startBall);
-        bool endSelected = _selectedBalls.Contains(endBall);
-
-        if (startSelected && !endSelected)
-        {
-            return true;
-        }
-        if (!startSelected && endSelected)
-        {
-            return false;
-        }
-
         int startIndex = _selectedBalls.IndexOf(startBall);
         int endIndex = _selectedBalls.IndexOf(endBall);
 
-        if (startIndex >= 0 && endIndex >= 0)
-        {
-            return startIndex < endIndex;
-        }
-
-        return true;
+        // The ball that stays selected holds the line. When both do, it is the one selected first.
+        return endIndex < 0 || (startIndex >= 0 && startIndex < endIndex);
     }
 
     private void ClearLines()
     {
         foreach (var arc in _activeLines)
         {
-            if (arc != null) arc.Despawn();
+            arc.Despawn();
         }
         _activeLines.Clear();
     }
 
     private void UpdateOrbitPreview()
     {
-        bool shouldOrbit = _isCrafting && _currentMatchingRecipe != null && _selectedBalls.Count >= 2 && !_selectedBalls.Any(b => b.IsBeingDragged);
-
-        if (shouldOrbit)
+        bool shouldOrbit = _currentMatchingRecipe != null && _selectedBalls.Count >= 2 && !_selectedBalls.Exists(b => b.IsBeingDragged);
+        if (!shouldOrbit)
         {
-            _currentOrbitAngle += _previewOrbitSpeed * Time.deltaTime;
-
-            // Compute optimal assignments if we are initializing all orbit states
-            if (_orbitBallStates.Count == 0)
-            {
-                int[] assignments = SolveOptimalAssignments(_selectedBalls, _selectionDisc.transform.position, _currentOrbitAngle);
-                
-                for (int j = 0; j < _selectedBalls.Count; j++)
-                {
-                    BallEntity b = _selectedBalls[j];
-                    if (b != null && !_orbitBallStates.ContainsKey(b))
-                    {
-                        OrbitBallState newState = new OrbitBallState
-                        {
-                            startPosition = b.transform.position,
-                            transitionProgress = 0f,
-                            assignedSlotIndex = assignments[j]
-                        };
-                        _orbitBallStates.Add(b, newState);
-
-                        // Lock physics
-                        b.Rb.bodyType = RigidbodyType2D.Kinematic;
-                        b.Rb.linearVelocity = Vector2.zero;
-                        b.Rb.angularVelocity = 0f;
-
-                        // Snappy punch scale
-                        b.transform.DOKill();
-                        b.transform.DOPunchScale(Vector3.one * 0.15f, 0.25f);
-                    }
-                }
-            }
-
-            for (int i = 0; i < _selectedBalls.Count; i++)
-            {
-                BallEntity ball = _selectedBalls[i];
-                if (ball == null)
-                {
-                    continue;
-                }
-
-                if (_orbitBallStates.TryGetValue(ball, out OrbitBallState state))
-                {
-                    state.transitionProgress = Mathf.Min(1f, state.transitionProgress + Time.deltaTime / _previewTransitionDuration);
-
-                    // Calculate target orbit position using the assigned slot
-                    float angle = _currentOrbitAngle + (state.assignedSlotIndex * 360f / _selectedBalls.Count);
-                    Vector3 targetOrbitPos = _selectionDisc.transform.position + Quaternion.Euler(0, 0, angle) * Vector3.right * _previewOrbitRadius;
-
-                    // Move ball smoothly
-                    ball.transform.position = Vector3.Lerp(state.startPosition, targetOrbitPos, state.transitionProgress);
-                }
-            }
+            ClearOrbitPreview();
+            return;
         }
-        else
+
+        _currentOrbitAngle += _previewOrbitSpeed * Time.deltaTime;
+
+        if (_orbitBallStates.Count == 0)
         {
-            if (_orbitBallStates.Count > 0)
-            {
-                ClearOrbitPreview(true);
-            }
+            StartOrbitPreview();
         }
-    }
 
-    private void ClearOrbitPreview(bool restorePhysics)
-    {
-        Vector3 center = _selectionDisc.transform.position;
         foreach (var kvp in _orbitBallStates)
         {
-            BallEntity ball = kvp.Key;
-            if (ball != null)
-            {
-                ball.transform.DOKill();
-                ball.transform.localScale = Vector3.one;
+            OrbitBallState state = kvp.Value;
+            state.transitionProgress = Mathf.Min(1f, state.transitionProgress + Time.deltaTime / _previewTransitionDuration);
 
-                if (restorePhysics)
-                {
-                    ball.Rb.bodyType = RigidbodyType2D.Dynamic;
-                    
-                    // Apply a slight outward push force
-                    Vector2 pushDir = ((Vector2)ball.transform.position - (Vector2)center).normalized;
-                    if (pushDir.sqrMagnitude < 0.001f)
-                    {
-                        pushDir = Random.insideUnitCircle.normalized;
-                    }
-                    ball.Passport.ApplyImpulse(pushDir * _previewExitPushForce, PhysicsPriority.Behavior);
-                }
-            }
+            // Move ball smoothly
+            Vector3 targetOrbitPos = GetOrbitSlotPosition(state.assignedSlotIndex);
+            kvp.Key.transform.position = Vector3.Lerp(state.startPosition, targetOrbitPos, state.transitionProgress);
         }
-        _orbitBallStates.Clear();
     }
 
     /// <summary>
-    /// Finds the slot assignments that minimize the total squared distance between balls and slots.
+    /// Gives each selected ball its slot on the orbit circle and locks its physics.
     /// </summary>
-    private int[] SolveOptimalAssignments(List<BallEntity> balls, Vector3 center, float startAngle)
+    private void StartOrbitPreview()
     {
-        int count = balls.Count;
-        int[] bestPermutation = new int[count];
+        int count = _selectedBalls.Count;
+        Vector2[] ballPositions = new Vector2[count];
+        Vector2[] slotPositions = new Vector2[count];
         for (int i = 0; i < count; i++)
         {
-            bestPermutation[i] = i;
+            ballPositions[i] = _selectedBalls[i].transform.position;
+            slotPositions[i] = GetOrbitSlotPosition(i);
         }
+        int[] assignments = CraftSlots.Assign(ballPositions, slotPositions, _selectionDisc.transform.position);
 
-        if (count <= 1)
+        for (int i = 0; i < count; i++)
         {
-            return bestPermutation;
-        }
-
-        // Generate target slot positions
-        Vector3[] slots = new Vector3[count];
-        for (int k = 0; k < count; k++)
-        {
-            float angle = startAngle + (k * 360f / count);
-            slots[k] = center + Quaternion.Euler(0, 0, angle) * Vector3.right * _previewOrbitRadius;
-        }
-
-        float minTotalDistanceSq = float.MaxValue;
-        
-        // Generate permutations and find the best one
-        List<int[]> permutations = GeneratePermutations(count);
-        foreach (int[] perm in permutations)
-        {
-            float currentDistSq = 0f;
-            for (int j = 0; j < count; j++)
+            BallEntity ball = _selectedBalls[i];
+            _orbitBallStates.Add(ball, new OrbitBallState
             {
-                if (balls[j] != null)
-                {
-                    currentDistSq += Vector3.SqrMagnitude(balls[j].transform.position - slots[perm[j]]);
-                }
-            }
+                startPosition = ball.transform.position,
+                transitionProgress = 0f,
+                assignedSlotIndex = assignments[i]
+            });
 
-            if (currentDistSq < minTotalDistanceSq)
-            {
-                minTotalDistanceSq = currentDistSq;
-                System.Array.Copy(perm, bestPermutation, count);
-            }
+            // Lock physics
+            ball.Passport.SetLockState(true);
+            ball.Rb.angularVelocity = 0f;
+
+            // Snappy punch scale
+            ball.transform.DOKill();
+            ball.transform.DOPunchScale(Vector3.one * 0.15f, 0.25f);
         }
-
-        return bestPermutation;
+        _areLinesDirty = true;
     }
 
-    private List<int[]> GeneratePermutations(int n)
+    /// <summary>
+    /// Position of a slot on the orbit circle, which turns around the selection disc.
+    /// </summary>
+    private Vector3 GetOrbitSlotPosition(int slotIndex)
     {
-        List<int[]> results = new List<int[]>();
-        int[] current = new int[n];
-        for (int i = 0; i < n; i++)
-        {
-            current[i] = i;
-        }
-        Permute(current, 0, n - 1, results);
-        return results;
+        float angle = _currentOrbitAngle + (slotIndex * 360f / _selectedBalls.Count);
+        return _selectionDisc.transform.position + Quaternion.Euler(0, 0, angle) * Vector3.right * _previewOrbitRadius;
     }
 
-    private void Permute(int[] arr, int l, int r, List<int[]> results)
+    /// <summary>
+    /// Stops the orbit and gives the balls back to the physics.
+    /// </summary>
+    private void ClearOrbitPreview()
     {
-        if (l == r)
+        if (_orbitBallStates.Count == 0) return;
+
+        foreach (var ball in _orbitBallStates.Keys)
         {
-            int[] copy = new int[arr.Length];
-            System.Array.Copy(arr, copy, arr.Length);
-            results.Add(copy);
+            PushOut(ball, _selectionDisc.transform.position);
         }
-        else
-        {
-            for (int i = l; i <= r; i++)
-            {
-                Swap(ref arr[l], ref arr[i]);
-                Permute(arr, l + 1, r, results);
-                Swap(ref arr[l], ref arr[i]); // backtrack
-            }
-        }
+        _orbitBallStates.Clear();
+        _areLinesDirty = true;
     }
 
-    private void Swap(ref int a, ref int b)
+    /// <summary>
+    /// Gives a ball back to the physics, at its normal size, with a slight push away from the center.
+    /// </summary>
+    private void PushOut(BallEntity ball, Vector2 center)
     {
-        int temp = a;
-        a = b;
-        b = temp;
+        ball.transform.DOKill();
+        ball.transform.localScale = Vector3.one;
+        ball.Passport.SetLockState(false);
+
+        Vector2 pushDir = ((Vector2)ball.transform.position - center).normalized;
+        if (pushDir.sqrMagnitude < 0.001f)
+        {
+            pushDir = Random.insideUnitCircle.normalized;
+        }
+        ball.Passport.ApplyImpulse(pushDir * _previewExitPushForce, PhysicsPriority.Behavior);
     }
 }
-
