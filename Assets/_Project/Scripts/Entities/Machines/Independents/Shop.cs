@@ -408,7 +408,8 @@ public class Shop : MonoBehaviour, IDraggable
         if (_wasOpenBeforeDrag)
         {
             _wasOpenBeforeDrag = false;
-            if (!_isExpelling && _attractionScaleFactor >= 1f)
+            // A drag also ends when the Shop is switched off: it stays closed then
+            if (isActiveAndEnabled && !_isExpelling && _attractionScaleFactor >= 1f)
             {
                 ActivateShop(speedMultiplier: 2f);
             }
@@ -622,13 +623,9 @@ public class Shop : MonoBehaviour, IDraggable
         _blackHoleContactCount++;
 
         // Force drop dragging to prevent conflict with repulsion physics
-        if (GameInputManager.Instance != null && GameInputManager.Instance.CurrentDraggedObject != null)
+        if (GameInputManager.Instance != null)
         {
-            var draggable = GetComponentInParent<IDraggable>();
-            if (draggable != null && GameInputManager.Instance.CurrentDraggedObject == draggable)
-            {
-                GameInputManager.Instance.ForceDrop();
-            }
+            GameInputManager.Instance.ForceDrop(this);
         }
 
         if (_blackHoleContactCount == 1)

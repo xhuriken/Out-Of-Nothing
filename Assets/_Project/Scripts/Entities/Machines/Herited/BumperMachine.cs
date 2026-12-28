@@ -70,8 +70,9 @@ public class BumperMachine : MachineEntity
     /// </summary>
     private void Push(BallEntity ball)
     {
-        // A ball about to split stays on the spot. Any other ball is taken over, even from the machine that ejects it.
+        // A ball about to split or used by a craft stays on its way. Any other ball is taken over, even from the machine that ejects it.
         if (ball.IsProcessing && ball.IsDuplicating) return;
+        if (CraftingManager.Instance != null && CraftingManager.Instance.OwnsBall(ball)) return;
 
         PrunePushTimes();
         if (_lastPushTimes.TryGetValue(ball, out float lastTime) && Time.time - lastTime < 0.2f)

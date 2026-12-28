@@ -189,13 +189,10 @@ public class BlackHole : MonoBehaviour
     public void ConsumeEntity(GameObject targetObject)
     {
         // Force drop if the consumed object is currently dragged
-        if (GameInputManager.Instance != null && GameInputManager.Instance.CurrentDraggedObject != null)
+        IDraggable draggable = targetObject.GetComponentInParent<IDraggable>();
+        if (draggable != null && GameInputManager.Instance != null)
         {
-            var draggable = targetObject.GetComponentInParent<IDraggable>();
-            if (draggable != null && GameInputManager.Instance.CurrentDraggedObject == draggable)
-            {
-                GameInputManager.Instance.ForceDrop();
-            }
+            GameInputManager.Instance.ForceDrop(draggable);
         }
 
         bool isTargetValid = false;

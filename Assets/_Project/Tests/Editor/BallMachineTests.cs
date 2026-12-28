@@ -148,6 +148,35 @@ public class BallMachineTests : BallPlayModeTests
         Assert.AreSame(next, handler.CapturedBall);
     }
 
+    [UnityTest]
+    public IEnumerator Oscillator_IsReadyAgain_WhenItsBallLeavesDuringTheConversion()
+    {
+        Create("Managers/Energy&Tick");
+        BlueOscillator oscillator = Create("Machines/BlueMachine").GetComponent<BlueOscillator>();
+        oscillator.CurrentEnergy = oscillator.ConsumptionPerAction;
+        BallEntity ball = Spawn("RedBallSO", oscillator.CapturePosition);
+        yield return Play(0.1f);
+
+        // The energy is taken at the start of the conversion
+        float timeout = Time.time + 2f;
+        while (oscillator.CurrentEnergy > 0f && Time.time < timeout) yield return null;
+        Assert.AreEqual(0f, oscillator.CurrentEnergy);
+
+        // The pool gives the same ball back at once, for something else
+        BallPoolManager.Instance.ReleaseBall(ball);
+        BallEntity reused = Spawn("RedBallSO", new Vector2(20f, 0f));
+        Assert.AreSame(ball, reused);
+        yield return Play(2f);
+        Assert.AreEqual(1, CountBalls("RedBall"));
+        Assert.AreEqual(0, CountBalls("BlueBall"));
+        AssertFree(reused);
+
+        oscillator.CurrentEnergy = oscillator.ConsumptionPerAction;
+        Spawn("RedBallSO", oscillator.CapturePosition);
+        yield return Play(3f);
+        Assert.AreEqual(1, CountBalls("BlueBall"));
+    }
+
     /// <summary>
     /// Physics can call a machine between its OnEnable and its Start.
     /// </summary>

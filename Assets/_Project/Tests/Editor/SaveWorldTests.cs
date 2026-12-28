@@ -112,6 +112,26 @@ public class SaveWorldTests
     }
 
     [UnityTest]
+    public IEnumerator Piston_KeepsItsSavedEnergy()
+    {
+        EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects);
+        yield return new EnterPlayMode();
+
+        // A new piston starts full
+        MachineEntity piston = Spawn<MachineEntity>("Machines/PistonMachine");
+        Assert.AreEqual(piston.MaxStorage, piston.CurrentEnergy);
+
+        SaveData data = new SaveData();
+        data.machines.Add(new MachineSaveData { prefabName = "PistonMachine", currentEnergy = 12f });
+        NewRestorer().Restore(data);
+        yield return null;
+        yield return null;
+        Assert.AreEqual(12f, Object.FindAnyObjectByType<PistonMachine>().CurrentEnergy);
+
+        yield return new ExitPlayMode();
+    }
+
+    [UnityTest]
     public IEnumerator BlackHoleOnItsWay_IsThereAfterTheLoad()
     {
         EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects);

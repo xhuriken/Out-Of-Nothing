@@ -179,7 +179,7 @@ public class MenuController : MonoBehaviour
         }
 
         // Raccourci Clavier TAB avec vérification des verrous d'animation
-        if (Keyboard.current.tabKey.wasPressedThisFrame && !isAnimatingMain && !isAnimatingSettings && !isAnimatingJournal)
+        if (Keyboard.current != null && Keyboard.current.tabKey.wasPressedThisFrame && !isAnimatingMain && !isAnimatingSettings && !isAnimatingJournal)
         {
             if (!isOpen)
             {

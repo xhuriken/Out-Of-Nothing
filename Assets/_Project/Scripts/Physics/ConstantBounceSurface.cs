@@ -18,11 +18,9 @@ public class ConstantBounceSurface : MonoBehaviour
         if (!collision.gameObject.TryGetComponent(out BallPhysicsPassport passport)) return;
 
         // 1. Force drop if the ball was being dragged
-        if (passport.TryGetComponent(out IDraggable draggable) &&
-            GameInputManager.Instance != null &&
-            GameInputManager.Instance.CurrentDraggedObject == draggable)
+        if (passport.TryGetComponent(out IDraggable draggable) && GameInputManager.Instance != null)
         {
-            GameInputManager.Instance.ForceDrop();
+            GameInputManager.Instance.ForceDrop(draggable);
         }
 
         // 2. Determine the normal (Use GameZone's flawless normal if available, otherwise fallback to collision contact)

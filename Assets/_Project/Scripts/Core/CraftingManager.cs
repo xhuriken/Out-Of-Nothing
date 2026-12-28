@@ -94,6 +94,11 @@ public class CraftingManager : MonoBehaviour
     /// </summary>
     public bool IsBallSelected(BallEntity ball) => _selectedBalls.Contains(ball);
 
+    /// <summary>
+    /// Tells if the crafting system holds a ball, in the selection or in a running craft. Nothing else may take it.
+    /// </summary>
+    public bool OwnsBall(BallEntity ball) => _lockedBalls.ContainsKey(ball);
+
     private void Awake()
     {
         if (Instance != null && Instance != this)
@@ -295,7 +300,7 @@ public class CraftingManager : MonoBehaviour
     private void SelectBall(BallEntity ball)
     {
         // Already used by a running craft (even if a machine took the ball since), a machine or its own duplication
-        if (_lockedBalls.ContainsKey(ball) || ball.IsProcessing) return;
+        if (OwnsBall(ball) || ball.IsProcessing) return;
 
         if (_selectedBalls.Count == 0)
         {

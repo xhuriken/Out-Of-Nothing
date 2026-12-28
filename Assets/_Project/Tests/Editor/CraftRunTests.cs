@@ -173,6 +173,24 @@ public class CraftRunTests : InputPlayModeBench
     }
 
     [UnityTest]
+    public IEnumerator ABumperDoesNotTakeTheBallsOfACraft()
+    {
+        List<BallEntity> balls = CreateBalls(3);
+        yield return Select(balls);
+        BumperMachine bumper = Spawn<BumperMachine>("Prefabs/Machines/Bumper.prefab", balls[1].transform.position);
+        yield return Wait(0.3f);
+        Assert.That(balls, Has.All.Matches<BallEntity>(ball => ball.IsProcessing && _crafting.IsBallSelected(ball)));
+
+        yield return PressCraftKey();
+        yield return Wait(0.2f);
+        Assert.That(balls, Has.All.Matches<BallEntity>(ball => ball.IsProcessing));
+
+        Object.Destroy(bumper.gameObject);
+        yield return Wait(LongerThanACraft);
+        Assert.That(CountResults(), Is.EqualTo(1));
+    }
+
+    [UnityTest]
     public IEnumerator CraftTakesTheBallFromTheHand()
     {
         List<BallEntity> balls = CreateBalls(3);
