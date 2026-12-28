@@ -56,6 +56,8 @@
 ### 6. Scènes et ménage
 - `DevLog.0.0.6` est la scène du build. Elle part de `DevLog.Incendie` et reprend de `DevLog.0.0.4` la ZoomBar, le matériau `MenuTex`, l'ordre d'affichage des billes du menu et la marge de 2,5 autour de la boutique.
 - `StressTest` : une scène remplie de billes jaunes, de machines et de générateurs, pour mesurer.
+- `StressFactories` : une grande map d'usines autour d'un Black Hole. 16 routes de Bumpers mènent au centre, les usines sont posées dessus en anneaux, et chaque ligne a ses générateurs et son propre réseau. Le panneau règle le nombre d'anneaux (1 à 6). Dans cette scène le Black Hole ne grossit pas, sinon il mangerait la map.
+- `Tools > Stress > Build Factory Map` fait un build de cette scène seule dans `Builds/StressFactories`. Le jeu y écrit ses mesures toutes les 10 secondes dans le `Player.log`.
 - Le monologue du Red Materialisator joue, il n'était dans aucune liste.
 - Supprimés car inutilisés : `BumpPiston`, `PhysicsSurface`, `IBallBehavior`, les scènes de `_Recovery`.
 - Packages retirés car rien ne les utilise : Visual Scripting, Timeline, Version Control, Multiplayer Center et le pack 2D. Du pack 2D, on garde le Sprite Editor (`com.unity.2d.sprite`) pour découper les sprites.
