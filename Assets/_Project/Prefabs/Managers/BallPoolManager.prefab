@@ -106,7 +106,8 @@ MonoBehaviour:
   _minImpactSpeed: 6
   _maxImpactSpeed: 25
   _radius: 1.4
-  _duration: 0.45
+  _duration: 0.55
+  _impactLight: {r: 0.2, g: 0.2, b: 0.2, a: 1}
 --- !u!1 &5816380475225462104
 GameObject:
   m_ObjectHideFlags: 0

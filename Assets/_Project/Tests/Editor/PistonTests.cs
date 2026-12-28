@@ -48,6 +48,50 @@ public class PistonTests : BallPlayModeTests
     }
 
     [UnityTest]
+    public IEnumerator Plate_ThrowsAnyBallBack_AsFastAsItCame([Values(5f, 10f, 15f)] float speed)
+    {
+        PistonMachine piston = CreatePiston(0f);
+        yield return null;
+        BallEntity ball = Throw(piston, speed);
+        yield return Play(1.5f);
+
+        Assert.That(ball.Rb.linearVelocity.y, Is.InRange(speed, speed * 1.2f));
+    }
+
+    [UnityTest]
+    public IEnumerator BrownBall_MakesOneYellowBallPerBounce()
+    {
+        Create("Main/ZONE");
+        yield return null;
+        PistonMachine piston = CreatePiston(0f);
+        piston.transform.position = new Vector3(0f, GameZone.Instance.MinY + 1.02f);
+        BallCaptureHandler box = piston.GetComponent<BallCaptureHandler>();
+
+        int hits = 0, fullHits = 0;
+        piston.GetComponentInChildren<PistonHead>().Hit += _ =>
+        {
+            hits++;
+            if (piston.CurrentEnergy == piston.MaxStorage) fullHits++;
+        };
+        BallEntity brown = Spawn("BrownBallSO", piston.transform.position + new Vector3(0.3f, 5f));
+
+        // A new red ball comes as soon as the box is empty
+        float nextRed = 0f;
+        for (float end = Time.time + 10f; Time.time < end;)
+        {
+            yield return null;
+            if (Time.time < nextRed || box.CapturedBall != null || box.IsTransforming) continue;
+            Spawn("RedBallSO", piston.transform.position + Vector3.left * 1.25f);
+            nextRed = Time.time + 0.5f;
+        }
+
+        Assert.Greater(hits, 7);
+        Assert.AreEqual(hits, fullHits);
+        Assert.That(CountBalls("YellowBall"), Is.InRange(hits - 1, hits));
+        Assert.AreEqual(0.3f, brown.Rb.position.x, 0.05f, "it stays above the plate");
+    }
+
+    [UnityTest]
     public IEnumerator SideHit_GivesNothing()
     {
         PistonMachine piston = CreatePiston(0f);

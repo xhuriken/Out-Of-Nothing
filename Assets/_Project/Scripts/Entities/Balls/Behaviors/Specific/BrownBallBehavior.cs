@@ -2,25 +2,19 @@ using System;
 using UnityEngine;
 
 /// <summary>
-/// The brown ball: a heavy ball pulled by the nearest wall, like a magnet. The closer it gets, the harder the wall pulls.
-/// It slams, barely bounces, then stays on the wall.
+/// The brown ball: a heavy ball that falls towards the nearest wall, from anywhere in the zone.
+/// Nothing touches the wall: it throws the ball back further than the others, and the ball falls again.
 /// </summary>
 [Serializable]
 public class BrownBallBehavior : BallBehavior
 {
     [Header("Magnet")]
-    [Tooltip("Force that pulls the ball when it is far from the walls.")]
-    [SerializeField] private float _attractionForce = 80f;
-    [Tooltip("Force that pulls the ball when it is about to touch the wall.")]
-    [SerializeField] private float _contactForce = 900f;
-    [Tooltip("Distance to the wall from which the force starts to grow.")]
-    [SerializeField] private float _magnetRange = 9f;
-
-    [Header("Wall Bounce")]
-    [Tooltip("Part of its speed that the ball keeps after it hits a wall.")]
-    [SerializeField] private float _wallBounce = 0.3f;
-    [Tooltip("Under this speed after a bounce, the ball stops on the wall.")]
-    [SerializeField] private float _stickSpeed = 1f;
+    [Tooltip("Force that pulls the ball towards the nearest wall. It is the same everywhere, like a weight.")]
+    [SerializeField] private float _attractionForce = 210f;
+    [Tooltip("Brake of the ball along the wall. Nothing brakes its fall: the Linear Damping of its Rigidbody2D stays at 0.")]
+    [SerializeField] private float _sidewaysDamping = 3f;
+    [Tooltip("Speed the wall gives to the ball, whatever the impact. The other balls leave at 15 or more.")]
+    [SerializeField] private float _wallBounceSpeed = 25f;
 
     [Header("Core")]
     [Tooltip("Heavy core that moves inside the ring: it leans towards the wall, and keeps going when the ball stops.")]
@@ -28,9 +22,6 @@ public class BrownBallBehavior : BallBehavior
     [SerializeField] private float _maxCoreOffset = 0.07f;
     [SerializeField] private float _coreStiffness = 500f;
     [SerializeField] private float _coreDamping = 14f;
-
-    // The ball touches the wall under this distance. The magnet only holds it there: pushing would never let it sleep
-    private const float TouchDistance = 0.03f;
 
     private PhysicsPriority _physicsPriority = PhysicsPriority.Behavior;
 
@@ -57,28 +48,21 @@ public class BrownBallBehavior : BallBehavior
         if (ball.IsBeingDragged || ball.IsProcessing) return;
 
         // find the nearest side of the zone (Vector 3 direction)
-        Vector2 direction = GameZone.Instance.GetNearestSide(ball.Rb.position, out float distance);
-        float gap = distance - ball.ColliderRadius;
-        float closeness = Mathf.Clamp01(1f - gap / _magnetRange);
+        Vector2 direction = GameZone.Instance.GetNearestSide(ball.Rb.position, out _);
+        Vector2 velocity = ball.Rb.linearVelocity;
+        Vector2 sideways = velocity - direction * Vector2.Dot(velocity, direction);
 
         // WE DONT REPLACE THE ACTUAL VELOCITY, WE JUST ADD A FORCE TO THE BALL
-        if (gap > TouchDistance)
-        {
-            float force = Mathf.Lerp(_attractionForce, _contactForce, closeness * closeness);
-            ball.Passport.ApplyExternalForce(direction * force, _physicsPriority, ForceMode2D.Force);
-        }
+        Vector2 force = direction * _attractionForce - sideways * (_sidewaysDamping * ball.Rb.mass);
+        ball.Passport.ApplyExternalForce(force, _physicsPriority, ForceMode2D.Force);
 
-        MoveCore(ball, direction * (_maxCoreOffset * closeness), fixedDeltaTime);
+        MoveCore(ball, direction * (_maxCoreOffset * 0.5f), fixedDeltaTime);
     }
 
     /// <summary>
-    /// The wall does not throw the ball back: it only bounces a little, then stays there.
+    /// The wall always throws the ball back at the same speed, so it goes as far each time.
     /// </summary>
-    public override float GetWallBounceSpeed(float impactSpeed, float wallSpeed)
-    {
-        float speed = impactSpeed * _wallBounce;
-        return speed < _stickSpeed ? 0f : speed;
-    }
+    public override float GetWallBounceSpeed(float impactSpeed, float wallSpeed) => _wallBounceSpeed;
 
     /// <summary>
     /// Moves the core like a weight on a spring.

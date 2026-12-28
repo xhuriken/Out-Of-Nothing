@@ -5276,11 +5276,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 04fe89ba0cbef0f4fb7708d7bfaeac05, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BrownBallBehavior
-  _attractionForce: 80
-  _contactForce: 900
-  _magnetRange: 9
-  _wallBounce: 0.3
-  _stickSpeed: 1
+  _attractionForce: 210
+  _sidewaysDamping: 3
+  _wallBounceSpeed: 25
   _core: {fileID: 2650396430805375835}
   _maxCoreOffset: 0.07
   _coreStiffness: 500
@@ -5298,7 +5296,7 @@ Rigidbody2D:
   m_UseFullKinematicContacts: 0
   m_UseAutoMass: 0
   m_Mass: 5
-  m_LinearDamping: 3
+  m_LinearDamping: 0
   m_AngularDamping: 0.05
   m_GravityScale: 0
   m_Material: {fileID: 0}

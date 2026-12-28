@@ -18,19 +18,22 @@
 
 ### 1. Piston
 - Plus de joint. `PistonHead` déplace le plateau sur un rail avec un ressort écrit dans le script : il ne peut ni pencher, ni se coincer, ni sortir de ses limites. Au repos, il est éteint et ne coûte rien.
-- La bille et le plateau descendent ensemble tant que la bille pousse, puis le ressort la renvoie. Plus elle est lourde et rapide, plus le plateau descend.
+- La bille et le plateau descendent ensemble tant que la bille pousse. Plus elle est lourde et rapide, plus le plateau descend.
+- En bas, le ressort renvoie la bille à 110 % de sa vitesse d'arrivée (`_bounciness`), 20 au maximum (`_maxThrowSpeed`). Une BrownBall qui retombe dessus ne s'arrête donc jamais et finit toujours à la même hauteur : un rebond, une YellowBall.
 - L'énergie d'un coup suit la masse et le carré de la vitesse. Un petit coup donne quelques points, une BrownBall qui claque remplit tout d'un coup.
 - Un piston neuf démarre vide. Un rond jaune grandit dans la boîte avec l'énergie. Plein, il change la RedBall en YellowBall, qui sort par le côté.
 - Il se fabrique avec 2 RedBall, 2 BlueBall et 2 BrownBall. La liste des recettes est entière sur le prefab `CraftingManager`, les scènes n'ont plus la leur. Exception : `DevLog.0.0.7` garde l'ancienne tant qu'on n'a pas fait Revert sur `Recipes`.
 - Pendant le drag, le plateau ne bouge plus et le piston pousse les billes comme un bloc.
 
 ### 2. BrownBall
-- Elle pèse 5 fois une bille normale. Le mur l'attire de plus en plus fort (`_magnetRange`, `_contactForce`), elle claque, rebondit à peine et reste collée. Avant, le mur la relançait à 15 et elle revenait sans fin.
+- Elle pèse 5 fois une bille normale. Le mur le plus proche l'attire avec la même force partout (`_attractionForce`), comme un poids. Rien ne freine sa chute : son `Linear Damping` est à 0, et elle ne freine que le long du mur (`_sidewaysDamping`). Du milieu de la zone, elle arrive au mur en 0,7 s.
+- Rien ne peut toucher le mur : il la renvoie toujours à 25 (`_wallBounceSpeed`). Elle remonte à 7,7, contre 3,8 pour une RedBall lancée à 16.
 - Un noyau bouge dans l'anneau : il penche vers le mur et continue sur sa lancée quand la bille s'arrête.
 - Les impulsions tiennent compte de la masse (split, Shop, machines) : elle part à la même vitesse que les autres.
 
 ### 3. Onde de choc
-- Commune à toutes les billes (`Shockwaves`, sur le prefab BallPoolManager) : un anneau qui grandit et déforme ce qu'il y a derrière. Sa taille suit la vitesse du choc, et `shockwavePower` du `BallDataSO` la règle par bille (2 pour la BrownBall).
+- Commune à toutes les billes (`Shockwaves`, sur le prefab BallPoolManager) : une bulle qui grandit et déforme ce qu'il y a derrière. Sa taille suit la vitesse du choc, et `shockwavePower` du `BallDataSO` la règle par bille (3 pour la BrownBall).
+- Elle n'a plus la couleur de la bille : juste un bord gris très léger (`_impactLight`), pour la voir quand il n'y a rien à déformer.
 - Toutes les ondes sont dans un seul maillage. Un choc sous 6 n'en fait pas.
 
 ### 4. YellowBall

@@ -1634,6 +1634,8 @@ MonoBehaviour:
   _mass: 0.8
   _stiffness: 1000
   _damping: 16
+  _bounciness: 1.1
+  _maxThrowSpeed: 20
   _stroke: 0.95
   _overshoot: 0.12
   _faceHeight: 0.637

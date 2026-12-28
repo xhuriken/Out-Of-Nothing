@@ -256,7 +256,7 @@ public class BallEntity : MonoBehaviour, IDraggable
         ContactPoint2D contact = collision.GetContact(0);
         float impactSpeed = Mathf.Abs(Vector2.Dot(_passport.TrueVelocity, contact.normal));
         // PLAY SOUND EFFECT (LATER)
-        Shockwaves.EmitImpact(contact.point, impactSpeed, _data.shockwavePower, _data.color);
+        Shockwaves.EmitImpact(contact.point, impactSpeed, _data.shockwavePower);
 
         _behavior?.OnBallCollisionEnter(this, collision);
     }

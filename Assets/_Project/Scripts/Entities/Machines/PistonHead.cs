@@ -6,7 +6,8 @@ using UnityEngine;
 /// <summary>
 /// The moving part of a piston: a plate on a spring, pushed down by the balls that hit it.
 /// There is no joint. The script moves a kinematic body along a rail, so the plate never bends, turns or leaves its limits.
-/// While a ball presses, the ball and the plate move as one body: the heavier and the faster it is, the deeper it goes. Then the spring throws it back.
+/// While a ball presses, the ball and the plate move as one body: the heavier and the faster it is, the deeper it goes.
+/// At the lowest point, the spring throws it back as fast as it came. A ball that falls again, like the brown one, never stops.
 /// The component is only enabled while the plate moves, so a piston at rest costs nothing.
 /// </summary>
 [RequireComponent(typeof(Rigidbody2D))]
@@ -20,6 +21,12 @@ public class PistonHead : MonoBehaviour
     [SerializeField] private float _stiffness = 1000f;
     [Tooltip("Brake of the spring. A low value makes the plate shake longer.")]
     [SerializeField] private float _damping = 16f;
+
+    [Header("Throw")]
+    [Tooltip("Speed a ball leaves with, compared to the speed it came with. A bit over 1, so a ball that keeps falling on the plate does not lose height.")]
+    [SerializeField] private float _bounciness = 1.1f;
+    [Tooltip("Speed the plate never throws faster than. A ball that keeps falling ends up at this speed.")]
+    [SerializeField] private float _maxThrowSpeed = 20f;
 
     [Header("Rail")]
     [Tooltip("How far the plate can go down.")]
@@ -45,6 +52,9 @@ public class PistonHead : MonoBehaviour
     // Slow enough for the ball to land on the plate without a bounce
     private const float GapClosing = 0.25f;
 
+    // The spring needs a bit of room to throw, even after a light hit
+    private const float MinThrowDepth = 0.05f;
+
     // Under these values, the plate is at rest
     private const float StillDepth = 0.002f;
     private const float StillSpeed = 0.05f;
@@ -55,6 +65,10 @@ public class PistonHead : MonoBehaviour
     private float _depth;
     private float _lastDepth;
     private float _speed;
+
+    // Speed to give back to the balls, and depth the throw starts from. The depth is 0 while the plate still goes down
+    private float _throwSpeed;
+    private float _throwDepth;
 
     /// <summary>
     /// Raised when a ball hits the face of the plate, with the energy of the impact.
@@ -90,11 +104,19 @@ public class PistonHead : MonoBehaviour
 
         Carry(ball);
 
-        float impactSpeed = Vector2.Dot(ball.Passport.TrueVelocity, -transform.up) - _speed;
+        // TrueVelocity is one physics step late, which would cost a falling ball some height at each bounce
+        float impactSpeed = -Vector2.Dot(collision.relativeVelocity, transform.up);
         if (impactSpeed <= 0f) return;
 
         // Physics just stopped the ball: it gets its speed back, and shares it with the plate at the next step
         ball.Passport.RequestVelocity(ball.Passport.TrueVelocity, PhysicsPriority.Machine, VelocityMode.Override);
+
+        float throwSpeed = Mathf.Min(impactSpeed * _bounciness, _maxThrowSpeed);
+        if (throwSpeed > _throwSpeed)
+        {
+            _throwSpeed = throwSpeed;
+            _throwDepth = 0f;
+        }
 
         Hit?.Invoke(0.5f * ball.Rb.mass * impactSpeed * impactSpeed * Mathf.Clamp01(1f - Depth));
     }
@@ -151,12 +173,33 @@ public class PistonHead : MonoBehaviour
         }
 
         float depth = Mathf.Clamp(_depth + momentum / mass * deltaTime, -_overshoot, _stroke);
-        _speed = (depth - _depth) / deltaTime;
+
+        bool isThrowing = _throwDepth > 0f;
+        bool isReleased = false;
+        if (isThrowing)
+        {
+            // A quarter of a swing, from the lowest point to the rest position. It gets there at the speed of the throw
+            float angle = Mathf.Acos(Mathf.Clamp(_depth / _throwDepth, -1f, 1f)) + _throwSpeed / _throwDepth * deltaTime;
+            isReleased = angle >= Mathf.PI * 0.5f;
+            depth = isReleased ? 0f : _throwDepth * Mathf.Cos(angle);
+        }
+        else if (_throwSpeed > 0f && (depth <= _depth || depth >= _stroke))
+        {
+            _throwDepth = Mathf.Max(depth, _depth, MinThrowDepth);
+        }
+
+        _speed = isReleased ? -_throwSpeed : (depth - _depth) / deltaTime;
         _lastDepth = _depth;
         _depth = depth;
 
         // The balls that press follow the plate exactly, so physics has no impact to solve and nothing shakes
-        if (pressers > 0) MoveBalls(down, deltaTime);
+        if (pressers > 0 || isThrowing) MoveBalls(down, deltaTime);
+
+        if (isReleased)
+        {
+            _throwSpeed = 0f;
+            _throwDepth = 0f;
+        }
 
         if (pressers == 0 && Mathf.Abs(_depth) < StillDepth && Mathf.Abs(_speed) < StillSpeed)
         {
@@ -206,6 +249,8 @@ public class PistonHead : MonoBehaviour
         _depth = 0f;
         _lastDepth = 0f;
         _speed = 0f;
+        _throwSpeed = 0f;
+        _throwDepth = 0f;
         _carriedBalls.Clear();
         transform.localPosition = _restPosition;
         Draw(0f);

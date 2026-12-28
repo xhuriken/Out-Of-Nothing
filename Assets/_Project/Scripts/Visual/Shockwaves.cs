@@ -18,7 +18,9 @@ public class Shockwaves : MonoBehaviour
     [Header("Look")]
     [Tooltip("Radius of a wave of strength 1.")]
     [SerializeField] private float _radius = 1.4f;
-    [SerializeField] private float _duration = 0.45f;
+    [SerializeField] private float _duration = 0.55f;
+    [Tooltip("Light on the edge of the wave of an impact. Keep it faint: it only shows where the wave is when there is nothing behind to bend.")]
+    [SerializeField] private Color _impactLight = new Color(0.2f, 0.2f, 0.2f);
 
     // More waves than this at the same time would only be noise
     private const int Capacity = 32;
@@ -91,17 +93,16 @@ public class Shockwaves : MonoBehaviour
     }
 
     /// <summary>
-    /// Makes the wave of an impact. The faster the impact, the stronger the wave.
+    /// Makes the wave of an impact: it only bends what is behind it. The faster the impact, the stronger the wave.
     /// </summary>
     /// <param name="point">Place of the impact.</param>
     /// <param name="speed">Speed of the ball towards what it hits.</param>
     /// <param name="power">Multiplies the strength of the wave: a heavy ball has more.</param>
-    /// <param name="color">Color of the ring.</param>
-    public static void EmitImpact(Vector2 point, float speed, float power, Color color)
+    public static void EmitImpact(Vector2 point, float speed, float power)
     {
         if (_instance == null || speed <= _instance._minImpactSpeed) return;
 
-        Emit(point, Mathf.InverseLerp(_instance._minImpactSpeed, _instance._maxImpactSpeed, speed) * power, color);
+        Emit(point, Mathf.InverseLerp(_instance._minImpactSpeed, _instance._maxImpactSpeed, speed) * power, _instance._impactLight);
     }
 
     /// <summary>
@@ -109,7 +110,7 @@ public class Shockwaves : MonoBehaviour
     /// </summary>
     /// <param name="center">Where it starts.</param>
     /// <param name="strength">Its size: 1 for the hardest impact of a normal ball.</param>
-    /// <param name="color">Color of the ring.</param>
+    /// <param name="color">Light on the edge of the ring.</param>
     public static void Emit(Vector2 center, float strength, Color color)
     {
         if (_instance == null || !CameraController.IsInView(center, _instance._radius * strength)) return;

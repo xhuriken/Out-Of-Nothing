@@ -9,24 +9,36 @@ using UnityEngine.TestTools;
 public class BallImpactTests : BallPlayModeTests
 {
     [UnityTest]
-    public IEnumerator BrownBall_SlamsThenStaysOnTheWall()
+    public IEnumerator BrownBall_FallsFast_ThenBouncesFurtherThanTheOthers()
     {
         Create("Main/ZONE");
         yield return null;
         GameZone zone = GameZone.Instance;
-        BallEntity ball = Spawn("BrownBallSO", new Vector2(1f, 0f));
+        BallEntity brown = Spawn("BrownBallSO", new Vector2(-5f, -0.5f));
+        BallEntity red = Spawn("RedBallSO", new Vector2(5f, zone.MinY + 1f));
+        red.Rb.linearVelocity = Vector2.down * 15f;
 
-        float fastest = 0f;
-        for (float end = Time.time + 4f; Time.time < end;)
+        float start = Time.time;
+        while (brown.Rb.position.y > zone.MinY + 1f) yield return new WaitForFixedUpdate();
+        Assert.Less(Time.time - start, 0.8f, "from the middle of the zone to the wall");
+
+        // The top of three bounces in a row, about 1.2 second each
+        yield return Play(0.2f);
+        float redTop = 0f;
+        float[] tops = new float[3];
+        for (int i = 0; i < tops.Length; i++)
         {
-            yield return new WaitForFixedUpdate();
-            fastest = Mathf.Max(fastest, ball.Rb.linearVelocity.magnitude);
+            for (float end = Time.time + 1.2f; Time.time < end;)
+            {
+                yield return new WaitForFixedUpdate();
+                tops[i] = Mathf.Max(tops[i], brown.Rb.position.y - zone.MinY);
+                redTop = Mathf.Max(redTop, red.Rb.position.y - zone.MinY);
+            }
         }
-
-        zone.GetNearestSide(ball.Rb.position, out float distance);
-        Assert.Greater(fastest, 12f);
-        Assert.AreEqual(ball.ColliderRadius, distance, 0.03f);
-        Assert.IsFalse(ball.Rb.IsAwake(), "the ball shakes on the wall");
+        Assert.Greater(tops[0], redTop * 1.5f);
+        Assert.AreEqual(tops[0], tops[1], 0.3f);
+        Assert.AreEqual(tops[0], tops[2], 0.3f);
+        Assert.AreEqual(-5f, brown.Rb.position.x, 0.01f, "it falls straight");
     }
 
     [UnityTest]
@@ -78,11 +90,11 @@ public class BallImpactTests : BallPlayModeTests
     {
         var renderer = Object.FindAnyObjectByType<Shockwaves>(FindObjectsInactive.Include).GetComponent<MeshRenderer>();
 
-        Shockwaves.EmitImpact(Vector2.zero, 2f, 1f, Color.red);
+        Shockwaves.EmitImpact(Vector2.zero, 2f, 1f);
         yield return null;
         Assert.IsFalse(renderer.enabled);
 
-        Shockwaves.EmitImpact(Vector2.zero, 20f, 1f, Color.red);
+        Shockwaves.EmitImpact(Vector2.zero, 20f, 1f);
         yield return null;
         Assert.IsTrue(renderer.enabled);
 
