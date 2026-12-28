@@ -26,5 +26,5 @@
 ### Visual Effects & Animations (Added 2026-05-21)
 - **`InfiniteRotate.cs`**:
   - Animates the `DashOffset` of any `Shapes.Disc` component to create a seamless rotation effect.
-  - Implements a precise modulo wrapping mechanism based on the dash period (`DashSize + DashSpacing`) to ensure that the offset resets perfectly to `0` upon completing a full cycle. This prevents floating-point precision loss and jitter that typically accumulates over long gameplay sessions.
+  - Implements a precise modulo wrapping mechanism based on the dash period (always `1.0`: Shapes normalizes `DashOffset`, so `1.0` is one dash plus one spacing) to ensure that the offset resets perfectly to `0` upon completing a full cycle. This prevents floating-point precision loss and jitter that typically accumulates over long gameplay sessions.
 
