@@ -25,15 +25,35 @@ public class GameZone : MonoBehaviour
 
     private EdgeCollider2D _edgeCollider;
 
+    // Size the zone is growing to: x = width, y = height, z = thickness.
+    // Equal to the current size when no expansion is running.
+    private Vector3 _targetSize;
+
     public float Width => _width;
     public float Height => _height;
     public float Thickness => _tickness;
 
+    /// <summary>
+    /// Size the zone will have once the running expansion ends (x = width, y = height, z = thickness).
+    /// This is the size to save: the current one can be halfway through an animation.
+    /// </summary>
+    public Vector3 TargetSize => _targetSize;
+
+    /// <summary>
+    /// Sets the zone size immediately and stops any running expansion.
+    /// </summary>
     public void SetSize(float width, float height, float thickness)
     {
-        _width = width;
-        _height = height;
-        _tickness = thickness;
+        DOTween.Kill(this);
+        _targetSize = new Vector3(width, height, thickness);
+        ApplySize(_targetSize);
+    }
+
+    private void ApplySize(Vector3 size)
+    {
+        _width = size.x;
+        _height = size.y;
+        _tickness = size.z;
         UpdateBoundaries();
     }
 
@@ -59,6 +79,7 @@ public class GameZone : MonoBehaviour
         // DontDestroyOnLoad(gameObject);
 
         _edgeCollider = GetComponent<EdgeCollider2D>();
+        _targetSize = new Vector3(_width, _height, _tickness);
         UpdateBoundaries();
     }
 
@@ -128,24 +149,15 @@ public class GameZone : MonoBehaviour
 
     /// <summary>
     /// Smoothly expands the scale of the playfield boundaries by a multiplier using DOTween.
+    /// Expansions add up: a second call multiplies the size the first one was growing to.
     /// </summary>
     public void ExpandScale(float multiplier, float duration = 1.5f)
     {
+        float thicknessMultiplier = 1f + (multiplier - 1f) * _thicknessExpansionFactor;
+        _targetSize = Vector3.Scale(_targetSize, new Vector3(multiplier, multiplier, thicknessMultiplier));
+
         DOTween.Kill(this);
-
-        float targetWidth = _width * multiplier;
-        float targetHeight = _height * multiplier;
-        float targetThickness = _tickness * (1f + (multiplier - 1f) * _thicknessExpansionFactor);
-
-        DOTween.To(() => _width, x => { _width = x; UpdateBoundaries(); }, targetWidth, duration)
-            .SetEase(Ease.OutQuad)
-            .SetTarget(this);
-
-        DOTween.To(() => _height, x => { _height = x; UpdateBoundaries(); }, targetHeight, duration)
-            .SetEase(Ease.OutQuad)
-            .SetTarget(this);
-
-        DOTween.To(() => _tickness, x => { _tickness = x; UpdateBoundaries(); }, targetThickness, duration)
+        DOTween.To(() => new Vector3(_width, _height, _tickness), ApplySize, _targetSize, duration)
             .SetEase(Ease.OutQuad)
             .SetTarget(this);
     }
