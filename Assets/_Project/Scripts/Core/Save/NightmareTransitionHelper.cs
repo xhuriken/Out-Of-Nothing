@@ -17,11 +17,7 @@ public class NightmareTransitionHelper : MonoBehaviour
     public IEnumerator Run(BallEntity ball, Vector3 originalScale, string activeSceneName)
     {
         // 1. Violent camera shake
-        if (Camera.main != null)
-        {
-            Camera.main.transform.DOKill();
-            Camera.main.transform.DOShakePosition(3.2f, 1.8f, 40).SetUpdate(true);
-        }
+        CameraShake.Shake(4.5f, 3.2f);
 
         // 2. Swell up ball to consume the viewport
         if (ball != null)
