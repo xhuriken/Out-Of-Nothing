@@ -6,6 +6,8 @@ using Febucci.UI.Core;
 /// <summary>
 /// Manages global points/scoring system, updates UI text, and handles individual digit animations.
 /// </summary>
+/// <remarks>Runs before the TextAnimator's own Update, so a new digit is animated in the frame it appears.</remarks>
+[DefaultExecutionOrder(-1)]
 public class IncrementManager : MonoBehaviour
 {
     public static IncrementManager Instance { get; private set; }
@@ -30,85 +32,83 @@ public class IncrementManager : MonoBehaviour
     [SerializeField]
     [Tooltip("The current points score.")]
     private double _points = 0;
-    
-    private bool _isInitialized = false;
-    
-    /// <summary>
-    /// Gets or sets the current points value.
-    /// </summary>
-    public double Points
-    {
-        get => _points;
-        set { _points = value; }
-    }
+
+    private static readonly char[] _digits = "0123456789".ToCharArray();
+
+    // What the UI shows now. NaN differs from every value, so the first frame always draws the text.
+    private double _shownPoints = double.NaN;
+    private string _shownText;
 
     /// <summary>
-    /// Add points in global points scoring (update the Ui too)
+    /// Gets the current points value.
+    /// </summary>
+    public double Points => _points;
+
+    /// <summary>
+    /// Add points in global points scoring
     /// </summary>
     /// <param name="points"></param>
     public void AddPoints(double points)
     {
         _points += points;
-        UpdatePointsUI();
     }
 
     /// <summary>
-    /// Remove points in global points scoring (update the Ui too)
+    /// Remove points in global points scoring
     /// </summary>
     /// <param name="points"></param>
     public void RemovePoints(double points)
     {
         _points -= points;
-        UpdatePointsUI();
     }
 
     /// <summary>
-    /// Set the points scoring (update the Ui too)
+    /// Set the points scoring
     /// </summary>
     /// <param name="points"></param>
     public void SetPoints(double points)
     {
         _points = points;
-        UpdatePointsUI();
     }
 
     /// <summary>
-    /// Update the score text in UI.
+    /// Shows the points once per frame at most, however many balls were eaten since the last frame.
     /// </summary>
-    private void UpdatePointsUI()
+    private void Update()
     {
-        string scoreStr = _points.ToString("F0");
-
-        if (_typewriter != null && _textAnimator != null)
+        if (_points == _shownPoints)
         {
-            if (scoreStr.Length > 0)
+            return;
+        }
+
+        _shownPoints = _points;
+        string text = ShortNumber.Format(_points);
+        if (text != _shownText)
+        {
+            _shownText = text;
+            ShowText(text);
+        }
+    }
+
+    /// <summary>
+    /// Writes the score text and replays the appearance of its last digit.
+    /// </summary>
+    private void ShowText(string text)
+    {
+        if (_textAnimator != null)
+        {
+            _textAnimator.SetText(text, false);
+
+            if (_typewriter != null)
             {
-                //il est devenu fou, mais la j'ai la flemme de l'arreter
-                // Split the score string into the preceding text and the last character
-                string precedingText = scoreStr.Substring(0, scoreStr.Length - 1);
-                string lastChar = scoreStr.Substring(scoreStr.Length - 1);
-
-                // Set the preceding text instantly (without playing appearance animations)
-                _textAnimator.SetText(precedingText, false);
-
-                // Append the last character, keeping it hidden initially for the typewriter
-                _textAnimator.AppendText(lastChar, true);
-
-                // Start the typewriter to reveal and animate the last character
+                // Hide only the last digit: the typewriter reveals what is hidden, with its animation
+                _textAnimator.SetVisibilityChar(text.LastIndexOfAny(_digits), false, false);
                 _typewriter.StartShowingText(false);
             }
-            else
-            {
-                _textAnimator.SetText(string.Empty, false);
-            }
-        }
-        else if (_textAnimator != null)
-        {
-            _textAnimator.SetText(scoreStr);
         }
         else if (_textPoints != null)
         {
-            _textPoints.text = scoreStr;
+            _textPoints.text = text;
         }
     }
 
@@ -124,25 +124,5 @@ public class IncrementManager : MonoBehaviour
         }
 
         Instance = this;
-    }
-
-    /// <summary>
-    /// Initializes the score UI once the game starts.
-    /// </summary>
-    private void Start()
-    {
-        _isInitialized = true;
-        UpdatePointsUI();
-    }
-
-    /// <summary>
-    /// Updates the UI when values are modified in the Inspector.
-    /// </summary>
-    private void OnValidate()
-    {
-        if (Application.isPlaying && _isInitialized)
-        {
-            UpdatePointsUI();
-        }
     }
 }
