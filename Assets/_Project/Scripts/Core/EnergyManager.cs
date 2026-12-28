@@ -58,6 +58,14 @@ public class EnergyManager : MonoBehaviour
     }
 
     /// <summary>
+    /// Clears the shared instance, so that nothing calls a destroyed manager while a scene closes.
+    /// </summary>
+    private void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
+    }
+
+    /// <summary>
     /// Registers a new node (Ball or Machine) into the energy system.
     /// </summary>
     public void RegisterNode(IEnergyNode node)

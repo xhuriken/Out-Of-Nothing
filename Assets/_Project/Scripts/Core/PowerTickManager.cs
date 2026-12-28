@@ -45,6 +45,14 @@ public class PowerTickManager : MonoBehaviour
         _isTicking = _autoStart;
     }
 
+    /// <summary>
+    /// Clears the shared instance, so that nothing calls a destroyed manager while a scene closes.
+    /// </summary>
+    private void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
+    }
+
     private void FixedUpdate()
     {
         if (!_isTicking) return;
