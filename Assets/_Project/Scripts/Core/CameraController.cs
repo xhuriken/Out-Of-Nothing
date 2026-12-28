@@ -32,6 +32,9 @@ public class CameraController : MonoBehaviour
     private Vector3 _dragStartCameraPos;
     private bool _isPanning;
 
+    // Part of the world on the screen
+    private Rect _view;
+
     private void Awake()
     {
         if (Instance != null && Instance != this)
@@ -51,6 +54,7 @@ public class CameraController : MonoBehaviour
         {
             _targetOrthoSize = _camera.orthographicSize;
         }
+        ReadView();
     }
 
     private void Update()
@@ -62,6 +66,28 @@ public class CameraController : MonoBehaviour
     {
         // Keep the camera position clamped within the GameZone boundaries
         transform.position = ClampCameraPosition(transform.position);
+        ReadView();
+    }
+
+    /// <summary>
+    /// Says if a circle of the world touches the screen. What only changes the look of the game can rest when it does not.
+    /// Everything is in view when the scene has no camera controller.
+    /// </summary>
+    public static bool IsInView(Vector2 center, float radius)
+    {
+        if (Instance == null) return true;
+
+        Rect view = Instance._view;
+        return center.x > view.xMin - radius && center.x < view.xMax + radius
+            && center.y > view.yMin - radius && center.y < view.yMax + radius;
+    }
+
+    private void ReadView()
+    {
+        if (_camera == null) return;
+
+        Vector2 halfSize = new Vector2(_camera.orthographicSize * _camera.aspect, _camera.orthographicSize);
+        _view = new Rect((Vector2)transform.position - halfSize, halfSize * 2f);
     }
 
     /// <summary>

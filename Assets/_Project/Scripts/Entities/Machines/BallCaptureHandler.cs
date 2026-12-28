@@ -158,7 +158,9 @@ public class BallCaptureHandler : MonoBehaviour
         // A ball shakes while it duplicates
         if (CapturedBall != null && !IsCentering && !CapturedBall.IsDuplicating)
         {
-            CapturedBall.transform.position = _lastCapturePosition;
+            // Physics takes every write for a move, even with the same position
+            Transform ball = CapturedBall.transform;
+            if (ball.position != _lastCapturePosition) ball.position = _lastCapturePosition;
             CapturedBall.Rb.linearVelocity = Vector2.zero;
         }
     }

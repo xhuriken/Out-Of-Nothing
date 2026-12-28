@@ -49,6 +49,45 @@ public class BallMachineTests : BallPlayModeTests
     }
 
     [UnityTest]
+    public IEnumerator Bumper_GrowsWithoutItsColliders()
+    {
+        Transform bumper = Create("Machines/Bumper").transform;
+        Transform visual = bumper.Find("Visual");
+        yield return null;
+        Spawn("RedBallSO");
+
+        float biggest = 1f;
+        for (int i = 0; i < 30; i++)
+        {
+            yield return null;
+            biggest = Mathf.Max(biggest, visual.localScale.x);
+            Assert.AreEqual(Vector3.one, bumper.localScale);
+        }
+        Assert.Greater(biggest, 1.1f);
+        Assert.AreEqual(1f, visual.localScale.x, 0.001f);
+    }
+
+    [UnityTest]
+    public IEnumerator Bumper_WaitsBeforeItPushesTheSameBallAgain()
+    {
+        BumperMachine bumper = Create("Machines/Bumper", new Vector2(50f, 0f)).GetComponent<BumperMachine>();
+        BallEntity ball = Spawn("RedBallSO");
+        yield return null;
+
+        bumper.OnPartTriggerEnter("Bumper", ball.Collider);
+        yield return Play(0.12f);
+        Assert.IsFalse(ball.IsProcessing);
+        bumper.OnPartTriggerEnter("Bumper", ball.Collider);
+        Assert.IsFalse(ball.IsProcessing, "too early");
+
+        yield return Play(0.12f);
+        bumper.OnPartTriggerEnter("Bumper", ball.Collider);
+        Assert.IsTrue(ball.IsProcessing);
+        yield return Play(0.2f);
+        AssertFree(ball);
+    }
+
+    [UnityTest]
     public IEnumerator Bumper_TakesTheBallThatAMachineEjects()
     {
         Transform bumper = Create("Machines/Bumper").transform;

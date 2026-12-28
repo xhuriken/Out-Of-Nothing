@@ -83,7 +83,7 @@ public class BlueOscillator : MachineEntity, IEnergyConsumer
         // Deduct energy
         CurrentEnergy = Mathf.Max(0f, CurrentEnergy - _consumptionPerAction);
 
-        if (_animator != null)
+        if (_animator != null && IsOnScreen)
         {
             _animator.speed = _animationSpeed * NetworkEfficiency;
             _animator.SetTrigger(_convertTriggerName);

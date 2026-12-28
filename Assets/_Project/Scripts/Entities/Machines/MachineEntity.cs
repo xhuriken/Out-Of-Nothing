@@ -36,6 +36,9 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     [SerializeField] protected float _currentEnergy;
     private Rigidbody2D _rb;
 
+    // Every machine is drawn within this distance of its center
+    private const float LookRadius = 4f;
+
     // Holds the ball that is inside the machine. Null for a machine that never takes one
     protected BallCaptureHandler _captureHandler;
 
@@ -56,6 +59,11 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     /// Stored energy as the player must see it, for the gauges.
     /// </summary>
     protected float ShownEnergy => PowerTickManager.Smooth(_currentEnergy, LastTransfer);
+
+    /// <summary>
+    /// True if the player can see the machine. Its gauge and its animations have nothing to do out of the screen.
+    /// </summary>
+    protected bool IsOnScreen => CameraController.IsInView(transform.position, LookRadius);
 
     // Only machines that take or give energy belong to the grid and act on ticks
     private bool UsesEnergy => this is IEnergyConsumer || this is IEnergyProducer;
@@ -154,7 +162,7 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
         _isRunning = false;
         _isBeingDragged = true;
 
-        _rb.bodyType = RigidbodyType2D.Dynamic;
+        SetMovable(true);
         _rb.linearVelocity = Vector2.zero;
 
         // Release any captured ball when dragging starts
@@ -176,7 +184,17 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
         _isRunning = true;
         _isBeingDragged = false;
         _rb.linearVelocity = Vector2.zero;
-        _rb.bodyType = RigidbodyType2D.Kinematic;
+        SetMovable(false);
+    }
+
+    /// <summary>
+    /// Gives the machine to physics, or holds it in place.
+    /// Only a machine that moves is smoothed between two physics steps: it costs as much for one that rests.
+    /// </summary>
+    protected void SetMovable(bool isMovable)
+    {
+        _rb.bodyType = isMovable ? RigidbodyType2D.Dynamic : RigidbodyType2D.Kinematic;
+        _rb.interpolation = isMovable ? RigidbodyInterpolation2D.Interpolate : RigidbodyInterpolation2D.None;
     }
 
     public virtual void OnDragRotate(float scrollDelta)

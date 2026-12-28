@@ -1,5 +1,6 @@
 using UnityEngine;
 using System.Collections;
+using System.Collections.Generic;
 using DG.Tweening;
 
 /// <summary>
@@ -22,13 +23,19 @@ public class BumperMachine : MachineEntity
     [SerializeField] private Vector2 _localCenterOffset = new Vector2(0f, -0.4f);
 
     [Header("Animation Settings")]
-    [SerializeField] private Animator _animator;
-    [SerializeField] private string _bumpTriggerName = "Bump";
-    [SerializeField] private float _animationSpeed = 1.0f;
+    [SerializeField]
+    [Tooltip("Child that grows when the bumper pushes. Never the root: the colliders must keep their shape.")]
+    private Transform _visual;
+    [SerializeField] private float _bumpScale = 1.15f;
+    [SerializeField] private float _bumpDuration = 0.23f;
+
+    // Time before the bumper can push the same ball again
+    private const float PushCooldown = 0.2f;
 
     private PhysicsPriority _physicsPriority = PhysicsPriority.Machine;
 
-    private readonly System.Collections.Generic.Dictionary<BallEntity, float> _lastPushTimes = new System.Collections.Generic.Dictionary<BallEntity, float>();
+    // Balls pushed a moment ago, the oldest first
+    private readonly List<(BallEntity Ball, float Time)> _recentPushes = new List<(BallEntity Ball, float Time)>();
 
     public override bool IsDemanding => false;
 
@@ -40,10 +47,6 @@ public class BumperMachine : MachineEntity
     protected override void Awake()
     {
         base.Awake();
-        if (_animator == null)
-        {
-            _animator = GetComponent<Animator>();
-        }
 
         // Set default layer mask if not configured
         if (_objectsLayerMask == 0)
@@ -74,18 +77,10 @@ public class BumperMachine : MachineEntity
         if (ball.IsProcessing && ball.IsDuplicating) return;
         if (CraftingManager.Instance != null && CraftingManager.Instance.OwnsBall(ball)) return;
 
-        PrunePushTimes();
-        if (_lastPushTimes.TryGetValue(ball, out float lastTime) && Time.time - lastTime < 0.2f)
-        {
-            return; // Cooldown active, prevent double-push
-        }
-        _lastPushTimes[ball] = Time.time;
+        if (WasJustPushed(ball)) return; // Cooldown active, prevent double-push
+        _recentPushes.Add((ball, Time.time));
 
-        if (_animator != null)
-        {
-            _animator.speed = _animationSpeed;
-            _animator.SetTrigger(_bumpTriggerName);
-        }
+        if (IsOnScreen) PlayBump();
 
         // Lock physics state
         if (ball.IsProcessing) ball.Free();
@@ -95,6 +90,7 @@ public class BumperMachine : MachineEntity
         // Smoothly center the ball
         ball.transform.DOMove(transform.TransformPoint(_localCenterOffset), 0.08f)
             .SetEase(Ease.OutQuad)
+            .SetRecyclable(true)
             .OnComplete(() =>
             {
                 // Restore physics state
@@ -106,21 +102,32 @@ public class BumperMachine : MachineEntity
             });
     }
 
-    private void PrunePushTimes()
+    private bool WasJustPushed(BallEntity ball)
     {
-        float now = Time.time;
-        var keysToRemove = new System.Collections.Generic.List<BallEntity>();
-        foreach (var kvp in _lastPushTimes)
+        while (_recentPushes.Count > 0 && Time.time - _recentPushes[0].Time >= PushCooldown) _recentPushes.RemoveAt(0);
+
+        for (int i = 0; i < _recentPushes.Count; i++)
         {
-            if (kvp.Key == null || now - kvp.Value > 1.0f)
-            {
-                keysToRemove.Add(kvp.Key);
-            }
+            if (ReferenceEquals(_recentPushes[i].Ball, ball)) return true;
         }
-        foreach (var key in keysToRemove)
-        {
-            _lastPushTimes.Remove(key);
-        }
+        return false;
+    }
+
+    /// <summary>
+    /// The bumper grows, then takes its normal size again.
+    /// </summary>
+    private void PlayBump()
+    {
+        _visual.DOKill();
+        _visual.localScale = Vector3.one;
+        _visual.DOScale(_bumpScale, _bumpDuration / 2f).SetEase(Ease.InOutSine).SetLoops(2, LoopType.Yoyo).SetRecyclable(true);
+    }
+
+    protected override void OnDisable()
+    {
+        _visual.DOKill();
+        _visual.localScale = Vector3.one;
+        base.OnDisable();
     }
 
     /// <summary>
@@ -187,8 +194,7 @@ public class BumperMachine : MachineEntity
         bool thisWasKinematic = myRb.isKinematic;
         if (myRb.isKinematic)
         {
-            myRb.isKinematic = false;
-            myRb.bodyType = RigidbodyType2D.Dynamic;
+            SetMovable(true);
             Debug.Log(gameObject.name + " set to dynamic for dragged repulsion");
         }
 
@@ -208,8 +214,7 @@ public class BumperMachine : MachineEntity
     {
         yield return new WaitForSeconds(0.15f);
         rb.linearVelocity = Vector2.zero;
-        rb.isKinematic = originalState;
-        rb.bodyType = originalState ? RigidbodyType2D.Kinematic : RigidbodyType2D.Dynamic;
+        SetMovable(!originalState);
         Debug.Log("Reset " + rb.gameObject.name + " to isKinematic: " + originalState);
         CheckLayerCollisionAndRepulse();
     }

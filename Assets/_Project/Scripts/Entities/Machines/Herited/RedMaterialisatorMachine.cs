@@ -99,7 +99,7 @@ public class RedMaterialisatorMachine : MachineEntity, IEnergyConsumer
 
     private void TriggerSpawnSequence()
     {
-        if (_animator != null)
+        if (_animator != null && IsOnScreen)
         {
             _animator.speed = _animationSpeed * NetworkEfficiency;
             _animator.SetTrigger(_spawnTriggerName);
@@ -121,7 +121,7 @@ public class RedMaterialisatorMachine : MachineEntity, IEnergyConsumer
 
     private void Update()
     {
-        if (_energyRenderer == null || !_isRunning) return;
+        if (_energyRenderer == null || !_isRunning || !IsOnScreen) return;
 
         // 1. Visual Animation (Fluid)
         float energyRatio = Mathf.Clamp01(ShownEnergy / _maxStorage);

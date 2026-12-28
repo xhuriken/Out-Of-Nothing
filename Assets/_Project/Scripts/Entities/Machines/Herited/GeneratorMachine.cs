@@ -33,6 +33,8 @@ public class GeneratorMachine : MachineEntity, IEnergyProducer
 
     private void Update()
     {
+        if (!IsOnScreen) return;
+
         // The energy of the next tick is already being produced: show it little by little
         float energy = ShownEnergy;
         if (PowerTickManager.Instance != null) energy += NextProduction * PowerTickManager.Instance.TickProgress;

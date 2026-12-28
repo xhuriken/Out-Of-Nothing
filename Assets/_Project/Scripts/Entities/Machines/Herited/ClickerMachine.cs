@@ -169,7 +169,7 @@ public class ClickerMachine : MachineEntity, IEnergyConsumer
         yield return new WaitForSeconds(1.0f / efficiency);
         if (_captureHandler.CapturedBall != ball) yield break;
 
-        if (_animator != null)
+        if (_animator != null && IsOnScreen)
         {
             _animator.speed = efficiency * _animationSpeed;
             _animator.SetTrigger(_clickTriggerName);

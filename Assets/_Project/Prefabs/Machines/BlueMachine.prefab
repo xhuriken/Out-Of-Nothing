@@ -52,7 +52,7 @@ MonoBehaviour:
   detailLevel: 2
   culling: 0
   boundsPadding: 0
-  renderQueue: -2
+  renderQueue: -1
   zTest: 4
   zOffsetFactor: 0
   zOffsetUnits: 0
@@ -195,7 +195,7 @@ MonoBehaviour:
   detailLevel: 2
   culling: 0
   boundsPadding: 0
-  renderQueue: -2
+  renderQueue: -1
   zTest: 4
   zOffsetFactor: 0
   zOffsetUnits: 0
@@ -719,7 +719,7 @@ MonoBehaviour:
   detailLevel: 2
   culling: 0
   boundsPadding: 0
-  renderQueue: -2
+  renderQueue: -1
   zTest: 4
   zOffsetFactor: 0
   zOffsetUnits: 0
@@ -862,7 +862,7 @@ MonoBehaviour:
   detailLevel: 2
   culling: 0
   boundsPadding: 0
-  renderQueue: -2
+  renderQueue: -1
   zTest: 4
   zOffsetFactor: 0
   zOffsetUnits: 0
@@ -1044,7 +1044,7 @@ MonoBehaviour:
   detailLevel: 2
   culling: 0
   boundsPadding: 0
-  renderQueue: -2
+  renderQueue: -1
   zTest: 4
   zOffsetFactor: 0
   zOffsetUnits: 0
@@ -1187,7 +1187,7 @@ MonoBehaviour:
   detailLevel: 2
   culling: 0
   boundsPadding: 0
-  renderQueue: -2
+  renderQueue: -1
   zTest: 4
   zOffsetFactor: 0
   zOffsetUnits: 0
@@ -1330,7 +1330,7 @@ Animator:
   m_Enabled: 1
   m_Avatar: {fileID: 0}
   m_Controller: {fileID: 9100000, guid: e0ed57887a50ec848b1f2ef4f739c326, type: 2}
-  m_CullingMode: 0
+  m_CullingMode: 2
   m_UpdateMode: 0
   m_ApplyRootMotion: 0
   m_LinearVelocityBlending: 0
@@ -1364,7 +1364,7 @@ Rigidbody2D:
   m_ExcludeLayers:
     serializedVersion: 2
     m_Bits: 0
-  m_Interpolate: 1
+  m_Interpolate: 0
   m_SleepingMode: 1
   m_CollisionDetection: 1
   m_Constraints: 4
@@ -1600,7 +1600,7 @@ MonoBehaviour:
   detailLevel: 2
   culling: 0
   boundsPadding: 0
-  renderQueue: -2
+  renderQueue: -1
   zTest: 4
   zOffsetFactor: 0
   zOffsetUnits: 0
@@ -1743,7 +1743,7 @@ MonoBehaviour:
   detailLevel: 2
   culling: 0
   boundsPadding: 0
-  renderQueue: -2
+  renderQueue: -1
   zTest: 4
   zOffsetFactor: 0
   zOffsetUnits: 0
