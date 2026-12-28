@@ -9,7 +9,6 @@ using DG.Tweening;
 public class SelectionHighlight : MonoBehaviour
 {
     private Disc _highlightDisc;
-    private Tween _pulseTween;
 
     private void Start()
     {
@@ -45,20 +44,16 @@ public class SelectionHighlight : MonoBehaviour
         _highlightDisc.transform.localScale = Vector3.zero;
         _highlightDisc.transform.DOScale(Vector3.one, 0.2f).SetEase(Ease.OutBack);
         
-        _pulseTween = _highlightDisc.transform.DOScale(Vector3.one * 1.08f, 0.8f)
+        _highlightDisc.transform.DOScale(Vector3.one * 1.08f, 0.8f)
             .SetLoops(-1, LoopType.Yoyo)
             .SetEase(Ease.InOutSine);
     }
 
     private void OnDestroy()
     {
-        if (_pulseTween != null)
-        {
-            _pulseTween.Kill();
-        }
-
         if (_highlightDisc != null)
         {
+            _highlightDisc.transform.DOKill();
             Destroy(_highlightDisc.gameObject);
         }
     }

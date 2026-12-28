@@ -67,10 +67,10 @@ public class CameraController : MonoBehaviour
     /// <summary>
     /// Adjusts the target orthographic size based on scroll input.
     /// Positive values zoom in, negative values zoom out.
-    /// Zoom is centered on the player's custom cursor location.
     /// </summary>
     /// <param name="scrollDelta">The scroll wheel input value.</param>
-    public void AdjustZoom(float scrollDelta)
+    /// <param name="focusPoint">World point that stays at the same place on the screen during the zoom.</param>
+    public void AdjustZoom(float scrollDelta, Vector2 focusPoint)
     {
         if (_camera == null) return;
         if (Mathf.Approximately(scrollDelta, 0f)) return;
@@ -96,23 +96,6 @@ public class CameraController : MonoBehaviour
         // Ensure target ortho size starts clamped within bounds if it was out of bounds
         _targetOrthoSize = Mathf.Clamp(_targetOrthoSize, minZoomSize, maxDezoomSize);
 
-        // Get the cursor world position using the custom GameCursor, with fallbacks
-        Vector3 cursorWorldPos;
-        if (GameCursor.Instance != null)
-        {
-            cursorWorldPos = GameCursor.Instance.transform.position;
-        }
-        else if (Mouse.current != null)
-        {
-            Vector2 mouseScreenPosition = Mouse.current.position.ReadValue();
-            cursorWorldPos = _camera.ScreenToWorldPoint(mouseScreenPosition);
-        }
-        else
-        {
-            cursorWorldPos = transform.position;
-        }
-        cursorWorldPos.z = 0f;
-
         // Calculate new target orthographic size. 
         // We invert the sign of normalizedDelta because scrolling UP (positive) should zoom IN (reduce size).
         float speedMultiplier = 1f;
@@ -124,13 +107,13 @@ public class CameraController : MonoBehaviour
         
         float newTargetOrthoSize = Mathf.Clamp(_targetOrthoSize + change, minZoomSize, maxDezoomSize);
 
-        // Calculate target camera position to keep the cursor at the same screen viewport position
+        // Calculate target camera position to keep the focus point at the same screen viewport position
         float sizeOld = _camera.orthographicSize;
         if (sizeOld < 0.001f) sizeOld = 0.001f;
 
-        Vector3 cameraPos = transform.position;
-        Vector3 dir = cursorWorldPos - cameraPos;
-        Vector3 targetCameraPos = cursorWorldPos - dir * (newTargetOrthoSize / sizeOld);
+        Vector2 offset = (Vector2)transform.position - focusPoint;
+        Vector3 targetCameraPos = focusPoint + offset * (newTargetOrthoSize / sizeOld);
+        targetCameraPos.z = transform.position.z;
 
         // Clamp the calculated target position within GameZone boundaries
         Vector3 clampedTargetPos = ClampCameraPosition(targetCameraPos, newTargetOrthoSize);
