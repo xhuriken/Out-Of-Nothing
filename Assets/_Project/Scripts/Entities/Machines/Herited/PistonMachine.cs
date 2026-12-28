@@ -1,9 +1,10 @@
-using DG.Tweening;
-using System;
-using System.Collections.Generic;
-using System.Text;
 using UnityEngine;
 
+/// <summary>
+/// Machine that captures a Red ball and consumes it once it has all its energy.
+/// Its energy comes from the balls that hit the piston.
+/// </summary>
+[RequireComponent(typeof(BallCaptureHandler))]
 public class PistonMachine : MachineEntity
 {
     // No energy required
@@ -11,10 +12,6 @@ public class PistonMachine : MachineEntity
     // Can take a ball.
 
     [Header("References")]
-    /// <summary>
-    /// Represents the ball that is currently inside the piston. (Its the one who'll be destroy)
-    /// </summary>
-    [SerializeField] private BallEntity _ballInside;
     /// <summary>
     /// Represents the ball entity used who'll be instanciated when we have enough energy.
     /// </summary>
@@ -31,13 +28,8 @@ public class PistonMachine : MachineEntity
     /// </summary>
     [SerializeField] private float _energyProducedIntensity;
 
-    /// <summary>
-    /// Read the var !
-    /// </summary>
-    [SerializeField] private float _animationDuration = 0.4f;
-
-    private bool _canEjectBall;
-    private bool _isProcessing;
+    // Holds the ball that is currently inside the piston. (Its the one who'll be destroy)
+    private BallCaptureHandler _captureHandler;
 
     // This is local, did i need to make it in the IEnergyStorage ?
     public float AddEnergy(float amount)
@@ -48,53 +40,16 @@ public class PistonMachine : MachineEntity
         return amount;
     }
 
+    protected override void Awake()
+    {
+        base.Awake();
+        _captureHandler = GetComponent<BallCaptureHandler>();
+    }
+
     protected override void Start()
     {
         base.Start();
         CurrentEnergy = _maxStorage;
-    }
-
-    public override void ReleaseCapturedBalls()
-    {
-        base.ReleaseCapturedBalls();
-        if (_ballInside != null)
-        {
-            DOTween.Kill(_ballInside.transform);
-            if (_ballInside.Collider != null)
-            {
-                _ballInside.Collider.enabled = true;
-            }
-            _ballInside.IsProcessing = false;
-            if (_ballInside.Passport != null)
-            {
-                _ballInside.Passport.SetLockState(false);
-            }
-            _ballInside = null;
-        }
-    }
-
-    public override bool OnDragStart()
-    {
-        ReleaseCapturedBalls();
-        return base.OnDragStart();
-    }
-
-    protected override void OnDisable()
-    {
-        base.OnDisable();
-        if (_ballInside != null)
-        {
-            BallEntity ball = _ballInside;
-            _ballInside = null;
-            if (BallPoolManager.Instance != null)
-            {
-                BallPoolManager.Instance.ReleaseBall(ball);
-            }
-            else
-            {
-                Destroy(ball.gameObject);
-            }
-        }
     }
 
     // I choose the fixed update because if we have a lag, i dont want the machine to be desync with other...
@@ -105,7 +60,7 @@ public class PistonMachine : MachineEntity
         if (CurrentEnergy >= _maxStorage)
         {
             // play SFX, animation, etc...
-            if (_ballInside != null && _ballInside.Data.id == "RedBall" && _canEjectBall)
+            if (_captureHandler.CapturedBall != null && !_captureHandler.IsCentering)
             {
                 Debug.Log("[PistonMachine] Max energy and ball => Ejecting ball !");
                 // Animation
@@ -114,10 +69,8 @@ public class PistonMachine : MachineEntity
                 // destroy the ball inside with the BallPoolManager
                 // Instanciate the ballOut with the BallPoolManager
                 // Eject Her !
-                _canEjectBall = false;
-                BallPoolManager.Instance.ReleaseBall(_ballInside);
+                BallPoolManager.Instance.ReleaseBall(_captureHandler.CapturedBall);
                 //var ball = BallPoolManager.Instance.SpawnBall(, _TargetTransformBall);
-                _ballInside = null;
             }
         }
     }
@@ -155,24 +108,9 @@ public class PistonMachine : MachineEntity
         // If the ball touch de box part
         if (partId == "Box" && collider.gameObject.TryGetComponent(out BallEntity useBall))
         {
-            if (_ballInside == null && useBall.Data.id == "RedBall")
+            if (useBall.Data.id == "RedBall" && _captureHandler.Capture(useBall, _TargetTransformBall.position))
             {
                 Debug.Log($"[PistonMachine] Box triggered. Capturing {useBall.Data.id}.");
-                _ballInside = useBall;
-                _ballInside.IsProcessing = true;
-                GameInputManager.Instance.ForceDrop(useBall);
-
-                // Use Passport to take full control
-                _ballInside.Passport.SetLockState(true);
-
-                // TODO: Stop collision & physics
-                _ballInside.transform.DOMove(_TargetTransformBall.position, _animationDuration)
-                    .SetEase(Ease.OutElastic)
-                    .OnComplete(() => {
-                        // hum, something ? i got a theory
-                        _canEjectBall = true;
-                        Debug.Log("[PistonMachine] Capture animation completed ! Ready for ejection");
-                    });
             }
         }
     }

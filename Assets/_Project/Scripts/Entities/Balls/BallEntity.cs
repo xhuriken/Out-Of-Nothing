@@ -1,8 +1,13 @@
 using DG.Tweening;
 using Shapes;
 using Sirenix.OdinInspector;
+using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// A ball of the playfield. It owns its state: clicks, drag, duplication and every effect that ends by itself.
+/// All of it ends when the ball is disabled, so a ball taken from the pool is always like a new one.
+/// </summary>
 [RequireComponent(typeof(Rigidbody2D), typeof(CircleCollider2D), typeof(BallJellyBounce))]
 public class BallEntity : MonoBehaviour, IDraggable
 {
@@ -61,6 +66,37 @@ public class BallEntity : MonoBehaviour, IDraggable
     private bool _isBeingDragged;
     private float _originalMass;
 
+    /// <summary>
+    /// A collider this ball does not collide with for a moment.
+    /// </summary>
+    private struct IgnoredCollider
+    {
+        public Collider2D Collider;
+        public float EndTime;
+    }
+
+    /// <summary>
+    /// How a machine wants the ball it holds to split.
+    /// </summary>
+    private sealed class MachineSplit
+    {
+        public Vector2 ChildDirection;
+        public float Speed;
+        public System.Action<BallEntity> OnSplit;
+    }
+
+    // Effects that end by themselves. FixedUpdate watches their end time (game time).
+    private readonly List<IgnoredCollider> _ignoredColliders = new List<IgnoredCollider>();
+    private float _heavyMassEndTime;
+
+    // Request of the machine that duplicates the ball, null when the ball is free
+    private MachineSplit _machineSplit;
+
+    /// <summary>
+    /// Raised when the ball leaves the scene, to the pool or for good. Whatever holds the ball must let it go.
+    /// </summary>
+    public event System.Action Removed;
+
     public BallDataSO Data => _data;
     public Rigidbody2D Rb => _rb;
     public Disc Renderer => _renderer;
@@ -78,11 +114,7 @@ public class BallEntity : MonoBehaviour, IDraggable
         set => _isProcessing = value;
     }
 
-    public bool IsDuplicating
-    {
-        get => _isDuplicating;
-        set => _isDuplicating = value;
-    }
+    public bool IsDuplicating => _isDuplicating;
 
     public int CurrentClickCount
     {
@@ -105,16 +137,15 @@ public class BallEntity : MonoBehaviour, IDraggable
         // Find the behavior component added to the prefab
         _behavior = GetComponent<BallBehavior>();
 
-        if (_rb != null)
-        {
-            _originalMass = _rb.mass;
-        }
+        _originalMass = _rb.mass;
 
-        if (_data != null) Initialize(_data);
+        if (_data != null) ApplyData(_data);
     }
 
     private void FixedUpdate()
     {
+        EndExpiredEffects();
+
         if (_isProcessing) return;
 
         // Skip behavior execution if being dragged, EXCEPT for Yellow Balls 
@@ -124,16 +155,21 @@ public class BallEntity : MonoBehaviour, IDraggable
         _behavior?.ExecuteFixedUpdate(this, Time.fixedDeltaTime);
     }
 
+    /// <summary>
+    /// Turns this ball into a new ball of the given type.
+    /// </summary>
     public void Initialize(BallDataSO newData)
     {
-        transform.localScale = Vector3.one;
-        transform.rotation = Quaternion.identity;
+        ResetState();
+        ApplyData(newData);
+    }
+
+    /// <summary>
+    /// Gives the ball the look, the size and the behavior of its type.
+    /// </summary>
+    private void ApplyData(BallDataSO newData)
+    {
         _data = newData;
-        _currentClickCount = 0;
-        _lastClickTime = 0f;
-        _isProcessing = false;
-        _isDuplicating = false;
-        IsAttracted = false;
 
         if (newData != null && newData.id == "NightmareBall")
         {
@@ -154,34 +190,24 @@ public class BallEntity : MonoBehaviour, IDraggable
             }
         }
 
-        if (_collider != null)
-        {
-            _collider.enabled = true;
-        }
-
-        if (_rb != null)
-        {
-            _rb.bodyType = (_behavior is NightmareBall) ? RigidbodyType2D.Kinematic : RigidbodyType2D.Dynamic;
-            _rb.linearVelocity = Vector2.zero;
-            _rb.angularVelocity = 0f;
-            _rb.mass = _originalMass;
-        }
-
         UpdateVisualsAndPhysics();
         _behavior?.Initialize(this);
+    }
 
-        // Ignore collision with all active bumpers
-        foreach (var bumper in BumperMachine.ActiveBumpers)
-        {
-            if (bumper != null)
-            {
-                Collider2D bumperCollider = bumper.GetComponent<Collider2D>();
-                if (bumperCollider != null && _collider != null)
-                {
-                    Physics2D.IgnoreCollision(_collider, bumperCollider, true);
-                }
-            }
-        }
+    /// <summary>
+    /// Stops everything that runs on this ball and gives it back the state of a new one.
+    /// </summary>
+    private void ResetState()
+    {
+        Free();
+        EndEffects();
+
+        _rb.linearVelocity = Vector2.zero;
+        _rb.angularVelocity = 0f;
+        _currentClickCount = 0;
+        _lastClickTime = 0f;
+        _isBeingDragged = false;
+        IsAttracted = false;
     }
 
     #region Interaction Relay
@@ -191,20 +217,26 @@ public class BallEntity : MonoBehaviour, IDraggable
         if (_isProcessing || _isDuplicating) return;
         if (Time.time - _lastClickTime < _data.clickCooldown) return;
 
+        if (CountClick())
+        {
+            _behavior?.OnDuplicate(this);
+        }
+    }
+
+    /// <summary>
+    /// Counts one click and plays its feedback.
+    /// </summary>
+    /// <returns>True if the ball got all its clicks: it must duplicate now, and its count starts again.</returns>
+    public bool CountClick()
+    {
         _lastClickTime = Time.time;
         _currentClickCount++;
         _behavior?.OnClick(this);
 
-        if (_currentClickCount >= _data.clicksRequiredForDuplication)
-        {
-            _currentClickCount = 0;
-            Duplicate();
-        }
-    }
+        if (_currentClickCount < _data.clicksRequiredForDuplication) return false;
 
-    private void Duplicate()
-    {
-        _behavior?.OnDuplicate(this);
+        _currentClickCount = 0;
+        return true;
     }
 
     private void OnCollisionEnter2D(Collision2D collision)
@@ -279,39 +311,8 @@ public class BallEntity : MonoBehaviour, IDraggable
     {
         // Debug.Log($"[DIAGNOSTIC] Ball {gameObject.name} (ID: {(_data != null ? _data.id : "null")}) was deactivated. Stack Trace:\n{System.Environment.StackTrace}");
 
-        DOTween.Kill(this);
-        DOTween.Kill(transform);
-        transform.rotation = Quaternion.identity;
-        transform.localScale = Vector3.one;
-        if (_rb != null)
-        {
-            _rb.bodyType = RigidbodyType2D.Dynamic;
-            _rb.linearVelocity = Vector2.zero;
-            _rb.angularVelocity = 0f;
-            _rb.mass = _originalMass;
-        }
-        _isProcessing = false;
-        _isDuplicating = false;
-        _isBeingDragged = false;
-        IsAttracted = false;
-
-        // Reset ignore collisions with all machines in the scene to prevent persistent ignore state after pool recycling
-        var machines = Object.FindObjectsOfType<MachineEntity>();
-        foreach (var machine in machines)
-        {
-            if (machine != null)
-            {
-                var machineColliders = machine.GetComponentsInChildren<Collider2D>(true);
-                foreach (var col in machineColliders)
-                {
-                    if (col != null && _collider != null)
-                    {
-                        Physics2D.IgnoreCollision(col, _collider, false);
-                    }
-                }
-            }
-        }
-
+        Removed?.Invoke();
+        ResetState();
         _behavior?.OnDisableBehavior(this);
     }
 
@@ -330,25 +331,116 @@ public class BallEntity : MonoBehaviour, IDraggable
     #region Physics Modifiers
 
     /// <summary>
+    /// Takes the ball out of the game: no physics, no collision, no input. Only its owner moves it.
+    /// </summary>
+    public void Lock()
+    {
+        _isProcessing = true;
+        _collider.enabled = false;
+        _passport.SetLockState(true);
+    }
+
+    /// <summary>
+    /// Gives a locked ball back to the game.
+    /// </summary>
+    public void Unlock()
+    {
+        _isProcessing = false;
+        _collider.enabled = true;
+        _passport.SetLockState(false);
+    }
+
+    /// <summary>
+    /// Stops every animation of the ball and gives it back to the game with its normal shape.
+    /// </summary>
+    public void Free()
+    {
+        DOTween.Kill(this);
+        DOTween.Kill(transform);
+        transform.rotation = Quaternion.identity;
+        transform.localScale = Vector3.one;
+        _isDuplicating = false;
+        Unlock();
+    }
+
+    /// <summary>
+    /// Stops the collisions between this ball and a collider for a moment.
+    /// They come back at the end of the duration, or as soon as the ball leaves the scene.
+    /// To let two balls overlap, call it on both: the first one to leave gives the collisions back.
+    /// </summary>
+    public void IgnoreCollisionFor(Collider2D other, float duration)
+    {
+        if (other == null) return;
+
+        var ignored = new IgnoredCollider { Collider = other, EndTime = Time.time + duration };
+        Physics2D.IgnoreCollision(_collider, other, true);
+
+        for (int i = 0; i < _ignoredColliders.Count; i++)
+        {
+            if (_ignoredColliders[i].Collider != other) continue;
+
+            // Already ignored: keep the end that comes last
+            if (_ignoredColliders[i].EndTime < ignored.EndTime) _ignoredColliders[i] = ignored;
+            return;
+        }
+
+        _ignoredColliders.Add(ignored);
+    }
+
+    /// <summary>
     /// Temporarily makes the ball heavier for a duration, so it pushes other balls easily.
     /// Returns the mass multiplier applied, so callers can scale their impulses accordingly.
     /// </summary>
     public float SetTemporaryHeavyMass(float duration, float massMultiplier = 50f)
     {
-        if (_rb == null) return 1f;
-
         // Use the cached original mass to prevent compounding mass issues when called multiple times
         _rb.mass = _originalMass * massMultiplier;
-
-        DOVirtual.DelayedCall(duration, () =>
-        {
-            if (this != null && _rb != null)
-            {
-                _rb.mass = _originalMass;
-            }
-        });
+        _heavyMassEndTime = Mathf.Max(_heavyMassEndTime, Time.time + duration);
 
         return massMultiplier;
+    }
+
+    /// <summary>
+    /// Ends the temporary effects whose time is over.
+    /// </summary>
+    private void EndExpiredEffects()
+    {
+        if (Time.time >= _heavyMassEndTime) EndHeavyMass();
+
+        for (int i = _ignoredColliders.Count - 1; i >= 0; i--)
+        {
+            if (Time.time >= _ignoredColliders[i].EndTime) EndIgnoredCollision(i);
+        }
+    }
+
+    /// <summary>
+    /// Ends all the temporary effects now.
+    /// </summary>
+    private void EndEffects()
+    {
+        EndHeavyMass();
+
+        for (int i = _ignoredColliders.Count - 1; i >= 0; i--)
+        {
+            EndIgnoredCollision(i);
+        }
+    }
+
+    private void EndHeavyMass()
+    {
+        if (_heavyMassEndTime == 0f) return;
+
+        _heavyMassEndTime = 0f;
+        _rb.mass = _originalMass;
+    }
+
+    private void EndIgnoredCollision(int index)
+    {
+        Collider2D other = _ignoredColliders[index].Collider;
+        _ignoredColliders.RemoveAt(index);
+
+        // The other object can be destroyed in the meantime
+        if (other != null) Physics2D.IgnoreCollision(_collider, other, false);
     }
 
     #endregion
@@ -366,6 +458,26 @@ public class BallEntity : MonoBehaviour, IDraggable
     }
 
     /// <summary>
+    /// Duplicates a ball held by a machine, following the rule of its behavior.
+    /// The two balls do not fly apart: they stay locked on the spot and the machine ejects them.
+    /// </summary>
+    /// <param name="childDirection">Where the machine will eject the child: the ball stretches that way.</param>
+    /// <param name="speed">Speed of the animation, 1 for the speed of a free ball.</param>
+    /// <param name="onSplit">Receives the child, locked, once it has its normal size.</param>
+    /// <returns>False if the ball ends its life instead of splitting (white ball): the machine must let it go.</returns>
+    public bool DuplicateInMachine(Vector2 childDirection, float speed, System.Action<BallEntity> onSplit)
+    {
+        _isProcessing = false;
+        _machineSplit = new MachineSplit { ChildDirection = childDirection, Speed = speed, OnSplit = onSplit };
+        _behavior?.OnDuplicate(this);
+        _machineSplit = null;
+
+        bool endsItsLife = _isProcessing && !_isDuplicating;
+        _isProcessing = true;
+        return !endsItsLife;
+    }
+
+    /// <summary>
     /// Performs a high-fidelity mitosis-style duplication animation using DOTween, spawning the specified child ball.
     /// </summary>
     public void PerformDuplicate(BallDataSO childData)
@@ -379,16 +491,16 @@ public class BallEntity : MonoBehaviour, IDraggable
         DOTween.Kill(this);
         transform.localScale = Vector3.one;
 
-        // Choose a random split direction
-        Vector2 splitDirection = Random.insideUnitCircle.normalized;
+        // A free ball splits in a random direction
+        MachineSplit machineSplit = _machineSplit;
+        Vector2 splitDirection = machineSplit != null ? machineSplit.ChildDirection : Random.insideUnitCircle.normalized;
+        float prepDuration = machineSplit != null ? _prepDuration / machineSplit.Speed : _prepDuration;
         float angle = Mathf.Atan2(splitDirection.y, splitDirection.x) * Mathf.Rad2Deg;
 
         // Lock the parent's physics state and make it Kinematic so we can control its path
         _isProcessing = true;
         _isDuplicating = true;
-        _rb.bodyType = RigidbodyType2D.Kinematic;
-        _rb.linearVelocity = Vector2.zero;
-        _rb.angularVelocity = 0f;
+        _passport.SetLockState(true);
 
         // Visual orientation: Align local X axis with split direction
         transform.rotation = Quaternion.Euler(0f, 0f, angle);
@@ -400,8 +512,8 @@ public class BallEntity : MonoBehaviour, IDraggable
         Sequence prepSeq = DOTween.Sequence();
         prepSeq.SetTarget(this);
 
-        prepSeq.Append(transform.DOScale(stretchedScale, _prepDuration).SetEase(Ease.InQuad));
-        prepSeq.Join(transform.DOShakePosition(_prepDuration, _vibrationIntensity, 30, 90f, false, false));
+        prepSeq.Append(transform.DOScale(stretchedScale, prepDuration).SetEase(Ease.InQuad));
+        prepSeq.Join(transform.DOShakePosition(prepDuration, _vibrationIntensity, 30, 90f, false, false));
 
         prepSeq.OnComplete(() =>
         {
@@ -409,82 +521,83 @@ public class BallEntity : MonoBehaviour, IDraggable
             BallEntity newBall = BallPoolManager.Instance.SpawnBall(childData, transform.position);
             if (newBall == null)
             {
-                // Fallback cleanup if spawn failed
-                ResetAfterDuplicate();
-                return;
+                Free();
             }
-
-            // Play particles at the split point for juicy feedback
-            if (_particlesDuplicate != null)
+            else if (machineSplit != null)
             {
-                _particlesDuplicate.Play();
+                SplitInMachine(newBall, machineSplit);
             }
-
-            // Set parent back to dynamic & active physics immediately
-            _isProcessing = false;
-            _rb.bodyType = RigidbodyType2D.Dynamic;
-            transform.rotation = Quaternion.identity;
-
-            // Set up child ball's initial duplicate state (Dynamic immediately, same scale as parent)
-            newBall.IsProcessing = false;
-            newBall.IsDuplicating = true;
-            newBall.Rb.bodyType = RigidbodyType2D.Dynamic;
-            newBall.transform.rotation = Quaternion.identity;
-            newBall.transform.localScale = transform.localScale;
-
-            // Trigger child's particles too for symmetry
-            if (newBall._particlesDuplicate != null)
+            else
             {
-                newBall._particlesDuplicate.Play();
+                // Both balls start with the stretched shape
+                newBall.transform.localScale = transform.localScale;
+                FlyApartFrom(newBall, splitDirection);
+                newBall.FlyApartFrom(this, -splitDirection);
             }
-
-            // IGNORE collision only between specifically these two balls during the split flyout!
-            Physics2D.IgnoreCollision(_collider, newBall.Collider, true);
-
-            // Temporarily increase mass so they push other balls away easily during the split animation
-            float parentMassMult = this.SetTemporaryHeavyMass(_splitDuration, 50f);
-            float childMassMult = newBall.SetTemporaryHeavyMass(_splitDuration, 50f);
-
-            // Apply a single powerful parting impulse immediately to fly them apart naturally!
-            _passport.ApplyImpulse(splitDirection * (_partingImpulse * parentMassMult), PhysicsPriority.Behavior);
-            newBall.Passport.ApplyImpulse(-splitDirection * (_partingImpulse * childMassMult), PhysicsPriority.Behavior);
-
-            // Visual separation wobble: Tween their scale back to normal (1,1,1) with an elastic wobble
-            transform.DOScale(Vector3.one, _splitDuration).SetEase(_scaleEase);
-            newBall.transform.DOScale(Vector3.one, _splitDuration).SetEase(_scaleEase);
-
-            // Re-enable collisions between them after the split duration has elapsed
-            DOVirtual.DelayedCall(_splitDuration, () =>
-            {
-                if (this != null && newBall != null && _collider != null && newBall.Collider != null)
-                {
-                    Physics2D.IgnoreCollision(_collider, newBall.Collider, false);
-                }
-
-                if (this != null) _isDuplicating = false;
-                if (newBall != null) newBall.IsDuplicating = false;
-            });
         });
     }
 
     /// <summary>
-    /// Safe fallback cleanup method to restore the ball state if duplication gets interrupted.
+    /// One half of a free duplication: gives the ball back to physics and pushes it away from the other half.
     /// </summary>
-    private void ResetAfterDuplicate()
+    private void FlyApartFrom(BallEntity other, Vector2 direction)
     {
-        transform.rotation = Quaternion.identity;
-        transform.localScale = Vector3.one;
-        if (_rb != null)
-        {
-            _rb.bodyType = RigidbodyType2D.Dynamic;
-        }
+        // Active physics immediately: the ball flies while its shape recovers
         _isProcessing = false;
-        _isDuplicating = false;
+        _passport.SetLockState(false);
+        transform.rotation = Quaternion.identity;
+        PlayDuplicationParticles();
+
+        // The two halves overlap at first. Heavier for a moment, they push the other balls away easily.
+        IgnoreCollisionFor(other.Collider, _splitDuration);
+        float massMultiplier = SetTemporaryHeavyMass(_splitDuration);
+
+        // Apply a single powerful parting impulse immediately to fly them apart naturally!
+        _passport.ApplyImpulse(direction * (_partingImpulse * massMultiplier), PhysicsPriority.Behavior);
+
+        RecoverShape(_splitDuration);
+    }
+
+    /// <summary>
+    /// End of a duplication inside a machine: both balls take their normal size on the spot, then the machine gets the child.
+    /// </summary>
+    private void SplitInMachine(BallEntity child, MachineSplit machineSplit)
+    {
+        float duration = _splitDuration / machineSplit.Speed;
+
+        PlayDuplicationParticles();
+        child.PlayDuplicationParticles();
+
+        // The child runs its own animation: it leaves the machine even if its parent is taken away before
+        child.Lock();
+        child.transform.localScale = Vector3.zero;
+        child.RecoverShape(duration, () => machineSplit.OnSplit(child));
+        RecoverShape(duration);
+    }
+
+    /// <summary>
+    /// Brings the scale back to normal (1,1,1) with an elastic wobble. The duplication of this ball ends with it.
+    /// </summary>
+    private void RecoverShape(float duration, System.Action onRecovered = null)
+    {
+        _isDuplicating = true;
+        transform.DOScale(Vector3.one, duration).SetEase(_scaleEase).SetTarget(this).OnComplete(() =>
+        {
+            _isDuplicating = false;
+            onRecovered?.Invoke();
+        });
+    }
+
+    private void PlayDuplicationParticles()
+    {
+        if (_particlesDuplicate != null)
+        {
+            _particlesDuplicate.Play();
+        }
     }
 
     public void PerformDefaultClick()
     {
-        if (_isProcessing || _isDuplicating) return;
         DOTween.Kill(this);
         transform.localScale = Vector3.one;
         this.transform.DOScale(Vector3.one * 0.90f, _data.clickCooldown)

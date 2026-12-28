@@ -5,14 +5,14 @@ using DG.Tweening;
 /// <summary>
 /// A machine that push balls on contact.
 /// Requires no energy or storage.
+/// Its solid collider only stops machines (Exclude Layers on the prefab): balls go through it and meet the "Bumper" trigger.
 /// </summary>
 public class BumperMachine : MachineEntity
 {
     public enum BumperPushDirection
     {
         BumperFacingUp,
-        BumperFacingDown,
-        ContactNormal
+        BumperFacingDown
     }
 
     [Header("Bumper Settings")]
@@ -26,57 +26,20 @@ public class BumperMachine : MachineEntity
     [SerializeField] private string _bumpTriggerName = "Bump";
     [SerializeField] private float _animationSpeed = 1.0f;
 
-    [Header("Backwards Compatibility")]
-    [Tooltip("Old field mapped to _repulsionForce if modified")]
-    public float bumpForce = 5f;
-
     private PhysicsPriority _physicsPriority = PhysicsPriority.Machine;
 
     private readonly System.Collections.Generic.Dictionary<BallEntity, float> _lastPushTimes = new System.Collections.Generic.Dictionary<BallEntity, float>();
 
     public override bool IsDemanding => false;
 
-    public static readonly System.Collections.Generic.List<BumperMachine> ActiveBumpers = new System.Collections.Generic.List<BumperMachine>();
-
-    protected override void OnEnable()
-    {
-        ActiveBumpers.Add(this);
-        IgnoreCollisionWithAllBalls();
-    }
-
-    protected override void OnDisable()
-    {
-        ActiveBumpers.Remove(this);
-    }
-
-    private void IgnoreCollisionWithAllBalls()
-    {
-        Collider2D myCollider = GetComponent<Collider2D>();
-        if (myCollider == null) return;
-
-        BallEntity[] balls = FindObjectsByType<BallEntity>(FindObjectsSortMode.None);
-        foreach (var ball in balls)
-        {
-            if (ball != null && ball.Collider != null)
-            {
-                Physics2D.IgnoreCollision(myCollider, ball.Collider, true);
-            }
-        }
-    }
-
-    protected override void OnDestroy()
-    {
-        // Do not call base.OnDestroy since we didn't register to tick events
-    }
-
     protected override void OnDrawGizmos()
     {
         // Bumper doesn't need energy connection radius gizmo, so we override it to do nothing.
     }
 
-    protected override void Start()
+    protected override void Awake()
     {
-        base.Start();
+        base.Awake();
         if (_animator == null)
         {
             _animator = GetComponent<Animator>();
@@ -87,44 +50,6 @@ public class BumperMachine : MachineEntity
         {
             _objectsLayerMask = LayerMask.GetMask("Objects");
         }
-
-        // Map old serialized bumpForce if it was configured differently from default
-        if (bumpForce != 5f)
-        {
-            _repulsionForce = bumpForce;
-        }
-
-        // Enforce the default push direction to BumperFacingDown (tip direction)
-        // if it was left to the ContactNormal default on the prefab, to ensure it acts as an accelerator
-        if (_pushDirectionMode == BumperPushDirection.ContactNormal)
-        {
-            _pushDirectionMode = BumperPushDirection.BumperFacingDown;
-        }
-    }
-
-    /// <summary>
-    /// Handles collision on the parent solid collider directly.
-    /// </summary>
-    private void OnCollisionEnter2D(Collision2D collision)
-    {
-        if (!_isRunning || IsBeingDragged) return;
-
-        Vector2 normal = collision.contactCount > 0 ? collision.contacts[0].normal : (Vector2)transform.up;
-        HandleBallContact(collision.collider, normal);
-    }
-
-    /// <summary>
-    /// Handles collision with ball forwarded by proxy.
-    /// </summary>
-    public override void OnPartCollisionEnter(string partId, Collision2D collision)
-    {
-        if (!_isRunning || IsBeingDragged) return;
-
-        if (partId == "Bumper")
-        {
-            Vector2 normal = collision.contactCount > 0 ? collision.contacts[0].normal : (Vector2)transform.up;
-            HandleBallContact(collision.collider, normal);
-        }
     }
 
     /// <summary>
@@ -134,101 +59,50 @@ public class BumperMachine : MachineEntity
     {
         if (!_isRunning || IsBeingDragged) return;
 
-        if (partId == "Bumper")
+        if (partId == "Bumper" && collider.gameObject.TryGetComponent(out BallEntity ball))
         {
-            HandleBallContact(collider, null);
+            Push(ball);
         }
     }
 
-    private void HandleBallContact(Collider2D collider, Vector2? contactNormal)
+    /// <summary>
+    /// Brings the ball to the center of the bumper, then throws it.
+    /// </summary>
+    private void Push(BallEntity ball)
     {
-        // if (collider.gameObject.CompareTag("Ball") || collider.gameObject.CompareTag("FirstBall") || collider.gameObject.TryGetComponent<BallEntity>(out _))
-        if (collider.gameObject.TryGetComponent<BallEntity>(out _))
+        // A ball about to split stays on the spot. Any other ball is taken over, even from the machine that ejects it.
+        if (ball.IsProcessing && ball.IsDuplicating) return;
+
+        PrunePushTimes();
+        if (_lastPushTimes.TryGetValue(ball, out float lastTime) && Time.time - lastTime < 0.2f)
         {
-            Rigidbody2D ballRigidbody = collider.gameObject.GetComponent<Rigidbody2D>();
-            BallEntity ballEntity = collider.gameObject.GetComponent<BallEntity>();
-
-            if (ballEntity != null)
-            {
-                PrunePushTimes();
-                if (_lastPushTimes.TryGetValue(ballEntity, out float lastTime))
-                {
-                    if (Time.time - lastTime < 0.2f)
-                    {
-                        return; // Cooldown active, prevent double-push
-                    }
-                }
-                _lastPushTimes[ballEntity] = Time.time;
-            }
-
-            if (ballRigidbody != null)
-            {
-                if (_animator != null)
-                {
-                    _animator.speed = _animationSpeed;
-                    _animator.SetTrigger(_bumpTriggerName);
-                }
-
-                // Prevent duplicate tweens and lock physics state
-                ballRigidbody.transform.DOKill();
-                ballRigidbody.bodyType = RigidbodyType2D.Kinematic;
-                ballRigidbody.linearVelocity = Vector2.zero;
-                ballRigidbody.angularVelocity = 0f;
-
-                if (ballEntity != null)
-                {
-                    ballEntity.IsProcessing = true;
-                }
-
-                // Smoothly center the ball
-                ballRigidbody.transform.DOMove(transform.TransformPoint(_localCenterOffset), 0.08f)
-                    .SetEase(Ease.OutQuad)
-                    .OnComplete(() =>
-                    {
-                        if (ballRigidbody == null) return;
-
-                        // Restore physics state
-                        ballRigidbody.bodyType = RigidbodyType2D.Dynamic;
-
-                        if (ballEntity != null)
-                        {
-                            ballEntity.IsProcessing = false;
-                        }
-
-                        // Calculate repulsion direction
-                        Vector2 pushDir = Vector2.zero;
-                        switch (_pushDirectionMode)
-                        {
-                            case BumperPushDirection.BumperFacingUp:
-                                pushDir = transform.up;
-                                break;
-                            case BumperPushDirection.BumperFacingDown:
-                                pushDir = -transform.up;
-                                break;
-                            case BumperPushDirection.ContactNormal:
-                                if (contactNormal.HasValue)
-                                {
-                                    pushDir = contactNormal.Value;
-                                }
-                                else
-                                {
-                                    pushDir = (ballRigidbody.transform.position - transform.position).normalized;
-                                }
-                                break;
-                        }
-
-                        // Override velocity directly to the tip direction with repulsion force, resetting previous momentum
-                        if (ballEntity != null)
-                        {
-                            ballEntity.Passport.RequestVelocity(pushDir * _repulsionForce, _physicsPriority, VelocityMode.Override);
-                        }
-                        else
-                        {
-                            ballRigidbody.linearVelocity = pushDir * _repulsionForce;
-                        }
-                    });
-            }
+            return; // Cooldown active, prevent double-push
         }
+        _lastPushTimes[ball] = Time.time;
+
+        if (_animator != null)
+        {
+            _animator.speed = _animationSpeed;
+            _animator.SetTrigger(_bumpTriggerName);
+        }
+
+        // Lock physics state
+        if (ball.IsProcessing) ball.Free();
+        ball.IsProcessing = true;
+        ball.Passport.SetLockState(true);
+
+        // Smoothly center the ball
+        ball.transform.DOMove(transform.TransformPoint(_localCenterOffset), 0.08f)
+            .SetEase(Ease.OutQuad)
+            .OnComplete(() =>
+            {
+                // Restore physics state
+                ball.Unlock();
+
+                // Override velocity directly to the tip direction with repulsion force, resetting previous momentum
+                Vector2 pushDirection = _pushDirectionMode == BumperPushDirection.BumperFacingUp ? transform.up : -transform.up;
+                ball.Passport.RequestVelocity(pushDirection * _repulsionForce, _physicsPriority, VelocityMode.Override);
+            });
     }
 
     private void PrunePushTimes()

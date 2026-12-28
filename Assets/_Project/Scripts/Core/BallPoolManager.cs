@@ -32,6 +32,12 @@ public class BallPoolManager : MonoBehaviour
         Instance = this;
     }
 
+    private void OnDestroy()
+    {
+        // Callers use "Instance?.", which does not see a destroyed object
+        if (Instance == this) Instance = null;
+    }
+
     /// <summary>
     /// Gets the number of active (spawned) balls of a given type ID.
     /// </summary>

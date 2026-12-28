@@ -47,40 +47,21 @@ public class WhiteBallBehavior : BallBehavior
         }
 
         // Lock the ball physics, disable its collider, and start the expansion animation
-        ball.IsProcessing = true;
-        
-        if (ball.Collider != null)
-        {
-            ball.Collider.enabled = false;
-        }
-
-        if (ball.Rb != null)
-        {
-            ball.Rb.bodyType = RigidbodyType2D.Kinematic;
-            ball.Rb.linearVelocity = Vector2.zero;
-            ball.Rb.angularVelocity = 0f;
-        }
+        ball.Lock();
 
         float duration = _expansionDuration;
-        
-        // Cache start values for restoring before recycling
         Color startColorInner = ball.Renderer.ColorInner;
         Color startColorOuter = ball.Renderer.ColorOuter;
 
         // Tween scale to grow "to infinity" (very large value)
         ball.transform.DOScale(Vector3.one * 150f, duration).SetEase(Ease.OutQuad);
 
-        // Tween colors to fade out (alpha -> 0)
-        DOTween.To(() => ball.Renderer.ColorInner, x => ball.Renderer.ColorInner = x, new Color(startColorInner.r, startColorInner.g, startColorInner.b, 0f), duration).SetEase(Ease.OutQuad);
-        DOTween.To(() => ball.Renderer.ColorOuter, x => ball.Renderer.ColorOuter = x, new Color(startColorOuter.r, startColorOuter.g, startColorOuter.b, 0f), duration).SetEase(Ease.OutQuad)
+        // Tween colors to fade out (alpha -> 0). The ball owns these tweens: they end with it.
+        DOTween.To(() => ball.Renderer.ColorInner, x => ball.Renderer.ColorInner = x, new Color(startColorInner.r, startColorInner.g, startColorInner.b, 0f), duration).SetEase(Ease.OutQuad).SetTarget(ball);
+        DOTween.To(() => ball.Renderer.ColorOuter, x => ball.Renderer.ColorOuter = x, new Color(startColorOuter.r, startColorOuter.g, startColorOuter.b, 0f), duration).SetEase(Ease.OutQuad).SetTarget(ball)
             .OnComplete(() =>
             {
-                // Reset scale and colors so the ball is clean inside the pool
-                ball.transform.localScale = Vector3.one;
-                ball.Renderer.ColorInner = startColorInner;
-                ball.Renderer.ColorOuter = startColorOuter;
-
-                // Release/recycle the white ball back to the pool
+                // Release/recycle the white ball back to the pool. It gets its scale and colors back there.
                 if (BallPoolManager.Instance != null)
                 {
                     BallPoolManager.Instance.ReleaseBall(ball);

@@ -1,4 +1,3 @@
-using DG.Tweening;
 using System.Collections;
 using UnityEngine;
 
@@ -24,6 +23,9 @@ public class ClickerMachine : MachineEntity, IEnergyConsumer
     [SerializeField] private string _clickTriggerName = "Click";
     [SerializeField] private float _animationSpeed = 1.0f;
 
+    // Time for the two halves of a duplication to stop overlapping
+    private const float SiblingIgnoreDuration = 0.5f;
+
     private BallCaptureHandler _captureHandler;
     private bool _isProcessingAction;
 
@@ -40,13 +42,9 @@ public class ClickerMachine : MachineEntity, IEnergyConsumer
     public float ConsumptionPerAction => _consumptionPerAction;
     public override bool IsDemanding => true;
 
-    protected override void Start()
+    protected override void Awake()
     {
-        base.Start();
-        if (_maxStorage == 100f)
-        {
-            _maxStorage = 10f;
-        }
+        base.Awake();
         _captureHandler = GetComponent<BallCaptureHandler>();
         if (_targetCenterTransform == null)
         {
@@ -58,18 +56,32 @@ public class ClickerMachine : MachineEntity, IEnergyConsumer
         }
     }
 
+    protected override void OnDisable()
+    {
+        StopAction();
+        base.OnDisable();
+    }
+
     public override void ReleaseCapturedBalls()
     {
-        if (_isProcessingAction)
-        {
-            StopAllCoroutines();
-            _isProcessingAction = false;
-            if (_animator != null)
-            {
-                _animator.speed = 1f;
-            }
-        }
+        StopAction();
         base.ReleaseCapturedBalls();
+    }
+
+    private void StopAction()
+    {
+        StopAllCoroutines();
+        EndAction();
+    }
+
+    private void EndAction()
+    {
+        if (_animator != null)
+        {
+            _animator.speed = 1f; // Reset animator speed
+        }
+
+        _isProcessingAction = false;
     }
 
     public override bool OnDragStart()
@@ -123,7 +135,7 @@ public class ClickerMachine : MachineEntity, IEnergyConsumer
         if (IsBeingDragged || !_isRunning) return;
 
         // Action check on global tick when a ball is captured
-        if (_captureHandler != null && _captureHandler.CapturedBall != null && !_isProcessingAction && !_captureHandler.IsCentering)
+        if (_captureHandler.CapturedBall != null && !_isProcessingAction && !_captureHandler.IsCentering)
         {
             if (CurrentEnergy >= _consumptionPerAction - 0.0001f)
             {
@@ -137,30 +149,27 @@ public class ClickerMachine : MachineEntity, IEnergyConsumer
         // Deduct energy
         CurrentEnergy = Mathf.Max(0f, CurrentEnergy - _consumptionPerAction);
 
-        BallEntity ball = _captureHandler.CapturedBall;
-        StartCoroutine(PerformClickerSequence(ball));
+        _isProcessingAction = true;
+        StartCoroutine(PerformClickerSequence(_captureHandler.CapturedBall));
     }
 
     private IEnumerator PerformClickerSequence(BallEntity ball)
     {
-        _isProcessingAction = true;
+        yield return ClickAndEject(ball);
+        EndAction();
+    }
 
-        if (ball != null)
-        {
-            ball.transform.position = CapturePosition;
-            if (ball.Rb != null)
-            {
-                ball.Rb.linearVelocity = Vector2.zero;
-            }
-        }
-
+    /// <summary>
+    /// Clicks the captured ball once and ejects it, with its child if it duplicates.
+    /// Stops there if the ball leaves the machine in the meantime.
+    /// </summary>
+    private IEnumerator ClickAndEject(BallEntity ball)
+    {
         float efficiency = NetworkEfficiency;
 
         // 1. Wait 1 second after entering and centering before the click happens, scaled by efficiency
         yield return new WaitForSeconds(1.0f / efficiency);
-
-        // Determine if this click will trigger duplication (mitosis)
-        bool willDuplicate = (ball.CurrentClickCount + 1 >= ball.Data.clicksRequiredForDuplication);
+        if (_captureHandler.CapturedBall != ball) yield break;
 
         if (_animator != null)
         {
@@ -168,159 +177,43 @@ public class ClickerMachine : MachineEntity, IEnergyConsumer
             _animator.SetTrigger(_clickTriggerName);
         }
 
-        if (willDuplicate)
+        bool mustDuplicate = ball.CountClick();
+
+        // 2. Wait 1 second after clicking before duplicating or ejecting, scaled by efficiency
+        yield return new WaitForSeconds(1.0f / efficiency);
+        if (_captureHandler.CapturedBall != ball) yield break;
+
+        if (mustDuplicate)
         {
-            // Reset click count on parent
-            ball.CurrentClickCount = 0;
+            // Expel child ball downwards
+            Vector2 childDirection = -transform.up;
+            if (!ball.DuplicateInMachine(childDirection, efficiency, child => EjectChild(child, childDirection)))
+            {
+                _captureHandler.ClearReference();
+                yield break;
+            }
 
-            // Trigger click visual
-            ball.IsProcessing = false;
-            ball.PerformDefaultClick();
-            ball.IsProcessing = true;
-
-            // 2. Wait 1 second after clicking before starting the duplication visual mitosis, scaled by efficiency
-            yield return new WaitForSeconds(1.0f / efficiency);
-
-            // Execute duplication
-            yield return StartCoroutine(PerformClickerDuplication(ball));
-        }
-        else
-        {
-            // Trigger single click
-            ball.IsProcessing = false;
-            ball.ReceiveClick();
-            ball.IsProcessing = true;
-
-            // 2. Wait 1 second after clicking before ejecting, scaled by efficiency
-            yield return new WaitForSeconds(1.0f / efficiency);
-
-            // Expel parent ball in opposite direction of entry
-            _captureHandler.EjectCapturedBall(_ejectionForce);
+            while (ball.IsDuplicating) yield return null;
+            if (_captureHandler.CapturedBall != ball) yield break;
         }
 
-        if (_animator != null)
-        {
-            _animator.speed = 1f; // Reset animator speed
-        }
-
-        _isProcessingAction = false;
+        // Expel parent ball in opposite direction of entry
+        _captureHandler.EjectCapturedBall(_ejectionForce);
     }
 
-    private IEnumerator PerformClickerDuplication(BallEntity parentBall)
+    /// <summary>
+    /// Ejects the child of the captured ball. Works even if the parent or the machine is already gone.
+    /// </summary>
+    private void EjectChild(BallEntity child, Vector2 direction)
     {
-        Vector3 centerPos = CapturePosition;
-        float efficiency = NetworkEfficiency;
-
-        // Force parent to be exactly at center
-        parentBall.transform.position = centerPos;
-
-        if (_captureHandler != null)
+        BallEntity parent = _captureHandler.CapturedBall;
+        if (parent != null)
         {
-            _captureHandler.HoldAtCenter = false;
+            // Both start from the same spot: overlapping resolution must not deflect them sideways
+            parent.IgnoreCollisionFor(child.Collider, SiblingIgnoreDuration);
+            child.IgnoreCollisionFor(parent.Collider, SiblingIgnoreDuration);
         }
 
-        // Squash and stretch scale preparation for duplication (mitosis feel), scaled by efficiency
-        Sequence prepSeq = DOTween.Sequence();
-        prepSeq.Append(parentBall.transform.DOScale(new Vector3(1.4f, 0.6f, 1f), 0.35f / efficiency).SetEase(Ease.OutQuad));
-        prepSeq.Join(parentBall.transform.DOShakePosition(0.35f / efficiency, 0.08f, 30, 90f, false, false));
-        yield return prepSeq.WaitForCompletion();
-
-        if (_captureHandler != null)
-        {
-            _captureHandler.HoldAtCenter = true;
-        }
-
-        // Ensure parent returns to center after shake
-        parentBall.transform.position = centerPos;
-
-        // Spawn child ball
-        BallEntity childBall = BallPoolManager.Instance.SpawnBall(parentBall.Data, centerPos);
-        if (childBall != null)
-        {
-            // Set up child ball in kinematic/non-interactive state during animation
-            childBall.transform.position = centerPos;
-            childBall.transform.localScale = Vector3.zero;
-            childBall.IsProcessing = true;
-            if (childBall.Passport != null)
-            {
-                childBall.Passport.SetLockState(true);
-            }
-            if (childBall.Collider != null)
-            {
-                childBall.Collider.enabled = false;
-            }
-
-            // Animate both parent and child recovering to normal scale (split feel), scaled by efficiency
-            Sequence splitSeq = DOTween.Sequence();
-            splitSeq.Append(parentBall.transform.DOScale(Vector3.one, 0.45f / efficiency).SetEase(Ease.OutElastic));
-            splitSeq.Join(childBall.transform.DOScale(Vector3.one, 0.45f / efficiency).SetEase(Ease.OutElastic));
-            yield return splitSeq.WaitForCompletion();
-
-            // Ignore collision between parent and child ball temporarily so overlapping resolution doesn't deflect them sideways
-            if (parentBall.Collider != null && childBall.Collider != null)
-            {
-                Physics2D.IgnoreCollision(parentBall.Collider, childBall.Collider, true);
-            }
-
-            // Expel parent ball in opposite direction of entry (handled by capture handler)
-            _captureHandler.EjectCapturedBall(_ejectionForce);
-
-            // Expel child ball downwards
-            Vector2 childEjectDir = -transform.up;
-            Vector3 childTargetExitPos = centerPos + (Vector3)childEjectDir * 1.2f;
-
-            if (childBall.Collider != null)
-            {
-                childBall.Collider.enabled = true;
-            }
-            _captureHandler.IgnoreCollisionWithMachine(childBall.Collider, true);
-
-            // Tween the child ball to the exit position smoothly
-            childBall.transform.DOMove(childTargetExitPos, 0.15f)
-                .SetEase(Ease.OutQuad)
-                .OnComplete(() =>
-                {
-                    if (childBall == null) return;
-
-                    childBall.IsProcessing = false;
-                    if (childBall.Passport != null)
-                    {
-                        childBall.Passport.SetLockState(false);
-                    }
-
-                    float massMultiplier = childBall.SetTemporaryHeavyMass(0.4f / efficiency, 50f);
-                    if (childBall.Rb != null)
-                    {
-                        childBall.Rb.linearVelocity = Vector2.zero;
-                        childBall.Rb.AddForce(childEjectDir * (_ejectionForce * massMultiplier), ForceMode2D.Impulse);
-                    }
-
-                    // Restore collisions after a short delay
-                    DOVirtual.DelayedCall(0.5f / efficiency, () =>
-                    {
-                        if (childBall != null && _captureHandler != null)
-                        {
-                            _captureHandler.IgnoreCollisionWithMachine(childBall.Collider, false);
-                        }
-                    });
-                });
-
-            // Restore parent/child collision
-            BallEntity savedParent = parentBall;
-            BallEntity savedChild = childBall;
-            DOVirtual.DelayedCall(0.5f / efficiency, () =>
-            {
-                if (savedParent != null && savedChild != null && savedParent.Collider != null && savedChild.Collider != null)
-                {
-                    Physics2D.IgnoreCollision(savedParent.Collider, savedChild.Collider, false);
-                }
-            });
-        }
-        else
-        {
-            // Fallback if child spawn failed
-            parentBall.transform.localScale = Vector3.one;
-            _captureHandler.EjectCapturedBall(_ejectionForce);
-        }
+        _captureHandler.Eject(child, direction, _ejectionForce);
     }
 }

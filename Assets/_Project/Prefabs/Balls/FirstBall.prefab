@@ -10456,8 +10456,6 @@ MonoBehaviour:
   _maxJellyPunch: 0.25
   _minJellyDuration: 0.05
   _maxJellyDuration: 1
-  _jellyVibrato: 6
-  _jellyElasticity: 2
   _collisionCooldown: 0.05
   _targetTransform: {fileID: 7291187713737492555}
 --- !u!114 &989955388044796474

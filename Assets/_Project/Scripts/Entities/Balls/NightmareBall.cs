@@ -16,6 +16,8 @@ public class NightmareBall : BallBehavior
     public override void Initialize(BallEntity ball)
     {
         _ball = ball;
+        _clicks = 0;
+        _isDeleting = false;
         _originalScale = ball.transform.localScale;
         if (_originalScale == Vector3.zero)
         {
