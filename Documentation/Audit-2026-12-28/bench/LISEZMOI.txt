@@ -1,0 +1,13 @@
+Banc de mesure du 28 decembre 2026.
+
+A lancer dans une COPIE du projet, jamais dans le vrai : il ecrit et supprime savegame.json.
+Il refuse de demarrer si Company Name (Project Settings > Player) n'est pas BenchScratch.
+
+1. Copier Assets, Packages et ProjectSettings dans un autre dossier.
+2. Dans la copie, mettre Company Name a BenchScratch.
+3. Mettre BenchDriver.cs et EnergyTopology.cs dans Assets/_Bench, BenchRunner.cs dans Assets/_Bench/Editor.
+4. Lancer : Unity.exe -batchmode -releaseCodeOptimization -projectPath <copie> -executeMethod BenchRunner.Run -logFile run.log
+   Ajouter -benchset2 (nouveau reseau, arcs, jelly) ou -benchset3 (craft, saves, endurance).
+5. Les resultats sont dans bench.txt, a la racine de la copie.
+
+Les lignes "old" appellent RebuildNetworks. Quand cette methode sera supprimee, retirer ces lignes.

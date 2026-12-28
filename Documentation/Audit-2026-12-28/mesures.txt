@@ -1,0 +1,109 @@
+Mesures du 28 decembre 2026, Unity 6000.3.10f1, editeur sans fenetre, i7-13620H, code optimise sauf passage 1.
+med = image typique, p95 = 19 images sur 20, phys/fixed/upd/late = detail en ms, GC = memoire allouee par image.
+Passage 2 : la ligne "craft then" et les lignes "ball saved" et "half-written" sont faussees (temps reel, vieille save). Voir passages 3 et 4.
+Passage 3 : les deux lignes "craft" sont faussees aussi. Voir passage 4.
+
+== Passage 1 : charge (les lignes "grid" viennent d'un premier brouillon du calcul, remplace par EnergyTopology)
+empty | med 0,53 p95 0,81 max 2,91 ms | phys 0,00 fixed 0,00 upd 0,03 late 0,02 | GC 10 KB/f | tweens 0 | logs/s 0,0 rebuilds/s 0,0
+red 100 still | med 0,69 p95 1,08 max 42,85 ms | phys 0,03 fixed 0,11 upd 0,01 late 0,02 | GC 12 KB/f | tweens 0 | logs/s 0,0 rebuilds/s 0,0
+red 100 moving | med 1,58 p95 2,61 max 4,10 ms | phys 0,41 fixed 0,29 upd 0,19 late 0,02 | GC 109 KB/f | tweens 136 | logs/s 0,0 rebuilds/s 0,0
+red 500 still | med 0,77 p95 1,03 max 1,22 ms | phys 0,09 fixed 0,31 upd 0,01 late 0,01 | GC 10 KB/f | tweens 0 | logs/s 0,0 rebuilds/s 0,0
+red 500 moving | med 3,82 p95 5,59 max 7,43 ms | phys 1,44 fixed 0,95 upd 0,69 late 0,02 | GC 472 KB/f | tweens 695 | logs/s 0,0 rebuilds/s 0,0
+red 1000 still | med 1,16 p95 1,44 max 1,80 ms | phys 0,17 fixed 0,62 upd 0,01 late 0,01 | GC 10 KB/f | tweens 0 | logs/s 0,0 rebuilds/s 0,0
+red 1000 moving | med 8,30 p95 11,46 max 13,74 ms | phys 3,59 fixed 2,12 upd 1,64 late 0,03 | GC 923 KB/f | tweens 1414 | logs/s 0,0 rebuilds/s 0,0
+red 1000 moving, jelly off | med 2,41 p95 2,95 max 6,01 ms | phys 1,16 fixed 0,40 upd 0,01 late 0,01 | GC 10 KB/f | tweens 0 | logs/s 0,0 rebuilds/s 0,0
+red 2000 still | med 2,75 p95 3,85 max 4,60 ms | phys 0,56 fixed 1,58 upd 0,01 late 0,02 | GC 10 KB/f | tweens 0 | logs/s 0,0 rebuilds/s 0,0
+red 2000 moving | med 17,55 p95 25,10 max 45,35 ms | phys 8,35 fixed 4,56 upd 3,42 late 0,03 | GC 1844 KB/f | tweens 2839 | logs/s 0,0 rebuilds/s 0,0
+yellow 50 still | med 1,00 p95 1,30 max 1,78 ms | phys 0,01 fixed 0,04 upd 0,01 late 0,59 | GC 34 KB/f | tweens 0 | logs/s 0,0 rebuilds/s 0,0
+  rebuild 50 yellow: 1,65 ms, logs off 1,17 ms, arcs 158
+yellow 50 + 100 red moving | med 2,35 p95 4,60 max 5,20 ms | phys 0,38 fixed 0,73 upd 0,14 late 0,64 | GC 137 KB/f | tweens 150 | logs/s 5,4 rebuilds/s 5,4
+yellow 100 still | med 1,75 p95 2,10 max 2,32 ms | phys 0,02 fixed 0,08 upd 0,01 late 1,22 | GC 61 KB/f | tweens 0 | logs/s 0,0 rebuilds/s 0,0
+  rebuild 100 yellow: 2,96 ms, logs off 2,75 ms, arcs 342
+yellow 100 + 200 red moving | med 4,36 p95 9,25 max 12,63 ms | phys 0,83 fixed 1,78 upd 0,29 late 1,25 | GC 266 KB/f | tweens 311 | logs/s 5,8 rebuilds/s 5,8
+  same, logs off (rebuilds not counted) | med 4,17 p95 8,12 max 9,25 ms | phys 0,77 fixed 1,53 upd 0,27 late 1,14 | GC 261 KB/f | tweens 308 | logs/s 0,0 rebuilds/s 0,0
+yellow 200 still | med 3,74 p95 4,37 max 4,67 ms | phys 0,05 fixed 0,18 upd 0,02 late 2,87 | GC 116 KB/f | tweens 0 | logs/s 0,0 rebuilds/s 0,0
+  rebuild 200 yellow: 6,98 ms, logs off 6,74 ms, arcs 716
+yellow 200 + 400 red moving | med 9,37 p95 19,08 max 21,20 ms | phys 1,71 fixed 3,86 upd 0,71 late 2,74 | GC 524 KB/f | tweens 645 | logs/s 5,4 rebuilds/s 5,4
+100 yellow + 10 gen + 30 clicker still | med 2,71 p95 4,32 max 5,16 ms | phys 0,07 fixed 0,27 upd 0,09 late 1,47 | GC 68 KB/f | tweens 0 | logs/s 15,8 rebuilds/s 0,0
+  rebuild with 40 machines: 8,57 ms
+overflow: 9 yellow + 0 red around: links 16 expected 16
+overflow: 9 yellow + 20 red around: links 16 expected 16
+overflow: 9 yellow + 60 red around: links 16 expected 16
+grid 100 nodes: all moving 0,263 ms/tick (changed 60/60), nothing moved 0,239 ms/tick, links 361 nets 3
+grid 500 nodes: all moving 1,827 ms/tick (changed 60/60), nothing moved 1,815 ms/tick, links 2007 nets 3
+grid 2000 nodes: all moving 9,035 ms/tick (changed 60/60), nothing moved 8,913 ms/tick, links 8127 nets 3
+release 100 red, 0 machines, 400 balls: 164,6 ms total
+release 100 red, 40 machines, 400 balls: 173,5 ms total
+release 20 yellow out of 100: 87,4 ms total (logs off)
+ticks: 56 in 10,00 game seconds, wanted 60,0
+two white balls 0.5 s apart: width 25,63 instead of 28,13 (mid 20,50)
+craft slots 6 balls: 2,1 ms
+craft slots 7 balls: 3,6 ms
+craft slots 8 balls: 28,7 ms
+craft slots 9 balls: 264,0 ms
+save 200 balls: 5,4 ms, 76 KB
+links old vs grid, 30 random layouts of 52 nodes: identical 29/30, links 1821, missing in old 6, only in old 0, nodes with >16 colliders 37
+save 1000 balls: 8,8 ms, 384 KB
+save 2000 balls: 16,2 ms, 769 KB
+camera.Render 1000 red, CPU side only: 0,87 ms
+
+== Passage 2 : nouveau calcul, arcs, jelly, bugs
+links old vs new, 40 random layouts of 52 nodes: identical 40/40, links 2407, missing in old 0, only in old 0
+crowd: 49 yellow packed + 0 red: links old 624, new 742
+crowd: 49 yellow packed + 60 red: links old 68, new 742
+network 50 yellow + 10 machines: old rebuild 2,15 ms | new full 0,032, everything moves 0,035 (links changed 0/50), still 0,009 ms | links 163
+network 100 yellow + 20 machines: old rebuild 7,93 ms | new full 0,088, everything moves 0,084 (links changed 0/50), still 0,011 ms | links 363
+network 200 yellow + 40 machines: old rebuild 20,43 ms | new full 0,182, everything moves 0,221 (links changed 50/50), still 0,024 ms | links 746
+network 400 yellow + 80 machines: old rebuild 76,72 ms | new full 0,473, everything moves 0,483 (links changed 50/50), still 0,072 ms | links 1551
+new, 2000 nodes: full 4,54 ms, links 7510, alloc 0 KB over 30 steps
+release: 100 balls 92,6 ms ; one FindObjectsOfType 0,895 ms (20 machines) ; two DOTween.Kill 0,0035 ms ; 100 x BallEntity.OnDisable alone 87,0 ms
+arcs now: 200 yellow + 28 machines | med 6,17 p95 10,34 max 16,08 ms | phys 0,16 fixed 0,71 upd 0,22 late 3,61 | GC 121 KB/f | tweens 0 | logs/s 0,0 rebuilds/s 0,0
+  730 arcs in one loop at 25 Hz, no gradient, no .material: 0,65 ms per frame
+jelly now: 1000 red moving | med 11,41 p95 20,19 max 27,44 ms | phys 5,02 fixed 2,79 upd 2,56 late 0,04 | GC 918 KB/f | tweens 1409 | logs/s 0,0 rebuilds/s 0,0
+jelly on a child: 1000 red moving | med 8,61 p95 11,06 max 18,00 ms | phys 2,00 fixed 2,66 upd 2,31 late 0,03 | GC 919 KB/f | tweens 1382 | logs/s 0,0 rebuilds/s 0,0
+jelly as one spring loop on a child: 1000 red moving | med 4,67 p95 8,75 max 12,11 ms | phys 1,78 fixed 1,31 upd 0,28 late 0,03 | GC 10 KB/f | tweens 0 | logs/s 0,0 rebuilds/s 0,0
+craft then craft mode again 0.2 s later: ingredients still in the scene 3/3, scale 0,00, bumper made 0
+tick subscribers: before 0, with 5 bumpers 5, after destroying them 5
+ball saved while locked: after load 2 of 2009 still locked
+  ERR [SaveManager] Failed to Load Game: JSON parse error: Missing a comma or '}' after an object member. @ SaveManager:LoadGame () (at Assets/_Project/Scripts/Core/SaveManager.cs:579)
+half-written save: balls left in scene 2009 (errors logged 1)
+  ERR [SaveManager] Failed to Load Game: Object reference not set to an instance of an object @ SaveManager:LoadGame () (at Assets/_Project/Scripts/Core/SaveManager.cs:579)
+empty save file: balls left in scene 0 (errors logged 1)
+save 0.4 s into a zone expansion: width saved 20,08 instead of 22.50
+
+== Passage 3 : saves cassees, recyclage, endurance
+recipe True result Bumper
+craft (animation 0,5 s), enter craft mode again after 0.2 s = False: ingredients still active 3/3, scale 0,00, result made 0
+craft (animation 0,5 s), enter craft mode again after 0.2 s = True: ingredients still active 0/3, scale 1,00, result made 1
+9 balls saved, 1 locked: after load 1 of 9 locked
+  ERR [SaveManager] Failed to Load Game: JSON parse error: Missing a closing quotation mark in string. @ SaveManager:LoadGame () (at Assets/_Project/Scripts/Core/SaveManager.cs:579)
+half-written save: balls left 9
+  ERR [SaveManager] Failed to Load Game: Object reference not set to an instance of an object @ SaveManager:LoadGame () (at Assets/_Project/Scripts/Core/SaveManager.cs:579)
+empty save file: balls left 0
+next save after that: 0 balls written over the file
+churn 20 x 150 balls: heap 12 KB more, tweens left 0, ball objects in memory 150
+soak 0 min game time: 60 balls, 0/16 machines on a powered network, heap 896 MB, tweens now 0 | med 1,56 p95 5,35 max 6,52 ms | phys 0,03 fixed 0,33 upd 0,04 late 0,70 | GC 46 KB/f | tweens 1 | logs/s 0,0 rebuilds/s 0,0
+soak 1 min game time: 127 balls, 16/16 machines on a powered network, heap 913 MB, tweens now 17 | med 1,94 p95 3,62 max 4,69 ms | phys 0,17 fixed 0,20 upd 0,05 late 0,80 | GC 44 KB/f | tweens 12 | logs/s 0,0 rebuilds/s 0,0
+soak 2 min game time: 198 balls, 16/16 machines on a powered network, heap 925 MB, tweens now 39 | med 2,23 p95 3,40 max 8,50 ms | phys 0,57 fixed 0,31 upd 0,04 late 0,76 | GC 46 KB/f | tweens 11 | logs/s 0,0 rebuilds/s 0,0
+soak 3 min game time: 258 balls, 15/16 machines on a powered network, heap 956 MB, tweens now 13 | med 3,22 p95 4,63 max 5,48 ms | phys 1,22 fixed 0,31 upd 0,05 late 0,87 | GC 44 KB/f | tweens 14 | logs/s 0,0 rebuilds/s 0,0
+soak 4 min game time: 304 balls, 13/16 machines on a powered network, heap 924 MB, tweens now 11 | med 3,11 p95 4,57 max 5,64 ms | phys 1,03 fixed 0,35 upd 0,06 late 0,80 | GC 45 KB/f | tweens 7 | logs/s 0,0 rebuilds/s 0,0
+soak 5 min game time: 339 balls, 12/16 machines on a powered network, heap 907 MB, tweens now 16 | med 2,79 p95 3,69 max 4,08 ms | phys 1,06 fixed 0,31 upd 0,04 late 0,62 | GC 42 KB/f | tweens 3 | logs/s 0,0 rebuilds/s 0,0
+
+== Passage 4 : craft en temps reel
+recipe True result Bumper
+craft (animation 0,5 s), enter craft mode again after 0.2 s = False: ingredients still active 0/3, scale 1,00, result made 1
+craft (animation 0,5 s), enter craft mode again after 0.2 s = True: ingredients still active 3/3, scale 0,00, result made 1
+
+== Passage 5 : endurance, ancien et nouveau calcul sur les memes positions
+  same positions: links old 0 new 216, missing in old 216, machines with a generator: new 16/16
+soak 0 min game time: 60 balls, 0/16 machines on a powered network, heap 883 MB, tweens now 0 | med 2,06 p95 3,65 max 4,61 ms | phys 0,03 fixed 0,15 upd 0,06 late 1,12 | GC 43 KB/f | tweens 0 | logs/s 0,0 rebuilds/s 0,0
+  same positions: links old 216 new 216, missing in old 0, machines with a generator: new 16/16
+soak 1 min game time: 126 balls, 15/16 machines on a powered network, heap 901 MB, tweens now 22 | med 1,66 p95 2,33 max 2,72 ms | phys 0,16 fixed 0,16 upd 0,03 late 0,66 | GC 44 KB/f | tweens 11 | logs/s 0,0 rebuilds/s 0,0
+  same positions: links old 214 new 216, missing in old 2, machines with a generator: new 16/16
+soak 2 min game time: 176 balls, 11/16 machines on a powered network, heap 923 MB, tweens now 8 | med 2,14 p95 3,51 max 6,19 ms | phys 0,40 fixed 0,23 upd 0,04 late 0,86 | GC 43 KB/f | tweens 2 | logs/s 0,0 rebuilds/s 0,0
+  same positions: links old 214 new 216, missing in old 2, machines with a generator: new 16/16
+soak 3 min game time: 192 balls, 10/16 machines on a powered network, heap 950 MB, tweens now 2 | med 2,40 p95 3,71 max 5,81 ms | phys 0,57 fixed 0,24 upd 0,03 late 0,92 | GC 43 KB/f | tweens 2 | logs/s 0,0 rebuilds/s 0,0
+  same positions: links old 211 new 216, missing in old 5, machines with a generator: new 16/16
+soak 4 min game time: 194 balls, 9/16 machines on a powered network, heap 910 MB, tweens now 0 | med 2,39 p95 2,96 max 4,20 ms | phys 0,72 fixed 0,20 upd 0,03 late 0,67 | GC 42 KB/f | tweens 0 | logs/s 0,0 rebuilds/s 0,0
+  same positions: links old 211 new 216, missing in old 5, machines with a generator: new 16/16
+soak 5 min game time: 194 balls, 9/16 machines on a powered network, heap 937 MB, tweens now 0 | med 2,65 p95 3,65 max 5,48 ms | phys 0,81 fixed 0,25 upd 0,04 late 0,89 | GC 42 KB/f | tweens 0 | logs/s 0,0 rebuilds/s 0,0
