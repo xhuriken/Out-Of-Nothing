@@ -1,0 +1,124 @@
+# Compact : polish des VFX, des forces et de la BrownBall
+
+Point de départ pour un nouveau chat, écrit le 2026-12-28. Tout le code est sur `main`. Le détail de ce qui a été fait est en haut de `DEVELOPMENT_LOG.md`.
+
+## 1. Le but
+
+Polish de trois choses : les VFX, l'équilibre des forces, la BrownBall.
+
+Ce que l'utilisateur a demandé, avec ses mots :
+- « pas forcement l'onde maron, mais la distortion oui, peut être plus grande même »
+- « la boule marron met trop de temps a accelerer, c'est que proche du bord, c'est dommage »
+- « au contact du mur et piston, elle est sensé rebondir loin »
+- le mur : « c'est la zone qui a ce truc de rien peut toucher (multiplié par la puissance du brownball ça rebondit plus loin que les autres) »
+- le piston : « c'est sensé être pareil pour les autres balles lancées a forte vélocité », et « que les marron rebondissent parfaitement pour faire 1 YLB par 1 YLB » (YLB = YellowBall)
+
+C'est codé et testé. Personne n'a encore jugé le résultat en jouant : commencer par demander son avis en jeu.
+
+## 2. Comment ça marche maintenant
+
+**BrownBall** (`BrownBallBehavior`, prefab `BrownBall`)
+- Le mur le plus proche la tire avec la même force partout. Aucun frein dans la chute (`Linear Damping` à 0), un frein seulement le long du mur.
+- Le mur la renvoie toujours à 25. Elle ne s'arrête donc jamais toute seule.
+- Son noyau penche vers le mur et continue sur sa lancée au choc.
+
+**Piston** (`PistonHead` pour le plateau, `PistonMachine` pour l'énergie)
+- Pas de joint : le plateau suit un rail, avec un ressort écrit dans le script.
+- En bas de course, il renvoie la boule à 110 % de sa vitesse d'arrivée, 20 au maximum. Le gain juste au-dessus de 1 avec un plafond garde la boucle à hauteur constante.
+- Énergie d'un coup : 0,5 x masse x vitesse² x 0,3. Il faut 100 pour changer une RedBall en YellowBall.
+
+**Onde de choc** (`Shockwaves`, `Shockwave.shader`, `Shockwave.mat`)
+- Un choc ne fait que déformer l'image, avec un bord gris léger. Les explosions (YellowBall, WhiteBall) gardent leur couleur.
+- Force = vitesse du choc (de 6 à 25) x `shockwavePower` de la boule. Toutes les ondes sont dans un seul maillage.
+
+**Caméra** (`CameraShake`, `ShockProfile`, `CameraController.Proximity`)
+- Une onde de force supérieure à 1 secoue l'image, à fond à partir de 2. L'effet est multiplié par la proximité : 1 au zoom maximum, 0,44 en vue normale, 0 de loin.
+- C'est l'image qui bouge, jamais la caméra. Seul le choc le plus fort compte.
+
+## 3. Les réglages
+
+| Effet | Où | Champ | Valeur |
+|---|---|---|---|
+| Chute de la BrownBall | prefab `BrownBall` | `_attractionForce` | 210 (masse 5, donc 42 d'accélération) |
+| Frein le long du mur | prefab `BrownBall` | `_sidewaysDamping` | 3 |
+| Renvoi du mur | prefab `BrownBall` | `_wallBounceSpeed` | 25 |
+| Noyau | prefab `BrownBall` | `_maxCoreOffset`, `_coreStiffness`, `_coreDamping` | 0,07 / 500 / 14 |
+| Renvoi du piston | prefab `PistonMachine` | `_bounciness`, `_maxThrowSpeed` | 1,1 / 20 |
+| Ressort du piston | prefab `PistonMachine` | `_mass`, `_stiffness`, `_damping`, `_stroke` | 0,8 / 1000 / 16 / 0,95 |
+| Énergie du piston | prefab `PistonMachine` | `_energyProducedIntensity`, `_maxStorage` | 0,3 / 100 |
+| Taille de l'onde | `BrownBallSO` | `shockwavePower` | 3 (1 pour les autres) |
+| Onde, commun | prefab `BallPoolManager` | `_radius`, `_duration`, `_impactLight`, `_minImpactSpeed`, `_maxImpactSpeed` | 1,4 / 0,55 / gris 0,2 / 6 / 25 |
+| Déformation | `Shockwave.mat` | `_Bend`, `_Glow` | 0,35 / 1,2 |
+| Shake | prefab `BallPoolManager` | `_reach`, `_frequency`, `_shockDuration` | 0,04 / 10 / 0,4 |
+| Couleurs et gonflement | `ShockProfile` | aberration, distorsion | 0,6 / -18 |
+| Explosion YellowBall | `YellowBallBehavior` | `_fuseDuration`, `_blastRadius`, `_blastForce`, `_blastWave` | 0,35 / 3 / 16 / 2,2 |
+| Onde de la WhiteBall | `WhiteBallBehavior` | `_blastWave` | 3 |
+
+## 4. Les forces, côte à côte
+
+| Quoi | Vitesse donnée |
+|---|---|
+| Mur, boule qui arrive à moins de 5 | 15 |
+| Mur, boule plus rapide | la même qu'à l'arrivée |
+| Mur, BrownBall | 25 |
+| Piston | 110 % de l'arrivée, 20 au maximum |
+| Bumper (`_repulsionForce`) | 22 |
+| Limite de toute boule libre (`_maxBallSpeed` de `BallSystem`) | 25 |
+
+Les boules normales ont une masse de 1 et un frein de 3. La BrownBall a une masse de 5 et un frein de 0.
+
+Mesuré par les tests :
+- BrownBall : 0,7 s du milieu de la zone (35,5 x 20) au mur. Elle remonte à 7,7 à chaque rebond, contre 3,8 pour une RedBall lancée à 16.
+- Piston : lâchée de haut, 18 rebonds et 18 YellowBall en 20 s, hauteur constante de 4,7. Lâchée juste au-dessus, 2 coups pour la première YellowBall, puis 1 par rebond.
+
+## 5. À regarder en premier
+
+1. **Le shake avec la BrownBall.** Elle rebondit sans fin et sa puissance d'onde est passée de 2 à 3 : de près, chaque rebond secoue l'image à fond, toutes les 1,2 s environ. Le shake avait été réglé avec 2, et avec une BrownBall qui finissait par s'arrêter. À juger en premier, c'est peut-être fatigant.
+2. **La taille de l'onde.** Sur le fond noir, la distorsion ne se voit que sur les objets. Son front coupe les boules net. Pistes : `_Bend` à 0,6, front plus doux dans le shader.
+3. **La production du piston.** Une YellowBall toutes les 1,1 s par piston tant qu'il a des RedBall. Peut-être trop.
+4. **Un piston loin du mur.** Dans une zone de 20 de haut, il peut renvoyer la BrownBall de l'autre côté du milieu : elle part alors vers le mur d'en face. Pas testé.
+5. **BrownBall contre les autres machines.** Elle reste plaquée dessus sans rebondir.
+6. **Jamais regardé en jeu** : le shake de la YellowBall, de la WhiteBall et de la fin du monde, et le Bumper qu'on traverse dans un tas de boules.
+
+Idées déjà notées, pas faites : flash de bloom sur les explosions, slider Shake dans les Settings, effets électriques, image courbée par le Black Hole, petite distorsion à la duplication, fond en dithering.
+
+## 6. À faire à la main dans Unity
+
+- `DevLog.0.0.7` avait des changements non sauvés dans l'éditeur au moment de ce compact. La version sur `main` est celle du disque.
+- Dans `DevLog.0.0.7`, sélectionner `CraftingManager`, clic droit sur `Recipes`, Revert. Sans ça, pas de recette du piston, donc pas de YellowBall.
+- Le piston n'est pas encore dans le Codex du jeu.
+
+## 7. Règles de travail
+
+- Commits au format `type(scope): summary`, 72 caractères au plus, en anglais. Jamais de ligne « Co-Authored-By: Claude ».
+- Pas de « code scotch » : quand on change une façon de faire, on enlève l'ancienne en entier. Pas de flag, pas de solution provisoire.
+- C# : Allman, 4 espaces, `_camelCase` en privé, `/// <summary>`, commentaires en anglais simple. Ne pas supprimer les commentaires existants.
+- La vitesse d'une boule passe par `BallPhysicsPassport` (`BallEntity.Throw` pour la lancer). Une boule n'a pas son propre `FixedUpdate`, tout passe par `BallSystem`. On ne fait pas `Destroy` sur une boule, on la rend à `BallPoolManager`.
+- Garder la Render Queue et le Z Test par défaut des Shapes, sinon chaque forme devient un dessin de plus.
+- Ne pas installer `com.unity.pipeline` : il a déjà cassé le projet.
+- Chaque changement se note dans `DEVELOPMENT_LOG.md`.
+- Ne pas écrire dans une scène ouverte dans l'éditeur de l'utilisateur.
+
+**Tests** : l'éditeur ouvert bloque le projet, donc on teste dans une copie (`Assets`, `Packages`, `ProjectSettings`, `Library`), aussi pour ne pas toucher à la save.
+
+```
+Unity.exe -batchmode -projectPath <copie> -runTests -testPlatform EditMode -testFilter "PistonTests;BallImpactTests;CameraShakeTests" -testResults out.xml -logFile out.log
+```
+
+Unity 6000.3.10f1. La suite entière prend environ 10 minutes : pendant le réglage, lancer seulement les tests touchés, et la suite entière une fois à la fin. Ne pas lancer deux Unity en même temps s'il reste moins de 4 Go de mémoire libre. Pour juger un VFX sans l'éditeur, un test temporaire peut rendre la caméra dans une image à quelques instants du choc.
+
+## 8. Le board
+
+Tableau « Out Of Nothing » (`a92e3e67-4986-479f-b328-096f98323f21`), règles dans `AGENTS.md`. Les cartes s'écrivent en phrases courtes et naturelles, avec « on ».
+
+| Carte | ID |
+|---|---|
+| BrownBall | `341969c1-fd66-4fd2-9f5f-da925c0e2b09` |
+| Piston | `5a734eb8-8f3d-44e6-8597-d76f0311ef0e` |
+| YellowBall | `8e1691bc-2d51-46f6-aa51-cd64a1efb2a4` |
+| Caméra immersive | `6e7875a3-6cf7-4fda-8725-4f35bb93a44f` |
+| Physics | `fcafe905-fc76-43b0-a8e4-929389112f55` |
+| Visuel | `f730e624-5e58-4b4f-b1b3-bd620885682d` |
+| Bugs de drag entre boules et machines | `c493e845-8975-448d-83ff-bead96dde466` |
+
+Sur la carte BrownBall, la tâche du feeling de poids et de magnétisme n'est pas cochée : c'est l'utilisateur qui décide.
