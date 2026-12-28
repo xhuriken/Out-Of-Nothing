@@ -61,7 +61,7 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     public virtual Vector3 CapturePosition => transform.position;
     #endregion
 
-    private void Awake()
+    protected virtual void Awake()
     {
         _rb = GetComponent<Rigidbody2D>();
     }
