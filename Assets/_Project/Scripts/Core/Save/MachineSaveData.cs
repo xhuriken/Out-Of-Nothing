@@ -26,4 +26,9 @@ public class MachineSaveData
     /// The energy in its internal storage.
     /// </summary>
     public float currentEnergy;
+
+    /// <summary>
+    /// The balls already crushed in a Press, 0 for the others.
+    /// </summary>
+    public int storedBalls;
 }

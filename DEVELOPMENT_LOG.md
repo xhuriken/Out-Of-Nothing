@@ -86,6 +86,46 @@
 
 ---
 
+## [2026-12-28] - Press : trois rouges donnent une brune
+**Date** : 2026-12-28
+
+- **PressMachine** : réécrite. Chaque rouge resserre les mâchoires d'un cran. À la troisième, avec 20 d'énergie, elles claquent et une brune sort du côté du mur le plus proche. Une flèche montre ce côté. Avant, la machine détruisait les rouges sans rien donner.
+- **Onde de choc** : elle repousse les billes libres autour, sauf les jaunes, qui sont les câbles de la machine.
+- **Sauvegarde** : `storedBalls` dans `MachineSaveData` garde les rouges déjà écrasées. Les anciennes sauvegardes restent lisibles.
+- **Fix, pas de courant** : le pivot était sur le bloc du bas, donc la portée se mesurait de là. Un Generator posé au-dessus restait hors de portée. Le pivot est maintenant au centre.
+- **Prefab** : redessiné avec quatre mâchoires d'angle, ouvert sur les quatre côtés, avec des jauges d'énergie. Réserve d'énergie de 100 à 20, vitesse de remplissage de 5 à 0,5.
+- **Recette** : 4 brunes. À ajouter à la liste du CraftingManager dans la scène.
+- **Vérification** : `PressTests` écrits, à lancer dans le Test Runner.
+
+---
+
+## [2026-12-28] - Centrifugeuse : une bleue et une jaune donnent une verte
+**Date** : 2026-12-28
+
+- **CentrifugeMachine** : tient une bleue et une jaune face à face sur un rotor, les fusionne en 2,2 s pour 40 d'énergie, puis éjecte une verte du côté de la flèche.
+- **Jaune** : elle entre seulement si elle avance vers la machine (vitesse 1,5). Posée à côté, elle reste un câble. À l'intérieur, elle quitte le réseau électrique, et le rejoint si la machine la relâche.
+- **BallCaptureHandler.CarryTo** : déplace l'endroit où une machine tient sa bille. Les autres machines ne l'utilisent pas.
+- **Éjection** : force 14, pour que le cercle de la verte s'ouvre sans toucher la machine.
+- **Prefabs** : machine, ombre de craft et aperçu du Codex, faits avec Shapes. Machine ajoutée au SaveManager.
+- **Recette** : 2 bleues, 2 jaunes, 2 vertes. À ajouter à la liste du CraftingManager dans la scène, comme la fiche du Codex.
+- **Vérification** : `CentrifugeTests` écrits, à lancer dans le Test Runner.
+
+---
+
+## [2026-12-28] - GreenBall : prototype
+**Date** : 2026-12-28
+
+- **GreenBallBehavior** : la bille tourne autour de l'endroit où on la lâche et s'ouvre en spirale (rayon 2,8, vitesse 4, 1,5 s). Un choc lui fait faire demi-tour sur le même cercle.
+- **Clicker** : aucun changement. La bille garde son centre et son sens pendant la capture, elle revient donc à chaque tour.
+- **BallBehavior.OnBumped** : nouvel appel du Bumper. La verte quitte son cercle et en ouvre un là où elle ralentit.
+- **Black Hole** : une verte attirée quitte son cercle, sinon elle résisterait à l'attraction.
+- **Sauvegarde** : `circleCenter` et `circleTurn` dans `BallSaveData`, pour que les boucles automatisées survivent au chargement. Les anciennes sauvegardes restent lisibles.
+- **Shop** : un emplacement verrouillé vend la verte à 150 points. Provisoire, en attendant les stades de Nothing.
+- **Codex** : fiche `GreenBall` créée, à ajouter à la liste du JournalManager dans la scène.
+- **Vérification** : mouvement simulé hors de Unity avec Box2D (Clicker, murs, deux billes). `GreenBallTests` écrits, à lancer dans le Test Runner.
+
+---
+
 ## [2026-12-28] - Audit : bugs corrigés et jeu optimisé
 **Date** : 2026-12-28
 

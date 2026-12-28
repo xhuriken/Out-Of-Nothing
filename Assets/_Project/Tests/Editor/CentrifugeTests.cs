@@ -1,0 +1,127 @@
+using System.Collections;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+/// <summary>
+/// The centrifuge: what it takes, what it gives and what it leaves alone.
+/// </summary>
+public class CentrifugeTests : BallPlayModeTests
+{
+    private CentrifugeMachine _machine;
+
+    [UnityTest]
+    public IEnumerator BlueAndYellow_GiveAGreenBall_OnTheSideOfTheArrow()
+    {
+        yield return CreateMachine();
+        Spawn("BlueBallSO", Vector2.up);
+        yield return Play(1f);
+        Assert.AreEqual(1, CountBalls("BlueBall"), "waits for the yellow ball");
+        Spawn("YellowBallSO", Vector2.left);
+        yield return Play(8f);
+
+        Assert.AreEqual(0, CountBalls("BlueBall"));
+        Assert.AreEqual(0, CountBalls("YellowBall"));
+        Assert.AreEqual(1, CountBalls("GreenBall"));
+        Assert.AreEqual(0f, _machine.CurrentEnergy);
+
+        // Its circle does not touch the machine
+        BallEntity green = Object.FindAnyObjectByType<BallEntity>();
+        Assert.IsFalse(green.IsProcessing);
+        Vector2 center = ((GreenBallBehavior)green.Behavior).Center;
+        Assert.Greater(center.x, 5.2f);
+        Assert.AreEqual(0f, center.y, 0.3f);
+    }
+
+    [UnityTest]
+    public IEnumerator WithoutEnergy_TheBallsWait()
+    {
+        yield return CreateMachine();
+        _machine.CurrentEnergy = 0f;
+        Spawn("BlueBallSO", Vector2.up);
+        Spawn("YellowBallSO", Vector2.left);
+        yield return Play(4f);
+
+        Assert.AreEqual(1, CountBalls("BlueBall"));
+        Assert.AreEqual(1, CountBalls("YellowBall"));
+        Assert.AreEqual(0, CountBalls("GreenBall"));
+    }
+
+    [UnityTest]
+    public IEnumerator YellowBall_EntersOnlyWhenItIsThrown()
+    {
+        yield return CreateMachine();
+        BallEntity cable = Spawn("YellowBallSO", new Vector2(0f, 2.1f));
+        yield return Play(1f);
+        Assert.IsFalse(cable.IsProcessing, "a cable stays outside");
+
+        BallEntity thrown = Spawn("YellowBallSO", new Vector2(-4f, 0f));
+        thrown.Rb.linearVelocity = Vector2.right * 10f;
+        yield return Play(1f);
+        Assert.IsTrue(thrown.IsProcessing);
+        Assert.IsFalse(cable.IsProcessing);
+    }
+
+    [UnityTest]
+    public IEnumerator YellowBall_IsNoCableInside_AndIsOneAgainOutside()
+    {
+        yield return CreateMachine();
+        BallEntity yellow = Spawn("YellowBallSO", Vector2.left);
+        YellowBallBehavior cable = (YellowBallBehavior)yellow.Behavior;
+        yield return Play(1f);
+        Assert.IsTrue(yellow.IsProcessing);
+        Assert.IsNull(cable.CurrentNetwork);
+
+        _machine.ReleaseCapturedBall();
+        yield return Play(0.5f);
+        Assert.IsNotNull(cable.CurrentNetwork);
+    }
+
+    [UnityTest]
+    public IEnumerator SecondBlueBall_StaysOutside()
+    {
+        yield return CreateMachine();
+        BallEntity first = Spawn("BlueBallSO", Vector2.up);
+        yield return Play(1f);
+        BallEntity second = Spawn("BlueBallSO", new Vector2(-2.1f, 0f));
+        yield return Play(1f);
+
+        Assert.IsTrue(first.IsProcessing);
+        Assert.IsFalse(second.IsProcessing);
+    }
+
+    [UnityTest]
+    public IEnumerator Released_DuringTheFusion_GivesTheTwoBallsBack()
+    {
+        yield return CreateMachine();
+        BallEntity blue = Spawn("BlueBallSO", Vector2.up);
+        BallEntity yellow = Spawn("YellowBallSO", Vector2.left);
+        yield return Play(1.8f);
+        Assert.AreEqual(0f, _machine.CurrentEnergy, "the fusion runs");
+        Assert.IsFalse(_machine.OnDragStart());
+
+        _machine.ReleaseCapturedBall();
+        Assert.IsFalse(blue.IsProcessing || yellow.IsProcessing);
+        Assert.AreEqual(blue.Data.color, blue.Renderer.ColorOuter);
+        Assert.AreEqual(0, CountBalls("GreenBall"));
+    }
+
+    [UnityTest]
+    public IEnumerator Recipe_GivesTheMachine()
+    {
+        yield return null;
+        CraftRecipeSO recipe = AssetDatabase.LoadAssetAtPath<CraftRecipeSO>("Assets/_Project/Scripts/Data/CraftData/Centrifuge.asset");
+        Assert.IsNotNull(recipe.resultPrefab.GetComponent<CentrifugeMachine>());
+        Assert.IsNotNull(recipe.shadowPrefab);
+        Assert.AreEqual(3, recipe.requirements.Count);
+    }
+
+    private IEnumerator CreateMachine()
+    {
+        Create("Managers/Energy&Tick");
+        _machine = Create("Machines/CentrifugeMachine").GetComponent<CentrifugeMachine>();
+        _machine.CurrentEnergy = _machine.ConsumptionPerAction;
+        yield return null;
+    }
+}

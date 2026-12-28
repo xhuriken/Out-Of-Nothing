@@ -95,7 +95,7 @@ Idées déjà notées, pas faites : flash de bloom sur les explosions, slider Sh
 - C# : Allman, 4 espaces, `_camelCase` en privé, `/// <summary>`, commentaires en anglais simple. Ne pas supprimer les commentaires existants.
 - La vitesse d'une boule passe par `BallPhysicsPassport` (`BallEntity.Throw` pour la lancer). Une boule n'a pas son propre `FixedUpdate`, tout passe par `BallSystem`. On ne fait pas `Destroy` sur une boule, on la rend à `BallPoolManager`.
 - Garder la Render Queue et le Z Test par défaut des Shapes, sinon chaque forme devient un dessin de plus.
-- Ne pas installer `com.unity.pipeline` : il a déjà cassé le projet.
+- Garder `com.unity.pipeline` en 1.1.0 : la 1.2.0 ne compile pas sur Unity 6000.3.
 - Chaque changement se note dans `DEVELOPMENT_LOG.md`.
 - Ne pas écrire dans une scène ouverte dans l'éditeur de l'utilisateur.
 

@@ -55,6 +55,15 @@ This document provides a comprehensive technical audit of the "Out-Of-Nothing" p
 | **Dependencies** | `BallEntity`. |
 | **Debug Logs** | N/A |
 
+#### **GreenBallBehavior.cs** (Logic)
+| Feature | Details |
+| :--- | :--- |
+| **Purpose** | Turns around an invisible center: the place where the player drops the ball. |
+| **Logic & Algorithms** | At each physics step, asks for a velocity along the circle plus a correction towards its radius. The radius opens in a spiral over `_spiralDuration`. An impact, or an obstacle that holds the ball, turns it back on the same circle. A machine that captures and ejects the ball does not change its circle. A bumper (`BallBehavior.OnBumped`), a shop purchase, a duplication (child) or a black hole leaves it free: it opens a new circle where it slows down. The center and the way it turns are saved (`circleCenter`, `circleTurn`). |
+| **Exposed Members** | `_circleRadius`, `_speed`, `_spiralDuration`, `_maxTurnSpeed`, `_returnStrength`, `_uTurnCooldown`, `_restSpeed`. |
+| **Dependencies** | `BallEntity`, `BallPhysicsPassport`. |
+| **Debug Logs** | N/A |
+
 ---
 
 ### 2.2 Machine System
@@ -77,14 +86,23 @@ This document provides a comprehensive technical audit of the "Out-Of-Nothing" p
 | **Dependencies** | `IEnergyProducer`, `IEnergyStorage`. |
 | **Debug Logs** | N/A |
 
-#### **PressMachine.cs** (Consumer - WIP)
+#### **PressMachine.cs** (Consumer)
 | Feature | Details |
 | :--- | :--- |
-| **Purpose** | Processes specific ball types (Capture -> Animation -> Eject). |
-| **Logic & Algorithms** | Uses `OnPartTriggerEnter` to capture "RedBall" with `BallCaptureHandler`, then releases it to the pool. The output ball is not made yet. |
-| **Exposed Members** | `_ballOut`, `_TargetTransformBall`. |
-| **Dependencies** | `IEnergyConsumer`, `BallCaptureHandler`, `BallPoolManager`. |
-| **Debug Logs** | `[PressMachine] Line Center triggered. Capturing RedBall.` |
+| **Purpose** | Crushes three red balls into a brown ball. |
+| **Logic & Algorithms** | Each red ball that enters by one of the four sides goes back to the pool and adds one to `StoredBalls`, which is saved. The jaws close by one notch. With three balls and 20 energy, the jaws slam: a brown ball leaves by the side that faces its nearest wall (`_exitArrow` shows it), and a shockwave pushes the free balls around, except the yellow ones. The machine cannot be dragged while it slams. |
+| **Exposed Members** | `_ballsPerCrush`, `_ejectionForce`, `_inputTransferSpeed`, `_consumptionPerAction`, `_shockwaveRadius`, `_shockwaveForce`, `_jawNotch`, `_jawCrush`. |
+| **Dependencies** | `IEnergyConsumer`, `BallCaptureHandler`, `BallPoolManager`, `Shapes`, `DOTween`. |
+| **Debug Logs** | N/A |
+
+#### **CentrifugeMachine.cs** (Consumer)
+| Feature | Details |
+| :--- | :--- |
+| **Purpose** | Merges a blue ball and a yellow ball into a green ball. |
+| **Logic & Algorithms** | Two `BallCaptureHandler` hold one ball of each color on a rotor (`CarryTo`). A second ball of the same color bounces. A yellow ball enters only if it moves towards the machine (`_minYellowSpeed`): one at rest is a cable. Inside, it leaves the energy grid, and comes back to it if the machine lets it go. With both balls and 40 energy, the fusion runs for `_fusionDuration`, slower when the network lacks energy. The green ball always leaves along `transform.right`, fast enough to open its circle clear of the machine. The machine cannot be dragged during the fusion. |
+| **Exposed Members** | `_minYellowSpeed`, `_fusionDuration`, `_ejectionForce`, `_inputTransferSpeed`, `_consumptionPerAction`, `_orbitRadius`, `_waitingSpin`, `_fusionSpin`, `_spinAcceleration`. |
+| **Dependencies** | `BallCaptureHandler`, `BallPoolManager`, `Shapes.Disc`, `DOTween`. |
+| **Debug Logs** | N/A |
 
 #### **Shop.cs** (Independent Machine)
 | Feature | Details |
@@ -186,11 +204,10 @@ This document provides a comprehensive technical audit of the "Out-Of-Nothing" p
 - **Ball Behaviors**: Base system finished, `BlueBallBehavior` serves as a stable reference.
 
 ### Technical Debt (KISS Audit)
-1. **PressMachine Implementation**: it consumes red balls and gives nothing back yet.
-2. **Camera Access**: `GameInputManager` uses `Camera.main` in a hot path. Requires caching.
-3. **Machine Colliders**: Raycasting for dragging triggers `GetComponentInParent`, which may be slow if complex hierarchies are used.
-4. **Energy Visuals**: Connection Gizmos are strictly for Editor. A runtime visual system (cables/glow) is missing.
-5. **Unity References**: `DefaultExecutionOrder` on `EnergyManager` is a magic constant.
+1. **Camera Access**: `GameInputManager` uses `Camera.main` in a hot path. Requires caching.
+2. **Machine Colliders**: Raycasting for dragging triggers `GetComponentInParent`, which may be slow if complex hierarchies are used.
+3. **Energy Visuals**: Connection Gizmos are strictly for Editor. A runtime visual system (cables/glow) is missing.
+4. **Unity References**: `DefaultExecutionOrder` on `EnergyManager` is a magic constant.
 
 ### Fix History (Detected Modifications)
 - **2026-04-10**: Initialized `UNITY_DEVELOPMENT_RULES.md` and `DEVELOPMENT_LOG.md`.

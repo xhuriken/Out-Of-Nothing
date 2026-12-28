@@ -53,6 +53,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
   - {fileID: 11400000, guid: e518297afdf885341ab9e007c1f8491b, type: 2}
   - {fileID: 11400000, guid: 4cec66ca4a186e640ab24beb347eeb1b, type: 2}
+  - {fileID: 11400000, guid: b87d463b792347048e114244ef356e71, type: 2}
   _machinePrefabs:
   - {fileID: 7792627674517951936, guid: afd3964590030ee4da3cf9bf7190268c, type: 3}
   - {fileID: 8065190857723303819, guid: c0c1d4de894ce9f40b1337c3c8c0a4f6, type: 3}
@@ -62,6 +63,7 @@ MonoBehaviour:
   - {fileID: 1730482935677311700, guid: 70ae4f13ae8e6d548a4597378e4a4c4c, type: 3}
   - {fileID: 29052955468199588, guid: d79a183a9e9da6949a9d32e8748b550f, type: 3}
   - {fileID: 6162139808707930919, guid: 4f7b0be5d41156a4f9e469ffb2370fd4, type: 3}
+  - {fileID: 5471821104077837392, guid: e1a32c43f55a4c6c88f96655badd4a99, type: 3}
   _blackHolePrefab: {fileID: 9221366279253860388, guid: 00cdc9da06a954145a5d01809e0a69c5, type: 3}
   _shopPrefab: {fileID: 8066355344277714226, guid: 76b2e03532ed69444944920d72b7ffd3, type: 3}
   _firstBallPrefab: {fileID: 6365762943045552501, guid: 655bced4138eb6840b5814511bb1b210, type: 3}
