@@ -97,3 +97,14 @@ InitTestScene*.unity*
 
 # Auto-generated scenes by play mode tests
 /[Aa]ssets/[Ii]nit[Tt]est[Ss]cene*.unity*
+
+# Secrets & Configurations Locales BBOARD (Auto-généré)
+.env.local
+.env*.local
+.mcp.json
+.cursor/mcp.json
+.vscode/mcp.json
+.agents/mcp_config.json
+.codex/config.toml
+.codex
+mcp_config.json
