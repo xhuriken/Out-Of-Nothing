@@ -6,7 +6,6 @@ public class ButtonHoverEffect : MonoBehaviour, IPointerEnterHandler, IPointerEx
 {
     [Header("Components")]
     public RectTransform textRect;
-    public CanvasGroup textCanvasGroup;
 
     [Header("Hover Settings")]
     public float moveDistance = 20f;

@@ -16,7 +16,6 @@ public class JournalSlot : MonoBehaviour, IPointerEnterHandler, IPointerExitHand
 
     private GameObject currentPreview;
     private Vector3 originalSlotScale;
-    private readonly Vector3 targetPreviewScale = Vector3.one;
 
     // Sauvegarde locale des données de ce slot
     private ItemData itemData;
