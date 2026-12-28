@@ -1,5 +1,4 @@
 using Shapes;
-using Unity.VisualScripting;
 using UnityEngine;
 
 /// <summary>
@@ -16,65 +15,46 @@ public class GeneratorMachine : MachineEntity, IEnergyProducer
     [SerializeField] private float _outputTransferSpeed = 5.0f;
     [SerializeField] private float _animSpeed = 0.5f;
 
-    [Header("Debug")]
-    [SerializeField] private bool _enableLogs = false;
-
     private float _currentDashOffset;
-
-    public override float CurrentEnergy
-    {
-        get { return base.CurrentEnergy; }
-        set { base.CurrentEnergy = value; UpdateVisuals(); }
-    }
 
     public float ProductionPerTick => _productionPerTick;
     public float OutputTransferSpeed => _outputTransferSpeed;
 
-    protected override void Start()
-    {
-        base.Start();
-        if (_maxStorage == 100f)
-        {
-            _maxStorage = 20f;
-        }
-    }
+    // Production that still fits in the buffer
+    private float NextProduction => _isRunning ? Mathf.Min(_productionPerTick, _maxStorage - CurrentEnergy) : 0f;
 
-    private void FixedUpdate()
-    {
-        if (PowerTickManager.Instance == null || !_isRunning) return;
-
-        // Produce energy fluidly over time based on the tick rate
-        float tickRate = PowerTickManager.Instance.TickRate;
-        float producedPerSec = _productionPerTick / tickRate;
-        float producedThisFrame = EnergyNetwork.Quantize(producedPerSec * Time.fixedDeltaTime);
-        
-        CurrentEnergy = EnergyNetwork.Quantize(Mathf.Min(CurrentEnergy + producedThisFrame, _maxStorage));
-    }
-
+    /// <summary>
+    /// Stores the energy produced since the last tick.
+    /// </summary>
     protected override void OnTickExecuted()
     {
-        // Add synchronized SFX or particle triggers here
+        CurrentEnergy += NextProduction;
     }
 
     private void Update()
     {
-        UpdateVisuals();
+        // The energy of the next tick is already being produced: show it little by little
+        float energy = ShownEnergy;
+        if (PowerTickManager.Instance != null) energy += NextProduction * PowerTickManager.Instance.TickProgress;
+
+        // The dashes turn faster while the generator produces, and faster again while it gives energy
+        int turnSpeed = 1;
+        if (_isRunning) turnSpeed++;
+        if (LastTransfer < -EnergyNetwork.Tolerance) turnSpeed++;
+        _currentDashOffset += Time.deltaTime * _animSpeed * turnSpeed;
+
+        ShowEnergy(energy);
     }
 
-    void OnValidate()
+    private void OnValidate()
     {
-        UpdateVisuals();
+        ShowEnergy(CurrentEnergy);
     }
 
-    private void UpdateVisuals()
+    private void ShowEnergy(float energy)
     {
-        _energyRenderer.DashSpacing = 1f - Mathf.Clamp01(CurrentEnergy / _maxStorage);
+        _energyRenderer.DashSpacing = 1f - Mathf.Clamp01(energy / _maxStorage);
         float dashPeriod = _energyRenderer.DashSize + _energyRenderer.DashSpacing;
-
-        if (dashPeriod > 0)
-        {
-            _currentDashOffset += Time.deltaTime * _animSpeed;
-            _energyRenderer.DashOffset = _currentDashOffset % dashPeriod;
-        }
+        if (dashPeriod > 0) _energyRenderer.DashOffset = _currentDashOffset % dashPeriod;
     }
 }

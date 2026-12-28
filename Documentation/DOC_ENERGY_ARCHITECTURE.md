@@ -1,115 +1,95 @@
-# Architecture du Système d'Énergie (Phase 5)
+# Architecture du système d'énergie
 
-Ce document décrit la structure, la logique et le cycle de vie du système d'énergie du jeu, en respectant les principes KISS (Keep It Simple, Stupid) et SSOT (Single Source Of Truth).
+Comment l'électricité circule entre les générateurs, les boules jaunes et les machines, et quel script fait quoi.
 
----
+## 1. Vue d'ensemble
 
-## 1. Vue d'Ensemble et Chef d'Orchestre (Tick System)
+Tout se passe sur un tick, toutes les 0,1666 s (6 ticks par seconde, réglé dans les prefabs `Energy&Tick`). Sur un tick, dans cet ordre :
 
-Le système d'énergie repose sur un modèle hybride : 
-- **Discret (Tick-based) :** Les décisions (combien transférer, qui donne à qui) sont prises à intervalles réguliers (ex: toutes les secondes).
-- **Continu (FixedUpdate) :** L'application visuelle et le transfert des fluides d'énergie se font progressivement pour un "Game Feel" agréable.
+1. `PowerTickManager` lance `OnPowerTick` : les générateurs stockent leur production, les machines agissent si elles ont assez d'énergie.
+2. `PowerTickManager` lance `OnPostPowerTick` : `EnergyManager` lit la position de tous les nœuds et appelle `EnergyTopology.Step()`.
+3. Si un lien ou un nœud a changé, `EnergyManager` remplit à nouveau les `EnergyNetwork`.
+4. Chaque `EnergyNetwork` déplace l'énergie du tick, en une fois (`Distribute()`).
 
-### `PowerTickManager` (Singleton)
-**Rôle :** C'est le métronome du jeu. Il dicte quand les actions réseau doivent se produire.
-- **Variables :** `_tickRate` (Durée d'un cycle en secondes).
-- **Événements :**
-  - `OnPowerTick` : Les machines exécutent leurs actions locales (ex: un RedMaterialisator consomme l'énergie et crache sa boule).
-  - `OnPostPowerTick` : L'`EnergyManager` prend une photo des jauges après consommation, reconstruit les réseaux si nécessaire, et calcule la nouvelle distribution d'énergie pour le tick à venir.
+Entre deux ticks, l'énergie ne bouge plus. Seul l'affichage continue : le dernier transfert est montré petit à petit, donc le joueur voit un flux continu.
 
----
+| Script | Rôle |
+|---|---|
+| `PowerTickManager` | Le métronome. Garde le temps en trop d'un tick à l'autre (60 ticks en 10 s), avec au plus un tick de retard après un gel. |
+| `EnergyManager` | La liste des nœuds, le déroulé du tick, le dessin des arcs. |
+| `EnergyTopology` | Qui est relié à qui, dans quel réseau, à quelle distance d'un générateur. |
+| `EnergyNetwork` | Le partage de l'énergie dans un groupe de nœuds reliés. |
+| `ElectricArc` | L'apparence d'un arc. |
 
-## 2. Le Gestionnaire et le Solver
+## 2. Les nœuds
 
-### `EnergyManager` (Singleton)
-**Rôle :** Gestionnaire de Topologie. Il surveille l'apparition/disparition des nœuds et dessine les arcs électriques.
-- **Variables :** `_isDirty` (Flag d'optimisation. Si vrai, un Rebuild aura lieu au prochain `OnPostPowerTick`).
-- **Méthodes :**
-  - `RegisterNode` / `UnregisterNode` : Ajoute/retire une entité de la liste globale (`_allNodes`).
-  - `MarkTopologyDirty()` : Demande un recalcul des réseaux. Très léger, il évite de recalculer la topologie plusieurs fois par frame.
-  - `RebuildNetworks()` : Algorithme de *FloodFill* (BFS) qui groupe les nœuds proches physiquement en entités logiques `EnergyNetwork`.
+`IEnergyNode` est le contrat commun : position, rayons, `MaxStorage`, `CurrentEnergy` (la vraie réserve) et `LastTransfer` (énergie reçue ou donnée au dernier tick, pour l'affichage). Trois familles :
 
-### `EnergyNetwork` (L'Intelligence)
-**Rôle :** C'est un "sous-réseau" isolé. Il calcule mathématiquement la répartition de l'énergie entre ses membres.
-- **Variables :** `_producers`, `_consumers`, `_nodes` (Membres exclusifs de ce réseau).
-- **Méthodes :**
-  - `CalculateAllocation(tickRate)` : Lancée par l'`EnergyManager` au tick. Calcule l'offre totale et la demande totale. Définit le `EnergyAllocationRate` de chaque nœud au "Pro-rata" (si la demande excède l'offre, l'énergie est partagée équitablement).
-  - `ProcessFluidTransfer(deltaTime)` : Lancée par l'`EnergyManager` dans le `FixedUpdate`. Applique le `EnergyAllocationRate` (qui peut être positif ou négatif) à la variable `CurrentEnergy` de chaque nœud.
+| Contrat | Exemple | Rôle dans la grille |
+|---|---|---|
+| `IEnergyProducer` | `GeneratorMachine` | Générateur : donne au plus `OutputTransferSpeed` par tick. |
+| `IEnergyConsumer` | Red Materialisator, Clicker, Blue Oscillator | Consommateur : prend au plus `InputTransferSpeed` par tick. |
+| `IEnergyStorage` (les deux à la fois) | `YellowBallBehavior` | Câble : prend, garde et rend l'énergie. |
 
----
+Un nœud appelle `RegisterNode()` quand il s'active et `UnregisterNode()` quand il se désactive (détruit, ou rendu à la pool). C'est tout : il ne prévient pas quand il bouge ou quand le joueur le prend, l'`EnergyManager` le voit au tick suivant. Les rayons sont lus à l'enregistrement.
 
-## 3. Les Contrats (Interfaces)
+`UnregisterNode()` enlève tout de suite les liens et les arcs du nœud. Les réseaux suivent au tick, avant tout transfert, donc un nœud mort n'est jamais utilisé.
 
-C'est l'ADN du système. Aucune classe ne communique directement avec une autre classe concrète, tout passe par ces contrats.
+## 3. Les liens (`EnergyTopology`)
 
-### `IEnergyNode`
-**Rôle :** Identifiant topologique. N'importe quel objet physique capable de contenir ou de faire transiter de l'énergie.
-- `Position`, `ConnectionRadius` : Pour le calcul spatial.
-- `MaxStorage` : Le plafond d'énergie de l'entité.
-- `CurrentEnergy` : La réserve actuelle (SSOT).
-- `EnergyAllocationRate` : La vitesse à laquelle l'entité va se remplir ou se vider lors du prochain tick (assigné par le solver).
+Seules les distances comptent : ni physique, ni collider. La règle est à un seul endroit, `CanLink()` :
 
-### `IEnergyProducer`
-**Rôle :** Entité capable d'injecter de l'énergie dans le réseau.
-- `ProductionPerTick` : La quantité d'énergie générée *ex-nihilo* (ou contenue) par tick.
-- `OutputTransferSpeed` : Vitesse maximale à laquelle cette entité accepte de se vider.
+- Le rayon de connexion d'un nœud doit toucher le corps de l'autre.
+- Deux générateurs ne se relient pas, deux consommateurs non plus. Une boule jaune se relie à tout.
+- Un consommateur ne se relie qu'à son voisin valide le plus proche.
+- Une machine tenue par le joueur est détachée. Une boule jaune tenue par le joueur reste reliée : on peut promener l'énergie d'un réseau à l'autre.
+- Un lien casse 0,1 unité plus loin qu'il ne se forme, pour ne pas clignoter à la limite.
 
-### `IEnergyConsumer`
-**Rôle :** Entité ayant besoin d'énergie pour fonctionner.
-- `ConsumptionPerAction` : Le "prix" d'une action.
-- `InputTransferSpeed` : Vitesse maximale d'aspiration de l'énergie.
+`Step()` ne fait presque rien si aucun nœud n'a bougé de plus de 0,02. Sinon il range les nœuds dans une grille de cases, cherche les voisins dans les cases qui se touchent, puis parcourt les liens pour numéroter les réseaux et compter la distance au générateur le plus proche. Il ne renvoie `true` que si les réseaux sont à remplir.
 
----
+L'aperçu pendant un déplacement (`FindPreviewLinks()`) utilise la même recherche, en faisant comme si le joueur lâchait maintenant. Il montre donc exactement les liens du prochain dépôt.
 
-## 4. Les Entités Concrètes
+## 4. Le partage (`EnergyNetwork.Distribute`)
 
-### `MachineEntity` (Classe Abstraite)
-**Rôle :** Parent de toutes les machines. Implémente `IEnergyNode`.
-- **Drag & Drop "Hard Disconnect" :**
-  - Lors d'un Drag (`OnDragStart`), la machine s'auto-exclut de son `CurrentNetwork`, met son `AllocationRate` à 0, et lève le `MarkTopologyDirty()`. Ceci empêche instantanément toute anomalie visuelle (production/consommation fantôme en plein vol).
+1. **Offre et demande.** Chaque générateur offre `min(OutputTransferSpeed, réserve)`. Chaque machine demande `min(InputTransferSpeed, place libre)`.
+2. **Phase A.** Les générateurs remplissent les câbles, du plus proche au plus loin.
+3. **Phase B.** Ce qui reste va aux machines.
+4. **Phase C.** S'il manque de l'énergie, les câbles la donnent, du plus loin au plus proche.
+5. **Prorata.** S'il en manque encore, chaque machine reçoit la même part de sa demande. Les générateurs paient aussi au prorata.
 
-### `GeneratorMachine` (Hérite de MachineEntity, implémente IEnergyProducer)
-- **Fonctionnement :** Dans son propre `FixedUpdate`, il remplit fluidement son `CurrentEnergy` jusqu'à son `MaxStorage`. Au moment du Tick, le réseau aspire ce `CurrentEnergy` pour l'envoyer aux consommateurs.
+Ce qui sort des générateurs et des câbles est égal à ce qui entre dans les câbles et les machines.
 
-### `RedMaterialisatorMachine` (Hérite de MachineEntity, implémente IEnergyConsumer)
-- **Fonctionnement (Just-In-Time) :** Intègre un `_startFillTick`. Plutôt que de pomper aveuglément l'énergie dès qu'il est vide, le Materialisator calcule à quel moment exact il doit ouvrir ses vannes pour être plein "pile à l'heure" de la cadence globale (Step Sequencer). 
-  - Tant que le tick n'est pas atteint (ou s'il est déconnecté de tout générateur), il reste en état de veille (Gris) et ne demande **aucune** énergie au solver (`InputTransferSpeed = 0`).
-  - Une fois l'heure atteinte, il ouvre les vannes (Jaune).
-  - Au déclenchement du `OnPowerTick` (si modulo cadence = offset), s'il est plein, il vide sa jauge, crache une boule, et recalcule son prochain cycle de veille. S'il n'est pas plein (pénurie), il rate le coche mais cible automatiquement le cycle suivant.
+Le manque d'énergie ralentit aussi les machines (`Efficiency`, lu par `MachineEntity.NetworkEfficiency`). Avec un générateur qui produit 1 par tick et des Red Materialisators qui demandent 0,5 :
 
-### `YellowBallBehavior` (Implémente IEnergyNode, Producer, Consumer)
-**Rôle :** C'est une Batterie (ou un Câble).
-- **Fonctionnement (Dynamic Drag) :** Contrairement aux machines, une Yellow Ball n'est pas déconnectée quand on la saisit. Pendant son Drag, elle observe ses voisins (`Physics2D.OverlapCircleNonAlloc`). Si ceux-ci changent, elle appelle `MarkTopologyDirty()`. Le joueur peut donc "balader" l'énergie d'un réseau à l'autre en temps réel. Si la balle atteint 0 énergie, elle s'auto-détruit.
+| Machines | Part reçue | Vitesse |
+|---|---|---|
+| 2 | 100 % | 100 % |
+| 3 | 66,6 % | 50 % |
+| 4 | 50 % | 5 % |
+| plus | moins de 50 % | chute jusqu'à 1 % |
 
----
+## 5. L'affichage
 
-## 5. Exemples / Use Cases (Cycle de vie)
+`PowerTickManager.Smooth(énergie, dernierTransfert)` donne la valeur à montrer. Les jauges des machines (`MachineEntity.ShownEnergy`) et la couleur des boules jaunes passent par là. Le gameplay et la sauvegarde lisent toujours `CurrentEnergy`.
 
-### Use Case A : Un Générateur alimente un Red Materialisator (Ratio 1:1)
-1. **Initialisation :** Le Générateur produit 1 énergie/tick. Le Materialisator a besoin de 1 énergie pour faire une action.
-2. **OnPostPowerTick (T=0) :** Le solver voit que le Générateur a 1, et que le Materialisator a besoin de 1. Il set `EnergyAllocationRate` à +1 pour le Red et -1 pour le Gen.
-3. **Pendant le Tick (FixedUpdate) :** Visuellement, la jauge du générateur se vide fluidement vers le Red Materialisator pendant 1 seconde.
-4. **OnPowerTick (T=1) :** Le Red Materialisator constate qu'il est plein. Il invoque `SpawnBall()` et retombe à 0 d'énergie.
+Les arcs n'ont pas d'`Update` : `EnergyManager.LateUpdate` les dessine tous dans une boucle.
 
-### Use Case B : Deux Red Materialisators sur un seul Générateur (Pénurie)
-1. L'offre totale est de 1. La demande totale est de 2 (1 pour chaque Red).
-2. Le `EnergyNetwork` applique le prorata : `Offre / Demande = 1 / 2 = 0.5`.
-3. Chaque Red Materialisator reçoit un `AllocationRate` de 0.5.
-4. **Résultat :** Les Red Materialisators se rempliront deux fois moins vite, et cracheront donc une boule tous les 2 Ticks, de manière parfaitement synchronisée.
+- **Doré et tremblant** : le réseau a de l'énergie et sert une machine (elle se remplit ou elle est pleine). Nouvelle forme toutes les 0,04 s.
+- **Gris et droit** : le lien existe, mais rien ne circule. Il suit ses nœuds à chaque image.
+- **Aperçu** : les arcs d'un nœud tenu par le joueur. Dorés si les deux côtés ont de l'énergie.
 
----
+L'arc va d'un bord à l'autre des deux nœuds. Il devient transparent puis fin avec la distance. Tous les arcs partagent un matériau blanc, la couleur est dans la ligne, donc ils sont dessinés ensemble.
 
-## 6. Géométrie et Visualisation (Nouveau)
+## 6. Les machines (`MachineEntity`)
 
-### `EnergyCollisionUtility` (Narrow-Phase)
-**Rôle :** Centralise les calculs géométriques complexes pour éviter la duplication.
-- **`AreConnected(a, b)` :** Valide une connexion si le cercle de connexion d'un nœud intersecte le **Collider physique** de l'autre.
-- **`GetAnchorPoint(node, target)` :** Trouve le point précis sur le bord du collider le plus proche de la cible.
+- `Awake` : cherche les composants. La physique peut appeler la machine entre `OnEnable` et `Start`.
+- `OnEnable` / `OnDisable` : le seul endroit où la machine entre dans la grille et s'abonne aux ticks, ou en sort. Une machine sans `IEnergyConsumer` ni `IEnergyProducer` (Bumper, Multi Selector) ne fait ni l'un ni l'autre.
+- `OnTickExecuted` : l'action de la machine, seulement si elle n'est pas tenue par le joueur.
 
-### Arcs Électriques (`ElectricArc`)
-**Rôle :** Feedback visuel de l'état du réseau.
-- **Ancrage :** Les extrémités de l'arc sont fixées sur les bords des colliders (via `GetAnchorPoint`), et non au centre, pour un rendu "industriel" et précis.
-- **Codes Couleurs :**
-  - **Gris (Alpha 0.5) :** Preview ou Attente. L'arc existe mais l'énergie ne circule pas (encore).
-  - **Bleu Cyan :** Actif. L'énergie circule entre les deux nœuds (`AllocationRate > 0`).
-- **Comportement :** Jitter aléatoire et fondu de largeur/alpha en fonction de la distance (disparition progressive quand on s'éloigne trop).
+**Ajouter une machine électrique :** hériter de `MachineEntity`, implémenter `IEnergyConsumer` ou `IEnergyProducer`, écrire l'action dans `OnTickExecuted`. Rien d'autre à brancher.
+
+## 7. Déboguer
+
+- `Enable Logs` sur l'`EnergyManager` allume les messages de toute l'électricité. Éteint, aucun texte n'est construit.
+- Les gizmos de l'`EnergyManager` montrent les liens, avec une couleur par réseau.
+- Tests : `Assets/_Project/Tests/Editor/EnergyTopologyTests`, `EnergyNetworkTests` et `EnergyManagerTests`.

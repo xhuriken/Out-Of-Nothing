@@ -13,10 +13,8 @@ public class PowerTickManager : MonoBehaviour
     [Header("Settings")]
     [SerializeField] private float _tickRate = 0.1666f; // 6 ticks per second
     [SerializeField] private bool _autoStart = true;
-    [SerializeField] private bool _enableLogs = false;
 
     public float TickRate => _tickRate;
-    public bool EnableLogs => _enableLogs;
 
     private float _timer;
     private bool _isTicking;
@@ -25,12 +23,17 @@ public class PowerTickManager : MonoBehaviour
     public long CurrentTickCount => _currentTickCount;
 
     /// <summary>
+    /// Part of the current cycle already done, from 0 (tick) to 1 (next tick).
+    /// </summary>
+    public float TickProgress => Mathf.Clamp01(_timer / _tickRate);
+
+    /// <summary>
     /// Event fired when a new energy cycle begins. (Machines execute their logic)
     /// </summary>
     public event Action OnPowerTick;
 
     /// <summary>
-    /// Event fired immediately after OnPowerTick. (EnergyManager calculates allocations based on the new states)
+    /// Event fired immediately after OnPowerTick. (EnergyManager moves the energy based on the new states)
     /// </summary>
     public event Action OnPostPowerTick;
 
@@ -45,25 +48,32 @@ public class PowerTickManager : MonoBehaviour
         _isTicking = _autoStart;
     }
 
+    /// <summary>
+    /// Clears the shared instance, so that nothing calls a destroyed manager while a scene closes.
+    /// </summary>
+    private void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
+    }
+
     private void FixedUpdate()
     {
         if (!_isTicking) return;
 
         _timer += Time.fixedDeltaTime;
-        if (_timer >= (_tickRate - 0.0001f))
-        {
-            _timer = 0f;
-            ExecuteTick();
-        }
+        if (_timer < _tickRate) return;
+
+        // Keep the time that is left over, so ticks do not drift. Never keep more than one tick late.
+        _timer = Mathf.Min(_timer - _tickRate, _tickRate);
+        ExecuteTick();
     }
 
     private void ExecuteTick()
     {
         _currentTickCount++;
 
-        if (EnergyManager.Instance != null && EnergyManager.Instance.EnableLogs) 
-            Debug.Log($"[PowerTick] --- Cycle Start at {Time.time:F2} (Tick: {_currentTickCount}) ---");
-            
+        if (EnergyManager.LogsEnabled) Debug.Log($"[PowerTick] --- Cycle Start at {Time.time:F2} (Tick: {_currentTickCount}) ---");
+
         // Trigger the synchronized update across all machines
         OnPowerTick?.Invoke();
 
@@ -71,5 +81,13 @@ public class PowerTickManager : MonoBehaviour
         OnPostPowerTick?.Invoke();
     }
 
-    public void SetTickRate(float newRate) => _tickRate = newRate;
+    /// <summary>
+    /// Returns an energy as the player must see it. The real value changes at once on each tick:
+    /// the last change is shown little by little until the next one, like a flow.
+    /// </summary>
+    public static float Smooth(float energy, float lastTransfer)
+    {
+        if (Instance == null) return energy;
+        return energy - lastTransfer * (1f - Instance.TickProgress);
+    }
 }

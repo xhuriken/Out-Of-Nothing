@@ -2,8 +2,8 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Orchestrates the creation and destruction of energy networks based on physical proximity.
-/// Uses a Flood Fill (BFS) algorithm to detect isolated graphs.
+/// Runs the electricity: on each PowerTick it updates the networks and moves the energy, on each frame it draws the arcs.
+/// Nodes only register and unregister. Their moves are read here, and EnergyTopology says who is linked to whom.
 /// </summary>
 [DefaultExecutionOrder(-100)]
 public class EnergyManager : MonoBehaviour
@@ -12,39 +12,28 @@ public class EnergyManager : MonoBehaviour
 
     [Header("Debug")]
     [SerializeField] private bool _enableLogs = false;
-    public bool EnableLogs => _enableLogs;
 
     [Header("Arc Settings")]
     [SerializeField] private ElectricArc _arcPrefab;
-    [SerializeField] private int _neighborMaxCount = 32;
 
-    private struct Edge : System.IEquatable<Edge>
-    {
-        public IEnergyNode A;
-        public IEnergyNode B;
-        public Edge(IEnergyNode a, IEnergyNode b)
-        {
-            if (a.GetHashCode() < b.GetHashCode()) { A = a; B = b; }
-            else { A = b; B = a; }
-        }
-        public bool Equals(Edge other) => A == other.A && B == other.B;
-        public override bool Equals(object obj) => obj is Edge other && Equals(other);
-        public override int GetHashCode() => (A.GetHashCode() * 397) ^ B.GetHashCode();
-    }
+    // _nodes[i] is the node i of the topology
+    private readonly List<IEnergyNode> _nodes = new List<IEnergyNode>();
+    private readonly EnergyTopology _topology = new EnergyTopology();
 
-    private HashSet<Edge> _previousEdges = new HashSet<Edge>();
-    private HashSet<Edge> _currentEdges = new HashSet<Edge>();
-    private HashSet<Edge> _edgeBuffer = new HashSet<Edge>(); // To avoid duplicate arcs
-
-    private List<IEnergyNode> _allNodes = new List<IEnergyNode>();
+    // _networks[i] is the network i of the topology. The list only grows: networks are filled again, not replaced.
     private readonly List<EnergyNetwork> _networks = new List<EnergyNetwork>();
-    private readonly Collider2D[] _neighborBuffer = new Collider2D[16];
-    private readonly List<ElectricArc> _arcPool = new List<ElectricArc>();
 
-    private bool _isDirty;
-    private readonly HashSet<IEnergyNode> _activeNodes = new HashSet<IEnergyNode>();
+    // The first arcs show the links, in the same order. The next ones show the preview.
+    private readonly List<ElectricArc> _arcs = new List<ElectricArc>();
+    private Material _arcMaterial;
+    private int _shownArcCount;
+    private int _shownLinksVersion;
+    private float _nextArcRefresh;
 
-    public bool IsNodeActive(IEnergyNode node) => _activeNodes.Contains(node);
+    /// <summary>
+    /// True if the electricity writes its debug logs. One switch for all of its scripts.
+    /// </summary>
+    public static bool LogsEnabled => Instance != null && Instance._enableLogs;
 
     private void Awake()
     {
@@ -55,573 +44,209 @@ public class EnergyManager : MonoBehaviour
         }
 
         Instance = this;
+
+        // White, because each arc carries its own color
+        _arcMaterial = new Material(_arcPrefab.GetComponent<LineRenderer>().sharedMaterial) { color = Color.white };
     }
 
     /// <summary>
-    /// Registers a new node (Ball or Machine) into the energy system.
+    /// Clears the shared instance, so that nothing calls a destroyed manager while a scene closes.
     /// </summary>
-    public void RegisterNode(IEnergyNode node)
+    private void OnDestroy()
     {
-        if (!_allNodes.Contains(node))
-        {
-            _allNodes.Add(node);
-            Debug.Log($"[EnergyManager] Registered new node. Total nodes: {_allNodes.Count}");
-            MarkTopologyDirty();
-        }
-    }
-
-    /// <summary>
-    /// Unregisters a node and triggers a network recalculation.
-    /// </summary>
-    public void UnregisterNode(IEnergyNode node)
-    {
-        if (_allNodes.Remove(node))
-        {
-            Debug.Log($"[EnergyManager] Unregistered node. Total nodes: {_allNodes.Count}");
-            MarkTopologyDirty();
-            RebuildNetworks(); // Rebuild synchronously to avoid MissingReferenceException in fluid processing
-        }
-    }
-    /// <summary>
-    /// Marks the current topology as outdated. Rebuild will happen on the next PowerTick.
-    /// </summary>
-    public void MarkTopologyDirty()
-    {
-        _isDirty = true;
+        if (Instance == this) Instance = null;
+        Destroy(_arcMaterial);
     }
 
     private void OnEnable()
     {
-        if (PowerTickManager.Instance != null)
-        {
-            PowerTickManager.Instance.OnPostPowerTick += HandlePowerTick;
-        }
+        PowerTickManager.Instance.OnPostPowerTick += HandlePowerTick;
     }
 
     private void OnDisable()
     {
-        if (PowerTickManager.Instance != null)
-        {
-            PowerTickManager.Instance.OnPostPowerTick -= HandlePowerTick;
-        }
+        if (PowerTickManager.Instance != null) PowerTickManager.Instance.OnPostPowerTick -= HandlePowerTick;
     }
 
-    private void Start()
+    /// <summary>
+    /// Registers a new node (Ball or Machine) into the energy system. It is linked on the next PowerTick.
+    /// </summary>
+    public void RegisterNode(IEnergyNode node)
     {
-        if (PowerTickManager.Instance != null)
-        {
-            PowerTickManager.Instance.OnPostPowerTick -= HandlePowerTick;
-            PowerTickManager.Instance.OnPostPowerTick += HandlePowerTick;
-        }
+        if (IndexOf(node) >= 0) return;
+
+        _nodes.Add(node);
+        _topology.Add(GetKind(node), node.Position, node.ConnectionRadius, node.PhysicalRadius);
+        if (_enableLogs) Debug.Log($"[EnergyManager] Registered new node. Total nodes: {_nodes.Count}");
     }
 
-    private int _activeArcCount = 0;
+    /// <summary>
+    /// Unregisters a node. Its arcs disappear at once, the networks follow on the next PowerTick.
+    /// </summary>
+    public void UnregisterNode(IEnergyNode node)
+    {
+        int index = IndexOf(node);
+        if (index < 0) return;
 
+        // The last node takes the free place, like in the topology
+        _nodes[index] = _nodes[_nodes.Count - 1];
+        _nodes.RemoveAt(_nodes.Count - 1);
+        _topology.RemoveAt(index);
+
+        node.CurrentNetwork = null;
+        node.LastTransfer = 0f;
+        if (_enableLogs) Debug.Log($"[EnergyManager] Unregistered node. Total nodes: {_nodes.Count}");
+    }
+
+    /// <summary>
+    /// Does nothing: moves are read on every tick. To delete with its last call, in SaveManager.LoadGame().
+    /// </summary>
+    public void MarkTopologyDirty() { }
+
+    private int IndexOf(IEnergyNode node)
+    {
+        for (int i = 0; i < _nodes.Count; i++)
+        {
+            if (ReferenceEquals(_nodes[i], node)) return i;
+        }
+        return -1;
+    }
+
+    private static EnergyTopology.Kind GetKind(IEnergyNode node)
+    {
+        if (node is IEnergyStorage) return EnergyTopology.Kind.Cable;
+        return node is IEnergyProducer ? EnergyTopology.Kind.Generator : EnergyTopology.Kind.Consumer;
+    }
+
+    /// <summary>
+    /// Gives the positions of the nodes to the topology. Returns true if the player holds at least one of them.
+    /// </summary>
+    private bool ReadNodes()
+    {
+        bool isDragging = false;
+        for (int i = 0; i < _nodes.Count; i++)
+        {
+            bool isDragged = _nodes[i].IsBeingDragged;
+            _topology.Move(i, _nodes[i].Position, isDragged);
+            isDragging |= isDragged;
+        }
+        return isDragging;
+    }
+
+    #region Networks
     private void HandlePowerTick()
     {
-        if (_isDirty)
-        {
-            RebuildNetworks();
-        }
+        ReadNodes();
+        if (_topology.Step()) FillNetworks();
 
-        float tickRate = PowerTickManager.Instance.TickRate;
-        foreach (EnergyNetwork network in _networks)
-        {
-            network.CalculateAllocation(tickRate);
-        }
-
-        UpdateActiveNodes();
+        for (int i = 0; i < _topology.NetworkCount; i++) _networks[i].Distribute();
     }
 
-    private void UpdateActiveNodes()
+    private void FillNetworks()
     {
-        _activeNodes.Clear();
+        foreach (EnergyNetwork network in _networks) network.Clear();
+        while (_networks.Count < _topology.NetworkCount) _networks.Add(new EnergyNetwork());
 
-        Queue<IEnergyNode> queue = new Queue<IEnergyNode>();
-        HashSet<IEnergyNode> visited = new HashSet<IEnergyNode>();
-
-        foreach (var node in _allNodes)
+        for (int rank = 0; rank < _nodes.Count; rank++)
         {
-            if (node == null || (node is UnityEngine.Object objNode && objNode == null)) continue;
-
-            if (node is IEnergyConsumer && !(node is YellowBallBehavior))
-            {
-                bool isReceiving = node.EnergyAllocationRate > 0.0001f;
-                bool isFull = node.CurrentEnergy >= node.MaxStorage - 0.001f;
-                if (isReceiving || isFull)
-                {
-                    queue.Enqueue(node);
-                    visited.Add(node);
-                }
-            }
+            int index = _topology.GetNodeByDistance(rank);
+            _networks[_topology.GetNode(index).Network].AddNode(_nodes[index]);
         }
 
-        while (queue.Count > 0)
-        {
-            IEnergyNode curr = queue.Dequeue();
-            _activeNodes.Add(curr);
-
-            foreach (var neighbor in _allNodes)
-            {
-                if (neighbor == null || neighbor == curr || (neighbor is UnityEngine.Object objNeigh && objNeigh == null)) continue;
-
-                Edge edge = new Edge(curr, neighbor);
-                if (_currentEdges.Contains(edge))
-                {
-                    if (!visited.Contains(neighbor))
-                    {
-                        visited.Add(neighbor);
-                        queue.Enqueue(neighbor);
-                    }
-                }
-            }
-        }
+        if (_enableLogs) Debug.Log($"[EnergyManager] Networks changed. Nodes: {_nodes.Count}, networks: {_topology.NetworkCount}, links: {_topology.LinkCount}");
     }
+    #endregion
 
-    private void Update()
+    #region Arcs
+    private void LateUpdate()
     {
-        HandlePreviewArcs();
+        bool isDragging = ReadNodes();
+
+        bool refresh = Time.time >= _nextArcRefresh || _shownLinksVersion != _topology.LinksVersion;
+        if (refresh)
+        {
+            _nextArcRefresh = Time.time + _arcPrefab.RefreshPeriod;
+            _shownLinksVersion = _topology.LinksVersion;
+        }
+
+        DrawLinks(refresh);
+        int arcCount = _topology.LinkCount;
+        if (isDragging) arcCount += DrawPreview(arcCount);
+
+        for (int i = arcCount; i < _shownArcCount; i++) _arcs[i].Hide();
+        _shownArcCount = arcCount;
     }
 
-    private void HandlePreviewArcs()
+    private void DrawLinks(bool refresh)
     {
-        // 1. Find the currently dragged node
-        IEnergyNode draggedNode = GetDraggedNode();
-
-        if (draggedNode == null)
+        for (int i = 0; i < _topology.LinkCount; i++)
         {
-            // Just hide any remaining arcs in the pool beyond the active ones
-            for (int i = _activeArcCount; i < _arcPool.Count; i++)
-            {
-                if (_arcPool[i] == null) continue;
-                if (_arcPool[i].gameObject.activeSelf)
-                    _arcPool[i].gameObject.SetActive(false);
-            }
-            return;
-        }
+            EnergyTopology.Link link = _topology.GetLink(i);
+            ref readonly EnergyTopology.Node first = ref _topology.GetNode(link.A);
+            ref readonly EnergyTopology.Node second = ref _topology.GetNode(link.B);
 
-        // 2. Hide any existing network arcs connected to the dragged node 
-        // to avoid visual overlap (Blue vs Gray).
-        // EXCEPTION: Yellow balls stay connected, so we keep their real arcs visible.
-        bool canStayConnected = draggedNode is YellowBallBehavior;
-        if (!canStayConnected)
-        {
-            for (int i = 0; i < _activeArcCount; i++)
-            {
-                if (_arcPool[i] == null) continue;
-                if (_arcPool[i].IsConnectedTo(draggedNode))
-                {
-                    _arcPool[i].gameObject.SetActive(false);
-                }
-            }
-        }
-
-        // 3. Find potential neighbors for the dragged node
-        int currentPreviewIndex = _activeArcCount;
-        _edgeBuffer.Clear();
-
-        int neighborCount = Physics2D.OverlapCircleNonAlloc(
-            draggedNode.Position,
-            draggedNode.ConnectionRadius,
-            _neighborBuffer
-        );
-
-        for (int i = 0; i < neighborCount; i++)
-        {
-            IEnergyNode neighbor = GetNodeFromCollider(_neighborBuffer[i]);
-            if (neighbor == null || neighbor == draggedNode) continue;
-
-            // For preview, we ignore the "IsBeingDragged" flag for the check itself
-            if (CanConnectInternal(draggedNode, neighbor, true))
-            {
-                Edge edge = new Edge(draggedNode, neighbor);
-                if (!_edgeBuffer.Contains(edge))
-                {
-                    ShowArc(draggedNode, neighbor, ref currentPreviewIndex, true);
-                    _edgeBuffer.Add(edge);
-                }
-            }
-        }
-
-        // 4. Deactivate remaining arcs in the pool
-        for (int i = currentPreviewIndex; i < _arcPool.Count; i++)
-        {
-            if (_arcPool[i] == null) continue;
-            if (_arcPool[i].gameObject.activeSelf)
-                _arcPool[i].gameObject.SetActive(false);
+            // The preview draws the arcs of the nodes in the player's hand
+            if (first.IsDragged || second.IsDragged) GetArc(i).Hide();
+            else GetArc(i).Draw(first, second, _networks[first.Network].IsActive, refresh);
         }
     }
-
-    private void FixedUpdate()
-    {
-        // Fluid processing: interpolates the allocated energy every frame
-        foreach (EnergyNetwork network in _networks)
-        {
-            network.ProcessFluidTransfer(Time.fixedDeltaTime);
-        }
-    }
-
 
     /// <summary>
-    /// Core Algorithm: Reconstructs all isolated EnergyNetworks from scratch.
-    /// This handles Splitting and Merging automatically.
+    /// Shows the links the dragged nodes would get here, with the arcs that follow firstArc. Returns their number.
     /// </summary>
-    private void RebuildNetworks()
+    private int DrawPreview(int firstArc)
     {
-        // Prune any null/destroyed nodes from the list before starting the rebuild
-        for (int i = _allNodes.Count - 1; i >= 0; i--)
+        int count = _topology.FindPreviewLinks();
+        for (int i = 0; i < count; i++)
         {
-            if (_allNodes[i] == null || (_allNodes[i] is UnityEngine.Object obj && obj == null))
-            {
-                _allNodes.RemoveAt(i);
-            }
+            EnergyTopology.Link link = _topology.GetPreviewLink(i);
+            bool isActive = IsPowered(link.A) && IsPowered(link.B);
+            GetArc(firstArc + i).Draw(_topology.GetNode(link.A), _topology.GetNode(link.B), isActive, true);
         }
-
-        _isDirty = false;
-        _networks.Clear();
-        _currentEdges.Clear();
-        _edgeBuffer.Clear();
-
-        // reset all arcs before rebuilding
-        for (int i = _arcPool.Count - 1; i >= 0; i--)
-        {
-            ElectricArc arc = _arcPool[i];
-            if (arc == null)
-            {
-                _arcPool.RemoveAt(i);
-                continue;
-            }
-            arc.gameObject.SetActive(false);
-        }
-        int currentArcIndex = 0;
-
-        //HashSet for O(1) lookup during traversal
-        HashSet<IEnergyNode> unvisited = new HashSet<IEnergyNode>(_allNodes);
-
-        while (unvisited.Count > 0)
-        {
-            // Start a new isolated network
-            EnergyNetwork newNetwork = new EnergyNetwork();
-            _networks.Add(newNetwork);
-
-            // Pass 1: Discover all nodes in this isolated component
-            List<IEnergyNode> componentNodes = new List<IEnergyNode>();
-            List<IEnergyNode> producersInNetwork = new List<IEnergyNode>();
-            
-            IEnumerator<IEnergyNode> enumerator = unvisited.GetEnumerator();
-            enumerator.MoveNext();
-            IEnergyNode root = enumerator.Current;
-
-            Queue<IEnergyNode> discoveryQueue = new Queue<IEnergyNode>();
-            discoveryQueue.Enqueue(root);
-            unvisited.Remove(root);
-
-            while (discoveryQueue.Count > 0)
-            {
-                IEnergyNode currentNode = discoveryQueue.Dequeue();
-                newNetwork.AddNode(currentNode);
-                componentNodes.Add(currentNode);
-                
-                if (currentNode is IEnergyProducer)
-                {
-                    producersInNetwork.Add(currentNode);
-                }
-
-                int neighborCount = Physics2D.OverlapCircleNonAlloc(
-                    currentNode.Position,
-                    currentNode.ConnectionRadius,
-                    _neighborBuffer
-                );
-
-                for (int i = 0; i < neighborCount; i++)
-                {
-                    IEnergyNode neighbor = GetNodeFromCollider(_neighborBuffer[i]);
-                    if (neighbor == null || neighbor == currentNode) continue;
-
-                    if (CanConnectInternal(currentNode, neighbor))
-                    {
-                        Edge edge = new Edge(currentNode, neighbor);
-                        _currentEdges.Add(edge);
-
-                        if (unvisited.Contains(neighbor))
-                        {
-                            discoveryQueue.Enqueue(neighbor);
-                            unvisited.Remove(neighbor);
-                        }
-
-                        // Prevent duplicate visual arcs
-                        if (!_edgeBuffer.Contains(edge))
-                        {
-                            ShowArc(currentNode, neighbor, ref currentArcIndex);
-                            _edgeBuffer.Add(edge);
-                        }
-                    }
-                }
-            }
-
-            // Pass 2: Calculate DistanceToSource (BFS from all producers simultaneously)
-            if (producersInNetwork.Count > 0)
-            {
-                foreach (var node in componentNodes) node.DistanceToSource = int.MaxValue;
-
-                Queue<IEnergyNode> distQueue = new Queue<IEnergyNode>();
-                foreach (var prod in producersInNetwork)
-                {
-                    prod.DistanceToSource = 0;
-                    distQueue.Enqueue(prod);
-                }
-
-                while (distQueue.Count > 0)
-                {
-                    IEnergyNode curr = distQueue.Dequeue();
-                    
-                    int count = Physics2D.OverlapCircleNonAlloc(curr.Position, curr.ConnectionRadius, _neighborBuffer);
-                    for (int i = 0; i < count; i++)
-                    {
-                        IEnergyNode neighbor = GetNodeFromCollider(_neighborBuffer[i]);
-                        if (neighbor == null || neighbor == curr) continue;
-
-                        if (neighbor.DistanceToSource == int.MaxValue && CanConnectInternal(curr, neighbor))
-                        {
-                            neighbor.DistanceToSource = curr.DistanceToSource + 1;
-                            distQueue.Enqueue(neighbor);
-                        }
-                    }
-                }
-            }
-            else
-            {
-                // No generator in this network
-                foreach (var node in componentNodes) node.DistanceToSource = 999;
-            }
-        }
-
-        foreach (var network in _networks)
-        {
-            network.SortCables();
-        }
-
-        _activeArcCount = currentArcIndex;
-        _previousEdges = new HashSet<Edge>(_currentEdges);
-        Debug.Log($"[EnergyManager] Rebuild complete. Found {_networks.Count} networks. Arcs: {_activeArcCount}");
+        return count;
     }
 
-    /// <summary>
-    /// Helper to extract IEnergyNode from a collider.
-    /// </summary>
-    private IEnergyNode GetNodeFromCollider(Collider2D col)
+    private bool IsPowered(int index)
     {
-        if (col.TryGetComponent(out MachineEntity machine))
-        {
-            if (machine == null) return null;
-            return machine;
-        }
-        if (col.TryGetComponent(out BallEntity ball))
-        {
-            if (ball == null || ball.Behavior == null) return null;
-            return ball.Behavior as IEnergyNode;
-        }
-        return null;
+        // A machine in the player's hand has no network: only a generator still has energy to give
+        ref readonly EnergyTopology.Node node = ref _topology.GetNode(index);
+        if (node.IsDetached) return node.Kind == EnergyTopology.Kind.Generator;
+
+        EnergyNetwork network = _nodes[index].CurrentNetwork;
+        return network != null && network.HasProducers;
     }
 
-    /// <summary>
-    /// Activates an arc from the pool and initializes it.
-    /// </summary>
-    private void ShowArc(IEnergyNode a, IEnergyNode b, ref int index, bool isPreview = false)
+    private ElectricArc GetArc(int index)
     {
-        ElectricArc arc = null;
-        while (index < _arcPool.Count)
+        if (index == _arcs.Count)
         {
-            arc = _arcPool[index];
-            if (arc != null) break;
-            _arcPool.RemoveAt(index);
+            ElectricArc arc = Instantiate(_arcPrefab, transform);
+            arc.Initialize(_arcMaterial);
+            _arcs.Add(arc);
         }
-
-        if (arc == null)
-        {
-            arc = Instantiate(_arcPrefab, transform);
-            _arcPool.Add(arc);
-        }
-
-        arc.gameObject.SetActive(true);
-        arc.Initialize(a, b, isPreview);
-        index++;
+        return _arcs[index];
     }
+    #endregion
 
     /// <summary>
-    /// Draws visual lines between connected nodes in the Unity Editor.
+    /// Draws the nodes and their links in the Unity Editor, with one color per network.
     /// </summary>
     private void OnDrawGizmos()
     {
-        if (_networks == null || _networks.Count == 0) return;
-
-        Random.State oldState = Random.state;
-
-        foreach (EnergyNetwork network in _networks)
+        for (int i = 0; i < _topology.Count; i++)
         {
-            Random.InitState(network.GetHashCode());
-            Gizmos.color = new Color(Random.value, Random.value, Random.value, 1f);
-
-            List<IEnergyNode> nodesList = new List<IEnergyNode>(network.Nodes);
-
-            for (int i = 0; i < nodesList.Count; i++)
-            {
-                Gizmos.DrawWireSphere(nodesList[i].Position, nodesList[i].PhysicalRadius);
-
-                for (int j = i + 1; j < nodesList.Count; j++)
-                {
-                    if (CanConnectInternal(nodesList[i], nodesList[j]))
-                    {
-                        Gizmos.DrawLine(nodesList[i].Position, nodesList[j].Position);
-                    }
-                }
-            }
+            SetGizmosColor(_topology.GetNode(i).Network);
+            Gizmos.DrawWireSphere(_topology.GetNode(i).Position, _topology.GetNode(i).BodyRadius);
         }
 
-        Random.state = oldState;
+        for (int i = 0; i < _topology.LinkCount; i++)
+        {
+            EnergyTopology.Link link = _topology.GetLink(i);
+            SetGizmosColor(_topology.GetNode(link.A).Network);
+            Gizmos.DrawLine(_topology.GetNode(link.A).Position, _topology.GetNode(link.B).Position);
+        }
     }
 
-    private IEnergyNode GetDraggedNode()
-    {
-        foreach (var node in _allNodes)
-        {
-            if (node == null || (node is UnityEngine.Object obj && obj == null)) continue;
-            if (node.IsBeingDragged) return node;
-        }
-        return null;
-    }
-
-    private IEnergyNode GetClosestValidNeighbor(MachineEntity machine, bool ignoreDrag)
-    {
-        IEnergyNode closest = null;
-        float minDistance = float.MaxValue;
-
-        foreach (var node in _allNodes)
-        {
-            if (node == null || node == (IEnergyNode)machine || (node is UnityEngine.Object objNode && objNode == null)) continue;
-
-            // 1. Drag check
-            if (!ignoreDrag)
-            {
-                if (node.IsBeingDragged && !(node is YellowBallBehavior)) continue;
-            }
-
-            // 2. Type check
-            if (!(node is YellowBallBehavior))
-            {
-                bool machineIsProducer = machine is IEnergyProducer;
-                bool nodeIsProducer = node is IEnergyProducer;
-                bool machineIsConsumer = machine is IEnergyConsumer;
-                bool nodeIsConsumer = node is IEnergyConsumer;
-                bool canTypeConnect = (machineIsProducer && nodeIsConsumer) || (machineIsConsumer && nodeIsProducer);
-                if (!canTypeConnect) continue;
-            }
-
-            // 3. Physical check (Hysteresis check)
-            Edge edge = new Edge(machine, node);
-            bool wasConnected = _previousEdges.Contains(edge);
-            bool isPhysicallyConnected;
-
-            if (ignoreDrag)
-            {
-                isPhysicallyConnected = EnergyCollisionUtility.AreConnected(machine, node);
-            }
-            else if (wasConnected)
-            {
-                isPhysicallyConnected = EnergyCollisionUtility.IsConnectionMaintained(machine, node);
-            }
-            else
-            {
-                isPhysicallyConnected = EnergyCollisionUtility.AreConnected(machine, node);
-            }
-
-            if (isPhysicallyConnected)
-            {
-                float dist = Vector2.Distance(machine.Position, node.Position);
-                if (dist < minDistance)
-                {
-                    minDistance = dist;
-                    closest = node;
-                }
-            }
-        }
-
-        return closest;
-    }
-
-    /// <summary>
-    /// Determine if 2 EnergyNode can connect each other based on type and physical overlap.
-    /// </summary>
-    private bool CanConnectInternal(IEnergyNode a, IEnergyNode b, bool ignoreDrag = false)
-    {
-        // Non-electric nodes (like BumperMachine) cannot connect
-        bool aIsParticipant = a is IEnergyConsumer || a is IEnergyProducer;
-        bool bIsParticipant = b is IEnergyConsumer || b is IEnergyProducer;
-        if (!aIsParticipant || !bIsParticipant)
-        {
-            return false;
-        }
-
-        // 1. Isolate dragged nodes (unless we are in preview mode)
-        // EXCEPTION: Yellow balls stay connected even during drag.
-        if (!ignoreDrag)
-        {
-            bool aIsYellow = a is YellowBallBehavior;
-            bool bIsYellow = b is YellowBallBehavior;
-
-            if (a.IsBeingDragged && !aIsYellow) return false;
-            if (b.IsBeingDragged && !bIsYellow) return false;
-        }
-
-        // --- NEW: Machine connection limit (max 1 connection, only to the closest neighbor) ---
-        // Exception: Generator machines (which implement IEnergyProducer) are allowed to have multiple connections.
-        if (a is MachineEntity machineA && !(machineA is IEnergyProducer))
-        {
-            IEnergyNode closest = GetClosestValidNeighbor(machineA, ignoreDrag);
-            if (closest != b) return false;
-        }
-        if (b is MachineEntity machineB && !(machineB is IEnergyProducer))
-        {
-            IEnergyNode closest = GetClosestValidNeighbor(machineB, ignoreDrag);
-            if (closest != a) return false;
-        }
-
-        // 2. Physical Check (Hysteresis logic)
-        Edge edge = new Edge(a, b);
-        bool wasConnected = _previousEdges.Contains(edge);
-        
-        bool isPhysicallyConnected;
-        if (ignoreDrag)
-        {
-            // PREVIEW: Always use Radius-to-Radius (no sticky preview during drag)
-            isPhysicallyConnected = EnergyCollisionUtility.AreConnected(a, b);
-        }
-        else if (wasConnected)
-        {
-            // MAINTENANCE: Stay connected as long as the connection radius touches the collider
-            isPhysicallyConnected = EnergyCollisionUtility.IsConnectionMaintained(a, b);
-        }
-        else
-        {
-            // CONNECTION: Initial connection requires attraction radius to touch physical radius
-            isPhysicallyConnected = EnergyCollisionUtility.AreConnected(a, b);
-        }
-
-        if (!isPhysicallyConnected) return false;
-
-        // 3. Type Check
-        // Yellow balls can connect to anything
-        if (a is YellowBallBehavior || b is YellowBallBehavior)
-        {
-            return true;
-        }
-
-        // Machines of same type cannot connect directly
-        bool aIsProducer = a is IEnergyProducer;
-        bool bIsProducer = b is IEnergyProducer;
-        bool aIsConsumer = a is IEnergyConsumer;
-        bool bIsConsumer = b is IEnergyConsumer;
-
-        return (aIsProducer && bIsConsumer) || (aIsConsumer && bIsProducer);
-    }
+    // Steps of the golden ratio keep the colors of the first networks far from each other
+    private static void SetGizmosColor(int network) => Gizmos.color = Color.HSVToRGB(Mathf.Repeat(network * 0.618f, 1f), 1f, 1f);
 }

@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Text;
 using UnityEngine;
 
 /// <summary>
@@ -8,265 +7,165 @@ using UnityEngine;
 /// </summary>
 public class EnergyNetwork
 {
-    private readonly HashSet<IEnergyNode> _nodes = new HashSet<IEnergyNode>();
-    private readonly List<IEnergyConsumer> _consumers = new List<IEnergyConsumer>();
-    private readonly List<IEnergyProducer> _producers = new List<IEnergyProducer>();
-    private readonly List<YellowBallBehavior> _cables = new List<YellowBallBehavior>();
-    private float _networkEfficiency = 1f;
-
     /// <summary>
-    /// Gets the collection of nodes currently in this network.
+    /// Smaller amounts of energy are rounding errors, not a real flow.
     /// </summary>
-    public IEnumerable<IEnergyNode> Nodes => _nodes;
+    public const float Tolerance = 0.0001f;
+
+    private readonly List<IEnergyProducer> _generators = new List<IEnergyProducer>();
+    private readonly List<IEnergyStorage> _cables = new List<IEnergyStorage>();
+    private readonly List<IEnergyConsumer> _machines = new List<IEnergyConsumer>();
 
     /// <summary>
-    /// Returns true if the network contains at least one generator or a storage node with energy.
+    /// Speed of the machines of this network: 1 when they get all they ask for, less when energy is missing.
     /// </summary>
-    public bool HasProducers
-    {
-        get
-        {
-            foreach (var prod in _producers)
-            {
-                if (!(prod is YellowBallBehavior)) return true; // It's a generator
-                if (prod.CurrentEnergy > 0.001f) return true; // It's a cable with energy
-            }
-            return false;
-        }
-    }
+    public float Efficiency { get; private set; } = 1f;
 
     /// <summary>
-    /// Adds a node to the network and registers its energy interfaces.
+    /// True when energy flows to a machine or keeps one full. The arcs are lit.
+    /// </summary>
+    public bool IsActive { get; private set; }
+
+    /// <summary>
+    /// True if the network had at least one generator or a cable with energy on the last tick.
+    /// </summary>
+    public bool HasProducers { get; private set; }
+
+    /// <summary>
+    /// Adds a node to the network. Cables must come in order, from the nearest to a generator to the farthest.
     /// </summary>
     public void AddNode(IEnergyNode node)
     {
-        if (_nodes.Add(node))
-        {
-            node.CurrentNetwork = this;
-            if (node is IEnergyConsumer consumer) _consumers.Add(consumer);
-            if (node is IEnergyProducer producer) _producers.Add(producer);
-            if (node is YellowBallBehavior cable) _cables.Add(cable);
-        }
+        node.CurrentNetwork = this;
+        if (node is IEnergyStorage cable) _cables.Add(cable);
+        else if (node is IEnergyProducer generator) _generators.Add(generator);
+        else if (node is IEnergyConsumer machine) _machines.Add(machine);
     }
 
     /// <summary>
-    /// Removes a node from the network (used during drag).
+    /// Removes all the nodes, so that the network can be filled again.
     /// </summary>
-    public void RemoveNode(IEnergyNode node)
+    public void Clear()
     {
-        if (_nodes.Remove(node))
-        {
-            if (node.CurrentNetwork == this) node.CurrentNetwork = null;
-            if (node is IEnergyConsumer consumer) _consumers.Remove(consumer);
-            if (node is IEnergyProducer producer) _producers.Remove(producer);
-            if (node is YellowBallBehavior cable) _cables.Remove(cable);
-        }
+        _generators.Clear();
+        _cables.Clear();
+        _machines.Clear();
     }
-    /// <summary>
-    /// Sorts the cables (YellowBalls) by their topological distance to the nearest producer.
-    /// Should be called after a network rebuild is complete.
-    /// </summary>
-    public void SortCables()
-    {
-        _cables.Sort((a, b) => a.DistanceToSource.CompareTo(b.DistanceToSource));
-    }
-    /// <summary>
-    /// Quantizes energy values to 4 decimal places to prevent floating point drift
-    /// and ensure "clean" energy packets.
-    /// </summary>
-    public static float Quantize(float value) => Mathf.Round(value * 10000f) / 10000f;
 
     /// <summary>
-    /// Phase 5: Calculate energy allocation for the upcoming tick.
+    /// Moves the energy of one tick. What leaves generators and cables is what enters cables and machines.
     /// Executed synchronously by the EnergyManager when a PowerTick occurs.
     /// </summary>
-    /// <param name="tickRate">The duration of the tick in seconds.</param>
-    public void CalculateAllocation(float tickRate)
+    public void Distribute()
     {
-        // 1. Reset allocations
-        foreach (var node in _nodes)
+        HasProducers = _generators.Count > 0 || HasChargedCable();
+
+        // 1. What generators can give and what machines ask for
+        float supply = 0f;
+        foreach (IEnergyProducer generator in _generators) supply += GetOffer(generator);
+
+        float demand = 0f;
+        foreach (IEnergyConsumer machine in _machines) demand += GetDemand(machine);
+
+        // 2. Phase A: Fill Cables from Source (Near -> Far)
+        float source = supply;
+        foreach (IEnergyStorage cable in _cables)
         {
-            if (node == null || (node is UnityEngine.Object obj && obj == null)) continue;
-            node.EnergyAllocationRate = 0f;
+            float pull = Mathf.Min(GetDemand(cable), source);
+            cable.LastTransfer = pull;
+            source -= pull;
         }
 
-        // 2. Identify "Source" Producers (Generators) vs Consumers (Machines)
-        float sourceSupply = 0f;
-        List<IEnergyProducer> generators = new List<IEnergyProducer>();
-        foreach (var prod in _producers)
+        // 3. Phase B: Supply Machines from remaining Source
+        float sourceToMachines = Mathf.Min(demand, source);
+        source -= sourceToMachines;
+        float missing = demand - sourceToMachines;
+
+        // 4. Phase C: Draw from Cables for Machines (Far -> Near)
+        for (int i = _cables.Count - 1; i >= 0 && missing > 0f; i--)
         {
-            if (prod == null || (prod is UnityEngine.Object obj && obj == null)) continue;
-            if (prod is YellowBallBehavior) continue; // Cables are processed separately
-            generators.Add(prod);
-            sourceSupply += Quantize(Mathf.Min(prod.OutputTransferSpeed, prod.CurrentEnergy));
+            float take = Mathf.Min(GetOffer(_cables[i]), missing);
+            _cables[i].LastTransfer -= take;
+            missing -= take;
         }
 
-        float machineDemand = 0f;
-        List<IEnergyConsumer> machines = new List<IEnergyConsumer>();
-        foreach (var cons in _consumers)
+        // 5. Share between machines, then between generators (Pro-rata)
+        float machineShare = demand > 0f ? (demand - missing) / demand : 0f;
+        foreach (IEnergyConsumer machine in _machines) machine.LastTransfer = GetDemand(machine) * machineShare;
+
+        float generatorShare = supply > 0f ? (supply - source) / supply : 0f;
+        foreach (IEnergyProducer generator in _generators) generator.LastTransfer = -GetOffer(generator) * generatorShare;
+
+        Efficiency = missing > Tolerance ? GetEfficiency(machineShare) : 1f;
+        IsActive = HasProducers && IsServingMachine();
+        LogDeficit(demand, missing);
+
+        // 6. Offers and demands are settled, the energy can move
+        foreach (IEnergyProducer generator in _generators) ApplyTransfer(generator);
+        foreach (IEnergyStorage cable in _cables) ApplyTransfer(cable);
+        foreach (IEnergyConsumer machine in _machines) ApplyTransfer(machine);
+    }
+
+    private static float GetOffer(IEnergyProducer producer)
+    {
+        return Mathf.Min(producer.OutputTransferSpeed, producer.CurrentEnergy);
+    }
+
+    private static float GetDemand(IEnergyConsumer consumer)
+    {
+        return Mathf.Clamp(consumer.MaxStorage - consumer.CurrentEnergy, 0f, consumer.InputTransferSpeed);
+    }
+
+    private static void ApplyTransfer(IEnergyNode node)
+    {
+        if (node.LastTransfer == 0f) return;
+        node.CurrentEnergy = Mathf.Clamp(node.CurrentEnergy + node.LastTransfer, 0f, node.MaxStorage);
+    }
+
+    private bool HasChargedCable()
+    {
+        foreach (IEnergyStorage cable in _cables)
         {
-            if (cons == null || (cons is UnityEngine.Object obj && obj == null)) continue;
-            if (cons is YellowBallBehavior) continue; // Cables are processed separately
-            float missing = cons.MaxStorage - cons.CurrentEnergy;
-            if (missing > 0f)
-            {
-                float pull = Mathf.Min(cons.InputTransferSpeed, missing);
-                machineDemand += pull;
-                machines.Add(cons);
-            }
+            if (cable.CurrentEnergy > 0.001f) return true;
         }
+        return false;
+    }
 
-        // 3. Phase A: Fill Cables from Source (Near -> Far)
-        float remainingSource = sourceSupply;
-        foreach (var cable in _cables)
+    private bool IsServingMachine()
+    {
+        foreach (IEnergyConsumer machine in _machines)
         {
-            if (cable == null || (cable is UnityEngine.Object obj && obj == null)) continue;
-            float missing = cable.MaxStorage - cable.CurrentEnergy;
-            if (missing > 0f && remainingSource > 0f)
-            {
-                float pull = Mathf.Min(cable.InputTransferSpeed, missing, remainingSource);
-                cable.EnergyAllocationRate += pull / tickRate;
-                remainingSource -= pull;
-            }
+            if (!machine.IsDemanding) continue;
+            if (machine.LastTransfer > Tolerance || machine.CurrentEnergy >= machine.MaxStorage - 0.001f) return true;
         }
-
-        // 4. Phase B: Supply Machines from remaining Source
-        float providedBySourceToMachines = Mathf.Min(machineDemand, remainingSource);
-        remainingSource -= providedBySourceToMachines;
-        float remainingMachineDemand = machineDemand - providedBySourceToMachines;
-
-        // 5. Phase C: Draw from Cables for Machines (Far -> Near)
-        float providedByCablesToMachines = 0f;
-        if (remainingMachineDemand > 0f)
-        {
-            // Reverse iteration: farthest first
-            for (int i = _cables.Count - 1; i >= 0; i--)
-            {
-                var cable = _cables[i];
-                if (cable == null || (cable is UnityEngine.Object obj && obj == null)) continue;
-                float available = Mathf.Min(cable.OutputTransferSpeed, cable.CurrentEnergy);
-                if (available > 0f)
-                {
-                    float take = Mathf.Min(available, remainingMachineDemand);
-                    cable.EnergyAllocationRate -= take / tickRate;
-                    providedByCablesToMachines += take;
-                    remainingMachineDemand -= take;
-                    if (remainingMachineDemand <= 0f) break;
-                }
-            }
-        }
-
-        // 6. Finalize Machine Allocations (Pro-rata distribution when under-fed)
-        float totalProvidedToMachines = providedBySourceToMachines + providedByCablesToMachines;
-        if (totalProvidedToMachines < machineDemand - 0.0001f)
-        {
-            float satisfactionRatio = machineDemand > 0f ? (totalProvidedToMachines / machineDemand) : 0f;
-            
-            // Custom Curve matching user's exact specifications:
-            // - S = 1.0 -> E = 1.0 (Full speed)
-            // - S = 0.666 (3 machines) -> E = 0.5 (50% speed)
-            // - S = 0.5 (4 machines) -> E = 0.05 (5% speed / extremely slow)
-            // - S < 0.5 -> decays exponentially
-            float efficiency = 1f;
-            if (satisfactionRatio >= 0.666f)
-            {
-                float t = (satisfactionRatio - 0.666f) / (1f - 0.666f);
-                efficiency = Mathf.Lerp(0.5f, 1f, t);
-            }
-            else if (satisfactionRatio >= 0.5f)
-            {
-                float t = (satisfactionRatio - 0.5f) / (0.666f - 0.5f);
-                efficiency = Mathf.Lerp(0.05f, 0.5f, t);
-            }
-            else
-            {
-                float ratioOfHalf = satisfactionRatio / 0.5f;
-                efficiency = 0.05f * ratioOfHalf * ratioOfHalf * ratioOfHalf;
-            }
-            _networkEfficiency = Mathf.Max(0.01f, efficiency);
-
-            if (PowerTickManager.Instance != null && PowerTickManager.Instance.CurrentTickCount % 10 == 0)
-            {
-                System.Text.StringBuilder sb = new System.Text.StringBuilder();
-                sb.Append($"[EnergyNetwork Deficit] Efficiency: {_networkEfficiency:F2} | Supply: {totalProvidedToMachines:F2} / {machineDemand:F2} | Demanding: ");
-                foreach (var m in machines)
-                {
-                    if (m is MonoBehaviour mb)
-                    {
-                        float missing = m.MaxStorage - m.CurrentEnergy;
-                        float pull = Mathf.Min(m.InputTransferSpeed, missing);
-                        sb.Append($"{mb.gameObject.name} ({pull:F2}), ");
-                    }
-                }
-                Debug.Log(sb.ToString());
-            }
-
-            foreach (var machine in machines)
-            {
-                if (machine == null || (machine is UnityEngine.Object obj && obj == null)) continue;
-                float missing = machine.MaxStorage - machine.CurrentEnergy;
-                float pull = Mathf.Min(machine.InputTransferSpeed, missing);
-                float allocated = pull * satisfactionRatio;
-                machine.EnergyAllocationRate += allocated / tickRate;
-            }
-        }
-        else
-        {
-            _networkEfficiency = 1f;
-            // Allocate full demand
-            foreach (var machine in machines)
-            {
-                if (machine == null || (machine is UnityEngine.Object obj && obj == null)) continue;
-                float missing = machine.MaxStorage - machine.CurrentEnergy;
-                float pull = Mathf.Min(machine.InputTransferSpeed, missing);
-                machine.EnergyAllocationRate += pull / tickRate;
-            }
-        }
-
-        // 7. Finalize Generator Allocations (Pro-rata based on what was actually drawn from them)
-        float totalSourceConsumed = sourceSupply - remainingSource;
-        float generatorRatio = sourceSupply > 0 ? totalSourceConsumed / sourceSupply : 0f;
-        foreach (var gen in generators)
-        {
-            if (gen == null || (gen is UnityEngine.Object obj && obj == null)) continue;
-            float pushable = Mathf.Min(gen.OutputTransferSpeed, gen.CurrentEnergy);
-            gen.EnergyAllocationRate -= (pushable * generatorRatio) / tickRate;
-        }
-
-        // LogNetworkSummary(sourceSupply, machineDemand, machineRatio);
+        return false;
     }
 
     /// <summary>
-    /// Applies the calculated allocation fluidly over the frame.
-    /// Executed in FixedUpdate by EnergyManager.
+    /// Custom Curve matching user's exact specifications:
+    /// - S = 1.0 -> E = 1.0 (Full speed)
+    /// - S = 0.666 (3 machines) -> E = 0.5 (50% speed)
+    /// - S = 0.5 (4 machines) -> E = 0.05 (5% speed / extremely slow)
+    /// - S less than 0.5 -> decays exponentially, down to 0.01
     /// </summary>
-    public void ProcessFluidTransfer(float deltaTime)
+    private static float GetEfficiency(float satisfactionRatio)
     {
-        foreach (IEnergyNode node in _nodes)
+        if (satisfactionRatio >= 0.666f)
         {
-            if (node == null || (node as UnityEngine.Object) == null) continue;
-
-            if (Mathf.Abs(node.EnergyAllocationRate) > 0.0001f)
-            {
-                float deltaEnergy = node.EnergyAllocationRate * deltaTime;
-                node.CurrentEnergy = Quantize(Mathf.Clamp(node.CurrentEnergy + deltaEnergy, 0f, node.MaxStorage));
-            }
+            return Mathf.Lerp(0.5f, 1f, (satisfactionRatio - 0.666f) / (1f - 0.666f));
         }
+        if (satisfactionRatio >= 0.5f)
+        {
+            return Mathf.Lerp(0.05f, 0.5f, (satisfactionRatio - 0.5f) / (0.666f - 0.5f));
+        }
+
+        float ratioOfHalf = satisfactionRatio / 0.5f;
+        return Mathf.Max(0.01f, 0.05f * ratioOfHalf * ratioOfHalf * ratioOfHalf);
     }
 
-    public float GetNetworkEfficiency()
+    private void LogDeficit(float demand, float missing)
     {
-        return _networkEfficiency;
-    }
-
-    private void LogNetworkSummary(float supply, float demand, float ratio)
-    {
-        StringBuilder sb = new StringBuilder();
-        sb.Append($"[Net {GetHashCode().ToString("X")}] ");
-        sb.Append($"Nodes: {_nodes.Count} | ");
-        sb.Append($"Supply: {supply:F3} | ");
-        sb.Append($"Demand: {demand:F3} | Ratio: {ratio:F2}");
-
-        Debug.Log(sb.ToString());
+        if (missing <= Tolerance || !EnergyManager.LogsEnabled || PowerTickManager.Instance.CurrentTickCount % 10 != 0) return;
+        Debug.Log($"[EnergyNetwork Deficit] Efficiency: {Efficiency:F2} | Supply: {demand - missing:F2} / {demand:F2} | Machines: {_machines.Count}");
     }
 }

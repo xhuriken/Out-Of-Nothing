@@ -40,13 +40,9 @@ public class BlueOscillator : MachineEntity, IEnergyConsumer
     public float ConsumptionPerAction => _consumptionPerAction;
     public override bool IsDemanding => true;
 
-    protected override void Start()
+    protected override void Awake()
     {
-        base.Start();
-        if (_maxStorage == 100f)
-        {
-            _maxStorage = 20f;
-        }
+        base.Awake();
         if (_animator == null)
         {
             _animator = GetComponent<Animator>();
