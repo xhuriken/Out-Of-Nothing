@@ -1,9 +1,9 @@
-using DG.Tweening;
+using Sirenix.OdinInspector;
 using UnityEngine;
 
 /// <summary>
 /// Handles the squishy jelly-like bounce feedback upon collision.
-/// Separated from BallEntity for cleaner code structure.
+/// Each ball has one damped spring. BallJellySystem moves the springs of all the balls in one loop.
 /// </summary>
 public class BallJellyBounce : MonoBehaviour
 {
@@ -19,162 +19,133 @@ public class BallJellyBounce : MonoBehaviour
     [SerializeField] private float _minJellyDuration = 0.05f;
     [SerializeField] private float _maxJellyDuration = 1f;
 
-    [Header("Simple Mode Settings")]
-    [SerializeField] private int _jellyVibrato = 6;
-    [SerializeField] private float _jellyElasticity = 2f;
-
     [Header("Optimization")]
     [SerializeField] private float _collisionCooldown = 0.05f;
 
     [Header("Target transform configuration")]
-    [SerializeField] [Tooltip("Exposed target transform to animate instead of the root transform. If left unassigned, defaults to this script's transform.")]
+    [Required]
+    [SerializeField] [Tooltip("Child that gets squished. Never the root: the collider of the ball must keep its shape.")]
     private Transform _targetTransform;
 
-    private float _lastCollisionTime = 0f;
-    private Tween _jellyTween;
+    // Shape of one bounce, for a bounce that lasts 1 second: full squash at 0.16, 21% of it on the
+    // other side at 0.61, still after 1. A shorter bounce is the same curve, played faster.
+    private const float SpringSpeed = 7f;
+    private const float SpringDamping = 3.5f;
+    private const float KickPerPunch = 1.945f; // Kick that gives a squash of 1 at the peak
 
-    // Tracks the total intensity of all running additive sequences
-    private float _activeIntensitySum = 0f;
+    // Squash too small to be seen: the spring stops there
+    private const float StillSquash = 0.0005f;
 
-    private Rigidbody2D _rb;
+    private float _lastCollisionTime;
     private Vector2 _lastVelocity;
 
+    // The spring, as a vector that turns and shrinks: y is the current squash, x the push it still holds
+    private Vector2 _spring;
+    private float _springDuration;
+
+    private BallEntity _ball;
+    private Rigidbody2D _rb;
+
     /// <summary>
-    /// Gets the transform to target for the jelly bounce animations.
+    /// Place of this ball in the list of BallJellySystem.
     /// </summary>
-    private Transform TargetTransform => _targetTransform != null ? _targetTransform : transform;
+    public int SystemIndex { get; set; }
 
     private void Awake()
     {
+        _ball = GetComponent<BallEntity>();
         _rb = GetComponent<Rigidbody2D>();
     }
 
     private void OnEnable()
     {
-        if (_rb == null) _rb = GetComponent<Rigidbody2D>();
-        
         // Reset last velocity to prevent false-positive impacts upon spawning from object pools
         _lastVelocity = _rb.linearVelocity;
+        BallJellySystem.Add(this);
     }
 
-    private void FixedUpdate()
+    /// <summary>
+    /// Looks for an impact since the last physics step and pushes the spring.
+    /// </summary>
+    public void DetectImpact(float time)
     {
-        // Skip jelly bounce calculation if the ball is currently attracted by a black hole
-        var ball = GetComponent<BallEntity>();
-        if (ball != null && ball.IsAttracted)
-        {
-            _lastVelocity = _rb.linearVelocity;
-            return;
-        }
-
         // Calculate the change in velocity (delta V) to detect impacts and sudden forces
         Vector2 currentVelocity = _rb.linearVelocity;
         Vector2 velocityChange = currentVelocity - _lastVelocity;
-        
+        _lastVelocity = currentVelocity;
+
         // Fast square magnitude comparison to avoid unnecessary square root operations
         float impactSqr = velocityChange.sqrMagnitude;
-        float minSqrVelocity = _minCollisionVelocity * _minCollisionVelocity;
+        if (impactSqr < _minCollisionVelocity * _minCollisionVelocity) return;
+        if (time - _lastCollisionTime < _collisionCooldown) return;
 
-        if (impactSqr >= minSqrVelocity)
-        {
-            if (Time.time - _lastCollisionTime >= _collisionCooldown)
-            {
-                _lastCollisionTime = Time.time;
-                
-                float impact = Mathf.Sqrt(impactSqr);
-                
-                // The direction of the velocity change perfectly aligns with the force vector applied to the ball.
-                // We use this to correctly orient the squash animation.
-                Vector2 normal = velocityChange.normalized;
-                
-                // TEST : Change this call to compare the Additive version and the Simple version
-                ApplyJellyBounceAdditive(impact, normal);
-                // ApplyJellyBounceSimple(impact, normal);
-            }
-        }
+        // Skip jelly bounce if the ball is currently attracted by a black hole
+        if (_ball.IsAttracted) return;
 
-        _lastVelocity = currentVelocity;
+        _lastCollisionTime = time;
+
+        // The direction of the velocity change perfectly aligns with the force vector applied to the ball.
+        // We use this to correctly orient the squash animation.
+        Bounce(Mathf.Sqrt(impactSqr), velocityChange);
     }
 
     /// <summary>
-    /// Smoothly adds forces together without snapping the animation.
-    /// Caps the total combined deformation to avoid exploding the ball's size.
+    /// Adds an impact to the spring. Impacts add up without snapping the animation.
     /// </summary>
-    private void ApplyJellyBounceAdditive(float impact, Vector2 normal)
+    private void Bounce(float impact, Vector2 direction)
     {
         // 1. Align the Y axis to the collision normal.
-        if (normal != Vector2.zero)
-        {
-            TargetTransform.up = normal;
-        }
+        _targetTransform.rotation = Quaternion.LookRotation(Vector3.forward, direction);
 
         // 2. Proportionally map the impact to intensity and duration
         float t = Mathf.InverseLerp(_minCollisionVelocity, _maxCollisionVelocity, impact);
-        float rawIntensity = Mathf.Lerp(_minJellyPunch, _maxJellyPunch, t);
+        float kick = Mathf.Lerp(_minJellyPunch, _maxJellyPunch, t) * KickPerPunch;
         float duration = Mathf.Lerp(_minJellyDuration, _maxJellyDuration, t);
 
-        // 3. Strict Clamp: Ensure the SUM of all running intensities NEVER exceeds _maxJellyPunch
-        float allowedIntensity = _maxJellyPunch - _activeIntensitySum;
-        if (allowedIntensity <= 0.001f) return; // Cap reached, ignore this shock
+        // 3. The strongest of the running bounce and the new one sets the rhythm
+        float runningKick = _spring.magnitude;
+        _springDuration = (_springDuration * runningKick + duration * kick) / (runningKick + kick);
 
-        float finalIntensity = Mathf.Min(rawIntensity, allowedIntensity);
-        _activeIntensitySum += finalIntensity;
-
-        // 4. Create the squash vector (Stretch X, Squash Y)
-        Vector3 squash = new Vector3(finalIntensity, -finalIntensity, 0f);
-
-        // 5. Truly Additive Animation using DOBlendableScaleBy
-        Sequence jellySeq = DOTween.Sequence();
-        jellySeq.SetTarget(this); // Links sequence to this object for DOTween.Kill(this)
-
-        jellySeq.Append(TargetTransform.DOBlendableScaleBy(squash, duration * 0.2f).SetEase(Ease.OutSine))
-                .Append(TargetTransform.DOBlendableScaleBy(-squash * 1.2f, duration * 0.4f).SetEase(Ease.InOutSine))
-                .Append(TargetTransform.DOBlendableScaleBy(squash * 0.5f, duration * 0.3f).SetEase(Ease.InOutSine))
-                .Append(TargetTransform.DOBlendableScaleBy(-squash * 0.3f, duration * 0.1f).SetEase(Ease.InSine))
-                .OnComplete(() => _activeIntensitySum -= finalIntensity);
+        _spring.x += kick;
+        _spring = Vector2.ClampMagnitude(_spring, _maxJellyPunch * KickPerPunch);
     }
 
     /// <summary>
-    /// Uses DOPunchScale. Snaps the animation back to 1 if a new shock happens,
-    /// avoiding overlap but causing a visible reset.
+    /// Moves the spring and squishes the visual (stretch X, squash Y). Does nothing when the ball is still.
     /// </summary>
-    private void ApplyJellyBounceSimple(float impact, Vector2 normal)
+    public void Animate(float deltaTime)
     {
-        if (normal != Vector2.zero) TargetTransform.up = normal;
+        if (_spring == Vector2.zero) return;
 
-        float t = Mathf.InverseLerp(_minCollisionVelocity, _maxCollisionVelocity, impact);
-        float intensity = Mathf.Lerp(_minJellyPunch, _maxJellyPunch, t);
-        float duration = Mathf.Lerp(_minJellyDuration, _maxJellyDuration, t);
+        // Exact solution of the spring, stable for any frame time
+        float step = deltaTime / _springDuration;
+        float angle = SpringSpeed * step;
+        float cos = Mathf.Cos(angle);
+        float sin = Mathf.Sin(angle);
+        float remaining = Mathf.Exp(-SpringDamping * step);
+        _spring = new Vector2(_spring.x * cos - _spring.y * sin, _spring.x * sin + _spring.y * cos) * remaining;
 
-        // Snap back to base scale if currently playing to prevent scale explosion
-        if (_jellyTween != null && _jellyTween.IsActive())
-        {
-            _jellyTween.Complete(true);
-        }
+        if (_spring.sqrMagnitude < StillSquash * StillSquash) _spring = Vector2.zero;
 
-        Vector3 squash = new Vector3(intensity, -intensity, 0f);
-        _jellyTween = TargetTransform.DOPunchScale(squash, duration, _jellyVibrato, _jellyElasticity);
+        // Impacts in a row never squash more than the strongest one
+        float squash = Mathf.Clamp(_spring.y, -_maxJellyPunch, _maxJellyPunch);
+        _targetTransform.localScale = new Vector3(1f + squash, 1f - squash, 1f);
     }
 
+    /// <summary>
+    /// Stops the bounce and gives the visual its normal shape.
+    /// </summary>
     public void ResetJellyState()
     {
-        DOTween.Kill(this);
-        if (_targetTransform != null)
-        {
-            DOTween.Kill(_targetTransform);
-            _targetTransform.localScale = Vector3.one;
-        }
-        else
-        {
-            DOTween.Kill(transform);
-            transform.localScale = Vector3.one;
-        }
-        if (_jellyTween != null) _jellyTween.Kill();
-        _activeIntensitySum = 0f;
+        _spring = Vector2.zero;
+        _targetTransform.localScale = Vector3.one;
+        _targetTransform.localRotation = Quaternion.identity;
     }
 
     private void OnDisable()
     {
+        BallJellySystem.Remove(this);
         ResetJellyState();
+        _lastCollisionTime = 0f;
     }
 }
