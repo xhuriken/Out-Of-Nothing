@@ -20,6 +20,9 @@ public class BallCaptureHandler : MonoBehaviour
     private Vector3 _lastCapturePosition;
     private Collider2D[] _machineColliders;
 
+    // Animation of the ball being turned into another one. It belongs to that ball and ends with it
+    private Tween _transformTween;
+
     /// <summary>
     /// The ball held by the machine. Becomes null by itself if the ball leaves the scene.
     /// </summary>
@@ -35,6 +38,12 @@ public class BallCaptureHandler : MonoBehaviour
     }
 
     public bool IsCentering { get; private set; }
+
+    /// <summary>
+    /// True while the captured ball is being turned into another one.
+    /// </summary>
+    public bool IsTransforming => _transformTween.IsActive();
+
     public Vector2 EntryDirection { get; set; }
 
     private void Awake()
@@ -128,6 +137,49 @@ public class BallCaptureHandler : MonoBehaviour
     }
 
     /// <summary>
+    /// Turns the captured ball into another one: it shrinks, the new ball grows in its place and leaves the machine.
+    /// </summary>
+    /// <param name="newData">Type of the new ball.</param>
+    /// <param name="duration">Time before the new ball leaves.</param>
+    /// <param name="exitDirection">Where the new ball goes.</param>
+    /// <param name="ejectionForce">Speed of the new ball once it is out.</param>
+    /// <param name="onEjected">Called at the end.</param>
+    public void TransformCapturedBall(BallDataSO newData, float duration, Vector2 exitDirection, float ejectionForce, System.Action onEjected = null)
+    {
+        BallEntity oldBall = CapturedBall;
+        Vector3 center = _lastCapturePosition;
+
+        // Sequence: Scale down the old ball, swap it with the new ball at scale 0, scale it up, then eject it!
+        Sequence shrinkSeq = DOTween.Sequence().SetTarget(oldBall);
+        _transformTween = shrinkSeq;
+
+        // Squeeze/squash slightly, then shrink to 0
+        shrinkSeq.Append(oldBall.transform.DOScale(new Vector3(1.2f, 0.8f, 1f), duration * 0.2f).SetEase(Ease.OutQuad));
+        shrinkSeq.Append(oldBall.transform.DOScale(Vector3.zero, duration * 0.3f).SetEase(Ease.InBack));
+
+        shrinkSeq.OnComplete(() =>
+        {
+            // Release the old ball to the pool: the handler lets it go and can capture again
+            BallPoolManager.Instance.ReleaseBall(oldBall);
+
+            // Capture the new ball instantly (which locks it and disables collider)
+            BallEntity newBall = BallPoolManager.Instance.SpawnBall(newData, center);
+            newBall.transform.localScale = Vector3.zero;
+            Capture(newBall, center);
+
+            // Scale it up
+            _transformTween = newBall.transform.DOScale(Vector3.one, duration * 0.5f)
+                .SetEase(Ease.OutBack)
+                .OnComplete(() =>
+                {
+                    ClearReference();
+                    Eject(newBall, exitDirection, ejectionForce);
+                    onEjected?.Invoke();
+                });
+        });
+    }
+
+    /// <summary>
     /// Slides a locked ball out of the machine, then gives it back to physics with an impulse.
     /// The ball carries the whole ejection: it goes on if the machine disappears.
     /// </summary>
@@ -148,8 +200,8 @@ public class BallCaptureHandler : MonoBehaviour
                 ball.Unlock();
 
                 // Temporarily increase mass to easily push other balls out of the way
-                float massMultiplier = ball.SetTemporaryHeavyMass(HeavyMassDuration);
-                ball.Rb.AddForce(direction * (ejectionForce * massMultiplier), ForceMode2D.Impulse);
+                ball.SetTemporaryHeavyMass(HeavyMassDuration);
+                ball.Rb.AddForce(direction * (ejectionForce * ball.Rb.mass), ForceMode2D.Impulse);
             });
     }
 

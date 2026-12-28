@@ -25,10 +25,14 @@ public class ConstantBounceSurface : MonoBehaviour
 
         // 2. Determine the normal (Use GameZone's flawless normal if available, otherwise fallback to collision contact)
         Vector2 normal = collision.contacts[0].normal;
-        if (TryGetComponent(out GameZone zone))
+        bool isZone = TryGetComponent(out GameZone zone);
+        if (isZone)
         {
-            Vector3 nearest = zone.GetNearestSide(passport.transform.position);
+            Vector3 nearest = zone.GetNearestSide(passport.Rb.position, out float distance);
             normal = new Vector2(-nearest.x, -nearest.y);
+
+            // Physics already threw the ball back: put it on the wall again, so its bounce starts from there
+            passport.Rb.position -= normal * (distance - collision.collider.bounds.extents.x);
         }
 
         // 3. Get incoming velocity (bypass Unity's physics bugs by using TrueVelocity)
@@ -70,8 +74,16 @@ public class ConstantBounceSurface : MonoBehaviour
             finalSpeed = _boostSpeed;
         }
 
+        // A ball can have its own way to bounce
+        if (passport.TryGetComponent(out BallBehavior behavior))
+        {
+            finalSpeed = behavior.GetWallBounceSpeed(currentSpeed, finalSpeed);
+        }
+
         // 6. Apply velocity
         passport.RequestVelocity(bounceDirection * finalSpeed, _priority, VelocityMode.Override);
+
+        if (isZone) return;
 
         // 7. Manual Depenetration to prevent Unity from launching it sideways
         float separation = collision.GetContact(0).separation;

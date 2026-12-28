@@ -1,9 +1,11 @@
 using System;
+using DG.Tweening;
 using UnityEngine;
 
 /// <summary>
 /// The yellow ball: a battery and a cable. It takes energy, keeps it and gives it back to its network.
 /// Its color shows how full it is. The EnergyManager reads its position, so it keeps its links while it moves.
+/// Clicks never duplicate it: they make it explode. The piston makes new ones, from red balls.
 /// </summary>
 [Serializable]
 public class YellowBallBehavior : BallBehavior, IEnergyStorage
@@ -15,6 +17,19 @@ public class YellowBallBehavior : BallBehavior, IEnergyStorage
     [Header("Visual Settings")]
     [SerializeField] private Color _colorFull = new Color(1f, 0.92f, 0.016f, 1f);
     [SerializeField] private Color _colorEmpty = Color.gray;
+
+    [Header("Explosion")]
+    [Tooltip("Time between the last click and the explosion.")]
+    [SerializeField] private float _fuseDuration = 0.35f;
+    [Tooltip("Distance at which the other balls are pushed.")]
+    [SerializeField] private float _blastRadius = 3f;
+    [Tooltip("Push given to a ball next to the explosion. It gets weaker with the distance.")]
+    [SerializeField] private float _blastForce = 16f;
+    [Tooltip("Size of the shockwave: 1 for the hardest impact of a normal ball.")]
+    [SerializeField] private float _blastWave = 2.2f;
+
+    // Time the particles need after the explosion, before the ball goes back to the pool
+    private const float ParticlesDuration = 1f;
 
     [Header("Live Data")]
     [SerializeField] private float _currentEnergy;
@@ -62,6 +77,45 @@ public class YellowBallBehavior : BallBehavior, IEnergyStorage
     public override void OnDisableBehavior(BallEntity ball)
     {
         EnergyManager.Instance?.UnregisterNode(this);
+    }
+
+    /// <summary>
+    /// Too many clicks: the battery overloads, then explodes.
+    /// </summary>
+    public override void OnDuplicate(BallEntity ball)
+    {
+        DOTween.Kill(ball); // Animation of the last click
+        ball.Lock();
+
+        // The ball owns these tweens: they end with it
+        Color hot = Color.white;
+        DOTween.To(() => ball.Renderer.ColorOuter, color => ball.Renderer.ColorOuter = color, hot, _fuseDuration).SetTarget(ball);
+        DOTween.To(() => ball.Renderer.ColorInner, color => ball.Renderer.ColorInner = color, hot, _fuseDuration).SetTarget(ball);
+        ball.transform.DOShakePosition(_fuseDuration, 0.1f, 40, 90f, false, false);
+        ball.transform.DOScale(1.35f, _fuseDuration).SetEase(Ease.InBack).OnComplete(() => Explode(ball));
+    }
+
+    private void Explode(BallEntity ball)
+    {
+        Vector2 center = ball.transform.position;
+
+        // The cables that used this ball are cut now, not when its particles are gone
+        EnergyManager.Instance?.UnregisterNode(this);
+
+        Shockwaves.Emit(center, _blastWave, ball.Data.color);
+        ball.PlayDuplicationParticles();
+        ball.transform.localScale = Vector3.zero;
+
+        foreach (Collider2D other in Physics2D.OverlapCircleAll(center, _blastRadius))
+        {
+            if (!other.TryGetComponent(out BallPhysicsPassport passport)) continue;
+
+            Vector2 away = (Vector2)other.transform.position - center;
+            float force = _blastForce * (1f - Mathf.Clamp01(away.magnitude / _blastRadius));
+            passport.ApplyImpulse(away.normalized * force, PhysicsPriority.Behavior);
+        }
+
+        DOVirtual.DelayedCall(ParticlesDuration, () => BallPoolManager.Instance.ReleaseBall(ball), false).SetTarget(ball);
     }
 
     private void Update()

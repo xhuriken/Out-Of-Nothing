@@ -37,6 +37,13 @@ public abstract class BallBehavior : MonoBehaviour
     /// </summary>
     public virtual void OnBallCollisionEnter(BallEntity ball, Collision2D collision) { }
 
+    /// <summary>
+    /// Speed of the ball after it hits a wall of the zone. By default the wall decides.
+    /// </summary>
+    /// <param name="impactSpeed">Speed of the ball before the impact.</param>
+    /// <param name="wallSpeed">Speed the wall gives back.</param>
+    public virtual float GetWallBounceSpeed(float impactSpeed, float wallSpeed) => wallSpeed;
+
     public virtual void OnEnableBehavior(BallEntity ball) { }
 
     public virtual void OnDisableBehavior(BallEntity ball) { }

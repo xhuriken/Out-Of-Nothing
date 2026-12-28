@@ -181,12 +181,12 @@ public class RedMaterialisatorMachine : MachineEntity, IEnergyConsumer
                 newBall.Unlock();
 
                 // Temporarily increase mass to easily push other balls out of the way during ejection
-                float massMultiplier = newBall.SetTemporaryHeavyMass(0.4f, 50f);
+                newBall.SetTemporaryHeavyMass(0.4f);
 
                 if (newBall.Rb != null)
                 {
                     newBall.Rb.linearVelocity = Vector2.zero;
-                    newBall.Rb.AddForce(transform.right * (_ejectionForce * massMultiplier), ForceMode2D.Impulse);
+                    newBall.Rb.AddForce(transform.right * (_ejectionForce * newBall.Rb.mass), ForceMode2D.Impulse);
                 }
             });
         }

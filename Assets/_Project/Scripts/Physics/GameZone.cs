@@ -124,19 +124,26 @@ public class GameZone : MonoBehaviour
     }
 
 
-    public Vector3 GetNearestSide(Vector3 position)
+    /// <summary>
+    /// Finds the side of the zone that is the closest to a position.
+    /// </summary>
+    /// <param name="position">World position.</param>
+    /// <param name="distance">Distance to that side. It is negative past the wall.</param>
+    /// <returns>Direction of that side.</returns>
+    public Vector3 GetNearestSide(Vector3 position, out float distance)
     {
         // Convert world position to local position to correctly compare with MinX/MaxX/etc.
         Vector3 localPos = transform.InverseTransformPoint(position);
 
         // Compute distances between each side and the local position
-        float dLeft = Mathf.Abs(localPos.x - MinX);
-        float dRight = Mathf.Abs(localPos.x - MaxX);
-        float dBottom = Mathf.Abs(localPos.y - MinY);
-        float dTop = Mathf.Abs(localPos.y - MaxY);
+        float dLeft = localPos.x - MinX;
+        float dRight = MaxX - localPos.x;
+        float dBottom = localPos.y - MinY;
+        float dTop = MaxY - localPos.y;
 
         // search the minimal value between those 4 distances
         float min = Mathf.Min(Mathf.Min(dLeft, dRight), Mathf.Min(dBottom, dTop));
+        distance = min;
 
         return min switch
         {

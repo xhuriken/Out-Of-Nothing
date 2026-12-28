@@ -576,16 +576,16 @@ public class Shop : MonoBehaviour, IDraggable
                 // Let the ball cross the Shop collider for the time it needs to leave
                 newBall.IgnoreCollisionFor(_circleCollider, 0.5f);
 
-                // Make the ball temporarily heavy to push obstacles easily, caching the multiplier
-                float massMultiplier = newBall.SetTemporaryHeavyMass(2f, 50f);
+                // Make the ball temporarily heavy to push obstacles easily
+                newBall.SetTemporaryHeavyMass(2f);
 
-                // Apply physics-based push force scaled by the mass multiplier (halved expulsion force)
+                // Apply physics-based push force scaled by the mass (halved expulsion force)
                 if (newBall.Rb != null)
                 {
                     newBall.Rb.bodyType = RigidbodyType2D.Dynamic;
                     newBall.Rb.linearVelocity = Vector2.zero; // Clear residual physical velocity
                     newBall.Rb.angularVelocity = 0f;          // Clear rotation velocity
-                    newBall.Rb.AddForce(direction * ((_expelForce * 0.5f) * massMultiplier), ForceMode2D.Impulse);
+                    newBall.Rb.AddForce(direction * ((_expelForce * 0.5f) * newBall.Rb.mass), ForceMode2D.Impulse);
                 }
 
                 // Smoothly animate scale from 0 to normal size

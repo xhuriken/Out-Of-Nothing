@@ -253,6 +253,11 @@ public class BallEntity : MonoBehaviour, IDraggable
 
     private void OnCollisionEnter2D(Collision2D collision)
     {
+        ContactPoint2D contact = collision.GetContact(0);
+        float impactSpeed = Mathf.Abs(Vector2.Dot(_passport.TrueVelocity, contact.normal));
+        // PLAY SOUND EFFECT (LATER)
+        Shockwaves.EmitImpact(contact.point, impactSpeed, _data.shockwavePower, _data.color);
+
         _behavior?.OnBallCollisionEnter(this, collision);
     }
 
@@ -403,15 +408,13 @@ public class BallEntity : MonoBehaviour, IDraggable
 
     /// <summary>
     /// Temporarily makes the ball heavier for a duration, so it pushes other balls easily.
-    /// Returns the mass multiplier applied, so callers can scale their impulses accordingly.
+    /// An impulse that must give a speed has to be multiplied by the mass of the body, after this call.
     /// </summary>
-    public float SetTemporaryHeavyMass(float duration, float massMultiplier = 50f)
+    public void SetTemporaryHeavyMass(float duration, float massMultiplier = 50f)
     {
         // Use the cached original mass to prevent compounding mass issues when called multiple times
         _rb.mass = _originalMass * massMultiplier;
         _heavyMassEndTime = Mathf.Max(_heavyMassEndTime, Time.time + duration);
-
-        return massMultiplier;
     }
 
     /// <summary>
@@ -564,10 +567,10 @@ public class BallEntity : MonoBehaviour, IDraggable
 
         // The two halves overlap at first. Heavier for a moment, they push the other balls away easily.
         IgnoreCollisionFor(other.Collider, _splitDuration);
-        float massMultiplier = SetTemporaryHeavyMass(_splitDuration);
+        SetTemporaryHeavyMass(_splitDuration);
 
         // Apply a single powerful parting impulse immediately to fly them apart naturally!
-        _passport.ApplyImpulse(direction * (_partingImpulse * massMultiplier), PhysicsPriority.Behavior);
+        _passport.ApplyImpulse(direction * (_partingImpulse * _rb.mass), PhysicsPriority.Behavior);
 
         RecoverShape(_splitDuration);
     }
@@ -602,7 +605,10 @@ public class BallEntity : MonoBehaviour, IDraggable
         });
     }
 
-    private void PlayDuplicationParticles()
+    /// <summary>
+    /// Throws the particles of a duplication or of an explosion.
+    /// </summary>
+    public void PlayDuplicationParticles()
     {
         if (_particlesDuplicate != null)
         {

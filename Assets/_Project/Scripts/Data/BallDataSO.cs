@@ -39,6 +39,12 @@ public class BallDataSO : ScriptableObject
     public int pointValue = 1;
 
     /// <summary>
+    /// Multiplies the shockwave of this ball when it hits something.
+    /// </summary>
+    [Tooltip("Multiplies the shockwave of this ball when it hits something.")]
+    public float shockwavePower = 1f;
+
+    /// <summary>
     /// The specific prefab containing the visual components (ParticleSystem, Shaders, etc.) for this ball.
     /// Must contain a BallEntity component.
     /// </summary>
