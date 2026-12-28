@@ -33,15 +33,29 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     [Header("Debug/Live")]
     [SerializeField] protected bool _isRunning = true;
     [SerializeField] private bool _isBeingDragged;
-    protected bool _isWaitingForTick;
     [SerializeField] protected float _currentEnergy;
     private Rigidbody2D _rb;
 
-    public bool IsWaitingForTick => _isWaitingForTick;
     public bool IsRunning => _isRunning;
     public bool IsBeingDragged => _isBeingDragged;
 
-    public float NetworkEfficiency => CurrentNetwork != null ? CurrentNetwork.GetNetworkEfficiency() : 1f;
+    /// <summary>
+    /// Speed of the machine: 1 when its network gives it all it asks for, less when energy is missing.
+    /// </summary>
+    public float NetworkEfficiency => CurrentNetwork != null ? CurrentNetwork.Efficiency : 1f;
+
+    /// <summary>
+    /// Main collider of the machine.
+    /// </summary>
+    public Collider2D PhysicsCollider { get; private set; }
+
+    /// <summary>
+    /// Stored energy as the player must see it, for the gauges.
+    /// </summary>
+    protected float ShownEnergy => PowerTickManager.Smooth(_currentEnergy, LastTransfer);
+
+    // Only machines that take or give energy belong to the grid and act on ticks
+    private bool UsesEnergy => this is IEnergyConsumer || this is IEnergyProducer;
 
     #region IEnergyNode Implementation
     public Vector2 Position => transform.position;
@@ -49,14 +63,12 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     public float PhysicalRadius => _physicalRadius;
     public EnergyNetwork CurrentNetwork { get; set; }
     public float MaxStorage => _maxStorage;
-    public virtual float CurrentEnergy 
-    { 
-        get => _currentEnergy; 
-        set => _currentEnergy = value; 
+    public float CurrentEnergy
+    {
+        get => _currentEnergy;
+        set => _currentEnergy = value;
     }
-    public float EnergyAllocationRate { get; set; }
-    public int DistanceToSource { get; set; }
-    public Collider2D PhysicsCollider => GetComponent<Collider2D>();
+    public float LastTransfer { get; set; }
     public virtual bool IsDemanding => true;
     public virtual Vector3 CapturePosition => transform.position;
     #endregion
@@ -67,27 +79,27 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     protected virtual void Awake()
     {
         _rb = GetComponent<Rigidbody2D>();
+        PhysicsCollider = GetComponent<Collider2D>();
     }
 
+    /// <summary>
+    /// Enters the energy grid and starts to act on ticks, if the machine uses energy.
+    /// </summary>
     protected virtual void OnEnable()
     {
-        EnergyManager.Instance?.RegisterNode(this);
+        if (!UsesEnergy) return;
 
-        if (PowerTickManager.Instance != null)
-        {
-            PowerTickManager.Instance.OnPowerTick -= HandleTick;
-            PowerTickManager.Instance.OnPowerTick += HandleTick;
-        }
+        EnergyManager.Instance?.RegisterNode(this);
+        if (PowerTickManager.Instance != null) PowerTickManager.Instance.OnPowerTick += HandleTick;
     }
 
+    /// <summary>
+    /// Leaves the energy grid and gives the captured balls back to the pool.
+    /// </summary>
     protected virtual void OnDisable()
     {
         EnergyManager.Instance?.UnregisterNode(this);
-
-        if (PowerTickManager.Instance != null)
-        {
-            PowerTickManager.Instance.OnPowerTick -= HandleTick;
-        }
+        if (PowerTickManager.Instance != null) PowerTickManager.Instance.OnPowerTick -= HandleTick;
 
         // Clean up and release any captured ball to the pool so it doesn't get orphaned/stuck in the scene
         var captureHandlers = GetComponentsInChildren<BallCaptureHandler>();
@@ -110,33 +122,21 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
         }
     }
 
-    protected virtual void Start()
-    {
-        if (PowerTickManager.Instance != null)
-        {
-            PowerTickManager.Instance.OnPowerTick -= HandleTick;
-            PowerTickManager.Instance.OnPowerTick += HandleTick;
-        }
-    }
+    protected virtual void Start() { }
 
-    protected virtual void OnDestroy()
-    {
-        if (PowerTickManager.Instance != null)
-        {
-            PowerTickManager.Instance.OnPowerTick -= HandleTick;
-        }
-    }
+    protected virtual void OnDestroy() { }
 
     private void HandleTick()
     {
         if (!_isRunning || _isBeingDragged) return;
 
-        _isWaitingForTick = false;
         OnTickExecuted();
-        _isWaitingForTick = true;
     }
 
-    protected abstract void OnTickExecuted();
+    /// <summary>
+    /// Work done on each tick, just before the energy moves. Never called for a machine that uses no energy.
+    /// </summary>
+    protected virtual void OnTickExecuted() { }
 
     #region Physics & Collisions
     public virtual void OnPartCollisionEnter(string partId, Collision2D collision) { }
@@ -161,11 +161,6 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     {
         _isRunning = false;
         _isBeingDragged = true;
-        
-        // Isolate from network
-        CurrentNetwork?.RemoveNode(this);
-        EnergyAllocationRate = 0f;
-        EnergyManager.Instance?.MarkTopologyDirty();
 
         _rb.bodyType = RigidbodyType2D.Dynamic;
         _rb.linearVelocity = Vector2.zero;
@@ -186,7 +181,6 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
 
     public virtual void OnDragEnd()
     {
-        EnergyManager.Instance?.MarkTopologyDirty();
         _isRunning = true;
         _isBeingDragged = false;
         _rb.linearVelocity = Vector2.zero;

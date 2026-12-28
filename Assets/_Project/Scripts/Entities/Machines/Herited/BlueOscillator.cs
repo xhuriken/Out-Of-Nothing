@@ -54,15 +54,6 @@ public class BlueOscillator : MachineEntity, IEnergyConsumer
         }
     }
 
-    protected override void Start()
-    {
-        base.Start();
-        if (_maxStorage == 100f)
-        {
-            _maxStorage = 20f;
-        }
-    }
-
     public override void ReleaseCapturedBalls()
     {
         if (_isTransforming)

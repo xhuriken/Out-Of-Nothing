@@ -3,6 +3,7 @@ using UnityEngine;
 /// <summary>
 /// Handles the visual representation of an electric arc between two energy nodes.
 /// Implements jitter for electricity effect and distance-based alpha fading.
+/// It has no update of its own: the EnergyManager draws all the arcs in one loop.
 /// </summary>
 [RequireComponent(typeof(LineRenderer))]
 public class ElectricArc : MonoBehaviour
@@ -17,169 +18,98 @@ public class ElectricArc : MonoBehaviour
     [SerializeField] private Color _waitingColor = new Color(0.5f, 0.5f, 0.5f, 0.6f); // Neutral Gray
 
     private LineRenderer _lineRenderer;
-    private IEnergyNode _startNode;
-    private IEnergyNode _endNode;
-    private float _nextUpdateTime;
-    private bool _isPreview;
+    private Vector3[] _points;
+    private Vector2 _start;
+    private Vector2 _end;
+    private Color _color;
     private bool _isActive;
+
+    /// <summary>
+    /// Time in seconds between two shapes of an active arc.
+    /// </summary>
+    public float RefreshPeriod => _updateFrequency;
 
     private void Awake()
     {
         _lineRenderer = GetComponent<LineRenderer>();
         _lineRenderer.positionCount = _segmentCount;
+        _points = new Vector3[_segmentCount];
     }
 
     /// <summary>
-    /// Connects the visual arc to two specific nodes.
+    /// Prepares a new arc. All the arcs share one material, so they are drawn together: the color is in the line.
     /// </summary>
-    public void Initialize(IEnergyNode start, IEnergyNode end, bool isPreview = false)
+    public void Initialize(Material sharedMaterial)
     {
-        _startNode = start;
-        _endNode = end;
-        _isPreview = isPreview;
-        _nextUpdateTime = 0f;
-        UpdateVisualState();
+        _lineRenderer.sharedMaterial = sharedMaterial;
     }
 
-    public bool IsConnectedTo(IEnergyNode node)
+    /// <summary>
+    /// Draws the arc between two nodes.
+    /// </summary>
+    /// <param name="from">First node.</param>
+    /// <param name="to">Second node.</param>
+    /// <param name="isActive">True if energy flows: the arc is golden and trembles. Else it is gray and straight.</param>
+    /// <param name="refresh">True to give a new shape to the arc even if nothing changed.</param>
+    public void Draw(in EnergyTopology.Node from, in EnergyTopology.Node to, bool isActive, bool refresh)
     {
-        return _startNode == node || _endNode == node;
-    }
+        // A straight arc follows its nodes on every frame. An active one only moves with its trembling.
+        bool hasMoved = !isActive && (from.Position != _start || to.Position != _end);
+        if (_lineRenderer.enabled && isActive == _isActive && !refresh && !hasMoved) return;
 
-    private void LateUpdate()
-    {
-        // Safe check for Unity destroyed objects via interface cast
-        if (_startNode == null || (_startNode is UnityEngine.Object objStart && objStart == null) ||
-            _endNode == null || (_endNode is UnityEngine.Object objEnd && objEnd == null))
-        {
-            gameObject.SetActive(false);
-            return;
-        }
-
-        UpdateVisualState();
-
-        // If the arc is active, update jittery geometry at a fixed visual rate.
-        // If the arc is inactive (flat), update every frame so the straight line tracks moving nodes smoothly without any jitter movement.
-        if (_isActive)
-        {
-            if (Time.time >= _nextUpdateTime)
-            {
-                UpdateArcGeometry();
-                _nextUpdateTime = Time.time + _updateFrequency;
-            }
-        }
-        else
-        {
-            UpdateArcGeometry();
-        }
-    }
-
-    private void UpdateVisualState()
-    {
-        // Safe check for Unity destroyed objects via interface cast
-        if (_startNode == null || (_startNode is UnityEngine.Object objStart && objStart == null) ||
-            _endNode == null || (_endNode is UnityEngine.Object objEnd && objEnd == null))
-        {
-            gameObject.SetActive(false);
-            return;
-        }
-
-        // 1. Calculate base color based on state
-        // A node is "Powerable" if it belongs to a network with producers.
-        bool startPowered = _startNode.CurrentNetwork != null && _startNode.CurrentNetwork.HasProducers;
-        bool endPowered = _endNode.CurrentNetwork != null && _endNode.CurrentNetwork.HasProducers;
-
-        // A node is "Ready" if it's a source (Producer) OR if it's demanding energy (Consumer/Cable not waiting).
-        bool startReady = _startNode is IEnergyProducer || _startNode.IsDemanding;
-        bool endReady = _endNode is IEnergyProducer || _endNode.IsDemanding;
-
-        bool isActive = startPowered && endPowered && startReady && endReady;
-
-        // For non-preview arcs, they must be part of the active path carrying energy or leading to a full consumer
-        if (isActive && !_isPreview && EnergyManager.Instance != null)
-        {
-            isActive = EnergyManager.Instance.IsNodeActive(_startNode) && EnergyManager.Instance.IsNodeActive(_endNode);
-        }
-
+        _lineRenderer.enabled = true;
         _isActive = isActive;
+        _start = from.Position;
+        _end = to.Position;
 
-        Color targetColor = isActive ? _activeColor : _waitingColor;
-
-        if (EnergyManager.Instance.EnableLogs && isActive)
-        {
-            Debug.Log($"[Arc] Arc between {_startNode} and {_endNode} is ACTIVE (Allocation: {_startNode.EnergyAllocationRate:F3} / {_endNode.EnergyAllocationRate:F3})");
-        }
-
-        // 2. Calculate alpha based on distance
-        float distance = Vector2.Distance(_startNode.Position, _endNode.Position);
-        float maxRange = _startNode.ConnectionRadius + _endNode.ConnectionRadius;
-        float ratio = maxRange > 0 ? distance / maxRange : 1f;
-        float alpha = Mathf.Clamp01(1f - ratio);
-
-        // 3. Apply width fading
-        _lineRenderer.widthMultiplier = Mathf.Clamp01((1f - ratio) / 0.2f) * 0.1f;
-
-        // 4. Apply final color with alpha
-        targetColor.a *= alpha;
-
-        // Force update the LineRenderer properties
-        _lineRenderer.startColor = targetColor;
-        _lineRenderer.endColor = targetColor;
-
-        Gradient g = new Gradient();
-        g.SetKeys(
-            new GradientColorKey[] { new GradientColorKey(targetColor, 0.0f), new GradientColorKey(targetColor, 1.0f) },
-            new GradientAlphaKey[] { new GradientAlphaKey(targetColor.a, 0.0f), new GradientAlphaKey(targetColor.a, 1.0f) }
-        );
-        _lineRenderer.colorGradient = g;
-
-        // NEW: If the material color is overriding vertex colors (common with some shaders),
-        // we force the color on the material instance.
-        if (_lineRenderer.material != null)
-        {
-            // We use .material (not .sharedMaterial) to get a unique instance for this arc
-            _lineRenderer.material.color = targetColor;
-
-            // Some particle shaders use _TintColor instead of _Color
-            if (_lineRenderer.material.HasProperty("_TintColor"))
-            {
-                _lineRenderer.material.SetColor("_TintColor", targetColor);
-            }
-        }
+        UpdateFade(from.LinkRadius + to.LinkRadius);
+        UpdateArcGeometry(from.BodyRadius, to.BodyRadius);
     }
 
     /// <summary>
-    /// Calculates the positions of the LineRenderer points using anchor points on physical radii.
+    /// Hides the arc until the next Draw().
     /// </summary>
-    private void UpdateArcGeometry()
+    public void Hide()
     {
-        // Safe check for Unity destroyed objects via interface cast
-        if (_startNode == null || (_startNode is UnityEngine.Object objStart && objStart == null) ||
-            _endNode == null || (_endNode is UnityEngine.Object objEnd && objEnd == null))
+        _lineRenderer.enabled = false;
+    }
+
+    /// <summary>
+    /// The arc becomes transparent, then thin, as the nodes move away from each other.
+    /// </summary>
+    private void UpdateFade(float maxRange)
+    {
+        float strength = Mathf.Clamp01(1f - Vector2.Distance(_start, _end) / maxRange);
+
+        Color color = _isActive ? _activeColor : _waitingColor;
+        color.a *= strength * strength;
+        if (color == _color) return;
+
+        _color = color;
+        _lineRenderer.startColor = color;
+        _lineRenderer.endColor = color;
+        _lineRenderer.widthMultiplier = Mathf.Clamp01(strength / 0.2f) * 0.1f;
+    }
+
+    /// <summary>
+    /// Calculates the positions of the LineRenderer points between the edges of the two nodes.
+    /// </summary>
+    private void UpdateArcGeometry(float startRadius, float endRadius)
+    {
+        Vector2 direction = (_end - _start).normalized;
+        Vector2 arcStart = _start + direction * startRadius;
+        Vector2 arcEnd = _end - direction * endRadius;
+
+        int last = _segmentCount - 1;
+        for (int i = 0; i <= last; i++)
         {
-            gameObject.SetActive(false);
-            return;
-        }
-
-        // Use the utility to find the anchor points on the visual edge (circle)
-        Vector3 arcStart = EnergyCollisionUtility.GetAnchorPoint(_startNode, _endNode.Position);
-        Vector3 arcEnd = EnergyCollisionUtility.GetAnchorPoint(_endNode, _startNode.Position);
-
-        float dist = Vector2.Distance(arcStart, arcEnd);
-
-        for (int i = 0; i < _segmentCount; i++)
-        {
-            float t = i / (float)(_segmentCount - 1);
-            Vector3 targetPoint = Vector3.Lerp(arcStart, arcEnd, t);
+            Vector2 point = Vector2.Lerp(arcStart, arcEnd, i / (float)last);
 
             // Keep endpoints locked to the hulls, jitter the middle only if the arc is active (carrying energy)
-            if (_isActive && i > 0 && i < _segmentCount - 1)
-            {
-                Vector2 jitter = Random.insideUnitCircle * _jitterMagnitude;
-                targetPoint += (Vector3)jitter;
-            }
+            if (_isActive && i > 0 && i < last) point += Random.insideUnitCircle * _jitterMagnitude;
 
-            _lineRenderer.SetPosition(i, targetPoint);
+            _points[i] = point;
         }
+        _lineRenderer.SetPositions(_points);
     }
 }

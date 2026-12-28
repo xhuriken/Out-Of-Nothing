@@ -1,9 +1,7 @@
-using UnityEngine;
-
 /// <summary>
-/// Contract for objects that store energy (Yellow Balls, Internal machine buffers).
+/// Contract for objects that take energy, keep it and give it back (Yellow Balls).
+/// They are the cables of the grid.
 /// </summary>
-public interface IEnergyStorage : IEnergyNode
+public interface IEnergyStorage : IEnergyConsumer, IEnergyProducer
 {
-    float ExtractEnergy(float amount);
 }

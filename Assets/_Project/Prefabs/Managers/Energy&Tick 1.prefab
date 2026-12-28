@@ -47,7 +47,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnergyManager
   _enableLogs: 0
   _arcPrefab: {fileID: 8022863765487962724, guid: 0059fe279d77c7f49beaf530ef651b04, type: 3}
-  _neighborMaxCount: 32
 --- !u!114 &4912671981525736068
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -62,4 +61,3 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PowerTickManager
   _tickRate: 0.1666
   _autoStart: 1
-  _enableLogs: 0

@@ -48,8 +48,8 @@ MonoBehaviour:
   _segmentCount: 15
   _jitterMagnitude: 0.2
   _updateFrequency: 0.04
-  _activeColor: {r: 1, g: 0.79882646, b: 0.19999999, a: 1}
-  _waitingColor: {r: 0.5, g: 0.5, b: 0.5, a: 0.5}
+  _activeColor: {r: 1, g: 0.6360139, b: 0.014159355, a: 1}
+  _waitingColor: {r: 0.23696679, g: 0.23696679, b: 0.23696679, a: 0.25}
 --- !u!120 &5460254811886737788
 LineRenderer:
   serializedVersion: 3
