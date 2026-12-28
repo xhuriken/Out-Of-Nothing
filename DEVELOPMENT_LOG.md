@@ -13,6 +13,25 @@
 
 
 
+## [2026-12-28] - Caméra immersive : l'image réagit aux chocs selon le zoom
+**Date** : 2026-12-28
+
+### 1. Proximité
+- `CameraController.Proximity` va de 1 (zoom maximum) à 0 (2,5 fois la vue normale, `_farViewScale`). Tout ce qui doit être plus fort de près la lit. Le son la lira aussi, plus tard.
+
+### 2. Shake
+- `CameraShake`, sur le prefab BallPoolManager. Un choc secoue l'image d'abord dans le sens du mur, puis elle revient en 0,4 s. Force du choc x proximité, rien hors écran ni de loin.
+- Seul le choc le plus fort compte, ils ne s'ajoutent pas.
+- Les billes normales ne secouent jamais la caméra : il faut une onde de choc de force supérieure à 1. BrownBall qui claque, YellowBall qui explose, WhiteBall qui agrandit la zone (elle a maintenant son onde de choc).
+- C'est l'image qui bouge, pas la caméra. Le zoom, le drag et la visée de la souris ne la sentent pas.
+- Les shakes de la NightmareBall et de la fin du monde passent par là. Avant, un cran de molette les coupait et la limite de zone les effaçait en dézoom.
+
+### 3. Post-process
+- `ShockProfile` (dossier `Settings`) : aberration chromatique et image un peu gonflée, le temps du shake et avec la même force. Rien ne tourne quand rien ne secoue.
+- Tests : `CameraShakeTests`.
+
+---
+
 ## [2026-12-28] - Piston à ressort, BrownBall lourde et YellowBall qui explose
 **Date** : 2026-12-28
 
