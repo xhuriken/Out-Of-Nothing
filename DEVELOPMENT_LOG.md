@@ -34,7 +34,7 @@
 - Toutes les ondes sont dans un seul maillage. Un choc sous 6 n'en fait pas.
 
 ### 4. YellowBall
-- 5 clics ne la dupliquent plus : elle devient blanche, puis explose et pousse les billes autour. Pour en avoir d'autres : le piston, ou le Shop.
+- 5 clics ne la dupliquent plus : elle devient blanche, puis explose et pousse les billes autour. Le Shop ne la vend plus : seul le piston en fabrique.
 - Tests : `PistonTests`, `BallImpactTests` et `PistonIsCraftable` dans `CraftRunTests`.
 
 ---
