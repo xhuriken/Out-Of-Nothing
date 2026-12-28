@@ -15,12 +15,12 @@ using UnityEngine;
 public class PistonHead : MonoBehaviour
 {
     [Header("Spring")]
-    [Tooltip("Weight of the plate. A ball lighter than it barely pushes it.")]
-    [SerializeField] private float _mass = 0.8f;
+    [Tooltip("Weight of the plate. A ball lighter than it barely pushes it: a normal ball weighs 1, the brown one 5.")]
+    [SerializeField] private float _mass = 8f;
     [Tooltip("Force that brings the plate back, for each unit of depth.")]
-    [SerializeField] private float _stiffness = 1000f;
+    [SerializeField] private float _stiffness = 3000f;
     [Tooltip("Brake of the spring. A low value makes the plate shake longer.")]
-    [SerializeField] private float _damping = 16f;
+    [SerializeField] private float _damping = 90f;
 
     [Header("Throw")]
     [Tooltip("Speed a ball leaves with, compared to the speed it came with. A bit over 1, so a ball that keeps falling on the plate does not lose height.")]
@@ -71,7 +71,7 @@ public class PistonHead : MonoBehaviour
     private float _throwDepth;
 
     /// <summary>
-    /// Raised when a ball hits the face of the plate, with the energy of the impact.
+    /// Raised when a ball hits the face of the plate, with the force of the impact: the weight of the ball x its speed.
     /// A plate that is already down gets less of it, and nothing at the end of its rail.
     /// </summary>
     public event Action<float> Hit;
@@ -105,7 +105,8 @@ public class PistonHead : MonoBehaviour
         Carry(ball);
 
         // TrueVelocity is one physics step late, which would cost a falling ball some height at each bounce
-        float impactSpeed = -Vector2.Dot(collision.relativeVelocity, transform.up);
+        // The hand of the player does not hit harder than a ball that flies
+        float impactSpeed = Mathf.Min(-Vector2.Dot(collision.relativeVelocity, transform.up), BallSystem.MaxBallSpeed);
         if (impactSpeed <= 0f) return;
 
         // Physics just stopped the ball: it gets its speed back, and shares it with the plate at the next step
@@ -118,7 +119,7 @@ public class PistonHead : MonoBehaviour
             _throwDepth = 0f;
         }
 
-        Hit?.Invoke(0.5f * ball.Rb.mass * impactSpeed * impactSpeed * Mathf.Clamp01(1f - Depth));
+        Hit?.Invoke(ball.Weight * impactSpeed * Mathf.Clamp01(1f - Depth));
     }
 
     private void OnCollisionStay2D(Collision2D collision)
@@ -167,8 +168,8 @@ public class PistonHead : MonoBehaviour
             float ballSpeed = NextSpeed(ball, down, deltaTime);
             if (ballSpeed * mass <= momentum) continue;
 
-            mass += ball.Rb.mass;
-            momentum += ball.Rb.mass * ballSpeed;
+            mass += ball.Weight;
+            momentum += ball.Weight * ballSpeed;
             pressers++;
         }
 

@@ -28,23 +28,28 @@ public class PistonTests : BallPlayModeTests
             Assert.LessOrEqual(head.Depth, 1f);
         }
 
-        Assert.That(deepest, Is.InRange(0.2f, 0.6f));
+        Assert.That(deepest, Is.InRange(0.05f, 0.25f), "a normal ball barely pushes it");
         Assert.Greater(Vector2.Dot(ball.Rb.position, up), 4f);
         Assert.Less(Vector3.Distance(rest, head.transform.localPosition), 0.001f);
         Assert.IsFalse(head.enabled);
     }
 
     [UnityTest]
-    public IEnumerator Energy_GrowsWithTheSpeedAndTheWeight()
+    public IEnumerator Energy_IsAQuestionOfForce()
     {
-        float slow = 0f, fast = 0f, heavy = 0f;
-        yield return Hit(6f, 1f, energy => slow = energy);
-        yield return Hit(12f, 1f, energy => fast = energy);
-        yield return Hit(12f, 5f, energy => heavy = energy);
+        Create("Main/ZONE");
+        yield return null;
+        float thrown = 0f, bumped = 0f, slowBrown = 0f, brown = 0f;
+        yield return Hit("RedBallSO", 15f, energy => thrown = energy);
+        yield return Hit("RedBallSO", 22f, energy => bumped = energy);
+        yield return Hit("BrownBallSO", 10f, energy => slowBrown = energy);
+        yield return Hit("BrownBallSO", 20f, energy => brown = energy);
+        Debug.Log($"[PistonTests] Energy of a hit: red at 15 {thrown:F1}, red at 22 (bumper) {bumped:F1}, brown at 10 {slowBrown:F1}, brown at 20 {brown:F1}");
 
-        Assert.Greater(slow, 0f);
-        Assert.Greater(fast, slow * 3f);
-        Assert.AreEqual(100f, heavy);
+        Assert.AreEqual(0f, thrown);
+        Assert.That(bumped, Is.InRange(0.1f, 10f), "a bumper is just strong enough to show it is possible");
+        Assert.That(slowBrown, Is.InRange(50f, 95f));
+        Assert.AreEqual(100f, brown);
     }
 
     [UnityTest]
@@ -73,7 +78,8 @@ public class PistonTests : BallPlayModeTests
             hits++;
             if (piston.CurrentEnergy == piston.MaxStorage) fullHits++;
         };
-        BallEntity brown = Spawn("BrownBallSO", piston.transform.position + new Vector3(0.3f, 5f));
+        // High enough to hit at full speed from the first fall. From lower, it takes a few bounces to get there
+        BallEntity brown = Spawn("BrownBallSO", piston.transform.position + new Vector3(0.3f, 8f));
 
         // A new red ball comes as soon as the box is empty
         float nextRed = 0f;
@@ -85,7 +91,7 @@ public class PistonTests : BallPlayModeTests
             nextRed = Time.time + 0.5f;
         }
 
-        Assert.Greater(hits, 7);
+        Assert.Greater(hits, 6);
         Assert.AreEqual(hits, fullHits);
         Assert.That(CountBalls("YellowBall"), Is.InRange(hits - 1, hits));
         Assert.AreEqual(0.3f, brown.Rb.position.x, 0.05f, "it stays above the plate");
@@ -141,7 +147,7 @@ public class PistonTests : BallPlayModeTests
         Assert.Greater(piston.transform.position.x, 3f);
 
         float energy = piston.CurrentEnergy;
-        Throw(piston, 15f);
+        Throw(piston, 24f);
         yield return Play(0.5f);
         Assert.Greater(piston.CurrentEnergy, energy);
     }
@@ -156,21 +162,21 @@ public class PistonTests : BallPlayModeTests
     /// <summary>
     /// Throws a ball at the plate, from above.
     /// </summary>
-    private static BallEntity Throw(PistonMachine piston, float speed)
+    private static BallEntity Throw(PistonMachine piston, float speed, string data = "RedBallSO")
     {
         Transform machine = piston.transform;
-        BallEntity ball = Spawn("RedBallSO", machine.position + machine.up * 4f + machine.right * 0.3f);
+        BallEntity ball = Spawn(data, machine.position + machine.up * 4f + machine.right * 0.3f);
         ball.Rb.linearDamping = 0f;
         ball.Rb.linearVelocity = -machine.up * speed;
         return ball;
     }
 
-    private static IEnumerator Hit(float speed, float mass, System.Action<float> onEnd)
+    private static IEnumerator Hit(string data, float speed, System.Action<float> onEnd)
     {
         PistonMachine piston = CreatePiston(0f);
+        piston.transform.position = new Vector3(0f, GameZone.Instance.MinY + 1.02f);
         yield return null;
-        BallEntity ball = Throw(piston, speed);
-        ball.Rb.mass = mass;
+        BallEntity ball = Throw(piston, speed, data);
         yield return Play(0.6f);
 
         onEnd(piston.CurrentEnergy);

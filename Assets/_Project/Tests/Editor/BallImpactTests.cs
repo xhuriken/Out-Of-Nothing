@@ -90,15 +90,59 @@ public class BallImpactTests : BallPlayModeTests
     {
         var renderer = Object.FindAnyObjectByType<Shockwaves>(FindObjectsInactive.Include).GetComponent<MeshRenderer>();
 
-        Shockwaves.EmitImpact(Vector2.zero, Vector2.right * 2f, 1f);
+        Shockwaves.EmitImpact(Vector2.zero, Vector2.right * 2f, 1f, Color.red);
         yield return null;
         Assert.IsFalse(renderer.enabled);
 
-        Shockwaves.EmitImpact(Vector2.zero, Vector2.right * 20f, 1f);
+        Shockwaves.EmitImpact(Vector2.zero, Vector2.right * 20f, 1f, Color.red);
         yield return null;
         Assert.IsTrue(renderer.enabled);
 
         yield return Play(1f);
         Assert.IsFalse(renderer.enabled);
+    }
+
+    [UnityTest]
+    public IEnumerator Shockwave_ComesFromTheWallsOfTheZone_AndFromTheBrownBall()
+    {
+        Create("Main/ZONE");
+        yield return null;
+        bool hasWave = false;
+
+        Spawn("RedBallSO", Vector2.zero);
+        Spawn("RedBallSO", new Vector2(-3f, 0f)).Rb.linearVelocity = Vector2.right * 20f;
+        yield return Watch(0.3f, wave => hasWave = wave);
+        Assert.IsFalse(hasWave, "a normal ball on another ball");
+
+        Spawn("BlueBallSO", new Vector2(6f, 0f));
+        Spawn("BrownBallSO", new Vector2(6f, 3f)).Rb.linearVelocity = Vector2.down * 20f;
+        yield return Watch(0.3f, wave => hasWave = wave);
+        Assert.IsTrue(hasWave, "the brown ball on another ball");
+
+        yield return RemoveBalls();
+        Spawn("RedBallSO", new Vector2(0f, GameZone.Instance.MinY + 3f)).Rb.linearVelocity = Vector2.down * 20f;
+        yield return Watch(0.3f, wave => hasWave = wave);
+        Assert.IsTrue(hasWave, "a normal ball on the zone");
+    }
+
+    /// <summary>
+    /// Lets the game run for a time, and says if a shockwave showed.
+    /// </summary>
+    private static IEnumerator Watch(float seconds, System.Action<bool> onEnd)
+    {
+        var renderer = Object.FindAnyObjectByType<Shockwaves>(FindObjectsInactive.Include).GetComponent<MeshRenderer>();
+        bool hasWave = false;
+        for (float end = Time.time + seconds; Time.time < end;)
+        {
+            yield return null;
+            hasWave |= renderer.enabled;
+        }
+        onEnd(hasWave);
+    }
+
+    private static IEnumerator RemoveBalls()
+    {
+        foreach (BallEntity ball in Object.FindObjectsByType<BallEntity>(FindObjectsSortMode.None)) Object.Destroy(ball.gameObject);
+        yield return Play(1f); // The waves end too
     }
 }

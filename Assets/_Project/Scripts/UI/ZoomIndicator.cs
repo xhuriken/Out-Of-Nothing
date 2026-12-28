@@ -17,7 +17,7 @@ public class ZoomIndicator : MonoBehaviour
     [Tooltip("The indicator line component that scales with camera zoom.")]
     [SerializeField] private Line _indicatorLine;
 
-    [Tooltip("The line representing the zoomed-in range ('TooMuchZoom').")]
+    [Tooltip("The red line ('TooMuchZoom'): all the views closer than the normal one, where the picture reacts to impacts.")]
     [SerializeField] private Line _tooMuchZoomLine;
 
     [Header("Visibility & Transition Settings")]
@@ -34,7 +34,6 @@ public class ZoomIndicator : MonoBehaviour
     private Color _initialColor;
     private float _lastOrthoSize;
     private float _lastZoomTime;
-    private float _defaultDezoomSize;
 
     // Zoom the lines show now: x = current size, y = smallest size, z = largest size.
     private Vector3 _drawnZoom;
@@ -67,7 +66,6 @@ public class ZoomIndicator : MonoBehaviour
         if (CameraController.Instance != null)
         {
             _lastOrthoSize = CameraController.Instance.CurrentOrthoSize;
-            _defaultDezoomSize = CameraController.Instance.MaxDezoomSize;
         }
     }
 
@@ -80,14 +78,10 @@ public class ZoomIndicator : MonoBehaviour
 
         float currentOrtho = CameraController.Instance.CurrentOrthoSize;
 
-        // Initialize _lastOrthoSize and _defaultDezoomSize if not yet set (safety checks)
+        // Initialize _lastOrthoSize if not yet set (safety check)
         if (_lastOrthoSize < 0.001f)
         {
             _lastOrthoSize = currentOrtho;
-        }
-        if (_defaultDezoomSize < 0.001f)
-        {
-            _defaultDezoomSize = CameraController.Instance.MaxDezoomSize;
         }
 
         bool orthoChanged = !Mathf.Approximately(currentOrtho, _lastOrthoSize);
@@ -134,13 +128,13 @@ public class ZoomIndicator : MonoBehaviour
         _indicatorLine.End = newEnd;
 
         // Manage the TooMuchZoom line bounds
-        if (_tooMuchZoomLine != null && _defaultDezoomSize > 0.001f)
+        if (_tooMuchZoomLine != null)
         {
             float x1Y = 0f;
             if (range > 0.001f)
             {
-                // Calculate the Y boundary for defaultDezoomSize (x1) in the current zoom range
-                float t_x1 = (maxZoom - _defaultDezoomSize) / range;
+                // Calculate the Y boundary for the normal view (x1) in the current zoom range
+                float t_x1 = (maxZoom - CameraController.Instance.NormalViewSize) / range;
                 t_x1 = Mathf.Clamp01(t_x1);
                 x1Y = t_x1 * backgroundMaxY;
             }

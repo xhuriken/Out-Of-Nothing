@@ -45,6 +45,12 @@ public class BallDataSO : ScriptableObject
     public float shockwavePower = 1f;
 
     /// <summary>
+    /// Makes a shockwave on everything this ball hits. The other balls only make one on the walls of the zone.
+    /// </summary>
+    [Tooltip("Makes a shockwave on everything this ball hits. The other balls only make one on the walls of the zone.")]
+    public bool shocksEverything;
+
+    /// <summary>
     /// The specific prefab containing the visual components (ParticleSystem, Shaders, etc.) for this ball.
     /// Must contain a BallEntity component.
     /// </summary>

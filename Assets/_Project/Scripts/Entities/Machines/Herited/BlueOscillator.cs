@@ -84,7 +84,7 @@ public class BlueOscillator : MachineEntity, IEnergyConsumer
         }
 
         _captureHandler.TransformCapturedBall(_blueBallData, _transformationDuration / NetworkEfficiency,
-            -_captureHandler.EntryDirection, _ejectionForce, ResetAnimatorSpeed);
+            -_captureHandler.EntryDirection, _ejectionForce, _ => ResetAnimatorSpeed());
     }
 
     public override void OnPartTriggerEnter(string partId, Collider2D collider)

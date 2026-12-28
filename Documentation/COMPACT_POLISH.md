@@ -1,6 +1,6 @@
 # Compact : polish des VFX, des forces et de la BrownBall
 
-Point de départ pour un nouveau chat, écrit le 2026-12-28. Tout le code est sur `main`. Le détail de ce qui a été fait est en haut de `DEVELOPMENT_LOG.md`.
+Point de départ pour un nouveau chat, écrit le 2026-12-28, mis à jour le 2026-12-29 (onde de choc, piston, proximité). Tout le code est sur `main`. Le détail de ce qui a été fait est en haut de `DEVELOPMENT_LOG.md`.
 
 ## 1. Le but
 
@@ -25,14 +25,16 @@ C'est codé et testé. Personne n'a encore jugé le résultat en jouant : commen
 **Piston** (`PistonHead` pour le plateau, `PistonMachine` pour l'énergie)
 - Pas de joint : le plateau suit un rail, avec un ressort écrit dans le script.
 - En bas de course, il renvoie la boule à 110 % de sa vitesse d'arrivée, 20 au maximum. Le gain juste au-dessus de 1 avec un plafond garde la boucle à hauteur constante.
-- Énergie d'un coup : 0,5 x masse x vitesse² x 0,3. Il faut 100 pour changer une RedBall en YellowBall.
+- Force d'un coup : poids x vitesse. Le piston encaisse les 20 premiers, puis chaque unité donne 1,7 d'énergie. Il faut 100 pour changer une RedBall en YellowBall. Une boule normale n'y arrive presque pas, même avec un Bumper.
+- `PistonElectricity` dessine tout le reste : arcs avec la charge, éclairs du coup, sortie de la YellowBall.
 
 **Onde de choc** (`Shockwaves`, `Shockwave.shader`, `Shockwave.mat`)
-- Un choc ne fait que déformer l'image, avec un bord gris léger. Les explosions (YellowBall, WhiteBall) gardent leur couleur.
+- Un choc casse l'image comme une vitre, avec des fissures de la couleur de la boule. Seules les explosions (YellowBall, WhiteBall) ont une lueur à elles.
+- Une boule normale n'en fait que contre les murs de la zone. Avec `shocksEverything`, la BrownBall en fait partout.
 - Force = vitesse du choc (de 6 à 25) x `shockwavePower` de la boule. Toutes les ondes sont dans un seul maillage.
 
 **Caméra** (`CameraShake`, `ShockProfile`, `CameraController.Proximity`)
-- Une onde de force supérieure à 1 secoue l'image, à fond à partir de 2. L'effet est multiplié par la proximité : 1 au zoom maximum, 0,44 en vue normale, 0 de loin.
+- Une onde de force supérieure à 1 secoue l'image, à fond à partir de 2. L'effet est multiplié par la proximité : 1 au zoom maximum, 0 dès la vue normale. L'onde la suit aussi. C'est la partie rouge de la barre de zoom.
 - C'est l'image qui bouge, jamais la caméra. Seul le choc le plus fort compte.
 
 ## 3. Les réglages
@@ -44,11 +46,13 @@ C'est codé et testé. Personne n'a encore jugé le résultat en jouant : commen
 | Renvoi du mur | prefab `BrownBall` | `_wallBounceSpeed` | 25 |
 | Noyau | prefab `BrownBall` | `_maxCoreOffset`, `_coreStiffness`, `_coreDamping` | 0,07 / 500 / 14 |
 | Renvoi du piston | prefab `PistonMachine` | `_bounciness`, `_maxThrowSpeed` | 1,1 / 20 |
-| Ressort du piston | prefab `PistonMachine` | `_mass`, `_stiffness`, `_damping`, `_stroke` | 0,8 / 1000 / 16 / 0,95 |
-| Énergie du piston | prefab `PistonMachine` | `_energyProducedIntensity`, `_maxStorage` | 0,3 / 100 |
+| Ressort du piston | prefab `PistonMachine` | `_mass`, `_stiffness`, `_damping`, `_stroke` | 8 / 3000 / 90 / 0,95 |
+| Énergie du piston | prefab `PistonMachine` | `_resistance`, `_energyPerForce`, `_maxStorage` | 20 / 1,7 / 100 |
+| Sortie de la YellowBall | prefab `PistonMachine` | `_ejectionForce` | 10 |
+| Électricité du piston | prefab `PistonMachine`, enfant `Electricity` | `_fullArcs`, `_strikeSparks`, `_ejectionSparks`, `_flashRadius`, `_kick` | 9 / 70 / 90 / 1,7 / 0,22 |
 | Taille de l'onde | `BrownBallSO` | `shockwavePower` | 3 (1 pour les autres) |
-| Onde, commun | prefab `BallPoolManager` | `_radius`, `_duration`, `_impactLight`, `_minImpactSpeed`, `_maxImpactSpeed` | 1,4 / 0,55 / gris 0,2 / 6 / 25 |
-| Déformation | `Shockwave.mat` | `_Bend`, `_Glow` | 0,35 / 1,2 |
+| Onde, commun | prefab `BallPoolManager` | `_radius`, `_duration`, `_minImpactSpeed`, `_maxImpactSpeed` | 2,6 / 0,75 / 6 / 25 |
+| Cassure | `Shockwave.mat` | `_Shatter`, `_Bend`, `_Dispersion`, `_Gain`, `_CrackLight`, `_Glow` | 0,18 / 0,3 / 0,22 / 4 / 2,2 / 1,2 |
 | Shake | prefab `BallPoolManager` | `_reach`, `_frequency`, `_shockDuration` | 0,04 / 10 / 0,4 |
 | Couleurs et gonflement | `ShockProfile` | aberration, distorsion | 0,6 / -18 |
 | Explosion YellowBall | `YellowBallBehavior` | `_fuseDuration`, `_blastRadius`, `_blastForce`, `_blastWave` | 0,35 / 3 / 16 / 2,2 |
@@ -69,12 +73,12 @@ Les boules normales ont une masse de 1 et un frein de 3. La BrownBall a une mass
 
 Mesuré par les tests :
 - BrownBall : 0,7 s du milieu de la zone (35,5 x 20) au mur. Elle remonte à 7,7 à chaque rebond, contre 3,8 pour une RedBall lancée à 16.
-- Piston : lâchée de haut, 18 rebonds et 18 YellowBall en 20 s, hauteur constante de 4,7. Lâchée juste au-dessus, 2 coups pour la première YellowBall, puis 1 par rebond.
+- Piston : une RedBall à 15 donne 0, poussée par un Bumper de 0 à 3. Une BrownBall qui tombe de 3,5 donne 24, de 5 donne 73, de 8 remplit tout : un rebond, une YellowBall.
 
 ## 5. À regarder en premier
 
-1. **Le shake avec la BrownBall.** Elle rebondit sans fin et sa puissance d'onde est passée de 2 à 3 : de près, chaque rebond secoue l'image à fond, toutes les 1,2 s environ. Le shake avait été réglé avec 2, et avec une BrownBall qui finissait par s'arrêter. À juger en premier, c'est peut-être fatigant.
-2. **La taille de l'onde.** Sur le fond noir, la distorsion ne se voit que sur les objets. Son front coupe les boules net. Pistes : `_Bend` à 0,6, front plus doux dans le shader.
+1. **Le shake et l'onde de la BrownBall.** Ils ne partent plus qu'en zoom rouge, mais à chaque rebond, toutes les 1,2 s environ. À juger de près.
+2. **L'électricité du piston.** Elle se voit à tous les zooms. À juger en jeu, surtout avec plusieurs pistons.
 3. **La production du piston.** Une YellowBall toutes les 1,1 s par piston tant qu'il a des RedBall. Peut-être trop.
 4. **Un piston loin du mur.** Dans une zone de 20 de haut, il peut renvoyer la BrownBall de l'autre côté du milieu : elle part alors vers le mur d'en face. Pas testé.
 5. **BrownBall contre les autres machines.** Elle reste plaquée dessus sans rebondir.

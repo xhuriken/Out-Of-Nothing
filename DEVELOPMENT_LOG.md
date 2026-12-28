@@ -13,6 +13,35 @@
 
 
 
+## [2026-12-29] - Onde de choc qui casse l'image, piston réservé aux coups lourds
+**Date** : 2026-12-29
+
+### 1. Quand l'onde part
+- Une bille normale ne fait une onde que sur les murs de la zone. La BrownBall en fait une sur tout ce qu'elle tape (`shocksEverything` dans son `BallDataSO`). Les explosions de la YellowBall et de la WhiteBall gardent la leur.
+- Rien ne se voit en vue normale ni de plus loin : `CameraController.Proximity` vaut maintenant 0 dès la vue normale (9,8) et 1 au zoom maximum (3). L'onde et le shake la lisent tous les deux. `_farViewScale` est retiré.
+- La partie rouge de la barre de zoom commence exactement à la vue normale. Avant, elle partait du dézoom maximum de la scène au lancement.
+- La NightmareBall et la fin du monde secouent toujours l'image à tous les zooms.
+
+### 2. À quoi elle ressemble
+- Le shader est réécrit : l'image se casse comme une vitre. Des éclats partent du choc, petits au centre et grands au bord. Chacun glisse, tourne et décale les couleurs de ce qu'il y a derrière, puis se remet en place, du bord vers le centre. Une ondulation qui n'est pas ronde passe dessous.
+- Plus de contour blanc. Les fissures ont la couleur de la bille, et seules les explosions ont une lueur à elles.
+- Hors de l'écran, l'image est lue en miroir. Sinon la ligne du mur, souvent au bord de l'écran, remplissait des éclats entiers.
+- Le rayon suit la racine de la force : l'onde d'une bille normale reste visible à côté de celle d'une BrownBall.
+
+### 3. Piston : une question de force
+- La force d'un coup est le poids de la bille x sa vitesse. Le piston encaisse les 20 premiers sans rien donner (`_resistance`), puis chaque unité donne 1,7 d'énergie sur 100 (`_energyPerForce`).
+- Mesuré : une RedBall à 15 donne 0. Poussée par un Bumper posé juste au-dessus, 3 ; par un Bumper plus haut, 0. Une BrownBall donne 73 si elle tombe de 5 et remplit tout si elle tombe de 8. Lâchée plus bas, elle gagne de la hauteur à chaque rebond.
+- Le plateau pèse 8 au lieu de 0,8 : une bille normale l'enfonce à peine.
+- Le poids lu est celui de la bille (`BallEntity.Weight`), pas la masse de son corps, multipliée par 50 un court instant après un split ou une sortie de machine. La main du joueur ne tape pas plus fort que la vitesse maximale d'une bille.
+
+### 4. Piston : électricité
+- `PistonElectricity` : des arcs relient le noyau aux parois, de plus en plus nombreux avec la charge. Un coup fait descendre des éclairs du plateau et jaillir des étincelles.
+- Plein, toute l'électricité part dans la bille. La YellowBall sort plus vite (10 au lieu de 6), avec un flash, une gerbe d'étincelles, la boîte qui recule et des éclairs qui la retiennent un instant.
+- Les arcs sont ceux du réseau d'énergie (`ElectricArcs`). Le composant s'éteint quand il n'y a rien à montrer.
+- Tests : `BallImpactTests`, `CameraShakeTests` et `PistonTests` suivent les nouvelles règles.
+
+---
+
 ## [2026-12-28] - Centrifugeuse et Press : corrections après la fusion de `noyade`
 **Date** : 2026-12-28
 

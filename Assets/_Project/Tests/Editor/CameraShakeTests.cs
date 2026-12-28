@@ -10,6 +10,7 @@ using UnityEngine.TestTools;
 public class CameraShakeTests : BallPlayModeTests
 {
     private const float ClosestView = 3f;
+    private const float CloseView = 6f;
     private const float NormalView = 9.8f;
     private const float FarView = 40f;
 
@@ -33,37 +34,43 @@ public class CameraShakeTests : BallPlayModeTests
     }
 
     [UnityTest]
-    public IEnumerator Proximity_GoesFromTheClosestZoomToFar()
+    public IEnumerator Proximity_GoesFromTheClosestZoomToTheNormalView()
     {
         yield return CreateView(ClosestView);
         Assert.AreEqual(1f, CameraController.Proximity, 0.001f);
 
-        _camera.orthographicSize = NormalView;
+        _camera.orthographicSize = CloseView;
         Assert.That(CameraController.Proximity, Is.InRange(0.3f, 0.6f));
+
+        _camera.orthographicSize = NormalView;
+        Assert.AreEqual(0f, CameraController.Proximity);
 
         _camera.orthographicSize = FarView;
         Assert.AreEqual(0f, CameraController.Proximity);
     }
 
     [UnityTest]
-    public IEnumerator Shock_IsStrongerFromCloseAndGoneFromFar()
+    public IEnumerator Shock_IsStrongerFromCloseAndGoneFromTheNormalView([Values(NormalView, FarView)] float farView)
     {
-        yield return CreateView(FarView);
+        yield return CreateView(farView);
+        var wave = Object.FindAnyObjectByType<Shockwaves>(FindObjectsInactive.Include).GetComponent<MeshRenderer>();
         Shockwaves.Emit(Vector2.zero, 2f, Color.white, Vector2.right);
         yield return null;
         Assert.AreEqual(0f, Force);
+        Assert.IsFalse(wave.enabled);
 
-        _camera.orthographicSize = NormalView;
+        _camera.orthographicSize = CloseView;
         Shockwaves.Emit(Vector2.zero, 2f, Color.white, Vector2.right);
         yield return null;
-        float normal = Force;
-        Assert.Greater(normal, 0f);
+        float close = Force;
+        Assert.Greater(close, 0f);
+        Assert.IsTrue(wave.enabled);
 
         _camera.orthographicSize = ClosestView;
         yield return null;
         Shockwaves.Emit(Vector2.zero, 2f, Color.white, Vector2.right);
         yield return null;
-        Assert.Greater(Force, normal);
+        Assert.Greater(Force, close);
 
         yield return new WaitForSecondsRealtime(0.6f);
         Assert.AreEqual(0f, Force);
@@ -75,11 +82,11 @@ public class CameraShakeTests : BallPlayModeTests
         yield return CreateView(ClosestView);
 
         // The hardest impact of a normal ball
-        Shockwaves.EmitImpact(Vector2.zero, Vector2.right * 25f, 1f);
+        Shockwaves.EmitImpact(Vector2.zero, Vector2.right * 25f, 1f, Color.red);
         yield return null;
         Assert.AreEqual(0f, Force);
 
-        Shockwaves.EmitImpact(new Vector2(15f, 0f), Vector2.right * 25f, 2f);
+        Shockwaves.EmitImpact(new Vector2(15f, 0f), Vector2.right * 25f, 2f, Color.red);
         yield return null;
         Assert.AreEqual(0f, Force);
     }
@@ -98,7 +105,8 @@ public class CameraShakeTests : BallPlayModeTests
     [UnityTest]
     public IEnumerator BrownBall_ShakesTheCameraWhenItSlams()
     {
-        yield return CreateView(NormalView);
+        yield return CreateView(CloseView);
+        _camera.transform.position = new Vector3(0f, GameZone.Instance.MinY + CloseView, -10f);
         Spawn("BrownBallSO", new Vector2(1f, 0f));
 
         float strongest = 0f;
@@ -107,7 +115,7 @@ public class CameraShakeTests : BallPlayModeTests
             yield return null;
             strongest = Mathf.Max(strongest, Force);
         }
-        Debug.Log($"[CameraShakeTests] Force of a brown ball that slams, normal view: {strongest:F2}");
+        Debug.Log($"[CameraShakeTests] Force of a brown ball that slams, close view: {strongest:F2}");
         Assert.Greater(strongest, 0.1f);
     }
 

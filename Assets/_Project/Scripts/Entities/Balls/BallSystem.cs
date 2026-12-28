@@ -12,8 +12,18 @@ public class BallSystem : MonoBehaviour
 {
     private static readonly List<BallEntity> _balls = new List<BallEntity>();
 
+    /// <summary>
+    /// Speed a free ball never passes.
+    /// </summary>
+    public static float MaxBallSpeed { get; private set; } = Mathf.Infinity;
+
     [Tooltip("Speed a free ball never passes, even hit by an object dragged very fast. Keep it above the bumper (22) and the First Ball leaving the black hole (24).")]
     [SerializeField] private float _maxBallSpeed = 25f;
+
+    private void Awake()
+    {
+        MaxBallSpeed = _maxBallSpeed;
+    }
 
     /// <summary>
     /// Starts to run a ball.

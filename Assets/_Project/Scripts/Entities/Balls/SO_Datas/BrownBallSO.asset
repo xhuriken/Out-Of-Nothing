@@ -19,4 +19,5 @@ MonoBehaviour:
   radius: 0.3
   pointValue: 3
   shockwavePower: 3
+  shocksEverything: 1
   prefab: {fileID: 1444184337667997241, guid: 02b19a10bbff2384da5c4fdfd0ed96fe, type: 3}

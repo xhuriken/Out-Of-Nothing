@@ -161,8 +161,8 @@ public class BallCaptureHandler : MonoBehaviour
     /// <param name="duration">Time before the new ball leaves.</param>
     /// <param name="exitDirection">Where the new ball goes.</param>
     /// <param name="ejectionForce">Speed of the new ball once it is out.</param>
-    /// <param name="onEjected">Called at the end.</param>
-    public void TransformCapturedBall(BallDataSO newData, float duration, Vector2 exitDirection, float ejectionForce, System.Action onEjected = null)
+    /// <param name="onEjected">Called at the end, with the new ball.</param>
+    public void TransformCapturedBall(BallDataSO newData, float duration, Vector2 exitDirection, float ejectionForce, System.Action<BallEntity> onEjected = null)
     {
         BallEntity oldBall = CapturedBall;
 
@@ -191,7 +191,7 @@ public class BallCaptureHandler : MonoBehaviour
                 {
                     ClearReference();
                     Eject(newBall, exitDirection, ejectionForce);
-                    onEjected?.Invoke();
+                    onEjected?.Invoke(newBall);
                 });
         });
     }

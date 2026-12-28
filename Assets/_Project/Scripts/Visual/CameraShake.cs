@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.Rendering.PostProcessing;
 
 /// <summary>
-/// Shakes the picture when something hits hard, and bends its colors for a moment. The closer the camera, the stronger.
+/// Shakes the picture when something hits hard, and bends its colors for a moment. The closer the camera, the stronger, and nothing from the normal view.
 /// Only the picture moves: the camera stays in place, so the zoom, the drag and the aim of the mouse never feel it.
 /// Sits on a child of the BallPoolManager, with the volume that holds the effects. Costs nothing when nothing shakes.
 /// </summary>
@@ -61,7 +61,7 @@ public class CameraShake : MonoBehaviour
     }
 
     /// <summary>
-    /// Shakes the camera for an impact in the view. It fades with the zoom, and is gone from far.
+    /// Shakes the camera for an impact in the view. It fades with the zoom, and is gone in the normal view.
     /// </summary>
     /// <param name="strength">Strength of the impact, 1 for the hardest one of a normal ball. The camera shakes above it, fully at 2.</param>
     /// <param name="direction">Where the impact pushes, none for an explosion.</param>

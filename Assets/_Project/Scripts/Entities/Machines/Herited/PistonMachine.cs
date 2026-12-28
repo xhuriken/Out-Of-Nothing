@@ -1,4 +1,3 @@
-using Shapes;
 using UnityEngine;
 
 /// <summary>
@@ -34,26 +33,19 @@ public class PistonMachine : MachineEntity
     /// </summary>
     [SerializeField] private Collider2D _headFootprint;
     /// <summary>
-    /// Disc that grows in the box with the stored energy.
+    /// Everything that shows the stored energy.
     /// </summary>
-    [SerializeField] private Disc _core;
+    [SerializeField] private PistonElectricity _electricity;
 
     [Header("Settings")]
-    /// <summary>
-    /// When the piston is hit, the energy produced is proportional to the energy of the impact: weight x speed x speed.
-    /// This variable is a multiplier for that energy calculation.
-    /// </summary>
-    [SerializeField] private float _energyProducedIntensity = 0.3f;
+    [Tooltip("Force of an impact (weight x speed) the piston takes without giving energy. A normal ball reaches 25 at most, a brown one that falls about 100.")]
+    [SerializeField] private float _resistance = 20f;
+    [Tooltip("Energy given by each unit of force above the resistance.")]
+    [SerializeField] private float _energyPerForce = 1.7f;
     [SerializeField] private float _transformationDuration = 0.6f;
-    [SerializeField] private float _ejectionForce = 6f;
-
-    [Header("Core Animation")]
-    [SerializeField] private float _coreRadius = 0.24f;
-    [Tooltip("Part of the core that fills up in one second.")]
-    [SerializeField] private float _coreFillSpeed = 3f;
+    [SerializeField] private float _ejectionForce = 10f;
 
     private LayerMask _ballLayers;
-    private float _shownFill;
 
     protected override void Awake()
     {
@@ -62,10 +54,16 @@ public class PistonMachine : MachineEntity
         _head.Hit += AddImpact;
     }
 
-    private void AddImpact(float impact)
+    /// <summary>
+    /// Turns the force of a hit into energy. Only what the piston cannot resist counts, so one heavy hit gives far more than many light ones.
+    /// </summary>
+    private void AddImpact(float force)
     {
-        // We clamp between 0 and Max !
-        CurrentEnergy = Mathf.Clamp(CurrentEnergy + impact * _energyProducedIntensity, 0f, _maxStorage);
+        float energy = (force - _resistance) * _energyPerForce;
+        if (energy <= 0f) return;
+
+        CurrentEnergy = Mathf.Min(CurrentEnergy + energy, _maxStorage);
+        if (IsOnScreen) _electricity.Strike(Mathf.Clamp01(energy / _maxStorage));
     }
 
     // I choose the fixed update because if we have a lag, i dont want the machine to be desync with other...
@@ -82,17 +80,14 @@ public class PistonMachine : MachineEntity
             // The new ball leaves by the side: the piston is above. It crosses the machine, like in the other ones
             Vector2 right = transform.right;
             Vector2 exit = Vector2.Dot(_captureHandler.EntryDirection, right) > 0f ? -right : right;
-            _captureHandler.TransformCapturedBall(_ballOut, _transformationDuration, exit, _ejectionForce);
+            _electricity.Forge(_transformationDuration);
+            _captureHandler.TransformCapturedBall(_ballOut, _transformationDuration, exit, _ejectionForce, ball => _electricity.Eject(ball, exit));
         }
     }
 
     private void Update()
     {
-        float fill = CurrentEnergy / _maxStorage;
-        if (_shownFill == fill || !IsOnScreen) return;
-
-        _shownFill = Mathf.MoveTowards(_shownFill, fill, _coreFillSpeed * Time.deltaTime);
-        _core.Radius = _coreRadius * Mathf.Sqrt(_shownFill);
+        _electricity.Charge = CurrentEnergy / _maxStorage;
     }
 
     public override bool OnDragStart()

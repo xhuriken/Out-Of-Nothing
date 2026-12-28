@@ -12,7 +12,7 @@ public class CameraController : MonoBehaviour
     public static CameraController Instance { get; private set; }
 
     [Header("Zoom Limits & Sensitivity")]
-    [Tooltip("Size of the normal view, the one the game starts with. What must feel the same at every zoom is measured from it.")]
+    [Tooltip("Size of the normal view, the one the game starts with. What must feel the same at every zoom is measured from it. Closer than it, the zoom bar is red and the picture reacts to impacts.")]
     [SerializeField] private float _normalViewSize = 9.8f;
 
     [Tooltip("Maximum zoom (smallest orthographic size allowed).")]
@@ -26,10 +26,6 @@ public class CameraController : MonoBehaviour
 
     [Tooltip("How many notches one notch counts for when holding Control.")]
     [SerializeField] private float _ctrlZoomMultiplier = 5f;
-
-    [Header("Proximity")]
-    [Tooltip("From this many normal views, the camera is far: the picture no longer reacts to impacts.")]
-    [SerializeField] private float _farViewScale = 2.5f;
 
     private Camera _camera;
     private float _targetOrthoSize;
@@ -263,11 +259,16 @@ public class CameraController : MonoBehaviour
     }
 
     /// <summary>
-    /// Gets how close the camera is to the game: 1 at the closest zoom, 0 from far. Halving the view always adds the same amount.
-    /// All that gets stronger from close reads it. It is 1 when the scene has no camera controller.
+    /// Gets how close the camera is to the game: 0 in the normal view and farther, 1 at the closest zoom. Halving the view always adds the same amount.
+    /// All that only shows from close reads it. It is 1 when the scene has no camera controller.
     /// </summary>
     public static float Proximity => Instance == null ? 1f : Mathf.InverseLerp(
-        Mathf.Log(Instance._normalViewSize * Instance._farViewScale), Mathf.Log(Instance._maxZoomSize), Mathf.Log(Instance.CurrentOrthoSize));
+        Mathf.Log(Instance._normalViewSize), Mathf.Log(Instance._maxZoomSize), Mathf.Log(Instance.CurrentOrthoSize));
+
+    /// <summary>
+    /// Gets the size of the normal view, the one the game starts with.
+    /// </summary>
+    public float NormalViewSize => _normalViewSize;
 
     /// <summary>
     /// Gets the maximum zoom size (smallest orthographic size allowed).

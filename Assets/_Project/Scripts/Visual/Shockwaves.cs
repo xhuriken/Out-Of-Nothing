@@ -2,7 +2,8 @@ using UnityEngine;
 using UnityEngine.Rendering;
 
 /// <summary>
-/// Draws the shockwaves of all the balls: a ring that grows and bends what is behind it.
+/// Draws the shockwaves: the picture breaks like a window around an impact, then repairs itself.
+/// They only show when the camera is closer than the normal view, and get stronger as it comes closer.
 /// All the waves are in one mesh, so they cost one draw, and nothing at all when there is none.
 /// Sits on a child of the BallPoolManager.
 /// </summary>
@@ -16,11 +17,9 @@ public class Shockwaves : MonoBehaviour
     [SerializeField] private float _maxImpactSpeed = 25f;
 
     [Header("Look")]
-    [Tooltip("Radius of a wave of strength 1.")]
-    [SerializeField] private float _radius = 1.4f;
-    [SerializeField] private float _duration = 0.55f;
-    [Tooltip("Light on the edge of the wave of an impact. Keep it faint: it only shows where the wave is when there is nothing behind to bend.")]
-    [SerializeField] private Color _impactLight = new Color(0.2f, 0.2f, 0.2f);
+    [Tooltip("Radius of a wave of strength 1. It grows with the square root of the strength, so the wave of a normal ball is not lost next to the one of a brown ball.")]
+    [SerializeField] private float _radius = 2.6f;
+    [SerializeField] private float _duration = 0.75f;
 
     // More waves than this at the same time would only be noise
     private const int Capacity = 32;
@@ -28,9 +27,11 @@ public class Shockwaves : MonoBehaviour
     private struct Wave
     {
         public Vector2 Center;
+        public Vector2 Direction;
         public Color32 Color;
         public float Strength; // 0 for a free place
         public float StartTime;
+        public float Seed;
     }
 
     private struct Vertex
@@ -38,13 +39,15 @@ public class Shockwaves : MonoBehaviour
         public Vector3 Position;
         public Color32 Color;
         public Vector4 Wave; // Place in the quad, age, radius
+        public Vector4 Shape; // Direction, seed, strength of the effect
     }
 
     private static readonly VertexAttributeDescriptor[] VertexLayout =
     {
         new VertexAttributeDescriptor(VertexAttribute.Position),
         new VertexAttributeDescriptor(VertexAttribute.Color, VertexAttributeFormat.UNorm8, 4),
-        new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 4)
+        new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 4),
+        new VertexAttributeDescriptor(VertexAttribute.TexCoord1, VertexAttributeFormat.Float32, 4)
     };
 
     private static readonly Vector2[] Corners = { new Vector2(-1f, -1f), new Vector2(-1f, 1f), new Vector2(1f, 1f), new Vector2(1f, -1f) };
@@ -93,17 +96,19 @@ public class Shockwaves : MonoBehaviour
     }
 
     /// <summary>
-    /// Makes the wave of an impact: it only bends what is behind it. The faster the impact, the stronger the wave.
+    /// Makes the wave of an impact. It does not glow: it only breaks what is behind it. The faster the impact, the larger the wave.
     /// </summary>
     /// <param name="point">Place of the impact.</param>
     /// <param name="velocity">Velocity of the ball towards what it hits.</param>
     /// <param name="power">Multiplies the strength of the wave: a heavy ball has more.</param>
-    public static void EmitImpact(Vector2 point, Vector2 velocity, float power)
+    /// <param name="color">Color of the ball, for the light in the cracks.</param>
+    public static void EmitImpact(Vector2 point, Vector2 velocity, float power, Color color)
     {
         float speed = velocity.magnitude;
         if (_instance == null || speed <= _instance._minImpactSpeed) return;
 
-        Emit(point, Mathf.InverseLerp(_instance._minImpactSpeed, _instance._maxImpactSpeed, speed) * power, _instance._impactLight, velocity / speed);
+        color.a = 0f;
+        Emit(point, Mathf.InverseLerp(_instance._minImpactSpeed, _instance._maxImpactSpeed, speed) * power, color, velocity / speed);
     }
 
     /// <summary>
@@ -111,17 +116,17 @@ public class Shockwaves : MonoBehaviour
     /// </summary>
     /// <param name="center">Where it starts.</param>
     /// <param name="strength">Its size: 1 for the hardest impact of a normal ball.</param>
-    /// <param name="color">Light on the edge of the ring.</param>
+    /// <param name="color">Light of the wave. With an alpha of 0, only the cracks have it.</param>
     /// <param name="direction">Where the impact pushes, none for an explosion.</param>
     public static void Emit(Vector2 center, float strength, Color color, Vector2 direction = default)
     {
-        if (_instance == null || !CameraController.IsInView(center, _instance._radius * strength)) return;
+        if (_instance == null || CameraController.Proximity == 0f || !CameraController.IsInView(center, _instance.GetRadius(strength))) return;
 
-        _instance.Add(center, strength, color);
+        _instance.Add(center, strength, color, direction);
         CameraShake.Shock(strength, direction);
     }
 
-    private void Add(Vector2 center, float strength, Color color)
+    private void Add(Vector2 center, float strength, Color color, Vector2 direction)
     {
         // Take the place of the weakest wave: a small impact never hides a big one
         int weakest = 0;
@@ -132,12 +137,22 @@ public class Shockwaves : MonoBehaviour
         if (_waves[weakest].Strength >= strength) return;
 
         // The colors of a mesh go to the shader as they are, and the project works in linear space
-        _waves[weakest] = new Wave { Center = center, Color = color.linear, Strength = strength, StartTime = Time.time };
+        _waves[weakest] = new Wave
+        {
+            Center = center,
+            Direction = direction,
+            Color = color.linear,
+            Strength = strength,
+            StartTime = Time.time,
+            Seed = Random.value
+        };
         enabled = true;
     }
 
     private void LateUpdate()
     {
+        // The square root makes the waves clear soon after the normal view. A zoom out hides the running ones
+        float visibility = Mathf.Sqrt(CameraController.Proximity);
         int count = 0;
         for (int i = 0; i < Capacity; i++)
         {
@@ -145,7 +160,7 @@ public class Shockwaves : MonoBehaviour
 
             float age = (Time.time - _waves[i].StartTime) / _duration;
             if (age >= 1f) _waves[i].Strength = 0f;
-            else WriteQuad(count++, _waves[i], age);
+            else WriteQuad(count++, _waves[i], age, visibility);
         }
 
         _renderer.enabled = count > 0;
@@ -156,17 +171,19 @@ public class Shockwaves : MonoBehaviour
         _mesh.SetSubMesh(0, new SubMeshDescriptor(0, count * 6), NoCheck);
     }
 
-    private void WriteQuad(int index, in Wave wave, float age)
+    private float GetRadius(float strength) => _radius * Mathf.Sqrt(strength);
+
+    private void WriteQuad(int index, in Wave wave, float age, float visibility)
     {
-        // The wave starts fast, then slows down
-        float radius = _radius * wave.Strength * (1f - (1f - age) * (1f - age) * (1f - age));
+        float radius = GetRadius(wave.Strength);
         for (int i = 0; i < 4; i++)
         {
             _vertices[index * 4 + i] = new Vertex
             {
                 Position = wave.Center + Corners[i] * radius,
                 Color = wave.Color,
-                Wave = new Vector4(Corners[i].x, Corners[i].y, age, radius)
+                Wave = new Vector4(Corners[i].x, Corners[i].y, age, radius),
+                Shape = new Vector4(wave.Direction.x, wave.Direction.y, wave.Seed, visibility)
             };
         }
     }

@@ -140,6 +140,11 @@ public class BallEntity : MonoBehaviour, IDraggable
 
     public CircleCollider2D Collider => _collider;
 
+    /// <summary>
+    /// Real weight of the ball. The mass of its body is higher for a moment when it leaves a machine or splits.
+    /// </summary>
+    public float Weight => _originalMass;
+
     private void Awake()
     {
         _rb = GetComponent<Rigidbody2D>();
@@ -258,7 +263,10 @@ public class BallEntity : MonoBehaviour, IDraggable
         ContactPoint2D contact = collision.GetContact(0);
         Vector2 impactVelocity = contact.normal * Vector2.Dot(_passport.TrueVelocity, contact.normal);
         // PLAY SOUND EFFECT (LATER)
-        Shockwaves.EmitImpact(contact.point, impactVelocity, _data.shockwavePower);
+        if (_data.shocksEverything || collision.gameObject.TryGetComponent(out GameZone _))
+        {
+            Shockwaves.EmitImpact(contact.point, impactVelocity, _data.shockwavePower, _data.color);
+        }
 
         _behavior?.OnBallCollisionEnter(this, collision);
     }

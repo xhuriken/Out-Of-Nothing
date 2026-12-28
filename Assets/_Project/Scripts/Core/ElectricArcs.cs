@@ -2,9 +2,9 @@ using UnityEngine;
 using UnityEngine.Rendering;
 
 /// <summary>
-/// Draws the electric arcs between the energy nodes: jitter for the electricity effect, and alpha fading with the distance.
+/// Draws electric arcs, between the energy nodes or inside a machine: jitter for the electricity effect, and alpha fading with the distance.
 /// All the arcs are in one mesh, so a thousand of them cost one draw.
-/// It has no update of its own: the EnergyManager clears it, adds the arcs to draw, then shows them.
+/// It has no update of its own: its owner (the EnergyManager, a piston) clears it, adds the arcs to draw, then shows them.
 /// </summary>
 [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
 public class ElectricArcs : MonoBehaviour
@@ -34,7 +34,7 @@ public class ElectricArcs : MonoBehaviour
         new VertexAttributeDescriptor(VertexAttribute.Color, VertexAttributeFormat.UNorm8, 4)
     };
 
-    // The EnergyManager only adds arcs that are on the screen, so Unity has nothing to measure
+    // Its owner only adds arcs that are on the screen, so Unity has nothing to measure
     private static readonly Bounds AlwaysVisible = new Bounds(Vector3.zero, Vector3.one * 100000f);
 
     // Random moves drawn once, that the arcs read from another place at each new shape. A power of two.
@@ -67,9 +67,6 @@ public class ElectricArcs : MonoBehaviour
         _mesh = new Mesh { name = "Electric Arcs", bounds = AlwaysVisible };
         _mesh.MarkDynamic();
         GetComponent<MeshFilter>().sharedMesh = _mesh;
-
-        // The mesh is in world space
-        transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
 
         // The colors of a mesh go to the shader as they are, and the project works in linear space
         _activeColor = _activeColor.linear;
@@ -110,15 +107,33 @@ public class ElectricArcs : MonoBehaviour
     /// <param name="isActive">True if energy flows: the arc is golden and trembles. Else it is gray and straight.</param>
     public void Add(in EnergyTopology.Node from, in EnergyTopology.Node to, bool isActive)
     {
-        if ((Count + 1) * VerticesPerArc > _vertices.Length) Grow();
-
         // The arc becomes transparent, then thin, as the nodes move away from each other
         float strength = Mathf.Clamp01(1f - Vector2.Distance(from.Position, to.Position) / (from.LinkRadius + to.LinkRadius));
         Color color = isActive ? _activeColor : _waitingColor;
         color.a *= strength * strength;
 
-        PlacePoints(from, to, isActive);
-        WriteRibbon(color, Mathf.Clamp01(strength / 0.2f));
+        // It goes from the edge of a node to the edge of the other one
+        Vector2 direction = (to.Position - from.Position).normalized;
+        Add(from.Position + direction * from.BodyRadius, to.Position - direction * to.BodyRadius, color, Mathf.Clamp01(strength / 0.2f), isActive);
+    }
+
+    /// <summary>
+    /// Adds an active arc between two places.
+    /// </summary>
+    /// <param name="strength">From 0 to 1: a weak arc is thin and transparent.</param>
+    public void Add(Vector2 start, Vector2 end, float strength)
+    {
+        Color color = _activeColor;
+        color.a *= strength;
+        Add(start, end, color, strength, true);
+    }
+
+    private void Add(Vector2 start, Vector2 end, Color color, float widthFactor, bool isActive)
+    {
+        if ((Count + 1) * VerticesPerArc > _vertices.Length) Grow();
+
+        PlacePoints(start, end, isActive);
+        WriteRibbon(color, widthFactor);
         Count++;
     }
 
@@ -130,26 +145,25 @@ public class ElectricArcs : MonoBehaviour
         _renderer.enabled = Count > 0;
         if (Count == 0) return;
 
+        // The mesh is in world space, even inside a machine that moves
+        transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+
         int vertexCount = Count * VerticesPerArc;
         _mesh.SetVertexBufferData(_vertices, 0, 0, vertexCount, 0, MeshUpdateFlags.DontRecalculateBounds);
         _mesh.SetSubMesh(0, new SubMeshDescriptor(0, Count * IndicesPerArc) { bounds = AlwaysVisible, vertexCount = vertexCount }, MeshUpdateFlags.DontRecalculateBounds);
     }
 
     /// <summary>
-    /// Calculates the positions of the points between the edges of the two nodes.
+    /// Calculates the positions of the points between the two ends.
     /// </summary>
-    private void PlacePoints(in EnergyTopology.Node from, in EnergyTopology.Node to, bool isActive)
+    private void PlacePoints(Vector2 start, Vector2 end, bool isActive)
     {
-        Vector2 direction = (to.Position - from.Position).normalized;
-        Vector2 start = from.Position + direction * from.BodyRadius;
-        Vector2 end = to.Position - direction * to.BodyRadius;
-
         int last = _segmentCount - 1;
         Vector2 step = (end - start) / last;
         for (int i = 0; i <= last; i++) _points[i] = start + step * i;
         if (!isActive) return;
 
-        // Keep endpoints locked to the hulls, jitter the middle only if the arc is active (carrying energy)
+        // Keep endpoints locked, jitter the middle only if the arc is active (carrying energy)
         int jitter = _firstJitter + Count * _segmentCount;
         for (int i = 1; i < last; i++) _points[i] += _jitter[(jitter + i) & (JitterCount - 1)];
     }
