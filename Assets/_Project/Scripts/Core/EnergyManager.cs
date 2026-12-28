@@ -14,7 +14,7 @@ public class EnergyManager : MonoBehaviour
     [SerializeField] private bool _enableLogs = false;
 
     [Header("Arc Settings")]
-    [SerializeField] private ElectricArc _arcPrefab;
+    [SerializeField] private ElectricArcs _arcPrefab;
 
     // _nodes[i] is the node i of the topology
     private readonly List<IEnergyNode> _nodes = new List<IEnergyNode>();
@@ -23,12 +23,13 @@ public class EnergyManager : MonoBehaviour
     // _networks[i] is the network i of the topology. The list only grows: networks are filled again, not replaced.
     private readonly List<EnergyNetwork> _networks = new List<EnergyNetwork>();
 
-    // The first arcs show the links, in the same order. The next ones show the preview.
-    private readonly List<ElectricArc> _arcs = new List<ElectricArc>();
-    private Material _arcMaterial;
-    private int _shownArcCount;
+    private ElectricArcs _arcs;
     private int _shownLinksVersion;
     private float _nextArcRefresh;
+
+    // What ReadNodes() saw. The moves add up until the arcs are drawn again.
+    private bool _isDragging;
+    private bool _haveNodesMoved;
 
     /// <summary>
     /// True if the electricity writes its debug logs. One switch for all of its scripts.
@@ -44,9 +45,7 @@ public class EnergyManager : MonoBehaviour
         }
 
         Instance = this;
-
-        // White, because each arc carries its own color
-        _arcMaterial = new Material(_arcPrefab.GetComponent<LineRenderer>().sharedMaterial) { color = Color.white };
+        _arcs = Instantiate(_arcPrefab, transform);
     }
 
     /// <summary>
@@ -55,7 +54,6 @@ public class EnergyManager : MonoBehaviour
     private void OnDestroy()
     {
         if (Instance == this) Instance = null;
-        Destroy(_arcMaterial);
     }
 
     private void OnEnable()
@@ -114,18 +112,21 @@ public class EnergyManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Gives the positions of the nodes to the topology. Returns true if the player holds at least one of them.
+    /// Gives the positions of the nodes to the topology.
     /// </summary>
-    private bool ReadNodes()
+    private void ReadNodes()
     {
-        bool isDragging = false;
+        _isDragging = false;
         for (int i = 0; i < _nodes.Count; i++)
         {
-            bool isDragged = _nodes[i].IsBeingDragged;
-            _topology.Move(i, _nodes[i].Position, isDragged);
-            isDragging |= isDragged;
+            IEnergyNode node = _nodes[i];
+            Vector2 position = node.Position;
+            bool isDragged = node.IsBeingDragged;
+
+            _isDragging |= isDragged;
+            _haveNodesMoved |= position != _topology.GetNode(i).Position;
+            _topology.Move(i, position, isDragged);
         }
-        return isDragging;
     }
 
     #region Networks
@@ -155,24 +156,28 @@ public class EnergyManager : MonoBehaviour
     #region Arcs
     private void LateUpdate()
     {
-        bool isDragging = ReadNodes();
+        ReadNodes();
 
-        bool refresh = Time.time >= _nextArcRefresh || _shownLinksVersion != _topology.LinksVersion;
+        bool refresh = Time.time >= _nextArcRefresh;
         if (refresh)
         {
-            _nextArcRefresh = Time.time + _arcPrefab.RefreshPeriod;
-            _shownLinksVersion = _topology.LinksVersion;
+            _nextArcRefresh = Time.time + _arcs.RefreshPeriod;
+            _arcs.ChangeShapes();
         }
 
-        DrawLinks(refresh);
-        int arcCount = _topology.LinkCount;
-        if (isDragging) arcCount += DrawPreview(arcCount);
+        // Between two shapes, the arcs only follow what changes
+        if (!refresh && !_isDragging && !_haveNodesMoved && _shownLinksVersion == _topology.LinksVersion) return;
 
-        for (int i = arcCount; i < _shownArcCount; i++) _arcs[i].Hide();
-        _shownArcCount = arcCount;
+        _haveNodesMoved = false;
+        _shownLinksVersion = _topology.LinksVersion;
+
+        _arcs.Clear();
+        DrawLinks();
+        if (_isDragging) DrawPreview();
+        _arcs.Show();
     }
 
-    private void DrawLinks(bool refresh)
+    private void DrawLinks()
     {
         for (int i = 0; i < _topology.LinkCount; i++)
         {
@@ -181,24 +186,24 @@ public class EnergyManager : MonoBehaviour
             ref readonly EnergyTopology.Node second = ref _topology.GetNode(link.B);
 
             // The preview draws the arcs of the nodes in the player's hand
-            if (first.IsDragged || second.IsDragged) GetArc(i).Hide();
-            else GetArc(i).Draw(first, second, _networks[first.Network].IsActive, refresh);
+            if (first.IsDragged || second.IsDragged) continue;
+            if (!CameraController.IsInView(first.Position, first.LinkRadius + second.LinkRadius)) continue;
+
+            _arcs.Add(first, second, _networks[first.Network].IsActive);
         }
     }
 
     /// <summary>
-    /// Shows the links the dragged nodes would get here, with the arcs that follow firstArc. Returns their number.
+    /// Shows the links the dragged nodes would get here.
     /// </summary>
-    private int DrawPreview(int firstArc)
+    private void DrawPreview()
     {
         int count = _topology.FindPreviewLinks();
         for (int i = 0; i < count; i++)
         {
             EnergyTopology.Link link = _topology.GetPreviewLink(i);
-            bool isActive = IsPowered(link.A) && IsPowered(link.B);
-            GetArc(firstArc + i).Draw(_topology.GetNode(link.A), _topology.GetNode(link.B), isActive, true);
+            _arcs.Add(_topology.GetNode(link.A), _topology.GetNode(link.B), IsPowered(link.A) && IsPowered(link.B));
         }
-        return count;
     }
 
     private bool IsPowered(int index)
@@ -209,17 +214,6 @@ public class EnergyManager : MonoBehaviour
 
         EnergyNetwork network = _nodes[index].CurrentNetwork;
         return network != null && network.HasProducers;
-    }
-
-    private ElectricArc GetArc(int index)
-    {
-        if (index == _arcs.Count)
-        {
-            ElectricArc arc = Instantiate(_arcPrefab, transform);
-            arc.Initialize(_arcMaterial);
-            _arcs.Add(arc);
-        }
-        return _arcs[index];
     }
     #endregion
 

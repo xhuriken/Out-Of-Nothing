@@ -1,6 +1,5 @@
 using System;
 using System.Collections;
-using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEditor;
@@ -73,6 +72,18 @@ public class EnergyManagerTests
         for (int i = 0; i < 30; i++) yield return null;
         Assert.That(machine.CurrentEnergy, Is.GreaterThan(energy));
 
+        // Out of the screen the arcs are not drawn, but the energy still flows
+        GameObject camera = new GameObject("Camera", typeof(Camera), typeof(CameraController));
+        camera.GetComponent<Camera>().orthographic = true;
+        camera.transform.position = new Vector3(500f, 0f);
+        energy = machine.CurrentEnergy;
+        for (int i = 0; i < 30; i++) yield return null;
+        Assert.That(ShownArcs(), Is.EqualTo(0));
+        Assert.That(machine.CurrentEnergy, Is.GreaterThan(energy));
+        camera.transform.position = Vector3.zero;
+        for (int i = 0; i < 10; i++) yield return null;
+        Assert.That(ShownArcs(), Is.EqualTo(3));
+
         // A ball that goes back to the pool takes its two arcs with it, without waiting for a tick
         BallPoolManager.Instance.ReleaseBall(nearCable);
         yield return null;
@@ -140,7 +151,9 @@ public class EnergyManagerTests
 
     private static int ShownArcs()
     {
-        return Object.FindObjectsByType<ElectricArc>(FindObjectsSortMode.None).Count(arc => arc.GetComponent<LineRenderer>().enabled);
+        ElectricArcs arcs = Object.FindAnyObjectByType<ElectricArcs>();
+        Assert.That(arcs.GetComponent<MeshRenderer>().enabled, Is.EqualTo(arcs.Count > 0));
+        return arcs.Count;
     }
 
     private static int TickSubscribers()

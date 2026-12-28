@@ -19,7 +19,7 @@ Entre deux ticks, l'énergie ne bouge plus. Seul l'affichage continue : le derni
 | `EnergyManager` | La liste des nœuds, le déroulé du tick, le dessin des arcs. |
 | `EnergyTopology` | Qui est relié à qui, dans quel réseau, à quelle distance d'un générateur. |
 | `EnergyNetwork` | Le partage de l'énergie dans un groupe de nœuds reliés. |
-| `ElectricArc` | L'apparence d'un arc. |
+| `ElectricArcs` | L'apparence des arcs, tous dans un seul maillage. |
 
 ## 2. Les nœuds
 
@@ -72,13 +72,13 @@ Le manque d'énergie ralentit aussi les machines (`Efficiency`, lu par `MachineE
 
 `PowerTickManager.Smooth(énergie, dernierTransfert)` donne la valeur à montrer. Les jauges des machines (`MachineEntity.ShownEnergy`) et la couleur des boules jaunes passent par là. Le gameplay et la sauvegarde lisent toujours `CurrentEnergy`.
 
-Les arcs n'ont pas d'`Update` : `EnergyManager.LateUpdate` les dessine tous dans une boucle.
+Les arcs n'ont pas d'`Update` : `EnergyManager.LateUpdate` vide le maillage d'`ElectricArcs`, y ajoute les arcs à montrer, puis l'envoie à la carte graphique. Il le refait à chaque nouvelle forme (toutes les 0,04 s), et entre deux formes seulement si un nœud ou un lien a changé. Les liens hors de la caméra n'y sont pas.
 
-- **Doré et tremblant** : le réseau a de l'énergie et sert une machine (elle se remplit ou elle est pleine). Nouvelle forme toutes les 0,04 s.
+- **Doré et tremblant** : le réseau a de l'énergie et sert une machine (elle se remplit ou elle est pleine).
 - **Gris et droit** : le lien existe, mais rien ne circule. Il suit ses nœuds à chaque image.
 - **Aperçu** : les arcs d'un nœud tenu par le joueur. Dorés si les deux côtés ont de l'énergie.
 
-L'arc va d'un bord à l'autre des deux nœuds. Il devient transparent puis fin avec la distance. Tous les arcs partagent un matériau blanc, la couleur est dans la ligne, donc ils sont dessinés ensemble.
+L'arc va d'un bord à l'autre des deux nœuds. Il devient transparent puis fin avec la distance. La couleur est dans les sommets du maillage et le matériau est blanc, donc mille arcs coûtent un seul dessin.
 
 ## 6. Les machines (`MachineEntity`)
 
