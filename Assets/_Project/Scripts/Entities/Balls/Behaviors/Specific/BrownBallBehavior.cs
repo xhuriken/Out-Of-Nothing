@@ -16,6 +16,14 @@ public class BrownBallBehavior : BallBehavior
     private PhysicsPriority _physicsPriority = PhysicsPriority.Behavior;
 
     /// <summary>
+    /// Initial setup for the behavior.
+    /// </summary>
+    public override void Initialize(BallEntity ball)
+    {
+        _isBouncing = false;
+    }
+
+    /// <summary>
     /// Applies vertical force or processes pause state.
     /// </summary>
     public override void ExecuteFixedUpdate(BallEntity ball, float fixedDeltaTime)

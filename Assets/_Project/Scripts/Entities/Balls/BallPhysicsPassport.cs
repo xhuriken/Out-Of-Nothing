@@ -80,6 +80,7 @@ public class BallPhysicsPassport : MonoBehaviour
         if (isLocked)
         {
             _rb.linearVelocity = Vector2.zero;
+            _rb.angularVelocity = 0f;
             _nextVelocity = Vector2.zero;
             _hasOverrideThisFrame = false;
         }
