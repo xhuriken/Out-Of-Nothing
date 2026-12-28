@@ -10,7 +10,7 @@ public class ButtonHoverEffect : MonoBehaviour, IPointerEnterHandler, IPointerEx
 
     [Header("Hover Settings")]
     public float moveDistance = 20f;
-    public float scalePunch = 1.05f;   // Grossit de 5% par rapport à sa taille de base
+    public float scalePunch = 1.05f;   // Grossit de 5% par rapport Ã  sa taille de base
     public float duration = 0.25f;
 
     private Vector2 originalTextPos;
@@ -24,10 +24,10 @@ public class ButtonHoverEffect : MonoBehaviour, IPointerEnterHandler, IPointerEx
     }
 
     // On utilise OnEnable pour choper la taille une fois que le MenuController 
-    // a fini de lui donner sa taille finale de déploiement.
+    // a fini de lui donner sa taille finale de dÃ©ploiement.
     private void OnEnable()
     {
-        // On attend la fin de la frame pour lire la vraie taille scale après DOTween
+        // On attend la fin de la frame pour lire la vraie taille scale aprÃ¨s DOTween
         DOVirtual.DelayedCall(0.01f, () => {
             if (this == null || buttonRect == null) return;
 
@@ -49,7 +49,7 @@ public class ButtonHoverEffect : MonoBehaviour, IPointerEnterHandler, IPointerEx
         // Glissement du texte
         textRect.DOAnchorPosX(originalTextPos.x + moveDistance, duration).SetEase(Ease.OutCubic);
 
-        // Grossissement basé sur sa VRAIE taille (baseScale)
+        // Grossissement basÃ© sur sa VRAIE taille (baseScale)
         buttonRect.DOScale(baseScale * scalePunch, duration).SetEase(Ease.OutCubic);
     }
 
@@ -58,7 +58,7 @@ public class ButtonHoverEffect : MonoBehaviour, IPointerEnterHandler, IPointerEx
         textRect.DOKill();
         buttonRect.DOKill();
 
-        // Le texte et le bouton reviennent à leur état d'origine exact
+        // Le texte et le bouton reviennent Ã  leur Ã©tat d'origine exact
         textRect.DOAnchorPosX(originalTextPos.x, duration).SetEase(Ease.OutCubic);
         buttonRect.DOScale(baseScale, duration).SetEase(Ease.OutCubic);
     }

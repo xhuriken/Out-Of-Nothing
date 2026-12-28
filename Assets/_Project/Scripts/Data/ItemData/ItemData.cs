@@ -10,15 +10,15 @@ public class ItemData : ScriptableObject
     public string description;         
 
     [Header("Visuel")]
-    [Tooltip("Le prefab de prévisualisation (contenant les shapes)")]
+    [Tooltip("Le prefab de prÃ©visualisation (contenant les shapes)")]
     public GameObject previewPrefab;
     public bool isUnlocked;            
 
     public enum ItemType { Ball, Machine }
-    [Header("Catégorie")]
+    [Header("CatÃ©gorie")]
     public ItemType type;            
 
     [Header("Recette de Craft (Machines Uniquement)")]
-    [Tooltip("Glisse ici les boules nécessaires pour crafter cette machine. Ex: si besoin d'1 rouge et 2 bleues, glisse la rouge 1 fois et la bleue 2 fois.")]
+    [Tooltip("Glisse ici les boules nÃ©cessaires pour crafter cette machine. Ex: si besoin d'1 rouge et 2 bleues, glisse la rouge 1 fois et la bleue 2 fois.")]
     public List<ItemData> craftRecipe; 
 }
