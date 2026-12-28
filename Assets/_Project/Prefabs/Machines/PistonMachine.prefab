@@ -432,6 +432,7 @@ GameObject:
   - component: {fileID: 8156435164421495698}
   - component: {fileID: 4387017922925247670}
   - component: {fileID: 6725991636064141426}
+  - component: {fileID: 5443078251676871491}
   m_Layer: 9
   m_Name: PistonMachine
   m_TagString: Untagged
@@ -479,11 +480,9 @@ MonoBehaviour:
   _isRunning: 1
   _isBeingDragged: 0
   _currentEnergy: 0
-  _ballInside: {fileID: 0}
   _ballOut: {fileID: 0}
   _TargetTransformBall: {fileID: 6494625256538357422}
   _energyProducedIntensity: 0
-  _animationDuration: 0.4
 --- !u!50 &6725991636064141426
 Rigidbody2D:
   serializedVersion: 5
@@ -511,6 +510,21 @@ Rigidbody2D:
   m_SleepingMode: 1
   m_CollisionDetection: 1
   m_Constraints: 4
+--- !u!114 &5443078251676871491
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1730482935677311700}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1f73352f9e2d2a849bec46cbbf696b15, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BallCaptureHandler
+  _captureMoveDuration: 0.4
+  _captureEase: 24
+  _disableCollisionDuration: 0.5
 --- !u!1 &1848237981481521770
 GameObject:
   m_ObjectHideFlags: 0
