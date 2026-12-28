@@ -90,11 +90,11 @@ public class BallImpactTests : BallPlayModeTests
     {
         var renderer = Object.FindAnyObjectByType<Shockwaves>(FindObjectsInactive.Include).GetComponent<MeshRenderer>();
 
-        Shockwaves.EmitImpact(Vector2.zero, 2f, 1f);
+        Shockwaves.EmitImpact(Vector2.zero, Vector2.right * 2f, 1f);
         yield return null;
         Assert.IsFalse(renderer.enabled);
 
-        Shockwaves.EmitImpact(Vector2.zero, 20f, 1f);
+        Shockwaves.EmitImpact(Vector2.zero, Vector2.right * 20f, 1f);
         yield return null;
         Assert.IsTrue(renderer.enabled);
 

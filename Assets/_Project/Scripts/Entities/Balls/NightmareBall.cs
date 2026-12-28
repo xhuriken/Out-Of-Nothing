@@ -48,11 +48,7 @@ public class NightmareBall : BallBehavior
 
         ball.transform.DOShakePosition(1f, 0.2f, 15).SetUpdate(true);
 
-        if (Camera.main != null)
-        {
-            Camera.main.transform.DOKill();
-            Camera.main.transform.DOShakePosition(0.8f, 0.3f, 12).SetUpdate(true);
-        }
+        CameraShake.Shake(0.75f, 0.8f);
 
         // Start the 10-second expiration timer in real time
         ResetExpirationTimer();
@@ -180,11 +176,7 @@ public class NightmareBall : BallBehavior
         }
 
         // Camera shake matching click count
-        if (Camera.main != null)
-        {
-            Camera.main.transform.DOKill();
-            Camera.main.transform.DOShakePosition(0.15f, 0.05f * _clicks, 25).SetUpdate(true);
-        }
+        CameraShake.Shake(0.125f * _clicks, 0.15f);
 
         if (_clicks >= 20)
         {

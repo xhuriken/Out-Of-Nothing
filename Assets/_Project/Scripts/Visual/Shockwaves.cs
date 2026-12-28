@@ -96,26 +96,29 @@ public class Shockwaves : MonoBehaviour
     /// Makes the wave of an impact: it only bends what is behind it. The faster the impact, the stronger the wave.
     /// </summary>
     /// <param name="point">Place of the impact.</param>
-    /// <param name="speed">Speed of the ball towards what it hits.</param>
+    /// <param name="velocity">Velocity of the ball towards what it hits.</param>
     /// <param name="power">Multiplies the strength of the wave: a heavy ball has more.</param>
-    public static void EmitImpact(Vector2 point, float speed, float power)
+    public static void EmitImpact(Vector2 point, Vector2 velocity, float power)
     {
+        float speed = velocity.magnitude;
         if (_instance == null || speed <= _instance._minImpactSpeed) return;
 
-        Emit(point, Mathf.InverseLerp(_instance._minImpactSpeed, _instance._maxImpactSpeed, speed) * power, _instance._impactLight);
+        Emit(point, Mathf.InverseLerp(_instance._minImpactSpeed, _instance._maxImpactSpeed, speed) * power, _instance._impactLight, velocity / speed);
     }
 
     /// <summary>
-    /// Makes a wave.
+    /// Makes a wave. A strong one also shakes the camera.
     /// </summary>
     /// <param name="center">Where it starts.</param>
     /// <param name="strength">Its size: 1 for the hardest impact of a normal ball.</param>
     /// <param name="color">Light on the edge of the ring.</param>
-    public static void Emit(Vector2 center, float strength, Color color)
+    /// <param name="direction">Where the impact pushes, none for an explosion.</param>
+    public static void Emit(Vector2 center, float strength, Color color, Vector2 direction = default)
     {
         if (_instance == null || !CameraController.IsInView(center, _instance._radius * strength)) return;
 
         _instance.Add(center, strength, color);
+        CameraShake.Shock(strength, direction);
     }
 
     private void Add(Vector2 center, float strength, Color color)

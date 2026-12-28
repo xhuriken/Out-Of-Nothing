@@ -11,6 +11,9 @@ public class WhiteBallBehavior : BallBehavior
 {
     [SerializeField] private float _expansionDuration = 1.5f;
 
+    [Tooltip("Strength of the shockwave when the zone grows: 1 for the hardest impact of a normal ball.")]
+    [SerializeField] private float _blastWave = 3f;
+
     [Header("Camera Animation Settings")]
     [Tooltip("The Ease type used for the camera zoom out animation on explosion.")]
     [SerializeField] private Ease _cameraEaseType = Ease.OutElastic;
@@ -45,6 +48,8 @@ public class WhiteBallBehavior : BallBehavior
         {
             Debug.LogWarning("[WhiteBallBehavior] GameZone.Instance is missing!");
         }
+
+        Shockwaves.Emit(ball.transform.position, _blastWave, ball.Data.color);
 
         // Lock the ball physics, disable its collider, and start the expansion animation
         ball.Lock();

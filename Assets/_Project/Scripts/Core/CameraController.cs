@@ -27,6 +27,10 @@ public class CameraController : MonoBehaviour
     [Tooltip("How many notches one notch counts for when holding Control.")]
     [SerializeField] private float _ctrlZoomMultiplier = 5f;
 
+    [Header("Proximity")]
+    [Tooltip("From this many normal views, the camera is far: the picture no longer reacts to impacts.")]
+    [SerializeField] private float _farViewScale = 2.5f;
+
     private Camera _camera;
     private float _targetOrthoSize;
 
@@ -257,6 +261,13 @@ public class CameraController : MonoBehaviour
         // Take the maximum of both constraints so the entire zone is visible
         return Mathf.Max(limitHeight, limitWidth);
     }
+
+    /// <summary>
+    /// Gets how close the camera is to the game: 1 at the closest zoom, 0 from far. Halving the view always adds the same amount.
+    /// All that gets stronger from close reads it. It is 1 when the scene has no camera controller.
+    /// </summary>
+    public static float Proximity => Instance == null ? 1f : Mathf.InverseLerp(
+        Mathf.Log(Instance._normalViewSize * Instance._farViewScale), Mathf.Log(Instance._maxZoomSize), Mathf.Log(Instance.CurrentOrthoSize));
 
     /// <summary>
     /// Gets the maximum zoom size (smallest orthographic size allowed).
