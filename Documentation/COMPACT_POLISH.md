@@ -68,6 +68,9 @@ C'est codé et testé. Personne n'a encore jugé le résultat en jouant : commen
 | Shake | prefab `BallPoolManager` | `_reach`, `_frequency`, `_shockDuration` | 0,04 / 10 / 0,4 |
 | Couleurs et gonflement | `ShockProfile` | aberration, distorsion | 0,6 / -18 |
 | Explosion YellowBall | `YellowBallBehavior` | `_fuseDuration`, `_blastRadius`, `_blastForce`, `_blastWave` | 0,35 / 3 / 16 / 2,2 |
+| Clics YellowBall | `YellowBallBehavior` | `_clickBurst`, `_clickShake`, `_tremble`, `_calmDelay`, `_calmDuration` | 0,6 / 0,16 / 0,05 / 1 / 0,4 |
+| Éclairs de la YellowBall | prefab `BallPoolManager`, enfant `ElectricBursts` | `_boltCount`, `_boltLength`, `_sparkCount`, `_sparkSpeed`, `_flashSize` | 12 / 2,8 / 60 / 13 / 6 |
+| Allure des arcs | `ElectricArc.mat` | `_StrikeRate`, `_StrikeLight`, `_PulseSpeed`, `_Drift`, `_Core`, `_Glow` | 0,9 / 0,75 / 7 / 1 / 0,11 / 0,3 |
 | Onde de la WhiteBall | `WhiteBallBehavior` | `_blastWave` | 3 |
 
 ## 4. Les forces, côte à côte

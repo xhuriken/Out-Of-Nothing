@@ -46,10 +46,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f23b8f1285637e549b7758bd2e6ff6eb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
-  _segmentCount: 15
-  _jitterMagnitude: 0.2
-  _updateFrequency: 0.04
-  _width: 0.1
+  _segmentCount: 20
+  _reach: 0.32
+  _width: 0.4
   _widthCurve:
     serializedVersion: 2
     m_Curve:
@@ -127,7 +126,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: afd66909b2d2881469f224b122c5f88b, type: 2}
+  - {fileID: 2100000, guid: 6064f1854f698ff4ca30646fb295d8c3, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

@@ -16,6 +16,9 @@ public class EnergyManager : MonoBehaviour
     [Header("Arc Settings")]
     [SerializeField] private ElectricArcs _arcPrefab;
 
+    // Time between two looks at what no node tells: the view of the camera and the state of the networks
+    private const float ArcRefreshPeriod = 0.04f;
+
     // _nodes[i] is the node i of the topology
     private readonly List<IEnergyNode> _nodes = new List<IEnergyNode>();
     private readonly EnergyTopology _topology = new EnergyTopology();
@@ -159,13 +162,9 @@ public class EnergyManager : MonoBehaviour
         ReadNodes();
 
         bool refresh = Time.time >= _nextArcRefresh;
-        if (refresh)
-        {
-            _nextArcRefresh = Time.time + _arcs.RefreshPeriod;
-            _arcs.ChangeShapes();
-        }
+        if (refresh) _nextArcRefresh = Time.time + ArcRefreshPeriod;
 
-        // Between two shapes, the arcs only follow what changes
+        // In the meantime, the arcs only follow what changes. The graphics card moves them by itself
         if (!refresh && !_isDragging && !_haveNodesMoved && _shownLinksVersion == _topology.LinksVersion) return;
 
         _haveNodesMoved = false;
@@ -189,7 +188,7 @@ public class EnergyManager : MonoBehaviour
             if (first.IsDragged || second.IsDragged) continue;
             if (!CameraController.IsInView(first.Position, first.LinkRadius + second.LinkRadius)) continue;
 
-            _arcs.Add(first, second, _networks[first.Network].IsActive);
+            _arcs.Add(first, second, _networks[first.Network].IsActive, GetSeed(link));
         }
     }
 
@@ -202,9 +201,12 @@ public class EnergyManager : MonoBehaviour
         for (int i = 0; i < count; i++)
         {
             EnergyTopology.Link link = _topology.GetPreviewLink(i);
-            _arcs.Add(_topology.GetNode(link.A), _topology.GetNode(link.B), IsPowered(link.A) && IsPowered(link.B));
+            _arcs.Add(_topology.GetNode(link.A), _topology.GetNode(link.B), IsPowered(link.A) && IsPowered(link.B), GetSeed(link));
         }
     }
+
+    // Two arcs next to each other must not move together
+    private static int GetSeed(in EnergyTopology.Link link) => link.A * 31 + link.B * 7;
 
     private bool IsPowered(int index)
     {

@@ -86,6 +86,62 @@ public class BallImpactTests : BallPlayModeTests
     }
 
     [UnityTest]
+    public IEnumerator YellowBall_WhitensAtEachClick_ThenCalmsDown()
+    {
+        BallEntity yellow = Spawn("YellowBallSO");
+        yield return null;
+        Color calm = yellow.Renderer.ColorOuter;
+
+        // Less electricity and less white than the click after it
+        int bolts = 0;
+        float white = calm.b;
+        for (int click = 1; click < yellow.Data.clicksRequiredForDuplication; click++)
+        {
+            yellow.ReceiveClick();
+            yield return null;
+            Assert.GreaterOrEqual(CountBolts(), bolts);
+            bolts = CountBolts();
+
+            yield return Play(yellow.Data.clickCooldown + 0.05f);
+            Assert.Greater(yellow.Renderer.ColorOuter.b, white + 0.1f);
+            white = yellow.Renderer.ColorOuter.b;
+        }
+        Assert.Greater(bolts, 3);
+        Assert.AreEqual(Vector3.zero, yellow.transform.position, "only its picture shakes: the mouse stays on the ball");
+
+        // Nobody touches it: it is a new ball again, so the next click is a first click
+        yield return Play(3.5f);
+        Assert.AreEqual(0, yellow.CurrentClickCount);
+        Assert.AreEqual(0, CountBolts());
+        Assert.AreEqual(calm, yellow.Renderer.ColorOuter);
+        Assert.AreEqual(Vector3.zero, yellow.Renderer.transform.localPosition);
+        Assert.AreEqual(Vector3.one, yellow.transform.localScale);
+    }
+
+    [UnityTest]
+    public IEnumerator YellowBall_ExplodesWithMoreLightningThanItsClicks()
+    {
+        BallEntity yellow = Spawn("YellowBallSO");
+        yield return null;
+        yellow.CurrentClickCount = yellow.Data.clicksRequiredForDuplication - 1;
+        yellow.ReceiveClick();
+        yield return null;
+        int lastClick = CountBolts();
+
+        int explosion = 0;
+        for (float end = Time.time + 1f; Time.time < end;)
+        {
+            yield return null;
+            explosion = Mathf.Max(explosion, CountBolts());
+        }
+        Assert.Greater(explosion, lastClick);
+        Assert.AreEqual(0, CountBolts(), "nothing is left once it is over");
+        Assert.IsFalse(Object.FindAnyObjectByType<ElectricBursts>().enabled);
+    }
+
+    private static int CountBolts() => Object.FindAnyObjectByType<ElectricBursts>().GetComponentInChildren<ElectricArcs>().Count;
+
+    [UnityTest]
     public IEnumerator Shockwave_ShowsForAHardImpactOnly()
     {
         var renderer = Object.FindAnyObjectByType<Shockwaves>(FindObjectsInactive.Include).GetComponent<MeshRenderer>();

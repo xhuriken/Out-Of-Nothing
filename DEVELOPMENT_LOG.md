@@ -13,6 +13,30 @@
 
 
 
+## [2026-12-29] - Électricité plus vivante, YellowBall qui surchauffe
+**Date** : 2026-12-29
+
+### 1. Arcs électriques
+- Le script ne donne plus que les deux bouts de chaque arc. La carte graphique calcule la forme et la fait bouger à chaque image (`ElectricArc.shader`). Avant, le processeur tirait une forme au hasard toutes les 0,04 s, d'où les saccades.
+- Un arc frappe avec un petit flash, puis s'écarte et dérive jusqu'à la frappe suivante. Un deuxième filament plus fin crépite autour, et des pulsations de lumière courent d'un bout à l'autre.
+- Mesuré dans l'éditeur, mille arcs à refaire : 0,63 ms de processeur au lieu de 2,07. Le coût sur la carte graphique n'a pas été mesuré.
+- Un arc doré baisse moins vite avec la distance. Le gris n'a pas changé.
+- Piston : les arcs glissent le long de la boîte puis s'éteignent, au lieu de sauter d'une paroi à l'autre.
+
+### 2. Clics sur la YellowBall
+- Chaque clic est plus fort que le précédent : la boule tremble, blanchit d'un cran et lance plus d'éclairs et d'étincelles. Au cinquième, elle explose.
+- Sans clic pendant 1 s, elle oublie un clic toutes les 0,4 s et reprend sa couleur. Le compteur baisse vraiment : il faut refaire tous les clics.
+- Seule l'image de la boule tremble. La boule reste sous la souris.
+
+### 3. Explosion
+- `ElectricBursts`, dans le prefab `BallPoolManager` : éclairs dans toutes les directions, étincelles, lueur et anneau. Ils se voient à tous les zooms, alors que l'onde de choc ne se voit que de près.
+- Un seul maillage pour les éclairs et un seul système de particules pour les étincelles de toutes les boules. Rien ne tourne quand il n'y a rien à montrer.
+
+### 4. Tests
+- Nouveaux dans `BallImpactTests` : la boule blanchit à chaque clic puis se calme, l'explosion lance plus d'éclairs que le dernier clic.
+- Le rendu a été jugé sur des images de `DevLog.0.0.7`, pas en jouant.
+
+
 ## [2026-12-29] - Barre de zoom, bords de la zone, extérieur calé sur les ticks
 **Date** : 2026-12-29
 

@@ -48,17 +48,29 @@ public class PistonElectricity : MonoBehaviour
     // Everything is drawn within this distance of the machine
     private const float LookRadius = 6f;
 
-    // Part of the ends that jump to another place each time the arcs change their shape
-    private const float JumpChance = 0.4f;
+    // Time between two throws of sparks, for the effects that last
+    private const float SparkPeriod = 0.04f;
 
     private const float PlateHalfWidth = 0.6f;
 
-    private Vector2[] _wallPoints;
+    /// <summary>
+    /// An arc between the core and the box. It slides along the wall, then dies and starts again somewhere else.
+    /// </summary>
+    private struct WallArc
+    {
+        public float Place; // Along the four sides, from 0 to 4
+        public float Speed;
+        public float StartTime;
+        public float Duration;
+        public int Seed;
+    }
+
+    private WallArc[] _wallArcs;
     private Color _coreColor;
     private Color _flashColor;
     private float _charge;
     private float _shownCharge;
-    private float _nextShape;
+    private float _nextSparks;
 
     private float _strikeEnd;
     private float _strikeForce;
@@ -90,8 +102,7 @@ public class PistonElectricity : MonoBehaviour
 
     private void Awake()
     {
-        _wallPoints = new Vector2[_fullArcs];
-        for (int i = 0; i < _wallPoints.Length; i++) _wallPoints[i] = GetWallPoint();
+        _wallArcs = new WallArc[_fullArcs];
         _coreColor = _core.Color;
         _flashColor = _flash.ColorInner;
         _flash.gameObject.SetActive(false);
@@ -166,35 +177,29 @@ public class PistonElectricity : MonoBehaviour
         _arcs.Clear();
         if (CameraController.IsInView(Center, LookRadius))
         {
-            bool isNewShape = Time.time >= _nextShape;
-            if (isNewShape) ChangeShapes();
+            bool throwsSparks = Time.time >= _nextSparks;
+            if (throwsSparks) _nextSparks = Time.time + SparkPeriod;
 
-            DrawCharge();
+            DrawWallArcs();
             if (isStriking) DrawStrike();
-            if (_isForging) DrawForge(isNewShape);
-            if (isHolding) DrawTether(isNewShape);
+            if (_isForging) DrawForge(throwsSparks);
+            if (isHolding) DrawTether(throwsSparks);
         }
         _arcs.Show();
     }
 
-    private void ChangeShapes()
-    {
-        _nextShape = Time.time + _arcs.RefreshPeriod;
-        _arcs.ChangeShapes();
-        for (int i = 0; i < _wallPoints.Length; i++)
-        {
-            if (Random.value < JumpChance) _wallPoints[i] = GetWallPoint();
-        }
-    }
-
     /// <summary>
-    /// Picks a random place on the inside of the box, in the space of the machine.
+    /// Finds a place on the inside of the box, in the space of the machine.
     /// </summary>
-    private Vector2 GetWallPoint()
+    /// <param name="place">Way along the four sides, 1 for each side. It can go around as many times as it wants.</param>
+    private Vector2 GetWallPoint(float place)
     {
-        float along = Random.Range(-_boxExtent, _boxExtent);
-        float side = Random.value < 0.5f ? -_boxExtent : _boxExtent;
-        return Random.value < 0.5f ? new Vector2(along, side) : new Vector2(side, along);
+        place = Mathf.Repeat(place, 4f);
+        float along = (Mathf.Repeat(place, 1f) * 2f - 1f) * _boxExtent;
+        if (place < 1f) return new Vector2(along, -_boxExtent);
+        if (place < 2f) return new Vector2(_boxExtent, along);
+        if (place < 3f) return new Vector2(-along, _boxExtent);
+        return new Vector2(-_boxExtent, -along);
     }
 
     /// <summary>
@@ -207,11 +212,34 @@ public class PistonElectricity : MonoBehaviour
         _core.Color = Color.Lerp(_coreColor, Color.white, _shownCharge * (0.5f + tremble));
     }
 
-    private void DrawCharge()
+    /// <summary>
+    /// The arcs of the charge. All of them are there while the ball turns into another one.
+    /// </summary>
+    private void DrawWallArcs()
     {
-        int count = Mathf.CeilToInt(_shownCharge * _fullArcs);
-        float strength = Mathf.Lerp(0.45f, 1f, _shownCharge);
-        for (int i = 0; i < count; i++) _arcs.Add(Center, transform.TransformPoint(_wallPoints[i]), strength);
+        int count = _isForging ? _fullArcs : Mathf.CeilToInt(_shownCharge * _fullArcs);
+        float strength = _isForging ? 1f : Mathf.Lerp(0.45f, 1f, _shownCharge);
+        for (int i = 0; i < count; i++)
+        {
+            ref WallArc arc = ref _wallArcs[i];
+            float age = Time.time - arc.StartTime;
+            if (age >= arc.Duration)
+            {
+                arc = new WallArc
+                {
+                    Place = Random.Range(0f, 4f),
+                    Speed = Random.Range(-1.6f, 1.6f),
+                    StartTime = Time.time,
+                    Duration = Random.Range(0.25f, 0.6f),
+                    Seed = Random.Range(0, 1024)
+                };
+                age = 0f;
+            }
+
+            // It strikes at once, then fades out
+            float life = Mathf.Clamp01((arc.Duration - age) / arc.Duration * 2.5f);
+            _arcs.Add(Center, transform.TransformPoint(GetWallPoint(arc.Place + arc.Speed * age)), strength * life, arc.Seed);
+        }
     }
 
     private void DrawStrike()
@@ -221,15 +249,14 @@ public class PistonElectricity : MonoBehaviour
         for (int i = 0; i < count; i++)
         {
             float place = count == 1 ? 0f : Mathf.Lerp(-PlateHalfWidth, PlateHalfWidth, i / (count - 1f));
-            _arcs.Add(_plate.TransformPoint(new Vector3(place, 0f)), Center, left);
+            _arcs.Add(_plate.TransformPoint(new Vector3(place, 0f)), Center, left, i * 101);
         }
     }
 
-    private void DrawForge(bool isNewShape)
+    private void DrawForge(bool throwsSparks)
     {
         float progress = (Time.time - _forgeStart) / _forgeDuration;
-        for (int i = 0; i < _wallPoints.Length; i++) _arcs.Add(transform.TransformPoint(_wallPoints[i]), Center, 1f);
-        if (isNewShape) Burst(Center, Random.insideUnitCircle.normalized, 180f, 3, 5f);
+        if (throwsSparks) Burst(Center, Random.insideUnitCircle.normalized, 180f, 3, 5f);
 
         // The new ball takes the place of the old one halfway
         if (_hasSwapped || progress < 0.5f) return;
@@ -239,7 +266,7 @@ public class PistonElectricity : MonoBehaviour
         Flash(Center, 0.6f);
     }
 
-    private void DrawTether(bool isNewShape)
+    private void DrawTether(bool throwsSparks)
     {
         float left = (_tetherEnd - Time.time) / _tetherDuration;
         Vector2 ball = _leavingBall.transform.position;
@@ -248,9 +275,9 @@ public class PistonElectricity : MonoBehaviour
         for (int i = 0; i < _tetherBolts; i++)
         {
             float place = _tetherBolts == 1 ? 0f : Mathf.Lerp(-1f, 1f, i / (_tetherBolts - 1f));
-            _arcs.Add(door + side * place, ball, left);
+            _arcs.Add(door + side * place, ball, left, i * 101);
         }
-        if (isNewShape) Burst(ball, -_exitDirection, 50f, 4, 6f);
+        if (throwsSparks) Burst(ball, -_exitDirection, 50f, 4, 6f);
     }
 
     /// <summary>

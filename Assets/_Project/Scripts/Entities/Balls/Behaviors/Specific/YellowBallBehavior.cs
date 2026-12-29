@@ -5,7 +5,8 @@ using UnityEngine;
 /// <summary>
 /// The yellow ball: a battery and a cable. It takes energy, keeps it and gives it back to its network.
 /// Its color shows how full it is. The EnergyManager reads its position, so it keeps its links while it moves.
-/// Clicks never duplicate it: they make it explode. The piston makes new ones, from red balls.
+/// Clicks never duplicate it: each one overloads it a little more, until it explodes. Left alone, it calms down.
+/// The piston makes new ones, from red balls.
 /// </summary>
 [Serializable]
 public class YellowBallBehavior : BallBehavior, IEnergyStorage
@@ -17,6 +18,18 @@ public class YellowBallBehavior : BallBehavior, IEnergyStorage
     [Header("Visual Settings")]
     [SerializeField] private Color _colorFull = new Color(1f, 0.92f, 0.016f, 1f);
     [SerializeField] private Color _colorEmpty = Color.gray;
+
+    [Header("Overload")]
+    [Tooltip("Burst of the last click. The first ones are weaker, and the explosion has a force of 1.")]
+    [SerializeField, Range(0f, 1f)] private float _clickBurst = 0.6f;
+    [Tooltip("How far the last click shakes the ball.")]
+    [SerializeField] private float _clickShake = 0.16f;
+    [Tooltip("How far the ball trembles just before it explodes.")]
+    [SerializeField] private float _tremble = 0.05f;
+    [Tooltip("Time without a click before the ball calms down.")]
+    [SerializeField] private float _calmDelay = 1f;
+    [Tooltip("Time it then takes to forget one click.")]
+    [SerializeField] private float _calmDuration = 0.4f;
 
     [Header("Explosion")]
     [Tooltip("Time between the last click and the explosion.")]
@@ -31,11 +44,27 @@ public class YellowBallBehavior : BallBehavior, IEnergyStorage
     // Time the particles need after the explosion, before the ball goes back to the pool
     private const float ParticlesDuration = 1f;
 
+    // Look of a click
+    private const float ShakeDuration = 0.3f;
+    private const float ShakeSpeed = 28f;
+    private const float ClickPunch = 0.35f;
+    private const float WhiteningSpeed = 5f;
+
     [Header("Live Data")]
     [SerializeField] private float _currentEnergy;
 
     private BallEntity _me;
     private float _shownEnergy;
+
+    // Colors of the ball when it is calm
+    private Color _calmInner;
+    private Color _calmOuter;
+
+    // Part of the way to the explosion that shows: the ball is white at 1
+    private float _overload;
+    private float _shake;
+    private float _nextCalmTime;
+    private float _explosionEnd;
 
     public Vector2 Position => transform.position;
     public float ConnectionRadius => 3f;
@@ -61,6 +90,14 @@ public class YellowBallBehavior : BallBehavior, IEnergyStorage
         _me = ball;
         _currentEnergy = _maxStorage;
         _shownEnergy = _maxStorage;
+
+        _calmInner = ball.Renderer.ColorInner;
+        _calmOuter = ball.Renderer.ColorOuter;
+        _overload = 0f;
+        _shake = 0f;
+        _explosionEnd = 0f;
+        _nextCalmTime = Time.time + _calmDelay;
+        ball.Renderer.transform.localPosition = Vector3.zero;
     }
 
     /// <summary>
@@ -80,18 +117,35 @@ public class YellowBallBehavior : BallBehavior, IEnergyStorage
     }
 
     /// <summary>
+    /// Each click is stronger than the one before: the ball shakes and throws more electricity.
+    /// </summary>
+    public override void OnClick(BallEntity ball)
+    {
+        float progress = GetClickProgress();
+        float force = _clickBurst * progress;
+        _shake = progress;
+        _nextCalmTime = Time.time + _calmDelay;
+
+        DOTween.Kill(ball); // Animation of the last click
+        ball.transform.localScale = Vector3.one;
+        ball.transform.DOPunchScale(Vector3.one * (ClickPunch * progress), ShakeDuration, 8, 0.6f).SetTarget(ball);
+
+        ElectricBursts.Emit(ball.transform, ball.ColliderRadius, force);
+        Shockwaves.Emit(ball.transform.position, _blastWave * force * force, ball.Data.color);
+    }
+
+    private float GetClickProgress() => (float)_me.CurrentClickCount / _me.Data.clicksRequiredForDuplication;
+
+    /// <summary>
     /// Too many clicks: the battery overloads, then explodes.
     /// </summary>
     public override void OnDuplicate(BallEntity ball)
     {
         DOTween.Kill(ball); // Animation of the last click
         ball.Lock();
+        _explosionEnd = Time.time + _fuseDuration + ParticlesDuration;
 
-        // The ball owns these tweens: they end with it
-        Color hot = Color.white;
-        DOTween.To(() => ball.Renderer.ColorOuter, color => ball.Renderer.ColorOuter = color, hot, _fuseDuration).SetTarget(ball);
-        DOTween.To(() => ball.Renderer.ColorInner, color => ball.Renderer.ColorInner = color, hot, _fuseDuration).SetTarget(ball);
-        ball.transform.DOShakePosition(_fuseDuration, 0.1f, 40, 90f, false, false);
+        // The ball owns this tween: it ends with it
         ball.transform.DOScale(1.35f, _fuseDuration).SetEase(Ease.InBack).OnComplete(() => Explode(ball));
     }
 
@@ -103,6 +157,7 @@ public class YellowBallBehavior : BallBehavior, IEnergyStorage
         EnergyManager.Instance?.UnregisterNode(this);
 
         Shockwaves.Emit(center, _blastWave, ball.Data.color);
+        ElectricBursts.Emit(ball.transform, ball.ColliderRadius, 1f);
         ball.PlayDuplicationParticles();
         ball.transform.localScale = Vector3.zero;
 
@@ -120,13 +175,51 @@ public class YellowBallBehavior : BallBehavior, IEnergyStorage
 
     private void Update()
     {
+        CalmDown();
+
         // A ball that never gave nor received energy keeps the color of its data
         float energy = PowerTickManager.Smooth(_currentEnergy, LastTransfer);
-        if (energy == _shownEnergy) return;
+        bool hasNewEnergy = energy != _shownEnergy;
+        if (hasNewEnergy)
+        {
+            // Smooth transition from empty (gray) to full (yellow)
+            _shownEnergy = energy;
+            _calmInner = _calmOuter = Color.Lerp(_colorEmpty, _colorFull, energy / _maxStorage);
+        }
 
-        // Smooth transition from empty (gray) to full (yellow)
-        _shownEnergy = energy;
-        _me.Renderer.Color = Color.Lerp(_colorEmpty, _colorFull, energy / _maxStorage);
+        float target = Time.time < _explosionEnd ? 1f : GetClickProgress();
+        bool isOverloaded = _overload > 0f || target > 0f;
+        if (isOverloaded) ShowOverload(target);
+        if (!hasNewEnergy && !isOverloaded) return;
+
+        _me.Renderer.ColorInner = Color.Lerp(_calmInner, Color.white, _overload);
+        _me.Renderer.ColorOuter = Color.Lerp(_calmOuter, Color.white, _overload);
+    }
+
+    /// <summary>
+    /// Forgets the clicks one by one when nobody touches the ball.
+    /// </summary>
+    private void CalmDown()
+    {
+        if (_me.CurrentClickCount == 0 || Time.time < _nextCalmTime) return;
+
+        _me.CurrentClickCount--;
+        _nextCalmTime = Time.time + _calmDuration;
+    }
+
+    /// <summary>
+    /// Moves the overload to its target, fast after a click and slowly while the ball calms down, and shakes the picture of the ball.
+    /// The ball itself stays in place, so the next click cannot miss it.
+    /// </summary>
+    private void ShowOverload(float target)
+    {
+        float calmSpeed = 1f / (_calmDuration * _me.Data.clicksRequiredForDuplication);
+        _overload = Mathf.MoveTowards(_overload, target, (target > _overload ? WhiteningSpeed : calmSpeed) * Time.deltaTime);
+        _shake = Mathf.MoveTowards(_shake, 0f, Time.deltaTime / ShakeDuration);
+
+        float time = Time.time * ShakeSpeed;
+        Vector2 direction = new Vector2(Mathf.PerlinNoise(time, 0.3f) - 0.5f, Mathf.PerlinNoise(0.7f, time) - 0.5f) * 2f;
+        _me.Renderer.transform.localPosition = direction * (_clickShake * _shake + _tremble * _overload * _overload);
     }
 
     public override void OnDrawGizmosBehavior(BallEntity ball)
