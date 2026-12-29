@@ -8,8 +8,8 @@ using UnityEngine;
 public class BlackHoleVisuals : MonoBehaviour
 {
     [Header("Visual References")]
-    [Tooltip("The attraction zone sprite renderer.")]
-    public SpriteRenderer AttractRenderer;
+    [Tooltip("The attraction zone: the hole pulls the ground and lights it, as far as it pulls the balls.")]
+    public GroundWeight Ground;
 
     [Tooltip("The background Shapes Disc component.")]
     public Disc BackgroundDisc;
@@ -31,7 +31,7 @@ public class BlackHoleVisuals : MonoBehaviour
     private float _shaderOffset = -0.1f;
 
     [SerializeField]
-    [Tooltip("Offset added to _gRadius for the Attract shader _BlackHoleRadius.")]
+    [Tooltip("Offset added to _gRadius for the radius of the ground.")]
     private float _attractShaderOffset = 2.5f;
 
     /// <summary>
@@ -40,7 +40,7 @@ public class BlackHoleVisuals : MonoBehaviour
     public float MainDiscOffset => _mainDiscOffset;
 
     /// <summary>
-    /// Gets the offset added to _gRadius for the Attract shader _BlackHoleRadius.
+    /// Gets the offset added to _gRadius for the radius of the ground.
     /// </summary>
     public float AttractShaderOffset => _attractShaderOffset;
 
@@ -98,16 +98,9 @@ public class BlackHoleVisuals : MonoBehaviour
             BackgroundDisc.Radius = Mathf.Max(0.01f, currentGRadius + _backgroundOffset);
         }
 
-        if (AttractRenderer != null && (_blackHole == null || !_blackHole.OverrideAttractShader))
+        if (_blackHole == null || !_blackHole.OverrideAttractShader)
         {
-            if (_propBlock == null)
-            {
-                _propBlock = new MaterialPropertyBlock();
-            }
-            _propBlock.Clear();
-            AttractRenderer.GetPropertyBlock(_propBlock);
-            _propBlock.SetFloat("_BlackHoleRadius", Mathf.Max(0.01f, currentGRadius + _attractShaderOffset));
-            AttractRenderer.SetPropertyBlock(_propBlock);
+            SetAttractShaderRadius(currentGRadius + _attractShaderOffset);
         }
 
         if (ShaderRenderer != null)
@@ -124,20 +117,13 @@ public class BlackHoleVisuals : MonoBehaviour
     }
 
     /// <summary>
-    /// Explicitly sets the _BlackHoleRadius parameter on the attract shader renderer.
+    /// Explicitly sets how far the ground feels the hole.
     /// </summary>
     public void SetAttractShaderRadius(float radius)
     {
-        if (AttractRenderer != null)
+        if (Ground != null)
         {
-            if (_propBlock == null)
-            {
-                _propBlock = new MaterialPropertyBlock();
-            }
-            _propBlock.Clear();
-            AttractRenderer.GetPropertyBlock(_propBlock);
-            _propBlock.SetFloat("_BlackHoleRadius", Mathf.Max(0.01f, radius));
-            AttractRenderer.SetPropertyBlock(_propBlock);
+            Ground.Radius = Mathf.Max(0.01f, radius);
         }
     }
 
@@ -165,16 +151,9 @@ public class BlackHoleVisuals : MonoBehaviour
     /// </summary>
     public void AutoFindReferences()
     {
-        if (AttractRenderer == null)
+        if (Ground == null)
         {
-            foreach (var sr in GetComponentsInChildren<SpriteRenderer>(true))
-            {
-                if (sr.name.Contains("Attract"))
-                {
-                    AttractRenderer = sr;
-                    break;
-                }
-            }
+            Ground = GetComponent<GroundWeight>();
         }
 
         if (ShaderRenderer == null)
@@ -183,11 +162,8 @@ public class BlackHoleVisuals : MonoBehaviour
             {
                 if (sr.name.Contains("BlackHoleShader") || sr.name.Contains("Shader"))
                 {
-                    if (sr != AttractRenderer)
-                    {
-                        ShaderRenderer = sr;
-                        break;
-                    }
+                    ShaderRenderer = sr;
+                    break;
                 }
             }
         }

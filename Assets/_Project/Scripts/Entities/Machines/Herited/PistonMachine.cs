@@ -2,7 +2,7 @@ using UnityEngine;
 
 /// <summary>
 /// Machine that captures a Red ball and turns it into a Yellow ball once it has all its energy.
-/// Its energy comes from the balls that hit the piston.
+/// Its energy comes from the balls that hit the piston. Without a Red ball inside, a hit gives nothing.
 /// </summary>
 [RequireComponent(typeof(BallCaptureHandler))]
 public class PistonMachine : MachineEntity
@@ -47,6 +47,9 @@ public class PistonMachine : MachineEntity
 
     private LayerMask _ballLayers;
 
+    // The ball that waits to be turned into another one. Once it changes, it takes no more energy
+    private bool HasBallToCharge => _captureHandler.CapturedBall != null && !_captureHandler.IsTransforming;
+
     protected override void Awake()
     {
         base.Awake();
@@ -56,14 +59,15 @@ public class PistonMachine : MachineEntity
 
     /// <summary>
     /// Turns the force of a hit into energy. Only what the piston cannot resist counts, so one heavy hit gives far more than many light ones.
+    /// An empty box only lets a few sparks go.
     /// </summary>
     private void AddImpact(float force)
     {
         float energy = (force - _resistance) * _energyPerForce;
         if (energy <= 0f) return;
 
-        CurrentEnergy = Mathf.Min(CurrentEnergy + energy, _maxStorage);
-        if (IsOnScreen) _electricity.Strike(Mathf.Clamp01(energy / _maxStorage));
+        if (HasBallToCharge) CurrentEnergy = Mathf.Min(CurrentEnergy + energy, _maxStorage);
+        if (IsOnScreen) _electricity.Spark(HasBallToCharge ? Mathf.Clamp01(energy / _maxStorage) : 0f);
     }
 
     // I choose the fixed update because if we have a lag, i dont want the machine to be desync with other...
@@ -80,14 +84,13 @@ public class PistonMachine : MachineEntity
             // The new ball leaves by the side: the piston is above. It crosses the machine, like in the other ones
             Vector2 right = transform.right;
             Vector2 exit = Vector2.Dot(_captureHandler.EntryDirection, right) > 0f ? -right : right;
-            _electricity.Forge(_transformationDuration);
-            _captureHandler.TransformCapturedBall(_ballOut, _transformationDuration, exit, _ejectionForce, ball => _electricity.Eject(ball, exit));
+            _captureHandler.TransformCapturedBall(_ballOut, _transformationDuration, exit, _ejectionForce, _ => _electricity.Eject(exit));
         }
     }
 
     private void Update()
     {
-        _electricity.Charge = CurrentEnergy / _maxStorage;
+        _electricity.Show(CurrentEnergy / _maxStorage, _captureHandler.CapturedBall != null ? Mathf.Clamp01(_head.Depth) : 0f);
     }
 
     public override bool OnDragStart()

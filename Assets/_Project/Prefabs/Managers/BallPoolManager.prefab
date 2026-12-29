@@ -161,8 +161,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Shockwaves
   _minImpactSpeed: 6
   _maxImpactSpeed: 25
-  _radius: 2.6
-  _duration: 0.75
+  _radius: 1.3
+  _duration: 0.6
 --- !u!1 &1840293756610283745
 GameObject:
   m_ObjectHideFlags: 0
@@ -228,6 +228,56 @@ MonoBehaviour:
   _reach: 0.04
   _frequency: 10
   _shockDuration: 0.4
+--- !u!1 &5067601333426675720
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1570491782254694232}
+  - component: {fileID: 6384578746155699889}
+  m_Layer: 0
+  m_Name: ElasticGround
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1570491782254694232
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5067601333426675720}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3567748370984280826}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6384578746155699889
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5067601333426675720}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eab0f5d205f9c7943a98607a253427d6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ElasticGround
+  _give: 0.006
+  _maxDepth: 0.7
+  _minRadius: 1
+  _extraRadius: 2
+  _frequency: 4
+  _duration: 0.6
 --- !u!1 &5816380475225462104
 GameObject:
   m_ObjectHideFlags: 0
@@ -262,6 +312,7 @@ Transform:
   - {fileID: 2978560685291656461}
   - {fileID: 4182736450918273645}
   - {fileID: 3235248567491317327}
+  - {fileID: 1570491782254694232}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &8313319916745669965
@@ -10019,6 +10070,18 @@ PrefabInstance:
       propertyPath: m_SortingOrder
       value: 20
       objectReference: {fileID: 0}
+    - target: {fileID: 5460254811886737788, guid: 0059fe279d77c7f49beaf530ef651b04, type: 3}
+      propertyPath: m_Materials.Array.size
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 5460254811886737788, guid: 0059fe279d77c7f49beaf530ef651b04, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: e32f53e9cfb29dd46a517c3ce09312ac, type: 2}
+    - target: {fileID: 5460254811886737788, guid: 0059fe279d77c7f49beaf530ef651b04, type: 3}
+      propertyPath: 'm_Materials.Array.data[1]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 6064f1854f698ff4ca30646fb295d8c3, type: 2}
     - target: {fileID: 8022863765487962724, guid: 0059fe279d77c7f49beaf530ef651b04, type: 3}
       propertyPath: _width
       value: 0.4

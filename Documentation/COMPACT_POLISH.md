@@ -22,18 +22,24 @@ C'est codé et testé. Personne n'a encore jugé le résultat en jouant : commen
 - Le mur la renvoie toujours à 25. Elle ne s'arrête donc jamais toute seule.
 - Son noyau penche vers le mur et continue sur sa lancée au choc.
 - Elle garde son mur tant qu'un autre n'est pas plus proche de 4 unités : lancée plus loin que le milieu, elle retombe d'où elle vient.
-- Elle courbe le fond autour d'elle (`Lens`) et le laisse troublé derrière elle (`Wake`), avec `HeavyWake.shader`.
+- Elle tire le relief du fond vers elle et le traîne derrière elle (`GroundWeight`). C'est le fond lui-même qui se déforme, rien n'est posé par-dessus.
 
 **Piston** (`PistonHead` pour le plateau, `PistonMachine` pour l'énergie)
 - Pas de joint : le plateau suit un rail, avec un ressort écrit dans le script.
 - En bas de course, il renvoie la boule à 110 % de sa vitesse d'arrivée, 25 au maximum. Le gain juste au-dessus de 1 avec un plafond garde la boucle à hauteur constante.
 - Force d'un coup : poids x vitesse. Le piston encaisse les 20 premiers, puis chaque unité donne 1,7 d'énergie. Il faut 100 pour changer une RedBall en YellowBall. Une boule normale n'y arrive presque pas, même avec un Bumper.
-- `PistonElectricity` dessine tout le reste : arcs avec la charge, éclairs du coup, sortie de la YellowBall.
+- Sans RedBall dans la boîte, un coup ne donne pas d'énergie.
+- `PistonElectricity` dessine le reste : quatre arcs, du bout des électrodes à la boule, pendant que le plateau est enfoncé, puis quelques étincelles à la sortie de la YellowBall.
 
 **Onde de choc** (`Shockwaves`, `Shockwave.shader`, `Shockwave.mat`)
-- Un choc casse l'image comme une vitre, avec des fissures de la couleur de la boule. Seules les explosions (YellowBall, WhiteBall) ont une lueur à elles.
+- Un choc fait onduler l'image. Contre un mur de la zone, il la casse aussi comme une vitre, avec des fissures de la couleur de la boule. Seules les explosions (YellowBall, WhiteBall) ont une lueur à elles.
 - Une boule normale n'en fait que contre les murs de la zone. Avec `shocksEverything`, la BrownBall en fait partout, deux fois moins fort ailleurs que sur un mur.
 - Force = vitesse du choc (de 6 à 25) x `shockwavePower` de la boule. Toutes les ondes sont dans un seul maillage.
+
+**Fond et murs élastiques** (`ElasticGround`, `GroundWeight`, `ElasticGround.hlsl`)
+- `GroundWeight` se pose sur un corps lourd : la BrownBall et le trou noir. `ElasticGround`, dans `BallPoolManager`, envoie aux shaders jusqu'à seize corps et seize chocs.
+- Le fond (`TextureBackground.shadergraph`) et l'extérieur (`OutsideZone.shader`) se déforment eux-mêmes. `OutsideZone.shader` dessine aussi les murs.
+- Chaque choc contre un mur le fait plier, selon le poids et la vitesse de la boule. La collision ne change pas.
 
 **Caméra** (`CameraShake`, `ShockProfile`, `CameraController.Proximity`)
 - Une onde de force supérieure à 1 secoue l'image, à fond à partir de 2. L'effet est multiplié par la proximité : 1 au zoom maximum, 0 dès la vue normale. L'onde la suit aussi. C'est la partie rouge de la barre de zoom.
@@ -56,21 +62,24 @@ C'est codé et testé. Personne n'a encore jugé le résultat en jouant : commen
 | Ressort du piston | prefab `PistonMachine` | `_mass`, `_stiffness`, `_damping`, `_stroke` | 8 / 1100 / 45 / 0,95 |
 | Énergie du piston | prefab `PistonMachine` | `_resistance`, `_energyPerForce`, `_maxStorage` | 20 / 1,7 / 100 |
 | Sortie de la YellowBall | prefab `PistonMachine` | `_ejectionForce` | 10 |
-| Électricité du piston | prefab `PistonMachine`, enfant `Electricity` | `_fullArcs`, `_strikeBolts`, `_strikeSparks`, `_ejectionSparks`, `_flashRadius`, `_kick` | 9 / 4 / 16 / 90 / 1,7 / 0,22 |
+| Électricité du piston | prefab `PistonMachine`, enfant `Electricity` | `_hitSparks`, `_ejectionSparks`, `_flashRadius`, `_kick` | 4 / 8 / 0,7 / 0,07 |
 | Changement de mur | prefab `BrownBall` | `_wallChangeDistance` | 4 |
-| Sillage | `HeavyLens.mat`, `HeavyWake.mat` | `_Bend`, `_Relief` | 0,6 / 2,5 et 0,6 / 1,8 |
+| Fond autour de la BrownBall | prefab `BrownBall`, `GroundWeight` | `_radius`, `_pull`, `_returnTime`, `_lightStrength` | 1,6 / 0,8 / 0,16 / 0,4 |
+| Fond autour du trou noir | prefab `BlackHole`, `GroundWeight` | `_pull`, `_twist`, `_lightStrength`, `_lightFade` | 1 / 35 / 0,9 / 3,8 |
+| Murs élastiques | prefab `BallPoolManager`, enfant `ElasticGround` | `_give`, `_maxDepth`, `_minRadius`, `_extraRadius`, `_frequency`, `_duration` | 0,006 / 0,7 / 1 / 2 / 4 / 0,6 |
 | Dézoom | `CameraController` | `_maxDezoomScale`, `_closeViewPastWalls` | 1,6 / 0,75 |
 | Extérieur | `OutsideZone.mat` | `_Scale`, `_LinesPerHill`, `_LinesPerUnit`, `_Pulse`, `_Birth`, `_Reach`, `_GrainSize` | 5 / 7 / 0,35 / 0,8 / 1,5 / 0,75 / 0,5 |
 | Anneaux et scintillement | prefab `ZONE`, enfant `Outside` | `_ticksPerRing`, `_glitterPerMeal`, `_glitterFade` | 32 / 0,16 / 1,5 |
-| Taille de l'onde | `BrownBallSO` | `shockwavePower` | 3 (1 pour les autres) |
-| Onde, commun | prefab `BallPoolManager` | `_radius`, `_duration`, `_minImpactSpeed`, `_maxImpactSpeed` | 2,6 / 0,75 / 6 / 25 |
-| Cassure | `Shockwave.mat` | `_Shatter`, `_Bend`, `_Dispersion`, `_Gain`, `_CrackLight`, `_Glow` | 0,18 / 0,3 / 0,22 / 4 / 2,2 / 1,2 |
+| Taille de l'onde | `BrownBallSO` | `shockwavePower` | 1,6 (1 pour les autres) |
+| Onde, commun | prefab `BallPoolManager` | `_radius`, `_duration`, `_minImpactSpeed`, `_maxImpactSpeed` | 1,3 / 0,6 / 6 / 25 |
+| Cassure | `Shockwave.mat` | `_Shatter`, `_Bend`, `_Dispersion`, `_Gain`, `_CrackLight`, `_Glow` | 0,07 / 0,16 / 0,05 / 2 / 1,1 / 1,2 |
 | Shake | prefab `BallPoolManager` | `_reach`, `_frequency`, `_shockDuration` | 0,04 / 10 / 0,4 |
 | Couleurs et gonflement | `ShockProfile` | aberration, distorsion | 0,6 / -18 |
-| Explosion YellowBall | `YellowBallBehavior` | `_fuseDuration`, `_blastRadius`, `_blastForce`, `_blastWave` | 0,35 / 3 / 16 / 2,2 |
-| Clics YellowBall | `YellowBallBehavior` | `_clickBurst`, `_clickShake`, `_tremble`, `_calmDelay`, `_calmDuration` | 0,6 / 0,16 / 0,05 / 1 / 0,4 |
+| Explosion YellowBall | `YellowBallBehavior` | `_fuseDuration`, `_blastRadius`, `_blastForce`, `_blastWave` | 0,35 / 3 / 16 / 1,5 |
+| Clics YellowBall | `YellowBallBehavior` | `_clickBurst`, `_clickKick`, `_clickShake`, `_tremble`, `_calmDelay`, `_calmDuration` | 0,6 / 9 / 0,16 / 0,05 / 1 / 0,4 |
 | Éclairs de la YellowBall | prefab `BallPoolManager`, enfant `ElectricBursts` | `_boltCount`, `_boltLength`, `_sparkCount`, `_sparkSpeed`, `_flashSize` | 12 / 2,8 / 60 / 13 / 6 |
 | Allure des arcs | `ElectricArc.mat` | `_StrikeRate`, `_StrikeLight`, `_PulseSpeed`, `_Drift`, `_Core`, `_Glow` | 0,9 / 0,75 / 7 / 1 / 0,11 / 0,3 |
+| Distorsion des éclairs | `ElectricArcBend.mat` | `_Width`, `_Bend`, `_Gain` | 2,4 / 0,3 / 2,5 |
 | Onde de la WhiteBall | `WhiteBallBehavior` | `_blastWave` | 3 |
 
 ## 4. Les forces, côte à côte
@@ -99,7 +108,7 @@ Mesuré par les tests :
 5. **BrownBall contre les autres machines.** Elle reste plaquée dessus sans rebondir.
 6. **Jamais regardé en jeu** : le shake de la YellowBall, de la WhiteBall et de la fin du monde, et le Bumper qu'on traverse dans un tas de boules.
 
-Idées déjà notées, pas faites : flash de bloom sur les explosions, slider Shake dans les Settings, effets électriques, image courbée par le Black Hole, petite distorsion à la duplication, fond en dithering.
+Idées déjà notées, pas faites : flash de bloom sur les explosions, slider Shake dans les Settings, petite distorsion à la duplication, fond en dithering.
 
 ## 6. À faire à la main dans Unity
 

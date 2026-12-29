@@ -267,10 +267,11 @@ public class BallEntity : MonoBehaviour, IDraggable
         Vector2 impactVelocity = contact.normal * Vector2.Dot(_passport.TrueVelocity, contact.normal);
         // PLAY SOUND EFFECT (LATER)
         bool isWall = collision.gameObject.TryGetComponent(out GameZone _);
+        if (isWall) ElasticGround.Push(contact.point, impactVelocity * Weight);
         if (isWall || _data.shocksEverything)
         {
             float power = isWall ? _data.shockwavePower : _data.shockwavePower * OffWallWave;
-            Shockwaves.EmitImpact(contact.point, impactVelocity, power, _data.color);
+            Shockwaves.EmitImpact(contact.point, impactVelocity, power, _data.color, isWall);
         }
 
         _behavior?.OnBallCollisionEnter(this, collision);

@@ -1,4 +1,3 @@
-using Shapes;
 using UnityEngine;
 using UnityEngine.Serialization;
 using DG.Tweening;
@@ -18,8 +17,7 @@ public class GameZone : MonoBehaviour
     [SerializeField, Range(6f, 200f)] private float _size = 20f;
     [Tooltip("Width of the zone for a height of 1. It takes the shape of the screen by itself. A saved world keeps its own.")]
     [SerializeField] private float _ratio = 1.775f;
-    [SerializeField] private Rectangle _rendering;
-    [Tooltip("What is drawn outside of the walls.")]
+    [Tooltip("Draws the walls and what is outside of them.")]
     [SerializeField] private Renderer _outside;
     [SerializeField] private float _tickness = 0.1f;
 
@@ -33,6 +31,7 @@ public class GameZone : MonoBehaviour
     private const float WallDepth = 20f;
 
     private static readonly int ZoneHalfSizeId = Shader.PropertyToID("_ZoneHalfSize");
+    private static readonly int WallThicknessId = Shader.PropertyToID("_WallThickness");
 
     private EdgeCollider2D _edgeCollider;
     private MaterialPropertyBlock _outsideProperties;
@@ -139,14 +138,11 @@ public class GameZone : MonoBehaviour
             return;
         }
 
-        // Update the rendering rectangle to match with size
-        _rendering.Width = Width;
-        _rendering.Height = Height;
-        _rendering.Thickness = _tickness;
-
+        // Update the rendering to match with size
         _outsideProperties ??= new MaterialPropertyBlock();
         _outside.GetPropertyBlock(_outsideProperties);
         _outsideProperties.SetVector(ZoneHalfSizeId, new Vector2(Width, Height) / 2f);
+        _outsideProperties.SetFloat(WallThicknessId, _tickness);
         _outside.SetPropertyBlock(_outsideProperties);
 
         // Define the 5 points to create a closed rectangular loop

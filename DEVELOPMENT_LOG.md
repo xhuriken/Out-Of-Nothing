@@ -13,6 +13,37 @@
 
 
 
+## [2026-12-29] - VFX moins forts, et qui passent par le fond
+**Date** : 2026-12-29
+
+### 1. Cassage d'écran
+- L'image ne se casse plus que sur les murs de la zone. Partout ailleurs (piston, boule contre boule, explosion), il ne reste qu'une ondulation.
+- Il est plus petit et plus faible : pour une BrownBall, un rayon de 1,6 au lieu de 4,5, presque plus de séparation des couleurs, et une secousse de caméra réduite de 40 %.
+
+### 2. Murs élastiques
+- À chaque choc, le mur de la zone plie dans le sens du coup, se balance, puis revient en 0,6 s. À peine pour une boule normale, beaucoup pour une BrownBall. Le fond juste à côté suit.
+- C'est seulement l'image : les boules rebondissent toujours sur un mur droit.
+- `OutsideZone.shader` dessine maintenant les murs. Le Rectangle Shapes du prefab `ZONE` est retiré, il ne pouvait pas plier.
+
+### 3. BrownBall et trou noir dans le fond
+- Plus de sprite posé par-dessus : `TextureBackground.shadergraph` lit la liste des corps lourds (`GroundWeight`) et déforme son propre relief. `ElasticGround.hlsl` contient le calcul, `ElasticGround` envoie les valeurs.
+- La BrownBall tire le relief vers elle et le traîne derrière quand elle bouge. Le trou noir le tire, le fait tourner et l'éclaire, jusqu'où il attire les boules.
+- Seize corps et seize chocs au maximum à la fois. Supprimés : `HeavyWake.shader`, `HeavyLens.mat`, `HeavyWake.mat`, `BhAttack.mat`.
+
+### 4. YellowBall
+- Chaque clic la pousse à l'opposé de la souris, plus fort que le précédent (`_clickKick`).
+- Le clic ne casse plus l'image. Les éclairs partent de l'endroit du clic et déforment ce qu'il y a derrière eux (`ElectricArcBend.shader`).
+
+### 5. Piston
+- Quatre arcs, du bout des quatre électrodes jusqu'à la boule, et seulement pendant que le plateau est enfoncé.
+- Boîte vide : quatre étincelles, et le coup ne charge plus rien. Il faut une RedBall dedans.
+- Sortie de la YellowBall : 8 étincelles au lieu de 90, une petite lueur, un léger recul.
+
+### 6. Tests
+- Nouveaux dans `BallImpactTests` : le mur plie plus sous une BrownBall puis revient droit, le fond suit la BrownBall, la YellowBall part plus vite à chaque clic. Dans `PistonTests` : une boîte vide ne se charge pas.
+- Le rendu a été jugé sur des images de `DevLog.0.0.7`, pas en jouant.
+
+
 ## [2026-12-29] - Scène de test pleine d'usines
 **Date** : 2026-12-29
 

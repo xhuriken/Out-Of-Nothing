@@ -63,7 +63,6 @@ public class BallImpactTests : BallPlayModeTests
     public IEnumerator YellowBall_ExplodesInsteadOfSplitting()
     {
         BallEntity yellow = Spawn("YellowBallSO");
-        BallEntity neighbour = Spawn("RedBallSO", new Vector2(1f, 0f));
         yield return null;
 
         for (int i = 0; i < yellow.Data.clicksRequiredForDuplication; i++)
@@ -72,10 +71,14 @@ public class BallImpactTests : BallPlayModeTests
             yield return Play(yellow.Data.clickCooldown + 0.05f);
             yellow.ReceiveClick();
         }
+
+        // The clicks threw it away: its neighbour comes once it is locked, just before the explosion
+        Vector2 center = yellow.transform.position;
+        BallEntity neighbour = Spawn("RedBallSO", center + Vector2.right);
         yield return Play(2f);
 
         Assert.AreEqual(0, CountBalls("YellowBall"));
-        Assert.Greater(neighbour.Rb.position.x, 2f);
+        Assert.Greater(neighbour.Rb.position.x - center.x, 2f);
 
         // The pool gives the same ball back as a new one
         BallEntity next = Spawn("YellowBallSO");
@@ -86,28 +89,34 @@ public class BallImpactTests : BallPlayModeTests
     }
 
     [UnityTest]
-    public IEnumerator YellowBall_WhitensAtEachClick_ThenCalmsDown()
+    public IEnumerator YellowBall_WhitensAndLeavesFasterAtEachClick_ThenCalmsDown()
     {
         BallEntity yellow = Spawn("YellowBallSO");
         yield return null;
         Color calm = yellow.Renderer.ColorOuter;
 
-        // Less electricity and less white than the click after it
+        // Less electricity, less speed and less white than the click after it
         int bolts = 0;
+        float speed = 0f;
         float white = calm.b;
         for (int click = 1; click < yellow.Data.clicksRequiredForDuplication; click++)
         {
+            yellow.Rb.linearVelocity = Vector2.zero;
             yellow.ReceiveClick();
             yield return null;
             Assert.GreaterOrEqual(CountBolts(), bolts);
             bolts = CountBolts();
+
+            yield return new WaitForFixedUpdate();
+            yield return new WaitForFixedUpdate();
+            Assert.Greater(yellow.Rb.linearVelocity.magnitude, speed + 0.5f);
+            speed = yellow.Rb.linearVelocity.magnitude;
 
             yield return Play(yellow.Data.clickCooldown + 0.05f);
             Assert.Greater(yellow.Renderer.ColorOuter.b, white + 0.1f);
             white = yellow.Renderer.ColorOuter.b;
         }
         Assert.Greater(bolts, 3);
-        Assert.AreEqual(Vector3.zero, yellow.transform.position, "only its picture shakes: the mouse stays on the ball");
 
         // Nobody touches it: it is a new ball again, so the next click is a first click
         yield return Play(3.5f);
@@ -146,11 +155,11 @@ public class BallImpactTests : BallPlayModeTests
     {
         var renderer = Object.FindAnyObjectByType<Shockwaves>(FindObjectsInactive.Include).GetComponent<MeshRenderer>();
 
-        Shockwaves.EmitImpact(Vector2.zero, Vector2.right * 2f, 1f, Color.red);
+        Shockwaves.EmitImpact(Vector2.zero, Vector2.right * 2f, 1f, Color.red, true);
         yield return null;
         Assert.IsFalse(renderer.enabled);
 
-        Shockwaves.EmitImpact(Vector2.zero, Vector2.right * 20f, 1f, Color.red);
+        Shockwaves.EmitImpact(Vector2.zero, Vector2.right * 20f, 1f, Color.red, true);
         yield return null;
         Assert.IsTrue(renderer.enabled);
 
@@ -179,6 +188,54 @@ public class BallImpactTests : BallPlayModeTests
         Spawn("RedBallSO", new Vector2(0f, GameZone.Instance.MinY + 3f)).Rb.linearVelocity = Vector2.down * 20f;
         yield return Watch(0.3f, wave => hasWave = wave);
         Assert.IsTrue(hasWave, "a normal ball on the zone");
+    }
+
+    [UnityTest]
+    public IEnumerator Walls_BendMoreUnderABrownBall_ThenGoBackInPlace()
+    {
+        Create("Main/ZONE");
+        yield return null;
+
+        float red = 0f, brown = 0f;
+        yield return WatchWall("RedBallSO", bend => red = bend);
+        yield return WatchWall("BrownBallSO", bend => brown = bend);
+        Debug.Log($"[BallImpactTests] A wall bends by {red:F2} under a red ball, {brown:F2} under a brown one");
+
+        Assert.Greater(red, 0.02f);
+        Assert.Greater(brown, red * 3f);
+    }
+
+    /// <summary>
+    /// Throws a ball at the floor, gives how far the floor went, and checks that it is straight again once the ball is gone.
+    /// </summary>
+    private static IEnumerator WatchWall(string data, System.Action<float> onEnd)
+    {
+        Spawn(data, new Vector2(0f, GameZone.Instance.MinY + 2f)).Rb.linearVelocity = Vector2.down * 15f;
+        float bend = 0f;
+        for (float end = Time.time + 0.4f; Time.time < end;)
+        {
+            yield return null;
+            foreach (Vector4 shock in Shader.GetGlobalVectorArray("_ShockPlaces")) bend = Mathf.Max(bend, -shock.w);
+        }
+        onEnd(bend);
+
+        yield return RemoveBalls();
+        Assert.That(Shader.GetGlobalFloatArray("_ShockRadii"), Is.All.Zero);
+    }
+
+    [UnityTest]
+    public IEnumerator Ground_IsPulledByTheBrownBall_AndDraggedAlong()
+    {
+        Create("Main/ZONE");
+        yield return null;
+        BallEntity brown = Spawn("BrownBallSO");
+        brown.Rb.linearVelocity = Vector2.right * 10f;
+        yield return Play(0.2f);
+        Assert.Greater(Shader.GetGlobalVectorArray("_WeightShapes")[0].x, brown.ColliderRadius);
+        Assert.Greater(Shader.GetGlobalVectorArray("_WeightPlaces")[0].z, 0.2f, "the ground is late behind the ball");
+
+        yield return RemoveBalls();
+        Assert.AreEqual(0f, Shader.GetGlobalVectorArray("_WeightShapes")[0].x);
     }
 
     /// <summary>

@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 
 /// <summary>
-/// Draws the shockwaves: the picture breaks like a window around an impact, then repairs itself.
+/// Draws the shockwaves: a ripple bends the picture around an impact. Only the walls of the zone also break it like a window, for a moment.
 /// They only show when the camera is closer than the normal view, and get stronger as it comes closer.
 /// All the waves are in one mesh, so they cost one draw, and nothing at all when there is none.
 /// Sits on a child of the BallPoolManager.
@@ -18,8 +18,8 @@ public class Shockwaves : MonoBehaviour
 
     [Header("Look")]
     [Tooltip("Radius of a wave of strength 1. It grows with the square root of the strength, so the wave of a normal ball is not lost next to the one of a brown ball.")]
-    [SerializeField] private float _radius = 2.6f;
-    [SerializeField] private float _duration = 0.75f;
+    [SerializeField] private float _radius = 1.3f;
+    [SerializeField] private float _duration = 0.6f;
 
     // More waves than this at the same time would only be noise
     private const int Capacity = 32;
@@ -27,7 +27,7 @@ public class Shockwaves : MonoBehaviour
     private struct Wave
     {
         public Vector2 Center;
-        public Vector2 Direction;
+        public Vector2 BreakDirection;
         public Color32 Color;
         public float Strength; // 0 for a free place
         public float StartTime;
@@ -39,7 +39,7 @@ public class Shockwaves : MonoBehaviour
         public Vector3 Position;
         public Color32 Color;
         public Vector4 Wave; // Place in the quad, age, radius
-        public Vector4 Shape; // Direction, seed, strength of the effect
+        public Vector4 Shape; // Direction of the break, seed, strength of the effect
     }
 
     private static readonly VertexAttributeDescriptor[] VertexLayout =
@@ -96,19 +96,20 @@ public class Shockwaves : MonoBehaviour
     }
 
     /// <summary>
-    /// Makes the wave of an impact. It does not glow: it only breaks what is behind it. The faster the impact, the larger the wave.
+    /// Makes the wave of an impact. It does not glow: it only bends what is behind it. The faster the impact, the larger the wave.
     /// </summary>
     /// <param name="point">Place of the impact.</param>
     /// <param name="velocity">Velocity of the ball towards what it hits.</param>
     /// <param name="power">Multiplies the strength of the wave: a heavy ball has more.</param>
     /// <param name="color">Color of the ball, for the light in the cracks.</param>
-    public static void EmitImpact(Vector2 point, Vector2 velocity, float power, Color color)
+    /// <param name="breaks">True for a wall of the zone: the picture breaks there.</param>
+    public static void EmitImpact(Vector2 point, Vector2 velocity, float power, Color color, bool breaks)
     {
         float speed = velocity.magnitude;
         if (_instance == null || speed <= _instance._minImpactSpeed) return;
 
         color.a = 0f;
-        Emit(point, Mathf.InverseLerp(_instance._minImpactSpeed, _instance._maxImpactSpeed, speed) * power, color, velocity / speed);
+        Emit(point, Mathf.InverseLerp(_instance._minImpactSpeed, _instance._maxImpactSpeed, speed) * power, color, velocity / speed, breaks);
     }
 
     /// <summary>
@@ -118,15 +119,16 @@ public class Shockwaves : MonoBehaviour
     /// <param name="strength">Its size: 1 for the hardest impact of a normal ball.</param>
     /// <param name="color">Light of the wave. With an alpha of 0, only the cracks have it.</param>
     /// <param name="direction">Where the impact pushes, none for an explosion.</param>
-    public static void Emit(Vector2 center, float strength, Color color, Vector2 direction = default)
+    /// <param name="breaks">True to also break the picture, in that direction.</param>
+    public static void Emit(Vector2 center, float strength, Color color, Vector2 direction = default, bool breaks = false)
     {
         if (_instance == null || CameraController.Proximity == 0f || !CameraController.IsInView(center, _instance.GetRadius(strength))) return;
 
-        _instance.Add(center, strength, color, direction);
+        _instance.Add(center, strength, color, breaks ? direction : Vector2.zero);
         CameraShake.Shock(strength, direction);
     }
 
-    private void Add(Vector2 center, float strength, Color color, Vector2 direction)
+    private void Add(Vector2 center, float strength, Color color, Vector2 breakDirection)
     {
         // Take the place of the weakest wave: a small impact never hides a big one
         int weakest = 0;
@@ -140,7 +142,7 @@ public class Shockwaves : MonoBehaviour
         _waves[weakest] = new Wave
         {
             Center = center,
-            Direction = direction,
+            BreakDirection = breakDirection,
             Color = color.linear,
             Strength = strength,
             StartTime = Time.time,
@@ -183,7 +185,7 @@ public class Shockwaves : MonoBehaviour
                 Position = wave.Center + Corners[i] * radius,
                 Color = wave.Color,
                 Wave = new Vector4(Corners[i].x, Corners[i].y, age, radius),
-                Shape = new Vector4(wave.Direction.x, wave.Direction.y, wave.Seed, visibility)
+                Shape = new Vector4(wave.BreakDirection.x, wave.BreakDirection.y, wave.Seed, visibility)
             };
         }
     }

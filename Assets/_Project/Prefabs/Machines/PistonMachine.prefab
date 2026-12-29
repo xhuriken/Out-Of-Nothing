@@ -7273,21 +7273,15 @@ MonoBehaviour:
   _sparks: {fileID: 2800182160077214958}
   _core: {fileID: 6353711275281261149}
   _flash: {fileID: 6455634273616033116}
-  _plate: {fileID: 4801802268888105928}
   _boxVisual: {fileID: 8958582757526957207}
   _coreRadius: 0.24
   _fillSpeed: 3
-  _fullArcs: 9
-  _boxExtent: 0.88
-  _strikeDuration: 0.3
-  _strikeBolts: 4
-  _strikeSparks: 16
-  _tetherDuration: 0.45
-  _tetherBolts: 4
-  _ejectionSparks: 90
-  _flashRadius: 1.7
-  _flashDuration: 0.3
-  _kick: 0.22
+  _electrode: 0.56
+  _hitSparks: 4
+  _ejectionSparks: 8
+  _flashRadius: 0.7
+  _flashDuration: 0.2
+  _kick: 0.07
 --- !u!1001 &5419857038714162470
 PrefabInstance:
   m_ObjectHideFlags: 0

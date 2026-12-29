@@ -39,17 +39,19 @@ public class PistonTests : BallPlayModeTests
     {
         Create("Main/ZONE");
         yield return null;
-        float thrown = 0f, bumped = 0f, slowBrown = 0f, brown = 0f;
+        float thrown = 0f, bumped = 0f, slowBrown = 0f, brown = 0f, empty = 0f;
         yield return Hit("RedBallSO", 15f, energy => thrown = energy);
         yield return Hit("RedBallSO", 22f, energy => bumped = energy);
         yield return Hit("BrownBallSO", 10f, energy => slowBrown = energy);
         yield return Hit("BrownBallSO", 20f, energy => brown = energy);
+        yield return Hit("BrownBallSO", 20f, energy => empty = energy, isEmpty: true);
         Debug.Log($"[PistonTests] Energy of a hit: red at 15 {thrown:F1}, red at 22 (bumper) {bumped:F1}, brown at 10 {slowBrown:F1}, brown at 20 {brown:F1}");
 
         Assert.AreEqual(0f, thrown);
         Assert.That(bumped, Is.InRange(0.1f, 10f), "a bumper is just strong enough to show it is possible");
         Assert.That(slowBrown, Is.InRange(50f, 95f));
         Assert.AreEqual(100f, brown);
+        Assert.AreEqual(0f, empty, "there is nothing in the box");
     }
 
     [UnityTest]
@@ -151,10 +153,10 @@ public class PistonTests : BallPlayModeTests
         piston.OnDragEnd();
         Assert.Greater(piston.transform.position.x, 3f);
 
-        float energy = piston.CurrentEnergy;
+        yield return Load(piston);
         Throw(piston, 24f);
         yield return Play(0.5f);
-        Assert.Greater(piston.CurrentEnergy, energy);
+        Assert.Greater(piston.CurrentEnergy, 0f);
     }
 
     private static PistonMachine CreatePiston(float angle)
@@ -176,17 +178,34 @@ public class PistonTests : BallPlayModeTests
         return ball;
     }
 
-    private static IEnumerator Hit(string data, float speed, System.Action<float> onEnd)
+    /// <summary>
+    /// Gives the most energy a piston gets from one hit.
+    /// </summary>
+    private static IEnumerator Hit(string data, float speed, System.Action<float> onEnd, bool isEmpty = false)
     {
         PistonMachine piston = CreatePiston(0f);
         piston.transform.position = new Vector3(0f, GameZone.Instance.MinY + 1.02f);
         yield return null;
-        BallEntity ball = Throw(piston, speed, data);
+        if (!isEmpty) yield return Load(piston);
+
+        float energy = 0f;
+        piston.GetComponentInChildren<PistonHead>().Hit += _ => energy = Mathf.Max(energy, piston.CurrentEnergy);
+        Throw(piston, speed, data);
         yield return Play(0.6f);
 
-        onEnd(piston.CurrentEnergy);
+        onEnd(energy);
         Object.Destroy(piston.gameObject);
-        Object.Destroy(ball.gameObject);
+        foreach (BallEntity ball in Object.FindObjectsByType<BallEntity>(FindObjectsSortMode.None)) Object.Destroy(ball.gameObject);
         yield return null;
+    }
+
+    /// <summary>
+    /// Puts a red ball in the box.
+    /// </summary>
+    private static IEnumerator Load(PistonMachine piston)
+    {
+        Spawn("RedBallSO", piston.transform.position + Vector3.left * 1.25f);
+        yield return Play(0.8f);
+        Assert.IsNotNull(piston.GetComponent<BallCaptureHandler>().CapturedBall);
     }
 }

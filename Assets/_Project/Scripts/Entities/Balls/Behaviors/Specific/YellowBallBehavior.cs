@@ -5,7 +5,7 @@ using UnityEngine;
 /// <summary>
 /// The yellow ball: a battery and a cable. It takes energy, keeps it and gives it back to its network.
 /// Its color shows how full it is. The EnergyManager reads its position, so it keeps its links while it moves.
-/// Clicks never duplicate it: each one overloads it a little more, until it explodes. Left alone, it calms down.
+/// Clicks never duplicate it: each one overloads it a little more and throws it further, until it explodes. Left alone, it calms down.
 /// The piston makes new ones, from red balls.
 /// </summary>
 [Serializable]
@@ -22,6 +22,8 @@ public class YellowBallBehavior : BallBehavior, IEnergyStorage
     [Header("Overload")]
     [Tooltip("Burst of the last click. The first ones are weaker, and the explosion has a force of 1.")]
     [SerializeField, Range(0f, 1f)] private float _clickBurst = 0.6f;
+    [Tooltip("Speed the last click would throw the ball at, away from the mouse. The first ones are weaker.")]
+    [SerializeField] private float _clickKick = 9f;
     [Tooltip("How far the last click shakes the ball.")]
     [SerializeField] private float _clickShake = 0.16f;
     [Tooltip("How far the ball trembles just before it explodes.")]
@@ -39,7 +41,7 @@ public class YellowBallBehavior : BallBehavior, IEnergyStorage
     [Tooltip("Push given to a ball next to the explosion. It gets weaker with the distance.")]
     [SerializeField] private float _blastForce = 16f;
     [Tooltip("Size of the shockwave: 1 for the hardest impact of a normal ball.")]
-    [SerializeField] private float _blastWave = 2.2f;
+    [SerializeField] private float _blastWave = 1.5f;
 
     // Time the particles need after the explosion, before the ball goes back to the pool
     private const float ParticlesDuration = 1f;
@@ -117,12 +119,11 @@ public class YellowBallBehavior : BallBehavior, IEnergyStorage
     }
 
     /// <summary>
-    /// Each click is stronger than the one before: the ball shakes and throws more electricity.
+    /// Each click is stronger than the one before: the ball shakes, throws more electricity and leaves faster.
     /// </summary>
     public override void OnClick(BallEntity ball)
     {
         float progress = GetClickProgress();
-        float force = _clickBurst * progress;
         _shake = progress;
         _nextCalmTime = Time.time + _calmDelay;
 
@@ -130,8 +131,14 @@ public class YellowBallBehavior : BallBehavior, IEnergyStorage
         ball.transform.localScale = Vector3.one;
         ball.transform.DOPunchScale(Vector3.one * (ClickPunch * progress), ShakeDuration, 8, 0.6f).SetTarget(ball);
 
-        ElectricBursts.Emit(ball.transform, ball.ColliderRadius, force);
-        Shockwaves.Emit(ball.transform.position, _blastWave * force * force, ball.Data.color);
+        // The lightning strikes where the mouse is, and the ball leaves the other way, or anywhere if that is right in its middle
+        Vector2 center = ball.transform.position;
+        Vector2 mouse = GameInputManager.Instance == null ? center : GameInputManager.Instance.GetCursorWorldPosition();
+        Vector2 click = Vector2.ClampMagnitude(mouse - center, ball.ColliderRadius);
+        Vector2 away = click.magnitude > 0.02f ? -click.normalized : UnityEngine.Random.insideUnitCircle.normalized;
+
+        ElectricBursts.Emit(center + click, ball.ColliderRadius, _clickBurst * progress);
+        ball.Passport.ApplyExternalForce(away * (_clickKick * progress * ball.Weight), PhysicsPriority.Behavior, ForceMode2D.Impulse);
     }
 
     private float GetClickProgress() => (float)_me.CurrentClickCount / _me.Data.clicksRequiredForDuplication;
@@ -157,7 +164,7 @@ public class YellowBallBehavior : BallBehavior, IEnergyStorage
         EnergyManager.Instance?.UnregisterNode(this);
 
         Shockwaves.Emit(center, _blastWave, ball.Data.color);
-        ElectricBursts.Emit(ball.transform, ball.ColliderRadius, 1f);
+        ElectricBursts.Emit(center, ball.ColliderRadius, 1f);
         ball.PlayDuplicationParticles();
         ball.transform.localScale = Vector3.zero;
 
@@ -209,7 +216,7 @@ public class YellowBallBehavior : BallBehavior, IEnergyStorage
 
     /// <summary>
     /// Moves the overload to its target, fast after a click and slowly while the ball calms down, and shakes the picture of the ball.
-    /// The ball itself stays in place, so the next click cannot miss it.
+    /// Only its picture shakes: what the mouse clicks does not tremble.
     /// </summary>
     private void ShowOverload(float target)
     {

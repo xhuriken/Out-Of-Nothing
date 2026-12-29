@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Bursts of electricity: lightning that shoots out of a ball, sparks and a flash. They show at every zoom.
+/// Bursts of electricity: lightning that shoots out of a ball and bends what is behind it, sparks and a flash. They show at every zoom.
 /// All the lightning is in one mesh and all the sparks are in one particle system, so many bursts at once stay cheap.
 /// Nothing runs when there is none. Sits on a child of the BallPoolManager.
 /// </summary>
@@ -25,7 +25,6 @@ public class ElectricBursts : MonoBehaviour
 
     private struct Bolt
     {
-        public Transform Source;
         public Vector2 Center;
         public Vector2 Direction;
         public float Radius;
@@ -46,22 +45,20 @@ public class ElectricBursts : MonoBehaviour
     }
 
     /// <summary>
-    /// Makes a burst around a ball. The lightning follows the ball while it moves.
+    /// Makes a burst on a ball. The lightning stays there: a ball that leaves does not take it away.
     /// </summary>
-    /// <param name="source">The ball.</param>
-    /// <param name="radius">Radius of the ball: everything starts from its edge.</param>
+    /// <param name="center">Where the lightning starts.</param>
+    /// <param name="radius">Radius of the ball: the lightning goes through it, and the sparks start from there.</param>
     /// <param name="force">From 0 to 1: a weak burst is smaller, shorter and has less of everything.</param>
-    public static void Emit(Transform source, float radius, float force)
+    public static void Emit(Vector2 center, float radius, float force)
     {
-        if (_instance == null || !CameraController.IsInView(source.position, _instance._flashSize)) return;
+        if (_instance == null || !CameraController.IsInView(center, _instance._flashSize)) return;
 
-        _instance.Add(source, radius, force);
+        _instance.Add(center, radius, force);
     }
 
-    private void Add(Transform source, float radius, float force)
+    private void Add(Vector2 center, float radius, float force)
     {
-        Vector2 center = source.position;
-
         // All around the ball, but not at the same distance from each other
         int count = Mathf.CeilToInt(_boltCount * force);
         float firstAngle = Random.Range(0f, 360f);
@@ -69,7 +66,6 @@ public class ElectricBursts : MonoBehaviour
         {
             _bolts.Add(new Bolt
             {
-                Source = source,
                 Center = center,
                 Direction = GetDirection(firstAngle + (i + Random.Range(-0.35f, 0.35f)) * 360f / count),
                 Radius = radius,
@@ -110,15 +106,10 @@ public class ElectricBursts : MonoBehaviour
                 continue;
             }
 
-            // A ball that leaves the scene leaves its lightning behind, even if the pool sends it back right after
-            if (bolt.Source != null && bolt.Source.gameObject.activeInHierarchy) bolt.Center = bolt.Source.position;
-            else bolt.Source = null;
-            _bolts[i] = bolt;
-
             // The tip shoots out, then the tail runs after it
             float left = 1f - age;
             float tip = bolt.Radius + bolt.Length * (1f - left * left * left);
-            float tail = bolt.Radius + bolt.Length * age * age * 0.7f;
+            float tail = (bolt.Radius + bolt.Length * 0.7f) * age * age;
             _arcs.Add(bolt.Center + bolt.Direction * tail, bolt.Center + bolt.Direction * tip, left, bolt.Seed);
         }
 

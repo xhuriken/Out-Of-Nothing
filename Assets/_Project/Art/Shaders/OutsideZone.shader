@@ -1,6 +1,7 @@
 // What is around the zone: the same ground as the background, but nobody filled it. Only its contour lines are left, like on a
 // map. They wrap around the walls, move away with the ticks of the factory, and break into dots until there is nothing.
 // When the black hole eats, grains of this ground glitter: a few near the walls first, then more of them and farther.
+// The walls are drawn here too, so they bend with the ground when a ball hits them (ElasticGround.hlsl).
 Shader "OutOfNothing/OutsideZone"
 {
     Properties
@@ -18,6 +19,8 @@ Shader "OutOfNothing/OutsideZone"
         _Reach ("Where the lines are all gone (part of the zone height)", Float) = 0.75
         _GlitterColor ("Glitter", Color) = (0.62, 0.7, 1, 1)
         _GrainSize ("Space between two grains, for a zone 20 high", Float) = 0.5
+        _WallColor ("Walls", Color) = (0.3433962, 0.3433962, 0.3433962, 1)
+        _CornerRadius ("Radius of the corners of the walls", Float) = 0.25
     }
     SubShader
     {
@@ -33,6 +36,7 @@ Shader "OutOfNothing/OutsideZone"
             #pragma fragment frag
             #pragma target 3.0
             #include "UnityCG.cginc"
+            #include "ElasticGround.hlsl"
 
             struct v2f
             {
@@ -41,6 +45,7 @@ Shader "OutOfNothing/OutsideZone"
             };
 
             float2 _ZoneHalfSize; // Set by GameZone
+            float _WallThickness; // Set by GameZone
             float2 _Rings;        // Set by OutsideZone: age of the last ring from 0 to 1, rings that left before it
             float _Glitter;       // Set by OutsideZone: 0 when the black hole is calm, close to 1 when it never stops eating
             fixed4 _Color;
@@ -55,6 +60,8 @@ Shader "OutOfNothing/OutsideZone"
             float _Reach;
             fixed4 _GlitterColor;
             float _GrainSize;
+            fixed4 _WallColor;
+            float _CornerRadius;
 
             v2f vert (float4 vertex : POSITION)
             {
@@ -105,15 +112,20 @@ Shader "OutOfNothing/OutsideZone"
 
             fixed4 frag (v2f i) : SV_Target
             {
-                // Distance to the walls, with round corners
-                float2 past = abs(i.world) - _ZoneHalfSize;
-                float away = length(max(past, 0));
-                clip(max(past.x, past.y));
+                // Distance to the outer side of the walls, with round corners. It is negative in the zone
+                float2 world = i.world - GetShockOffset(i.world);
+                float2 past = abs(world) - _ZoneHalfSize + _CornerRadius;
+                float side = length(max(past, 0)) + min(max(past.x, past.y), 0) - _CornerRadius;
+                float away = max(side, 0);
+                float pixel = fwidth(side);
+                float wall = saturate(0.5 - side / pixel);
+                float alpha = saturate(0.5 + (side + _WallThickness) / pixel);
+                clip(alpha - 0.001);
 
                 // A large zone is seen from farther: its hills are larger, but not as much as the zone
                 float zoneScale = sqrt(_ZoneHalfSize.y / 10);
                 float hill = _Scale * zoneScale;
-                float2 place = i.world / hill;
+                float2 place = world / hill;
                 float ground = Noise(place + _Time.y * 0.02) * 0.7 + Noise(place * 2.3 - _Time.y * 0.015) * 0.3;
 
                 // The lines run when a ring leaves the walls, then slow down until the next one
@@ -139,11 +151,11 @@ Shader "OutOfNothing/OutsideZone"
                     float awake = _Glitter * lerp(0.2, 1.2, presence);
                     float shimmer = Noise(place * 5 + _Time.y * float2(1.1, -0.8));
                     light += awake * 3 * shimmer * shimmer;
-                    color += _GlitterColor.rgb * Grains(i.world, _GrainSize * zoneScale, awake) * lerp(0.5, 1.2, _Glitter);
+                    color += _GlitterColor.rgb * Grains(world, _GrainSize * zoneScale, awake) * lerp(0.5, 1.2, _Glitter);
                 }
 
                 color += _Color.rgb * contour * shown * light;
-                return fixed4(color, 1);
+                return fixed4(lerp(color, _WallColor.rgb, wall), alpha);
             }
             ENDCG
         }

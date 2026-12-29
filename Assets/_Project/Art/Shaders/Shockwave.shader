@@ -1,14 +1,14 @@
-// Breaks the picture around an impact, like a window: the shards slip and turn what is behind them, a ripple runs through
-// them, then they go back in place. One quad per wave, see Shockwaves.cs.
+// A ripple that bends the picture around an impact. On the walls of the zone, the picture also breaks like a window:
+// the shards slip and turn what is behind them, then go back in place. One quad per wave, see Shockwaves.cs.
 Shader "OutOfNothing/Shockwave"
 {
     Properties
     {
-        _Shatter ("How far the shards slip (part of the radius)", Range(0, 0.5)) = 0.18
-        _Bend ("How much the ripple bends (part of the radius)", Range(0, 0.5)) = 0.3
-        _Dispersion ("How much the colors split", Range(0, 1)) = 0.22
-        _Gain ("Light the shards add to what is behind them", Range(0, 8)) = 4
-        _CrackLight ("Light in the cracks", Range(0, 4)) = 2.2
+        _Shatter ("How far the shards slip (part of the radius)", Range(0, 0.5)) = 0.07
+        _Bend ("How much the ripple bends (part of the radius)", Range(0, 0.5)) = 0.16
+        _Dispersion ("How much the colors split", Range(0, 1)) = 0.05
+        _Gain ("Light the shards add to what is behind them", Range(0, 8)) = 2
+        _CrackLight ("Light in the cracks", Range(0, 4)) = 1.1
         _Glow ("Glow of the explosions", Range(0, 4)) = 1.2
     }
     SubShader
@@ -37,9 +37,9 @@ Shader "OutOfNothing/Shockwave"
             struct appdata
             {
                 float4 vertex : POSITION;
-                fixed4 color : COLOR;     // Light of the cracks. a: 1 when the wave also glows, 0 when it only breaks the picture
+                fixed4 color : COLOR;     // Light of the cracks. a: 1 when the wave also glows, 0 when it only bends the picture
                 float4 wave : TEXCOORD0;  // xy: place in the quad (-1 to 1), z: age (0 to 1), w: radius
-                float4 shape : TEXCOORD1; // xy: where the impact pushes (0 for an explosion), z: seed, w: strength of the effect (0 to 1)
+                float4 shape : TEXCOORD1; // xy: where the impact breaks the picture (0 when it does not), z: seed, w: strength of the effect (0 to 1)
             };
 
             struct v2f
@@ -157,12 +157,12 @@ Shader "OutOfNothing/Shockwave"
 
                 // The shards go back in place from the outside to the center
                 float healing = lerp(0.6, 0.15, shardDistance) + shard.random.y * 0.15;
-                broken *= (1 - smoothstep(healing, healing + 0.3, age)) * strength;
+                broken *= (1 - smoothstep(healing, healing + 0.3, age)) * strength * dot(i.shape.xy, i.shape.xy);
 
                 // Each shard slips its own way, away from the impact, turns, and shows a picture of another size. It never stops moving
                 float2 slip = (shard.random - 0.5) * 1.6 + shard.center / max(shardDistance, 0.0001) * 0.6;
                 float2 inside = place - shard.center;
-                float2 turned = inside * (0.2 + 0.5 * shard.random.x) + float2(-inside.y, inside.x) * (shard.random.y - 0.5) * 1.5;
+                float2 turned = inside * 0.2 * shard.random.x + float2(-inside.y, inside.x) * (shard.random.y - 0.5) * 0.7;
                 float drift = 0.6 + 1.4 * age;
                 float2 offset = -(slip * _Shatter + turned) * drift * broken * (1 - 0.6 * shardDistance);
 
@@ -190,10 +190,10 @@ Shader "OutOfNothing/Shockwave"
                 float width = fwidth(distance) * lerp(0.7, 2.5, near);
                 float3 crack = 1 - smoothstep(0, width * float3(1.2, 1.6, 2.1), shard.edge);
                 float dust = smoothstep(0.04, 0.2, shardDistance); // The smallest shards are all cracks: they would make a white spot
-                color += i.color.rgb * crack * (broken * near * dust * shard.light * (_CrackLight + _Glow * i.color.a));
+                color += i.color.rgb * crack * (broken * near * dust * shard.light * _CrackLight);
 
-                // The glow has a sharp front and a long tail, and the shards cut it in pieces
-                float glow = exp(-phase * phase * (phase > 0 ? 14 : 1.5)) * lerp(0.35, 1.3, shard.random.x);
+                // The glow has a sharp front and a long tail
+                float glow = 0.8 * exp(-phase * phase * (phase > 0 ? 14 : 1.5));
                 color += i.color.rgb * (_Glow * i.color.a * fade * glow);
 
                 return fixed4(color, saturate(broken * 8 + exp(-phase * phase) * fade * 12));

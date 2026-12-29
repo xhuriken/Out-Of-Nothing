@@ -25,10 +25,6 @@ public class BrownBallBehavior : BallBehavior
     [SerializeField] private float _coreStiffness = 500f;
     [SerializeField] private float _coreDamping = 14f;
 
-    [Header("Wake")]
-    [Tooltip("The ball is so heavy that it bends the background, and leaves it disturbed behind it.")]
-    [SerializeField] private TrailRenderer _wake;
-
     private PhysicsPriority _physicsPriority = PhysicsPriority.Behavior;
 
     // Direction of the wall that pulls the ball, zero when it has to find one
@@ -44,7 +40,6 @@ public class BrownBallBehavior : BallBehavior
     public override void Initialize(BallEntity ball)
     {
         _side = Vector2.zero;
-        _wake.Clear();
         _coreOffset = Vector2.zero;
         _coreSpeed = Vector2.zero;
         _lastVelocity = Vector2.zero;

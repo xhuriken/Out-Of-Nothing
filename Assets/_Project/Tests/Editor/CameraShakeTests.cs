@@ -82,11 +82,11 @@ public class CameraShakeTests : BallPlayModeTests
         yield return CreateView(ClosestView);
 
         // The hardest impact of a normal ball
-        Shockwaves.EmitImpact(Vector2.zero, Vector2.right * 25f, 1f, Color.red);
+        Shockwaves.EmitImpact(Vector2.zero, Vector2.right * 25f, 1f, Color.red, true);
         yield return null;
         Assert.AreEqual(0f, Force);
 
-        Shockwaves.EmitImpact(new Vector2(15f, 0f), Vector2.right * 25f, 2f, Color.red);
+        Shockwaves.EmitImpact(new Vector2(15f, 0f), Vector2.right * 25f, 2f, Color.red, true);
         yield return null;
         Assert.AreEqual(0f, Force);
     }
