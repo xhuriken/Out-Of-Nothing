@@ -81,6 +81,11 @@ public class PistonHead : MonoBehaviour
     /// </summary>
     public float Depth => _depth / _stroke;
 
+    /// <summary>
+    /// True from a hit to the lowest point of the plate. It is false as soon as the spring throws it back.
+    /// </summary>
+    public bool IsPressed => _throwSpeed > 0f && _throwDepth == 0f;
+
     private void Awake()
     {
         _rb = GetComponent<Rigidbody2D>();

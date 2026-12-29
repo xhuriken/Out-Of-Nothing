@@ -1,6 +1,6 @@
 using System.Collections;
 using NUnit.Framework;
-using TMPro;
+using Shapes;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
@@ -75,6 +75,30 @@ public class CameraZoomTests : InputPlayModeBench
     }
 
     [UnityTest]
+    public IEnumerator VisualsGetSimplerWithTheDistance_WithoutAJump()
+    {
+        Assert.AreEqual(0f, CameraController.Simplicity, "no camera controller: all the details");
+        yield return CreateView(5f);
+        float normal = CameraController.Instance.NormalViewSize;
+        Assert.AreEqual(0f, CameraController.Simplicity);
+
+        float before = 0f;
+        for (float size = normal; size < normal * 4f; size *= 1.05f)
+        {
+            _camera.orthographicSize = size;
+            yield return null;
+            Assert.That(CameraController.Simplicity - before, Is.InRange(0f, 0.1f));
+            Assert.AreEqual(CameraController.Simplicity, Shader.GetGlobalFloat("_Simplicity"), 0.001f);
+            before = CameraController.Simplicity;
+        }
+        Assert.AreEqual(1f, before);
+
+        Object.Destroy(CameraController.Instance);
+        yield return null;
+        Assert.AreEqual(0f, Shader.GetGlobalFloat("_Simplicity"), "the shaders keep what they got last");
+    }
+
+    [UnityTest]
     public IEnumerator ViewGoesPastTheZone()
     {
         yield return CreateView(10f);
@@ -114,16 +138,13 @@ public class CameraZoomTests : InputPlayModeBench
         yield return CreateView(9.8f);
         GameObject bar = Object.Instantiate(Load<GameObject>("Prefabs/Canvas.prefab").transform.Find("ZoomBar").gameObject);
         Transform thumb = bar.transform.Find("Thumb");
-        TMP_Text label = bar.GetComponentInChildren<TMP_Text>();
         yield return null;
-        Assert.That(label.text, Is.EqualTo("100%"));
-        Assert.That(bar.GetComponent<CanvasGroup>().alpha, Is.Zero, "hidden until the zoom changes");
+        Assert.That(bar.GetComponent<ShapeGroup>().Color.a, Is.Zero, "hidden until the zoom changes");
 
         float start = thumb.localPosition.y;
         yield return Scroll(-1f, _ => { });
         float firstStep = start - thumb.localPosition.y;
-        yield return WaitRealTime(0.35f);
-        Assert.That(bar.GetComponent<CanvasGroup>().alpha, Is.EqualTo(1f).Within(0.001f));
+        Assert.That(bar.GetComponent<ShapeGroup>().Color.a, Is.GreaterThan(0f), "it shows while the zoom changes");
 
         yield return Scroll(-6f, _ => { });
         float far = thumb.localPosition.y;
@@ -132,7 +153,7 @@ public class CameraZoomTests : InputPlayModeBench
         Assert.That(far - thumb.localPosition.y, Is.EqualTo(firstStep).Within(0.05f));
 
         yield return WaitRealTime(1.2f);
-        Assert.That(bar.GetComponent<CanvasGroup>().alpha, Is.Zero, "gone once the zoom rests");
+        Assert.That(bar.GetComponent<ShapeGroup>().Color.a, Is.Zero, "gone once the zoom rests");
     }
 
     [UnityTest]

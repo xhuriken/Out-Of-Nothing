@@ -628,11 +628,11 @@ public class BallEntity : MonoBehaviour, IDraggable
     }
 
     /// <summary>
-    /// Throws the particles of a duplication or of an explosion.
+    /// Throws the particles of a duplication or of an explosion. The farther the view, the fewer balls do it: they are too small to be seen.
     /// </summary>
     public void PlayDuplicationParticles()
     {
-        if (_particlesDuplicate != null)
+        if (_particlesDuplicate != null && Random.value >= CameraController.Simplicity)
         {
             _particlesDuplicate.Play();
         }

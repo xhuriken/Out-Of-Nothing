@@ -188,7 +188,7 @@ public class EnergyManager : MonoBehaviour
             if (first.IsDragged || second.IsDragged) continue;
             if (!CameraController.IsInView(first.Position, first.LinkRadius + second.LinkRadius)) continue;
 
-            _arcs.Add(first, second, _networks[first.Network].IsActive, GetSeed(link));
+            DrawLink(link, _networks[first.Network].IsActive);
         }
     }
 
@@ -201,12 +201,23 @@ public class EnergyManager : MonoBehaviour
         for (int i = 0; i < count; i++)
         {
             EnergyTopology.Link link = _topology.GetPreviewLink(i);
-            _arcs.Add(_topology.GetNode(link.A), _topology.GetNode(link.B), IsPowered(link.A) && IsPowered(link.B), GetSeed(link));
+            DrawLink(link, IsPowered(link.A) && IsPowered(link.B));
         }
     }
 
-    // Two arcs next to each other must not move together
-    private static int GetSeed(in EnergyTopology.Link link) => link.A * 31 + link.B * 7;
+    private void DrawLink(in EnergyTopology.Link link, bool isActive)
+    {
+        ref readonly EnergyTopology.Node first = ref _topology.GetNode(link.A);
+        ref readonly EnergyTopology.Node second = ref _topology.GetNode(link.B);
+
+        // Two arcs next to each other must not move together
+        int seed = link.A * 31 + link.B * 7;
+
+        // The arc starts on the side the energy comes from: the nearest to a generator, and never a machine that takes it
+        bool isReversed = first.Kind == EnergyTopology.Kind.Consumer || first.DistanceToSource > second.DistanceToSource;
+        if (isReversed) _arcs.Add(second, first, isActive, seed);
+        else _arcs.Add(first, second, isActive, seed);
+    }
 
     private bool IsPowered(int index)
     {

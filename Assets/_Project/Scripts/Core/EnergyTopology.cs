@@ -4,6 +4,7 @@ using UnityEngine;
 /// <summary>
 /// Knows which energy nodes are linked, in which network they are, and how far they are from a generator.
 /// Only distances count: no physics, no collider. It allocates nothing once its arrays are large enough.
+/// A node only links to those right around it: the energy goes from one to the next, and no arc crosses a ball.
 /// Links always point to living nodes: removing a node drops its links at once. New links only appear in Step().
 /// </summary>
 public sealed class EnergyTopology
@@ -11,7 +12,7 @@ public sealed class EnergyTopology
     /// <summary>What a node does in the grid.</summary>
     public enum Kind : byte
     {
-        /// <summary>Carries and stores energy, links to everything.</summary>
+        /// <summary>Carries and stores energy, links to everything around it.</summary>
         Cable,
 
         /// <summary>Gives energy, links to cables and consumers.</summary>
@@ -74,6 +75,14 @@ public sealed class EnergyTopology
         public int NextInBucket;
     }
 
+    /// <summary>A node that the energy of another one can go through, seen from that other one.</summary>
+    private struct Relay
+    {
+        public Vector2 Offset;
+        public float SqrDistance;
+        public int Index;
+    }
+
     /// <summary>DistanceToSource of a node that no generator reaches.</summary>
     public const int NoSource = int.MaxValue;
 
@@ -83,13 +92,18 @@ public sealed class EnergyTopology
     // A link breaks a bit further than it forms, so a node at the limit does not blink
     private const float KeepMargin = 0.1f;
 
+    // A node must be well between two others to cut a link they already have, or the links of a crowd that moves would blink
+    private const float CutMargin = 0.1f;
+
     private Node[] _nodes = new Node[64];
     private Vector2[] _linkedPositions = new Vector2[64];
     private int[] _nearest = new int[64];
 
     private Cell[] _cells = new Cell[64];
     private int[] _around = new int[64];
+    private Relay[] _relays = new Relay[64];
     private int[] _buckets = new int[128];
+    private float _cellSize;
 
     private Link[] _links = new Link[256];
     private Link[] _foundLinks = new Link[256];
@@ -256,20 +270,67 @@ public sealed class EnergyTopology
         {
             if (isPreview && !_nodes[a].IsDragged) continue;
 
-            int around = FindAround(a);
-            for (int i = 0; i < around; i++)
+            int inReach = FindInReach(a, isPreview, out int relays);
+            for (int i = 0; i < inReach; i++)
             {
                 int b = _around[i];
                 bool isAlreadySeen = b < a && (!isPreview || _nodes[b].IsDragged);
-                if (isAlreadySeen || !CanLink(a, b, isPreview)) continue;
+                if (isAlreadySeen) continue;
                 if (_nodes[a].Kind == Kind.Consumer && _nearest[a] != b) continue;
                 if (_nodes[b].Kind == Kind.Consumer && _nearest[b] != a) continue;
+                if (HasRelay(a, b, relays, isPreview)) continue;
 
                 if (found == links.Length) Array.Resize(ref links, found * 2);
                 links[found++] = new Link(a, b);
             }
         }
         return found;
+    }
+
+    /// <summary>
+    /// Fills _around with the nodes that can be linked to a node, and _relays with those that can take its links. Returns the number of the first ones.
+    /// </summary>
+    private int FindInReach(int node, bool asIfDropped, out int relays)
+    {
+        Vector2 center = _nodes[node].Position;
+        int around = FindAround(node);
+        int found = 0;
+        relays = 0;
+        for (int i = 0; i < around; i++)
+        {
+            int other = _around[i];
+            if (!CanLink(node, other, asIfDropped)) continue;
+            _around[found++] = other;
+
+            // A consumer has only one link: nothing goes through it
+            if (_nodes[other].Kind == Kind.Consumer) continue;
+            Vector2 offset = _nodes[other].Position - center;
+            _relays[relays++] = new Relay { Offset = offset, SqrDistance = offset.sqrMagnitude, Index = other };
+        }
+        return found;
+    }
+
+    /// <summary>
+    /// Says if a node stands between two others: in the circle that has their link as its diameter. It must be able to link to both,
+    /// so the energy still goes from one to the other and the networks are the same as with every link.
+    /// </summary>
+    /// <param name="relays">Number of relays FindInReach() found for the first node.</param>
+    private bool HasRelay(int a, int b, int relays, bool asIfDropped)
+    {
+        Vector2 link = _nodes[b].Position - _nodes[a].Position;
+        float margin = CutMargin * link.sqrMagnitude;
+        for (int i = 0; i < relays; i++)
+        {
+            ref readonly Relay relay = ref _relays[i];
+            float depth = relay.Offset.x * link.x + relay.Offset.y * link.y - relay.SqrDistance;
+            if (depth <= 0f || relay.Index == b || !CanLink(relay.Index, b, asIfDropped)) continue;
+            if (depth <= margin && AreLinked(a, b)) continue;
+
+            // The next links often go the same way: this relay will be the first to be tried
+            (_relays[0], _relays[i]) = (_relays[i], _relays[0]);
+            return true;
+        }
+        return false;
     }
 
     private void FindNearestOfConsumers(bool asIfDropped)
@@ -321,13 +382,13 @@ public sealed class EnergyTopology
             longestLink = Mathf.Max(longestLink, _nodes[i].LinkRadius);
             largestBody = Mathf.Max(largestBody, _nodes[i].BodyRadius);
         }
-        float cellSize = longestLink + largestBody + KeepMargin;
+        _cellSize = longestLink + largestBody + KeepMargin;
 
         Array.Fill(_buckets, -1);
         for (int i = 0; i < Count; i++)
         {
-            int x = Mathf.FloorToInt(_nodes[i].Position.x / cellSize);
-            int y = Mathf.FloorToInt(_nodes[i].Position.y / cellSize);
+            int x = Mathf.FloorToInt(_nodes[i].Position.x / _cellSize);
+            int y = Mathf.FloorToInt(_nodes[i].Position.y / _cellSize);
             int bucket = GetBucket(x, y);
             _cells[i] = new Cell { X = x, Y = y, NextInBucket = _buckets[bucket] };
             _buckets[bucket] = i;
@@ -338,12 +399,13 @@ public sealed class EnergyTopology
     private int GetBucket(int x, int y) => ((x * 73856093) ^ (y * 19349663)) & (_buckets.Length - 1);
 
     /// <summary>
-    /// Fills _around with the nodes in the cell of a node and in the eight cells around it. Returns their number.
+    /// Fills _around with the nodes a link could reach, from the cell of a node and the eight cells around it. Returns their number.
     /// </summary>
     private int FindAround(int node)
     {
         int found = 0;
         Cell center = _cells[node];
+        Vector2 position = _nodes[node].Position;
         for (int y = center.Y - 1; y <= center.Y + 1; y++)
         {
             for (int x = center.X - 1; x <= center.X + 1; x++)
@@ -351,7 +413,8 @@ public sealed class EnergyTopology
                 for (int i = _buckets[GetBucket(x, y)]; i >= 0; i = _cells[i].NextInBucket)
                 {
                     // Different cells can share a bucket
-                    if (i != node && _cells[i].X == x && _cells[i].Y == y) _around[found++] = i;
+                    if (i == node || _cells[i].X != x || _cells[i].Y != y) continue;
+                    if ((_nodes[i].Position - position).sqrMagnitude <= _cellSize * _cellSize) _around[found++] = i;
                 }
             }
         }
@@ -454,6 +517,7 @@ public sealed class EnergyTopology
         Array.Resize(ref _nearest, size);
         Array.Resize(ref _cells, size);
         Array.Resize(ref _around, size);
+        Array.Resize(ref _relays, size);
         Array.Resize(ref _queue, size);
         Array.Resize(ref _firstNeighbour, size + 1);
         _buckets = new int[size * 2];

@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -157,6 +158,54 @@ public class PistonTests : BallPlayModeTests
         Throw(piston, 24f);
         yield return Play(0.5f);
         Assert.Greater(piston.CurrentEnergy, 0f);
+    }
+
+    [UnityTest]
+    public IEnumerator Arcs_StrikeTheSurfaceOfTheBall_WhileAHitChargesIt()
+    {
+        Create("Main/ZONE");
+        PistonMachine piston = CreatePiston(0f);
+        yield return Load(piston);
+        BallEntity red = piston.GetComponent<BallCaptureHandler>().CapturedBall;
+        PistonHead head = piston.GetComponentInChildren<PistonHead>();
+        ElectricArcs arcs = piston.GetComponentInChildren<ElectricArcs>();
+        Assert.AreEqual(0, arcs.Count);
+
+        Throw(piston, 10f, "BrownBallSO");
+        while (!head.IsPressed || head.Depth < 0.1f) yield return null;
+        yield return null;
+        Assert.AreEqual(4, arcs.Count);
+        var ends = new List<Vector4>();
+        arcs.GetComponent<MeshFilter>().sharedMesh.GetUVs(0, ends);
+        Assert.AreEqual(red.ColliderRadius, Vector2.Distance(ends[0], red.transform.position), 0.01f);
+
+        while (head.IsPressed) yield return null;
+        yield return Play(0.2f);
+        Assert.Greater(piston.CurrentEnergy, 0f);
+        Assert.AreEqual(0, arcs.Count, "the plate goes back up: nothing charges the ball");
+    }
+
+    [UnityTest]
+    public IEnumerator Arcs_DoNotStrikeABallThatComesWhileThePlateGoesBack()
+    {
+        Create("Main/ZONE");
+        PistonMachine piston = CreatePiston(0f);
+        yield return null;
+        PistonHead head = piston.GetComponentInChildren<PistonHead>();
+        ElectricArcs arcs = piston.GetComponentInChildren<ElectricArcs>();
+        BallEntity red = Spawn("RedBallSO", new Vector2(-6f, 0f));
+
+        Throw(piston, 20f, "BrownBallSO");
+        while (!head.IsPressed) yield return null;
+        while (head.IsPressed) yield return null;
+        Assert.Greater(head.Depth, 0.1f);
+        Assert.IsTrue(piston.GetComponent<BallCaptureHandler>().Capture(red, piston.transform.position));
+        for (float end = Time.time + 0.5f; Time.time < end;)
+        {
+            yield return null;
+            Assert.AreEqual(0, arcs.Count);
+        }
+        Assert.AreEqual(0f, piston.CurrentEnergy);
     }
 
     private static PistonMachine CreatePiston(float angle)

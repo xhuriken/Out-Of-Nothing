@@ -47,6 +47,9 @@ public class PistonMachine : MachineEntity
 
     private LayerMask _ballLayers;
 
+    // True while a hit that gave energy still pushes the plate down
+    private bool _isCharging;
+
     // The ball that waits to be turned into another one. Once it changes, it takes no more energy
     private bool HasBallToCharge => _captureHandler.CapturedBall != null && !_captureHandler.IsTransforming;
 
@@ -66,7 +69,11 @@ public class PistonMachine : MachineEntity
         float energy = (force - _resistance) * _energyPerForce;
         if (energy <= 0f) return;
 
-        if (HasBallToCharge) CurrentEnergy = Mathf.Min(CurrentEnergy + energy, _maxStorage);
+        if (HasBallToCharge)
+        {
+            CurrentEnergy = Mathf.Min(CurrentEnergy + energy, _maxStorage);
+            _isCharging = true;
+        }
         if (IsOnScreen) _electricity.Spark(HasBallToCharge ? Mathf.Clamp01(energy / _maxStorage) : 0f);
     }
 
@@ -90,7 +97,8 @@ public class PistonMachine : MachineEntity
 
     private void Update()
     {
-        _electricity.Show(CurrentEnergy / _maxStorage, _captureHandler.CapturedBall != null ? Mathf.Clamp01(_head.Depth) : 0f);
+        _isCharging &= _head.IsPressed;
+        _electricity.Show(CurrentEnergy / _maxStorage, _isCharging ? Mathf.Clamp01(_head.Depth) : 0f, _captureHandler.CapturedBall);
     }
 
     public override bool OnDragStart()

@@ -18,8 +18,8 @@ public class ElectricArcs : MonoBehaviour
     [SerializeField] private float _reach = 0.3f;
     [Tooltip("Width with the glow. The threads are thinner, see the material.")]
     [SerializeField] private float _width = 0.4f;
-    [Tooltip("Part of the width along the arc, from one node to the other.")]
-    [SerializeField] private AnimationCurve _widthCurve = AnimationCurve.Constant(0f, 1f, 1f);
+    [Tooltip("Thickness of the thread at its two ends, compared to its middle. Under 1, the arc ends in a point.")]
+    [SerializeField, Min(0f)] private float _endThickness = 2.6f;
 
     [Header("Colors")]
     [SerializeField] private Color _activeColor = new Color(1f, 0.9f, 0f, 1f); // Golden Yellow
@@ -41,7 +41,7 @@ public class ElectricArcs : MonoBehaviour
         new VertexAttributeDescriptor(VertexAttribute.Color, VertexAttributeFormat.UNorm8, 4),
         new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 4),
         // The place of a point in its arc never changes: it has its own buffer, written once
-        new VertexAttributeDescriptor(VertexAttribute.TexCoord1, VertexAttributeFormat.Float32, 3, 1)
+        new VertexAttributeDescriptor(VertexAttribute.TexCoord1, VertexAttributeFormat.Float32, 4, 1)
     };
 
     // Its owner only adds arcs that are on the screen, so Unity has nothing to measure
@@ -67,6 +67,7 @@ public class ElectricArcs : MonoBehaviour
     private void Awake()
     {
         _renderer = GetComponent<MeshRenderer>();
+        _renderer.enabled = false;
         _mesh = new Mesh { name = "Electric Arcs", bounds = AlwaysVisible };
         _mesh.MarkDynamic();
         GetComponent<MeshFilter>().sharedMesh = _mesh;
@@ -92,7 +93,7 @@ public class ElectricArcs : MonoBehaviour
     /// <summary>
     /// Adds the arc between two nodes.
     /// </summary>
-    /// <param name="from">First node.</param>
+    /// <param name="from">First node: the rings of energy come from it.</param>
     /// <param name="to">Second node.</param>
     /// <param name="isActive">True if energy flows: the arc is golden and moves. Else it is gray and straight.</param>
     /// <param name="seed">Gives the arc its own path. It must be the same at each frame.</param>
@@ -155,19 +156,17 @@ public class ElectricArcs : MonoBehaviour
         int capacity = Mathf.Max(64, _vertices.Length / VerticesPerArc * 2);
         Array.Resize(ref _vertices, capacity * VerticesPerArc);
 
-        var places = new Vector3[_vertices.Length];
+        var places = new Vector4[_vertices.Length];
         var indices = new int[capacity * IndicesPerArc];
         int index = 0;
         for (int vertex = 0; vertex < places.Length; vertex += 2)
         {
             int point = vertex % VerticesPerArc / 2;
             float place = point / (_segmentCount - 1f);
-            float halfWidth = _widthCurve.Evaluate(place) * _width / 2f;
-
             // The two ends stay on their nodes
             float reach = _reach * Mathf.Sqrt(Mathf.Max(0f, Mathf.Sin(place * Mathf.PI)));
-            places[vertex] = new Vector3(place, halfWidth, reach);
-            places[vertex + 1] = new Vector3(place, -halfWidth, reach);
+            places[vertex] = new Vector4(place, _width / 2f, reach, _endThickness);
+            places[vertex + 1] = new Vector4(place, -_width / 2f, reach, _endThickness);
 
             if (point == _segmentCount - 1) continue;
 

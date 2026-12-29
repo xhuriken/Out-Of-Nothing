@@ -151,7 +151,7 @@ public class EnergyManagerTests
 
     private static int ShownArcs()
     {
-        ElectricArcs arcs = Object.FindAnyObjectByType<ElectricArcs>();
+        ElectricArcs arcs = EnergyManager.Instance.GetComponentInChildren<ElectricArcs>();
         Assert.That(arcs.GetComponent<MeshRenderer>().enabled, Is.EqualTo(arcs.Count > 0));
         return arcs.Count;
     }

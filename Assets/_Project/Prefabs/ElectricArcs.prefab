@@ -49,48 +49,7 @@ MonoBehaviour:
   _segmentCount: 20
   _reach: 0.32
   _width: 0.4
-  _widthCurve:
-    serializedVersion: 2
-    m_Curve:
-    - serializedVersion: 3
-      time: 0
-      value: 0.39583588
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0.33333334
-      outWeight: 0.33333334
-    - serializedVersion: 3
-      time: 0.18614803
-      value: 1
-      inSlope: 1.0379863
-      outSlope: 1.0379863
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 1
-      outWeight: 0
-    - serializedVersion: 3
-      time: 0.84097534
-      value: 1
-      inSlope: -0.8803082
-      outSlope: -0.8803082
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0.33333334
-      outWeight: 1
-    - serializedVersion: 3
-      time: 1
-      value: 0.42708588
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0
-      outWeight: 0
-    m_PreInfinity: 2
-    m_PostInfinity: 2
-    m_RotationOrder: 4
+  _endThickness: 2.6
   _activeColor: {r: 1, g: 0.6360139, b: 0.014159355, a: 1}
   _waitingColor: {r: 0.23696679, g: 0.23696679, b: 0.23696679, a: 0.25}
 --- !u!33 &3390614875520941738

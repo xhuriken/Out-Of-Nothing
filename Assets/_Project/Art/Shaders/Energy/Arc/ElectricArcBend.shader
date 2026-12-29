@@ -48,10 +48,10 @@ Shader "OutOfNothing/ElectricArcBend"
 
                 v2f o;
                 o.pos = mul(UNITY_MATRIX_VP, float4(p.world, 0.0, 1.0));
-                o.light = float2(side, v.color.a);
+                o.light = float2(side, v.color.a * (1.0 - _Simplicity));
 
                 // What is behind an edge of the ribbon comes from the other side of the arc
-                o.grab = ComputeGrabScreenPos(mul(UNITY_MATRIX_VP, float4(p.world - p.normal * (side * _Bend * v.color.a), 0.0, 1.0)));
+                o.grab = ComputeGrabScreenPos(mul(UNITY_MATRIX_VP, float4(p.world - p.normal * (side * _Bend * o.light.y), 0.0, 1.0)));
                 return o;
             }
 

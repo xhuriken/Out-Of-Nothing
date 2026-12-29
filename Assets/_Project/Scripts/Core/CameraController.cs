@@ -21,6 +21,9 @@ public class CameraController : MonoBehaviour
     [Tooltip("How far the camera can zoom out: 1 shows exactly the whole zone, 2 a space twice as large.")]
     [SerializeField] private float _maxDezoomScale = 1.6f;
 
+    [Tooltip("How many times larger than the normal view the view is when the visuals are at their simplest. They lose their details little by little on the way.")]
+    [SerializeField, Min(1.1f)] private float _simpleViewScale = 3f;
+
     [Tooltip("How far the camera can go past the walls of the zone from very close: 0 stops at the walls, 1 brings them to the middle of the screen. It goes less far when the view is larger, and stays centered at the largest one.")]
     [SerializeField, Range(0f, 1f)] private float _closeViewPastWalls = 0.75f;
 
@@ -44,6 +47,9 @@ public class CameraController : MonoBehaviour
     // Part of the world on the screen
     private Rect _view;
 
+    // The shaders read it under this name
+    private static readonly int SimplicityId = Shader.PropertyToID("_Simplicity");
+
     private void Awake()
     {
         if (Instance != null && Instance != this)
@@ -64,6 +70,17 @@ public class CameraController : MonoBehaviour
             _targetOrthoSize = _camera.orthographicSize;
         }
         ReadView();
+    }
+
+    /// <summary>
+    /// Gives their details back to the visuals: the shaders keep what they got last.
+    /// </summary>
+    private void OnDestroy()
+    {
+        if (Instance != this) return;
+
+        Instance = null;
+        Shader.SetGlobalFloat(SimplicityId, 0f);
     }
 
     private void Update()
@@ -102,6 +119,7 @@ public class CameraController : MonoBehaviour
 
         Vector2 halfSize = new Vector2(_camera.orthographicSize * _camera.aspect, _camera.orthographicSize);
         _view = new Rect((Vector2)transform.position - halfSize, halfSize * 2f);
+        Shader.SetGlobalFloat(SimplicityId, Simplicity);
     }
 
     /// <summary>
@@ -271,6 +289,12 @@ public class CameraController : MonoBehaviour
     /// </summary>
     public static float Proximity => Instance == null ? 1f : Mathf.InverseLerp(
         Mathf.Log(Instance._normalViewSize), Mathf.Log(Instance._maxZoomSize), Mathf.Log(Instance.CurrentOrthoSize));
+
+    /// <summary>
+    /// Gets how simple the visuals must be: 0 in the normal view and closer, 1 from far away. It follows the zoom, so nothing appears or disappears at once.
+    /// All that is too small to be seen from far reads it, the shaders too. It is 0 when the scene has no camera controller.
+    /// </summary>
+    public static float Simplicity => Instance == null ? 0f : Mathf.SmoothStep(0f, 1f, Mathf.Log(ViewScale) / Mathf.Log(Instance._simpleViewScale));
 
     /// <summary>
     /// Gets the size of the normal view, the one the game starts with.

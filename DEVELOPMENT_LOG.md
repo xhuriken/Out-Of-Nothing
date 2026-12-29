@@ -38,13 +38,25 @@
 - Le clic ne casse plus l'image. Les éclairs partent de l'endroit du clic et déforment ce qu'il y a derrière eux (`ElectricArcBend.shader`).
 
 ### 5. Piston
-- Quatre arcs, du bout des quatre électrodes jusqu'à la boule, et seulement pendant que le plateau est enfoncé.
+- Quatre arcs, du bout des quatre électrodes jusqu'à la surface de la boule, jamais dedans.
+- Ils ne partent que pendant un coup qui charge vraiment la boule. Une boule posée pendant que le plateau remonte n'en reçoit plus.
 - Boîte vide : quatre étincelles, et le coup ne charge plus rien. Il faut une RedBall dedans.
 - Sortie de la YellowBall : 8 étincelles au lieu de 90, une petite lueur, un léger recul.
 
-### 6. Tests
+### 6. Câbles d'énergie
+- Un câble ne passe plus à travers une boule. Si une autre boule ou un générateur se trouve entre deux nœuds (dans le cercle qui a leur lien pour diamètre), l'énergie passe par lui. Les réseaux restent exactement les mêmes.
+- 300 YellowBall collées : 831 câbles au lieu de 11 776. Les dessiner prend 0,25 ms au lieu de 3,86. Le calcul des liens passe de 1,25 à 2,17 ms, mais il ne tourne qu'au PowerTick, et seulement si quelque chose a bougé.
+- Le fil est plus épais aux deux bouts, là où il touche la boule. Des anneaux plus épais glissent dessus, du générateur vers les machines : ils montrent le sens de l'énergie.
+
+### 7. Des visuels plus simples de loin
+- `CameraController.Simplicity` vaut 0 jusqu'à la vue normale et 1 quand la vue est trois fois plus large (`_simpleViewScale`). Elle suit le zoom, donc rien ne saute. Les shaders la lisent sous le nom `_Simplicity`.
+- En dézoomant, les câbles perdent leurs petits zigzags, le fil fin, les anneaux et les flashs. De loin il reste un trait net, jamais plus fin que trois pixels avec sa lueur, donc il ne scintille pas.
+- Les éclairs de la YellowBall gardent 35 % de leurs traits et de leurs étincelles. Les arcs et les étincelles du piston s'effacent, son noyau reste. De moins en moins de boules jettent leurs particules de duplication.
+
+### 8. Tests
 - Une boule jamais cliquée n'a plus de cooldown au tout début du jeu. Ça faisait échouer deux tests de la YellowBall de temps en temps.
-- Nouveaux dans `BallImpactTests` : le mur plie plus sous une BrownBall puis revient droit, le fond suit la BrownBall, la YellowBall part plus vite à chaque clic. Dans `PistonTests` : une boîte vide ne se charge pas.
+- Nouveaux dans `BallImpactTests` : le mur plie plus sous une BrownBall puis revient droit, le fond suit la BrownBall, la YellowBall part plus vite à chaque clic. Dans `PistonTests` : une boîte vide ne se charge pas, les arcs s'arrêtent à la surface, et rien ne part pendant que le plateau remonte. Dans `EnergyTopologyTests` : aucun lien ne traverse une boule dans un tas. Dans `CameraZoomTests` : la simplification suit le zoom sans saut.
+- Deux tests corrigés : celui de la barre de zoom attendait encore le pourcentage retiré, celui des câbles comptait parfois les éclairs de la YellowBall.
 - Le rendu a été jugé sur des images de `DevLog.0.0.7`, pas en jouant.
 
 

@@ -27,9 +27,12 @@ Material:
     m_Floats:
     - _Core: 0.11
     - _Drift: 1
+    - _EndLength: 0.5
     - _Glow: 0.3
-    - _PulseGap: 3.5
-    - _PulseSpeed: 7
+    - _RingGap: 1.3
+    - _RingLength: 0.16
+    - _RingSpeed: 2.6
+    - _RingThickness: 1.1
     - _StrikeLight: 0.75
     - _StrikeRate: 0.9
     - _Thread: 0.045

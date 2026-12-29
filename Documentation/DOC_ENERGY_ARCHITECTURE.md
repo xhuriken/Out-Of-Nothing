@@ -43,6 +43,7 @@ Seules les distances comptent : ni physique, ni collider. La règle est à un se
 - Deux générateurs ne se relient pas, deux consommateurs non plus. Une boule jaune se relie à tout.
 - Un consommateur ne se relie qu'à son voisin valide le plus proche.
 - Une machine tenue par le joueur est détachée. Une boule jaune tenue par le joueur reste reliée : on peut promener l'énergie d'un réseau à l'autre.
+- Un lien ne se fait pas si un générateur ou une boule jaune se trouve entre les deux nœuds, dans le cercle qui a le lien pour diamètre, et peut se relier aux deux (`HasRelay()`). L'énergie passe par ce nœud, donc les réseaux sont les mêmes qu'avec tous les liens, et aucun arc ne traverse une boule.
 - Un lien casse 0,1 unité plus loin qu'il ne se forme, pour ne pas clignoter à la limite.
 
 `Step()` ne fait presque rien si aucun nœud n'a bougé de plus de 0,02. Sinon il range les nœuds dans une grille de cases, cherche les voisins dans les cases qui se touchent, puis parcourt les liens pour numéroter les réseaux et compter la distance au générateur le plus proche. Il ne renvoie `true` que si les réseaux sont à remplir.
@@ -78,7 +79,7 @@ Les arcs n'ont pas d'`Update` : `EnergyManager.LateUpdate` vide le maillage d'`E
 - **Gris et droit** : le lien existe, mais rien ne circule. Il suit ses nœuds à chaque image.
 - **Aperçu** : les arcs d'un nœud tenu par le joueur. Dorés si les deux côtés ont de l'énergie.
 
-L'arc va d'un bord à l'autre des deux nœuds. Il devient transparent puis fin avec la distance. La couleur est dans les sommets du maillage, donc mille arcs coûtent un seul dessin.
+L'arc va d'un bord à l'autre des deux nœuds. Il part du côté d'où vient l'énergie : ses anneaux montrent le sens. De loin il perd ses détails, voir `CameraController.Simplicity`. Il devient transparent puis fin avec la distance. La couleur est dans les sommets du maillage, donc mille arcs coûtent un seul dessin.
 
 ## 6. Les machines (`MachineEntity`)
 

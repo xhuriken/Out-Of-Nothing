@@ -29,7 +29,7 @@ C'est codé et testé. Personne n'a encore jugé le résultat en jouant : commen
 - En bas de course, il renvoie la boule à 110 % de sa vitesse d'arrivée, 25 au maximum. Le gain juste au-dessus de 1 avec un plafond garde la boucle à hauteur constante.
 - Force d'un coup : poids x vitesse. Le piston encaisse les 20 premiers, puis chaque unité donne 1,7 d'énergie. Il faut 100 pour changer une RedBall en YellowBall. Une boule normale n'y arrive presque pas, même avec un Bumper.
 - Sans RedBall dans la boîte, un coup ne donne pas d'énergie.
-- `PistonElectricity` dessine le reste : quatre arcs, du bout des électrodes à la boule, pendant que le plateau est enfoncé, puis quelques étincelles à la sortie de la YellowBall.
+- `PistonElectricity` dessine le reste : quatre arcs, du bout des électrodes à la surface de la boule, seulement pendant un coup qui la charge, puis quelques étincelles à la sortie de la YellowBall.
 
 **Onde de choc** (`Shockwaves`, `Shockwave.shader`, `Shockwave.mat`)
 - Un choc fait onduler l'image. Contre un mur de la zone, il la casse aussi comme une vitre, avec des fissures de la couleur de la boule. Seules les explosions (YellowBall, WhiteBall) ont une lueur à elles.
@@ -44,6 +44,13 @@ C'est codé et testé. Personne n'a encore jugé le résultat en jouant : commen
 **Caméra** (`CameraShake`, `ShockProfile`, `CameraController.Proximity`)
 - Une onde de force supérieure à 1 secoue l'image, à fond à partir de 2. L'effet est multiplié par la proximité : 1 au zoom maximum, 0 dès la vue normale. L'onde la suit aussi, et la cassure suit son carré : elle n'est à fond qu'au bout du rouge. C'est la partie rouge de la barre de zoom.
 - C'est l'image qui bouge, jamais la caméra. Seul le choc le plus fort compte.
+
+**Câbles d'énergie** (`EnergyTopology`, `ElectricArcs`, `ElectricArc.shader`)
+- Un nœud ne se relie qu'à ceux qui l'entourent : l'énergie passe par la boule qui est entre deux autres, donc aucun câble n'en traverse une.
+- Les anneaux vont du générateur vers les machines.
+
+**Simplification de loin** (`CameraController.Simplicity`, `_Simplicity` dans les shaders)
+- 0 jusqu'à la vue normale, 1 de loin. Tout détail trop petit pour se voir en dézoomant doit la lire.
 
 **Zone** (`GameZone`, `OutsideZone.shader`)
 - Un slider pour la taille, le ratio suit l'écran. Un monde sauvegardé garde ses dimensions.
@@ -78,7 +85,10 @@ C'est codé et testé. Personne n'a encore jugé le résultat en jouant : commen
 | Explosion YellowBall | `YellowBallBehavior` | `_fuseDuration`, `_blastRadius`, `_blastForce`, `_blastWave` | 0,35 / 3 / 16 / 1,5 |
 | Clics YellowBall | `YellowBallBehavior` | `_clickBurst`, `_clickKick`, `_clickShake`, `_tremble`, `_calmDelay`, `_calmDuration` | 0,6 / 9 / 0,16 / 0,05 / 1 / 0,4 |
 | Éclairs de la YellowBall | prefab `BallPoolManager`, enfant `ElectricBursts` | `_boltCount`, `_boltLength`, `_sparkCount`, `_sparkSpeed`, `_flashSize` | 12 / 2,8 / 60 / 13 / 6 |
-| Allure des arcs | `ElectricArc.mat` | `_StrikeRate`, `_StrikeLight`, `_PulseSpeed`, `_Drift`, `_Core`, `_Glow` | 0,9 / 0,75 / 7 / 1 / 0,11 / 0,3 |
+| Allure des arcs | `ElectricArc.mat` | `_StrikeRate`, `_StrikeLight`, `_Drift`, `_Core`, `_Glow` | 0,9 / 0,75 / 1 / 0,11 / 0,3 |
+| Anneaux des câbles | `ElectricArc.mat` | `_RingSpeed`, `_RingGap`, `_RingLength`, `_RingThickness` | 2,6 / 1,3 / 0,16 / 1,1 |
+| Bouts des câbles | prefab `ElectricArcs`, et `ElectricArc.mat` | `_endThickness`, `_EndLength` | 2,6 / 0,5 |
+| Simplification de loin | `CameraController` | `_simpleViewScale` | 3 |
 | Distorsion des éclairs | `ElectricArcBend.mat` | `_Width`, `_Bend`, `_Gain` | 2,4 / 0,3 / 2,5 |
 | Onde de la WhiteBall | `WhiteBallBehavior` | `_blastWave` | 3 |
 

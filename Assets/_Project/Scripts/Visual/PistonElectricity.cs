@@ -3,7 +3,7 @@ using Shapes;
 using UnityEngine;
 
 /// <summary>
-/// The electricity of a piston: the four electrodes in the corners of the box strike the ball while the plate is pressed,
+/// The electricity of a piston: the four electrodes in the corners of the box strike the surface of the ball while a hit charges it,
 /// and a core on the ball gets as large as the charge.
 /// Only enabled while there is something to show, so an empty piston costs nothing.
 /// </summary>
@@ -24,6 +24,8 @@ public class PistonElectricity : MonoBehaviour
     [SerializeField] private float _fillSpeed = 3f;
     [Tooltip("Tip of the electrodes, from the center of the box, on each axis.")]
     [SerializeField] private float _electrode = 0.56f;
+    [Tooltip("Time the arcs need to go out once the plate is at its lowest.")]
+    [SerializeField, Min(0.01f)] private float _arcFade = 0.12f;
     [Tooltip("Sparks of an electrode for a hit that fills the piston at once. An empty piston has one.")]
     [SerializeField] private int _hitSparks = 4;
 
@@ -47,6 +49,8 @@ public class PistonElectricity : MonoBehaviour
     private float _charge;
     private float _shownCharge;
     private float _press;
+    private float _strike;
+    private BallEntity _ball;
 
     private Vector2 Center => transform.position;
 
@@ -67,9 +71,11 @@ public class PistonElectricity : MonoBehaviour
     /// Sets what there is to show.
     /// </summary>
     /// <param name="charge">Part of the piston that is full, from 0 to 1.</param>
-    /// <param name="press">How deep the plate is while there is a ball to strike, from 0 to 1.</param>
-    public void Show(float charge, float press)
+    /// <param name="press">How deep the plate is while a hit charges the ball, else 0.</param>
+    /// <param name="ball">The ball in the box, if there is one.</param>
+    public void Show(float charge, float press, BallEntity ball)
     {
+        _ball = ball;
         if (_charge == charge && _press == press) return;
 
         _charge = charge;
@@ -106,16 +112,22 @@ public class PistonElectricity : MonoBehaviour
     private void LateUpdate()
     {
         _shownCharge = Mathf.MoveTowards(_shownCharge, _charge, _fillSpeed * Time.deltaTime);
-        enabled = _shownCharge > 0f || _charge > 0f || _press > 0f;
+        _strike = _ball == null ? 0f : Mathf.Max(Mathf.Clamp01(_press / FullPress), _strike - Time.deltaTime / _arcFade);
+        enabled = _shownCharge > 0f || _charge > 0f || _strike > 0f;
 
         // Out of the screen too: this component stops when the piston is empty, and the core must not stay full
         ShowCore();
 
+        // From far away the arcs are smaller than a pixel: only the core tells the charge
         _arcs.Clear();
-        if (_press > 0f && CameraController.IsInView(Center, LookRadius))
+        float strength = _strike * (1f - CameraController.Simplicity);
+        if (strength > 0f && CameraController.IsInView(Center, LookRadius))
         {
-            float strength = Mathf.Clamp01(_press / FullPress);
-            for (int i = 0; i < ElectrodeCount; i++) _arcs.Add(GetElectrode(i), Center, strength, i * 101);
+            for (int i = 0; i < ElectrodeCount; i++)
+            {
+                Vector2 tip = GetElectrode(i);
+                _arcs.Add(tip, GetSurface(tip), strength, i * 101);
+            }
         }
         _arcs.Show();
     }
@@ -126,6 +138,16 @@ public class PistonElectricity : MonoBehaviour
     private Vector2 GetElectrode(int corner)
     {
         return transform.TransformPoint(new Vector2(corner % 2 == 0 ? -_electrode : _electrode, corner < 2 ? -_electrode : _electrode));
+    }
+
+    /// <summary>
+    /// Finds the place of the ball that faces a point. The ball can be squeezed: it is about to become another one.
+    /// </summary>
+    private Vector2 GetSurface(Vector2 from)
+    {
+        Transform ball = _ball.transform;
+        Vector2 side = ball.InverseTransformDirection(from - (Vector2)ball.position);
+        return ball.TransformPoint(side.normalized * _ball.ColliderRadius);
     }
 
     /// <summary>
@@ -145,6 +167,7 @@ public class PistonElectricity : MonoBehaviour
     {
         if (!CameraController.IsInView(position, LookRadius)) return;
 
+        count = Mathf.CeilToInt(count * (1f - CameraController.Simplicity));
         for (int i = 0; i < count; i++)
         {
             Vector2 velocity = Quaternion.Euler(0f, 0f, Random.Range(-spread, spread)) * direction * (speed * Random.Range(0.25f, 1f));

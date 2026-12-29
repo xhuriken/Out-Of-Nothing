@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Bursts of electricity: lightning that shoots out of a ball and bends what is behind it, sparks and a flash. They show at every zoom.
+/// Bursts of electricity: lightning that shoots out of a ball and bends what is behind it, sparks and a flash. They show at every zoom, simpler from far.
 /// All the lightning is in one mesh and all the sparks are in one particle system, so many bursts at once stay cheap.
 /// Nothing runs when there is none. Sits on a child of the BallPoolManager.
 /// </summary>
@@ -22,6 +22,8 @@ public class ElectricBursts : MonoBehaviour
     [SerializeField] private int _sparkCount = 60;
     [SerializeField] private float _sparkSpeed = 13f;
     [SerializeField] private float _flashSize = 6f;
+    [Tooltip("Part of the lightning and of the sparks that is left from far away.")]
+    [SerializeField, Range(0f, 1f)] private float _farCount = 0.35f;
 
     private struct Bolt
     {
@@ -60,7 +62,8 @@ public class ElectricBursts : MonoBehaviour
     private void Add(Vector2 center, float radius, float force)
     {
         // All around the ball, but not at the same distance from each other
-        int count = Mathf.CeilToInt(_boltCount * force);
+        float detail = Mathf.Lerp(1f, _farCount, CameraController.Simplicity);
+        int count = Mathf.CeilToInt(_boltCount * force * detail);
         float firstAngle = Random.Range(0f, 360f);
         for (int i = 0; i < count; i++)
         {
@@ -77,7 +80,7 @@ public class ElectricBursts : MonoBehaviour
         }
         enabled = true;
 
-        int sparkCount = Mathf.CeilToInt(_sparkCount * force);
+        int sparkCount = Mathf.CeilToInt(_sparkCount * force * detail);
         float speed = _sparkSpeed * Mathf.Lerp(0.35f, 1f, force);
         for (int i = 0; i < sparkCount; i++)
         {

@@ -10087,6 +10087,10 @@ PrefabInstance:
       value: 0.4
       objectReference: {fileID: 0}
     - target: {fileID: 8022863765487962724, guid: 0059fe279d77c7f49beaf530ef651b04, type: 3}
+      propertyPath: _endThickness
+      value: 0.4
+      objectReference: {fileID: 0}
+    - target: {fileID: 8022863765487962724, guid: 0059fe279d77c7f49beaf530ef651b04, type: 3}
       propertyPath: _segmentCount
       value: 14
       objectReference: {fileID: 0}

@@ -55,13 +55,53 @@ public class EnergyTopologyTests
     }
 
     [Test]
-    public void EveryNeighbourIsLinkedEvenInACrowd()
+    public void CablesInARowLinkOnlyToTheNextOne()
     {
         const int count = 40;
         for (int i = 0; i < count; i++) Add(Kind.Cable, i * 0.05f);
 
         _topology.Step();
-        Assert.That(_topology.LinkCount, Is.EqualTo(count * (count - 1) / 2));
+        AssertLinks(Enumerable.Range(0, count - 1).Select(i => (i, i + 1)).ToArray());
+        Assert.That(_topology.NetworkCount, Is.EqualTo(1));
+    }
+
+    [Test]
+    public void NoLinkCrossesABall_InAPileOfBalls()
+    {
+        // Balls that touch, each one in the gap between two others, shaken like physics does
+        var random = new System.Random(4);
+        for (int i = 0; i < 100; i++)
+        {
+            var place = new Vector2(i % 10 + i / 10 % 2 * 0.5f, i / 10 * 0.866f) * 0.62f;
+            Add(Kind.Cable, place + new Vector2((float)random.NextDouble(), (float)random.NextDouble()) * 0.02f);
+        }
+
+        _topology.Step();
+        Assert.That(_topology.NetworkCount, Is.EqualTo(1));
+        Assert.That(_topology.LinkCount, Is.LessThan(300), "three links per ball fill a pile, more would cross");
+        foreach ((int a, int b) in Links())
+        {
+            Vector2 start = _topology.GetNode(a).Position;
+            Vector2 way = _topology.GetNode(b).Position - start;
+            for (int c = 0; c < _topology.Count; c++)
+            {
+                if (c == a || c == b) continue;
+                Vector2 ball = _topology.GetNode(c).Position;
+                float place = Mathf.Clamp01(Vector2.Dot(ball - start, way) / way.sqrMagnitude);
+                Assert.That(Vector2.Distance(ball, start + way * place), Is.GreaterThan(0.3f), $"the link {a}-{b} crosses the ball {c}");
+            }
+        }
+    }
+
+    [Test]
+    public void MachineBetweenTwoCables_DoesNotCutThem()
+    {
+        Add(Kind.Cable, 0f);
+        Add(Kind.Cable, 3f);
+        Add(Kind.Consumer, 1.4f);
+
+        _topology.Step();
+        AssertLinks((0, 1), (0, 2));
     }
 
     [Test]
@@ -118,7 +158,7 @@ public class EnergyTopologyTests
         _topology.Move(3, new Vector2(4f, 0f), false);
         _topology.Step();
         Assert.That(preview, Is.EquivalentTo(Links().Where(link => link != (0, 1))));
-        Assert.That(preview, Is.EquivalentTo(new[] { (0, 2), (0, 3), (1, 3) }));
+        Assert.That(preview, Is.EquivalentTo(new[] { (0, 2), (1, 3) }));
     }
 
     [Test]
@@ -294,7 +334,15 @@ public class EnergyTopologyTests
         int[] nearest = Enumerable.Range(0, count).Select(a => Enumerable.Range(0, count).Where(b => CanLink(a, b))
             .OrderBy(b => (nodes[a].Position - nodes[b].Position).sqrMagnitude).DefaultIfEmpty(-1).First()).ToArray();
 
-        var expected = new HashSet<(int, int)>();
+        // A cable or a generator in the circle around a link takes it, if it links to both ends
+        bool HasNodeBetween(int a, int b)
+        {
+            float limit = (nodes[a].Position - nodes[b].Position).sqrMagnitude * (previousLinks.Contains((a, b)) ? 0.8f : 1f);
+            return Enumerable.Range(0, count).Any(c => nodes[c].Kind != Kind.Consumer && CanLink(a, c) && CanLink(b, c)
+                && (nodes[a].Position - nodes[c].Position).sqrMagnitude + (nodes[b].Position - nodes[c].Position).sqrMagnitude < limit);
+        }
+
+        var inReach = new HashSet<(int, int)>();
         for (int a = 0; a < count; a++)
         {
             for (int b = a + 1; b < count; b++)
@@ -302,9 +350,10 @@ public class EnergyTopologyTests
                 if (!CanLink(a, b)) continue;
                 if (nodes[a].Kind == Kind.Consumer && nearest[a] != b) continue;
                 if (nodes[b].Kind == Kind.Consumer && nearest[b] != a) continue;
-                expected.Add((a, b));
+                inReach.Add((a, b));
             }
         }
+        var expected = new HashSet<(int, int)>(inReach.Where(link => !HasNodeBetween(link.Item1, link.Item2)));
         Assert.That(expected.Count, Is.GreaterThan(300));
         Assert.That(Links().Except(expected), Is.Empty, "links that should not exist");
         Assert.That(expected.Except(Links()), Is.Empty, "missing links");
@@ -327,6 +376,7 @@ public class EnergyTopologyTests
             }
         }
 
+        Assert.That(inReach.All(link => group[link.Item1] == group[link.Item2]), "a link that is not made must not cut a network");
         Assert.That(_topology.NetworkCount, Is.EqualTo(group.Distinct().Count()));
         Assert.That(Enumerable.Range(0, count).GroupBy(i => (group[i], nodes[i].Network)).Count(), Is.EqualTo(_topology.NetworkCount), "networks");
         Assert.That(nodes.Select(node => (long)node.DistanceToSource), Is.EqualTo(distance), "distances");
