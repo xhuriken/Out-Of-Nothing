@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Out Of Nothing : tempo, hublot, énergie</title>
+<style>
+  :root { --bg: #090b0e; --panel: #11141a; --text: #e9e7e0; --soft: #9a9b98; --yellow: #ffea00; --green: #1fe64d; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 1120px; margin: 0 auto; padding: 0 20px 80px; }
+  h1 { font-size: 26px; font-weight: 600; margin: 32px 0 4px; }
+  h2 { font-size: 20px; font-weight: 600; margin: 56px 0 4px; }
+  h3 { font-size: 16px; font-weight: 600; margin: 36px 0 2px; }
+  p { margin: 0 0 14px; color: var(--soft); max-width: 72ch; }
+  p b { color: var(--text); font-weight: 600; }
+  #bar { position: sticky; top: 0; z-index: 2; background: var(--bg); display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; padding: 12px 0; }
+  #beats { display: flex; gap: 10px; }
+  #beats i { width: 14px; height: 14px; border-radius: 50%; background: #2a2e36; transition: background .35s; }
+  #beats i.on { background: var(--green); transition: none; }
+  .group { display: flex; flex-wrap: wrap; gap: 4px; }
+  button { font: inherit; color: var(--text); background: var(--panel); border: 0; border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+  button:hover { background: #1c2029; }
+  button[aria-pressed=true] { background: var(--text); color: #0a0a0a; }
+  button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+  canvas { display: block; width: 100%; border-radius: 12px; background: #0c0e12; touch-action: pan-y; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .looks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px 16px; margin-top: 14px; }
+  .looks button { width: 100%; margin-top: 8px; text-align: left; }
+  .looks small, figcaption { display: block; color: var(--soft); font-size: 13.5px; margin-top: 6px; }
+  figure { margin: 0; }
+  figcaption b { color: var(--text); font-weight: 600; }
+  .score { display: grid; grid-template-columns: auto repeat(4, 38px); gap: 4px 6px; align-items: center; justify-content: start; margin-top: 12px; font-size: 13.5px; }
+  .score button { height: 26px; padding: 0; border-radius: 6px; background: #1c2029; }
+  .score button.now { box-shadow: inset 0 -3px 0 var(--soft); }
+  .score span { padding-right: 10px; }
+  @media (max-width: 760px) { .two { grid-template-columns: 1fr; } .looks { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Tempo, hublot, énergie</h1>
+  <p>Les machines viennent des vrais prefabs. Le mouvement est une simulation de la page, pas encore le jeu.</p>
+
+  <div id="bar">
+    <div id="beats" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div class="group" id="speeds" role="group" aria-label="Vitesse du Jukebox"></div>
+    <button id="sound" aria-pressed="false">Son</button>
+    <button id="pause" aria-pressed="false">Pause</button>
+  </div>
+
+  <h2>1. Le hublot</h2>
+  <p>Approche la verte avec la souris : elle est aspirée, puis tourne d'un quart par temps. L'encoche verte est le temps de la machine, <b>réglé par le moment où la verte entre</b>. Un clic sur le hublot passe au temps suivant. Tire la verte pour la reprendre.</p>
+  <canvas id="port" style="height:380px"></canvas>
+  <p style="margin-top:14px">Le même hublot sur chaque machine. Le Collisionneur en a déjà un : la verte de son centre.</p>
+  <canvas id="gallery"></canvas>
+
+  <h2>2. L'énergie</h2>
+  <p>La même machine, le même courant, six dessins. Clique sur un dessin pour l'utiliser dans toute la page.</p>
+  <div class="group" id="currents" role="group" aria-label="Courant"></div>
+  <div class="group" id="kinds" role="group" aria-label="Machine" style="margin-top:6px"></div>
+  <div class="looks" id="looks"></div>
+
+  <h2>3. Les chaînes</h2>
+  <p>À gauche sans verte, à droite avec. Change les temps dans la grille ou clique un hublot. Survole une scène pour l'entendre quand le son est allumé.</p>
+  <div id="chains"></div>
+</main>
+
+<script>
+const SHAPES = {"red":[{"k":"rect","o":0.0,"t":[{"n":"Pistons","p":[0.24,1.269,0.0],"r":0.0,"s":[1.0,1.0,1.0]},{"n":"Piston 2","p":[-0.5199997,-0.34,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.62352943,0.0,0.0,1.0],"blendMode":1.0,"pivot":1.0,"width":0.2,"height":1.0,"type":1.0,"cornerRadiusMode":0.0,"cornerRadii":[0.25,0.25,0.25,0.25],"thickness":0.1,"dashed":0.0,"colorEnd":[1.0,1.0,1.0,1.0],"useFill":0.0,"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"rect","o":0.0,"t":[{"n":"Pistons","p":[0.24,1.269,0.0],"r":0.0,"s":[1.0,1.0,1.0]},{"n":"Piston","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.62352943,0.0,0.0,1.0],"blendMode":1.0,"pivot":1.0,"width":0.2,"height":1.0,"type":1.0,"cornerRadiusMode":0.0,"cornerRadii":[0.25,0.25,0.25,0.25],"thickness":0.1,"dashed":0.0,"colorEnd":[1.0,1.0,1.0,1.0],"useFill":0.0,"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"rect","o":1.0,"t":[{"n":"Background 2","p":[1.534,-0.006,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.0,0.0,0.0,1.0],"blendMode":1.0,"pivot":1.0,"width":0.72391796,"height":1.5,"type":1.0,"cornerRadiusMode":0.0,"cornerRadii":[0.25,0.25,0.25,0.25],"thickness":0.1,"dashed":0.0,"colorEnd":[1.0,1.0,1.0,1.0],"useFill":0.0,"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"rect","o":1.0,"t":[{"n":"Background","p":[0.02,0.001,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.0,0.0,0.0,1.0],"blendMode":1.0,"pivot":1.0,"width":2.0,"height":2.07,"type":1.0,"cornerRadiusMode":0.0,"cornerRadii":[0.33006668,0.33006668,0.33006668,0.33006668],"thickness":0.1,"dashed":0.0,"colorEnd":[1.0,1.0,1.0,1.0],"useFill":0.0,"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"rect","o":2.0,"t":[{"n":"Border","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.62352943,0.0,0.0,1.0],"blendMode":1.0,"pivot":1.0,"width":2.1,"height":2.1,"type":3.0,"cornerRadiusMode":0.0,"cornerRadii":[0.25,0.25,0.25,0.25],"thickness":0.1,"dashed":0.0,"colorEnd":[1.0,1.0,1.0,1.0],"useFill":0.0,"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"rect","o":2.0,"t":[{"n":"Border 2","p":[1.532,-0.02,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.62352943,0.0,0.0,1.0],"blendMode":1.0,"pivot":1.0,"width":0.8,"height":1.6,"type":3.0,"cornerRadiusMode":0.0,"cornerRadii":[0.25,0.25,0.25,0.25],"thickness":0.1,"dashed":0.0,"colorEnd":[1.0,1.0,1.0,1.0],"useFill":0.0,"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"rect","o":2.0,"t":[{"n":"ENERGY STORAGE","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[1.0,0.9183841,0.0,1.0],"blendMode":1.0,"pivot":1.0,"width":1.7,"height":1.7,"type":3.0,"cornerRadiusMode":0.0,"cornerRadii":[0.25,0.25,0.25,0.25],"thickness":0.1,"dashed":1.0,"colorEnd":[1.0,1.0,1.0,1.0],"useFill":0.0,"dash":{"type":2.0,"space":-2.0,"snap":1.0,"size":18.82,"spacing":1.0,"offset":0.0}},{"k":"disc","o":2.0,"t":[{"n":"ball","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.62352943,0.0,0.0,1.0],"blendMode":1.0,"type":2.0,"thickness":0.115,"dashed":0.0,"radius":0.34,"arcEndCaps":0.0,"angRadiansStart":0.0,"angRadiansEnd":2.3561945,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[1.0,1.0,1.0,1.0],"colorInnerEnd":[1.0,1.0,1.0,1.0],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"rect","o":3.0,"t":[{"n":"Exit Arrow","p":[1.5,-0.02,0.0],"r":0.0,"s":[1.0,1.0,1.0]},{"n":"Exit Arrow Up","p":[0.06,0.1,0.0],"r":-44.99999456184389,"s":[1.0,1.0,1.0]}],"color":[1.0,0.0,0.0,1.0],"blendMode":1.0,"pivot":1.0,"width":0.34,"height":0.1,"type":1.0,"cornerRadiusMode":0.0,"cornerRadii":[0.05,0.05,0.05,0.05],"thickness":0.1,"dashed":0.0,"colorEnd":[1.0,1.0,1.0,1.0],"useFill":0.0,"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"rect","o":3.0,"t":[{"n":"Exit Arrow","p":[1.5,-0.02,0.0],"r":0.0,"s":[1.0,1.0,1.0]},{"n":"Exit Arrow Down","p":[0.06,-0.1,0.0],"r":44.99999456184389,"s":[1.0,1.0,1.0]}],"color":[1.0,0.0,0.0,1.0],"blendMode":1.0,"pivot":1.0,"width":0.34,"height":0.1,"type":1.0,"cornerRadiusMode":0.0,"cornerRadii":[0.05,0.05,0.05,0.05],"thickness":0.1,"dashed":0.0,"colorEnd":[1.0,1.0,1.0,1.0],"useFill":0.0,"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}}],"blue":[{"k":"regular","o":-5.0,"t":[{"n":"backgrounde","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.0,0.0,0.0,1.0],"blendMode":1.0,"type":0.0,"thickness":1.0,"dashed":0.0,"radius":1.45,"colorEnd":[1.0,1.0,1.0,1.0],"sides":8.0,"angle":1.5707964,"roundness":0.378,"border":0.0,"geometry":0.0,"useFill":0.0,"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"regular","o":-4.0,"t":[{"n":"bordure","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.0,0.37254903,0.62352943,1.0],"blendMode":1.0,"type":0.0,"thickness":0.16,"dashed":0.0,"radius":1.5,"colorEnd":[1.0,1.0,1.0,1.0],"sides":8.0,"angle":1.5707964,"roundness":0.261,"border":1.0,"geometry":0.0,"useFill":0.0,"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"disc","o":-3.0,"t":[{"n":"EP","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]},{"n":"Point Background 1","p":[-0.0109998,1.221,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.0,0.0,0.0,1.0],"blendMode":1.0,"type":0.0,"thickness":0.5,"dashed":0.0,"radius":0.22,"arcEndCaps":0.0,"angRadiansStart":0.0,"angRadiansEnd":2.3561945,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[1.0,1.0,1.0,1.0],"colorInnerEnd":[1.0,1.0,1.0,1.0],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"disc","o":-3.0,"t":[{"n":"EP","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]},{"n":"Point Background 2","p":[0.0350004,-1.217,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.0,0.0,0.0,1.0],"blendMode":1.0,"type":0.0,"thickness":0.5,"dashed":0.0,"radius":0.22,"arcEndCaps":0.0,"angRadiansStart":0.0,"angRadiansEnd":2.3561945,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[1.0,1.0,1.0,1.0],"colorInnerEnd":[1.0,1.0,1.0,1.0],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"disc","o":-3.0,"t":[{"n":"EP","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]},{"n":"Point Background 3","p":[1.196,0.0150001,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.0,0.0,0.0,1.0],"blendMode":1.0,"type":0.0,"thickness":0.5,"dashed":0.0,"radius":0.22,"arcEndCaps":0.0,"angRadiansStart":0.0,"angRadiansEnd":2.3561945,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[1.0,1.0,1.0,1.0],"colorInnerEnd":[1.0,1.0,1.0,1.0],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"disc","o":-3.0,"t":[{"n":"EP","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]},{"n":"Point Background 4","p":[-1.2,-0.000999928,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.0,0.0,0.0,1.0],"blendMode":1.0,"type":0.0,"thickness":0.5,"dashed":0.0,"radius":0.22,"arcEndCaps":0.0,"angRadiansStart":0.0,"angRadiansEnd":2.3561945,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[1.0,1.0,1.0,1.0],"colorInnerEnd":[1.0,1.0,1.0,1.0],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"disc","o":-3.0,"t":[{"n":"EP","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]},{"n":"Point Background 5","p":[-0.846,0.85,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.0,0.0,0.0,1.0],"blendMode":1.0,"type":0.0,"thickness":0.5,"dashed":0.0,"radius":0.22,"arcEndCaps":0.0,"angRadiansStart":0.0,"angRadiansEnd":2.3561945,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[1.0,1.0,1.0,1.0],"colorInnerEnd":[1.0,1.0,1.0,1.0],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"disc","o":-3.0,"t":[{"n":"EP","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]},{"n":"Point Background 6","p":[0.842,0.876,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.0,0.0,0.0,1.0],"blendMode":1.0,"type":0.0,"thickness":0.5,"dashed":0.0,"radius":0.22,"arcEndCaps":0.0,"angRadiansStart":0.0,"angRadiansEnd":2.3561945,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[1.0,1.0,1.0,1.0],"colorInnerEnd":[1.0,1.0,1.0,1.0],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"disc","o":-3.0,"t":[{"n":"EP","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]},{"n":"Point Background 7","p":[0.893,-0.839,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.0,0.0,0.0,1.0],"blendMode":1.0,"type":0.0,"thickness":0.5,"dashed":0.0,"radius":0.22,"arcEndCaps":0.0,"angRadiansStart":0.0,"angRadiansEnd":2.3561945,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[1.0,1.0,1.0,1.0],"colorInnerEnd":[1.0,1.0,1.0,1.0],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"disc","o":-3.0,"t":[{"n":"EP","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]},{"n":"Point Background 8","p":[-0.838,-0.876,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.0,0.0,0.0,1.0],"blendMode":1.0,"type":0.0,"thickness":0.5,"dashed":0.0,"radius":0.22,"arcEndCaps":0.0,"angRadiansStart":0.0,"angRadiansEnd":2.3561945,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[1.0,1.0,1.0,1.0],"colorInnerEnd":[1.0,1.0,1.0,1.0],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"disc","o":-3.0,"t":[{"n":"ENERGY STORAGE","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[1.0,0.918,0.0,1.0],"blendMode":1.0,"type":2.0,"thickness":0.09,"dashed":1.0,"radius":0.86,"arcEndCaps":0.0,"angRadiansStart":0.0,"angRadiansEnd":2.3561945,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[1.0,1.0,1.0,1.0],"colorInnerEnd":[1.0,1.0,1.0,1.0],"dash":{"type":2.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":1.0,"offset":0.0}},{"k":"disc","o":-3.0,"t":[{"n":"Core","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.0,0.373,0.624,1.0],"blendMode":1.0,"type":2.0,"thickness":0.07,"dashed":0.0,"radius":0.42,"arcEndCaps":0.0,"angRadiansStart":0.0,"angRadiansEnd":2.3561945,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[1.0,1.0,1.0,1.0],"colorInnerEnd":[1.0,1.0,1.0,1.0],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"disc","o":-2.0,"t":[{"n":"EP","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]},{"n":"electricPoint (5)","p":[0.8420001,0.8760004,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.57254905,0.5803922,1.0,1.0],"blendMode":1.0,"type":2.0,"thickness":0.1,"dashed":0.0,"radius":0.19,"arcEndCaps":0.0,"angRadiansStart":0.0,"angRadiansEnd":2.3561945,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[1.0,1.0,1.0,1.0],"colorInnerEnd":[1.0,1.0,1.0,1.0],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"disc","o":-2.0,"t":[{"n":"EP","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]},{"n":"electricPoint","p":[-0.010999769,1.2210006,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.57254905,0.5803922,1.0,1.0],"blendMode":1.0,"type":2.0,"thickness":0.1,"dashed":0.0,"radius":0.19,"arcEndCaps":0.0,"angRadiansStart":0.0,"angRadiansEnd":2.3561945,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[1.0,1.0,1.0,1.0],"colorInnerEnd":[1.0,1.0,1.0,1.0],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"disc","o":-2.0,"t":[{"n":"EP","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]},{"n":"electricPoint (2)","p":[1.1960003,0.015000105,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.57254905,0.5803922,1.0,1.0],"blendMode":1.0,"type":2.0,"thickness":0.1,"dashed":0.0,"radius":0.19,"arcEndCaps":0.0,"angRadiansStart":0.0,"angRadiansEnd":2.3561945,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[1.0,1.0,1.0,1.0],"colorInnerEnd":[1.0,1.0,1.0,1.0],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"disc","o":-2.0,"t":[{"n":"EP","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]},{"n":"electricPoint (7)","p":[-0.8380001,-0.8760003,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.5707547,0.5795281,1.0,1.0],"blendMode":1.0,"type":2.0,"thickness":0.1,"dashed":0.0,"radius":0.19,"arcEndCaps":0.0,"angRadiansStart":0.0,"angRadiansEnd":2.3561945,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[1.0,1.0,1.0,1.0],"colorInnerEnd":[1.0,1.0,1.0,1.0],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"disc","o":-2.0,"t":[{"n":"EP","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]},{"n":"electricPoint (6)","p":[0.89300036,-0.8390004,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.57254905,0.5803922,1.0,1.0],"blendMode":1.0,"type":2.0,"thickness":0.1,"dashed":0.0,"radius":0.19,"arcEndCaps":0.0,"angRadiansStart":0.0,"angRadiansEnd":2.3561945,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[1.0,1.0,1.0,1.0],"colorInnerEnd":[1.0,1.0,1.0,1.0],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"disc","o":-2.0,"t":[{"n":"EP","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]},{"n":"electricPoint (1)","p":[0.035000354,-1.2170005,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.57254905,0.5803922,1.0,1.0],"blendMode":1.0,"type":2.0,"thickness":0.1,"dashed":0.0,"radius":0.19,"arcEndCaps":0.0,"angRadiansStart":0.0,"angRadiansEnd":2.3561945,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[1.0,1.0,1.0,1.0],"colorInnerEnd":[1.0,1.0,1.0,1.0],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"disc","o":-2.0,"t":[{"n":"EP","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]},{"n":"electricPoint (4)","p":[-0.8460003,0.85000026,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.57254905,0.5803922,1.0,1.0],"blendMode":1.0,"type":2.0,"thickness":0.1,"dashed":0.0,"radius":0.19,"arcEndCaps":0.0,"angRadiansStart":0.0,"angRadiansEnd":2.3561945,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[1.0,1.0,1.0,1.0],"colorInnerEnd":[1.0,1.0,1.0,1.0],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"disc","o":-2.0,"t":[{"n":"EP","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]},{"n":"electricPoint (3)","p":[-1.2000004,-0.0009999275,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.57254905,0.5803922,1.0,1.0],"blendMode":1.0,"type":2.0,"thickness":0.1,"dashed":0.0,"radius":0.19,"arcEndCaps":0.0,"angRadiansStart":0.0,"angRadiansEnd":2.3561945,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[1.0,1.0,1.0,1.0],"colorInnerEnd":[1.0,1.0,1.0,1.0],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}}],"click":[{"k":"rect","o":-4.0,"t":[{"n":"Background","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.0,0.0,0.0,1.0],"blendMode":1.0,"pivot":1.0,"width":1.92,"height":2.92,"type":1.0,"cornerRadiusMode":0.0,"cornerRadii":[0.25,0.25,0.25,0.25],"thickness":0.1,"dashed":0.0,"colorEnd":[1.0,1.0,1.0,1.0],"useFill":0.0,"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"rect","o":-3.0,"t":[{"n":"Bordure","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.78,0.5,0.18,1.0],"blendMode":1.0,"pivot":1.0,"width":2.0,"height":3.0,"type":3.0,"cornerRadiusMode":0.0,"cornerRadii":[0.25,0.25,0.25,0.25],"thickness":0.1,"dashed":0.0,"colorEnd":[1.0,1.0,1.0,1.0],"useFill":0.0,"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"rect","o":-3.0,"t":[{"n":"ENERGY STORAGE","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[1.0,0.918,0.0,1.0],"blendMode":1.0,"pivot":1.0,"width":1.7,"height":2.7,"type":3.0,"cornerRadiusMode":0.0,"cornerRadii":[0.25,0.25,0.25,0.25],"thickness":0.09,"dashed":1.0,"colorEnd":[1.0,1.0,1.0,1.0],"useFill":0.0,"dash":{"type":2.0,"space":-2.0,"snap":1.0,"size":22.0,"spacing":1.0,"offset":0.0}},{"k":"disc","o":-3.0,"t":[{"n":"Target","p":[0.0,-0.2,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.78,0.5,0.18,1.0],"blendMode":1.0,"type":2.0,"thickness":0.07,"dashed":0.0,"radius":0.46,"arcEndCaps":0.0,"angRadiansStart":0.0,"angRadiansEnd":2.3561945,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[0.0,0.46707344,1.0,1.0],"colorInnerEnd":[0.0,0.3269514,0.7,0.7],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"rect","o":-3.0,"t":[{"n":"Exit Arrow","p":[0.0,-1.03,0.0],"r":-90.00003546022141,"s":[1.0,1.0,1.0]},{"n":"Exit Arrow Up","p":[0.06,0.1,0.0],"r":-44.99999456184389,"s":[1.0,1.0,1.0]}],"color":[1.0,0.714,0.333,1.0],"blendMode":1.0,"pivot":1.0,"width":0.34,"height":0.1,"type":1.0,"cornerRadiusMode":0.0,"cornerRadii":[0.05,0.05,0.05,0.05],"thickness":0.1,"dashed":0.0,"colorEnd":[1.0,1.0,1.0,1.0],"useFill":0.0,"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"rect","o":-3.0,"t":[{"n":"Exit Arrow","p":[0.0,-1.03,0.0],"r":-90.00003546022141,"s":[1.0,1.0,1.0]},{"n":"Exit Arrow Down","p":[0.06,-0.1,0.0],"r":44.99999456184389,"s":[1.0,1.0,1.0]}],"color":[1.0,0.714,0.333,1.0],"blendMode":1.0,"pivot":1.0,"width":0.34,"height":0.1,"type":1.0,"cornerRadiusMode":0.0,"cornerRadii":[0.05,0.05,0.05,0.05],"thickness":0.1,"dashed":0.0,"colorEnd":[1.0,1.0,1.0,1.0],"useFill":0.0,"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"line","o":1.0,"t":[{"n":"Clicker","p":[0.0,1.073,0.0],"r":0.0,"s":[1.0,1.0,1.0]},{"n":"Finger2","p":[0.373,0.32,0.02],"r":-90.21818957144923,"s":[1.0,1.0,0.0]}],"color":[1.0,0.7137255,0.33333334,1.0],"blendMode":1.0,"type":2.0,"thickness":0.2,"dashed":1.0,"start":[0.3201844,-0.2688566,0.0],"end":[0.88162506,-0.27143574,-0.0],"colorEnd":[1.0,1.0,1.0,1.0],"colorMode":0.0,"endCaps":2.0,"geometry":1.0,"dash":{"type":2.0,"space":-1.0,"snap":2.0,"size":6.0,"spacing":6.0,"offset":0.0}},{"k":"line","o":1.0,"t":[{"n":"Clicker","p":[0.0,1.073,0.0],"r":0.0,"s":[1.0,1.0,1.0]},{"n":"Finger3","p":[0.517,0.404,0.011],"r":-90.21818957144923,"s":[1.0,1.0,0.0]}],"color":[1.0,0.7137255,0.33333334,1.0],"blendMode":1.0,"type":2.0,"thickness":0.2,"dashed":1.0,"start":[0.3,-0.26905394,0.0],"end":[0.88162065,-0.2714355,-0.0],"colorEnd":[1.0,1.0,1.0,1.0],"colorMode":0.0,"endCaps":2.0,"geometry":1.0,"dash":{"type":2.0,"space":-1.0,"snap":2.0,"size":6.0,"spacing":6.0,"offset":0.0}},{"k":"regular","o":1.0,"t":[{"n":"Clicker","p":[0.0,1.073,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[1.0,0.7137255,0.33333334,1.0],"blendMode":1.0,"type":0.0,"thickness":0.5,"dashed":0.0,"radius":0.3,"colorEnd":[1.0,1.0,1.0,1.0],"sides":5.0,"angle":1.5707964,"roundness":0.294,"border":0.0,"geometry":0.0,"useFill":0.0,"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"line","o":1.0,"t":[{"n":"Clicker","p":[0.0,1.073,0.0],"r":0.0,"s":[1.0,1.0,1.0]},{"n":"Finger","p":[0.08,0.024,0.013],"r":-90.21818957144923,"s":[1.0,1.0,0.0]}],"color":[1.0,0.7137255,0.33333334,1.0],"blendMode":1.0,"type":2.0,"thickness":0.2,"dashed":1.0,"start":[0.24,-0.27098143,0.0],"end":[0.88162047,-0.27143586,0.0],"colorEnd":[1.0,1.0,1.0,1.0],"colorMode":0.0,"endCaps":2.0,"geometry":1.0,"dash":{"type":2.0,"space":-1.0,"snap":2.0,"size":3.63,"spacing":3.63,"offset":0.0}},{"k":"regular","o":1.0,"t":[{"n":"Clicker","p":[0.0,1.073,0.0],"r":0.0,"s":[1.0,1.0,1.0]},{"n":"Finger4","p":[-0.202,-0.14,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[1.0,0.7137255,0.33333334,1.0],"blendMode":1.0,"type":0.0,"thickness":0.5,"dashed":0.0,"radius":0.3,"colorEnd":[1.0,1.0,1.0,1.0],"sides":5.0,"angle":1.5707964,"roundness":0.509,"border":0.0,"geometry":0.0,"useFill":0.0,"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"line","o":1.0,"t":[{"n":"Clicker","p":[0.0,1.073,0.0],"r":0.0,"s":[1.0,1.0,1.0]},{"n":"Finger1","p":[0.229,0.287,0.018],"r":-90.21818957144923,"s":[1.0,1.0,0.0]}],"color":[1.0,0.7137255,0.33333334,1.0],"blendMode":1.0,"type":2.0,"thickness":0.2,"dashed":1.0,"start":[0.16417848,-0.2694493,0.0],"end":[0.88162065,-0.27143544,-0.0],"colorEnd":[1.0,1.0,1.0,1.0],"colorMode":0.0,"endCaps":2.0,"geometry":1.0,"dash":{"type":2.0,"space":-1.0,"snap":2.0,"size":6.0,"spacing":6.0,"offset":0.0}}],"press":[{"k":"rect","o":-1.0,"t":[{"n":"Exit Arrow","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]},{"n":"Arrow Down","p":[1.2,-0.09,0.0],"r":44.99999456184389,"s":[1.0,1.0,1.0]}],"color":[0.839623,0.422493,0.0,1.0],"blendMode":1.0,"pivot":1.0,"width":0.32,"height":0.1,"type":1.0,"cornerRadiusMode":0.0,"cornerRadii":[0.05,0.05,0.05,0.05],"thickness":0.1,"dashed":0.0,"colorEnd":[1.0,1.0,1.0,1.0],"useFill":0.0,"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"rect","o":-1.0,"t":[{"n":"Exit Arrow","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]},{"n":"Arrow Up","p":[1.2,0.09,0.0],"r":-44.99999456184389,"s":[1.0,1.0,1.0]}],"color":[0.839623,0.422493,0.0,1.0],"blendMode":1.0,"pivot":1.0,"width":0.32,"height":0.1,"type":1.0,"cornerRadiusMode":0.0,"cornerRadii":[0.05,0.05,0.05,0.05],"thickness":0.1,"dashed":0.0,"colorEnd":[1.0,1.0,1.0,1.0],"useFill":0.0,"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"rect","o":0.0,"t":[{"n":"Rod Bottom Right","p":[1.5,-1.5,0.0],"r":-44.99999456184389,"s":[1.0,1.0,1.0]}],"color":[0.898039,0.427451,0.0470588,1.0],"blendMode":1.0,"pivot":1.0,"width":0.75,"height":0.16,"type":1.0,"cornerRadiusMode":0.0,"cornerRadii":[0.08,0.08,0.08,0.08],"thickness":0.1,"dashed":0.0,"colorEnd":[1.0,1.0,1.0,1.0],"useFill":0.0,"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"rect","o":0.0,"t":[{"n":"Rod Top Right","p":[1.5,1.5,0.0],"r":44.99999456184389,"s":[1.0,1.0,1.0]}],"color":[0.898039,0.427451,0.0470588,1.0],"blendMode":1.0,"pivot":1.0,"width":0.75,"height":0.16,"type":1.0,"cornerRadiusMode":0.0,"cornerRadii":[0.08,0.08,0.08,0.08],"thickness":0.1,"dashed":0.0,"colorEnd":[1.0,1.0,1.0,1.0],"useFill":0.0,"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"rect","o":0.0,"t":[{"n":"Rod Bottom Left","p":[-1.5,-1.5,0.0],"r":44.99999456184389,"s":[1.0,1.0,1.0]}],"color":[0.898039,0.427451,0.0470588,1.0],"blendMode":1.0,"pivot":1.0,"width":0.75,"height":0.16,"type":1.0,"cornerRadiusMode":0.0,"cornerRadii":[0.08,0.08,0.08,0.08],"thickness":0.1,"dashed":0.0,"colorEnd":[1.0,1.0,1.0,1.0],"useFill":0.0,"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"rect","o":0.0,"t":[{"n":"Rod Top Left","p":[-1.5,1.5,0.0],"r":-44.99999456184389,"s":[1.0,1.0,1.0]}],"color":[0.898039,0.427451,0.0470588,1.0],"blendMode":1.0,"pivot":1.0,"width":0.75,"height":0.16,"type":1.0,"cornerRadiusMode":0.0,"cornerRadii":[0.08,0.08,0.08,0.08],"thickness":0.1,"dashed":0.0,"colorEnd":[1.0,1.0,1.0,1.0],"useFill":0.0,"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"disc","o":1.0,"t":[{"n":"Anchor Top Right","p":[1.74,1.74,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.0,0.0,0.0,1.0],"blendMode":1.0,"type":0.0,"thickness":0.12,"dashed":0.0,"radius":0.16,"arcEndCaps":0.0,"angRadiansStart":0.0,"angRadiansEnd":2.3561945,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[0.0,0.46707344,1.0,1.0],"colorInnerEnd":[0.0,0.3269514,0.7,0.7],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"rect","o":1.0,"t":[{"n":"Jaw Bottom Left","p":[-1.0,-1.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]},{"n":"Background","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.0,0.0,0.0,1.0],"blendMode":1.0,"pivot":1.0,"width":0.96,"height":0.96,"type":1.0,"cornerRadiusMode":0.0,"cornerRadii":[0.2,0.2,0.2,0.2],"thickness":0.1,"dashed":0.0,"colorEnd":[1.0,1.0,1.0,1.0],"useFill":0.0,"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"rect","o":1.0,"t":[{"n":"Jaw Top Right","p":[1.0,1.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]},{"n":"Background","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.0,0.0,0.0,1.0],"blendMode":1.0,"pivot":1.0,"width":0.96,"height":0.96,"type":1.0,"cornerRadiusMode":0.0,"cornerRadii":[0.2,0.2,0.2,0.2],"thickness":0.1,"dashed":0.0,"colorEnd":[1.0,1.0,1.0,1.0],"useFill":0.0,"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"rect","o":1.0,"t":[{"n":"Jaw Top Left","p":[-1.0,1.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]},{"n":"Background","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.0,0.0,0.0,1.0],"blendMode":1.0,"pivot":1.0,"width":0.96,"height":0.96,"type":1.0,"cornerRadiusMode":0.0,"cornerRadii":[0.2,0.2,0.2,0.2],"thickness":0.1,"dashed":0.0,"colorEnd":[1.0,1.0,1.0,1.0],"useFill":0.0,"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"disc","o":1.0,"t":[{"n":"Anchor Bottom Right","p":[1.74,-1.74,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.0,0.0,0.0,1.0],"blendMode":1.0,"type":0.0,"thickness":0.12,"dashed":0.0,"radius":0.16,"arcEndCaps":0.0,"angRadiansStart":0.0,"angRadiansEnd":2.3561945,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[0.0,0.46707344,1.0,1.0],"colorInnerEnd":[0.0,0.3269514,0.7,0.7],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"disc","o":1.0,"t":[{"n":"Anchor Top Left","p":[-1.74,1.74,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.0,0.0,0.0,1.0],"blendMode":1.0,"type":0.0,"thickness":0.12,"dashed":0.0,"radius":0.16,"arcEndCaps":0.0,"angRadiansStart":0.0,"angRadiansEnd":2.3561945,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[0.0,0.46707344,1.0,1.0],"colorInnerEnd":[0.0,0.3269514,0.7,0.7],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"rect","o":1.0,"t":[{"n":"Jaw Bottom Right","p":[1.0,-1.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]},{"n":"Background","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.0,0.0,0.0,1.0],"blendMode":1.0,"pivot":1.0,"width":0.96,"height":0.96,"type":1.0,"cornerRadiusMode":0.0,"cornerRadii":[0.2,0.2,0.2,0.2],"thickness":0.1,"dashed":0.0,"colorEnd":[1.0,1.0,1.0,1.0],"useFill":0.0,"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"disc","o":1.0,"t":[{"n":"Anchor Bottom Left","p":[-1.74,-1.74,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.0,0.0,0.0,1.0],"blendMode":1.0,"type":0.0,"thickness":0.12,"dashed":0.0,"radius":0.16,"arcEndCaps":0.0,"angRadiansStart":0.0,"angRadiansEnd":2.3561945,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[0.0,0.46707344,1.0,1.0],"colorInnerEnd":[0.0,0.3269514,0.7,0.7],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"disc","o":2.0,"t":[{"n":"Anchor Border Bottom Left","p":[-1.74,-1.74,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.12549,0.133333,0.396078,1.0],"blendMode":1.0,"type":2.0,"thickness":0.09,"dashed":0.0,"radius":0.15,"arcEndCaps":0.0,"angRadiansStart":0.0,"angRadiansEnd":2.3561945,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[0.0,0.46707344,1.0,1.0],"colorInnerEnd":[0.0,0.3269514,0.7,0.7],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"rect","o":2.0,"t":[{"n":"Jaw Top Left","p":[-1.0,1.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.12549,0.133333,0.396078,1.0],"blendMode":1.0,"pivot":1.0,"width":1.0,"height":1.0,"type":3.0,"cornerRadiusMode":0.0,"cornerRadii":[0.2,0.2,0.2,0.2],"thickness":0.1,"dashed":0.0,"colorEnd":[1.0,1.0,1.0,1.0],"useFill":0.0,"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"rect","o":2.0,"t":[{"n":"Jaw Bottom Left","p":[-1.0,-1.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]},{"n":"ENERGY STORAGE","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[1.0,0.918384,0.0,1.0],"blendMode":1.0,"pivot":1.0,"width":0.62,"height":0.62,"type":3.0,"cornerRadiusMode":0.0,"cornerRadii":[0.1,0.1,0.1,0.1],"thickness":0.08,"dashed":1.0,"colorEnd":[1.0,1.0,1.0,1.0],"useFill":0.0,"dash":{"type":2.0,"space":-2.0,"snap":1.0,"size":18.82,"spacing":1.0,"offset":0.0}},{"k":"disc","o":2.0,"t":[{"n":"Anchor Border Bottom Right","p":[1.74,-1.74,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.12549,0.133333,0.396078,1.0],"blendMode":1.0,"type":2.0,"thickness":0.09,"dashed":0.0,"radius":0.15,"arcEndCaps":0.0,"angRadiansStart":0.0,"angRadiansEnd":2.3561945,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[0.0,0.46707344,1.0,1.0],"colorInnerEnd":[0.0,0.3269514,0.7,0.7],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"disc","o":2.0,"t":[{"n":"Anchor Border Top Right","p":[1.74,1.74,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.12549,0.133333,0.396078,1.0],"blendMode":1.0,"type":2.0,"thickness":0.09,"dashed":0.0,"radius":0.15,"arcEndCaps":0.0,"angRadiansStart":0.0,"angRadiansEnd":2.3561945,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[0.0,0.46707344,1.0,1.0],"colorInnerEnd":[0.0,0.3269514,0.7,0.7],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"disc","o":2.0,"t":[{"n":"Anchor Border Top Left","p":[-1.74,1.74,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.12549,0.133333,0.396078,1.0],"blendMode":1.0,"type":2.0,"thickness":0.09,"dashed":0.0,"radius":0.15,"arcEndCaps":0.0,"angRadiansStart":0.0,"angRadiansEnd":2.3561945,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[0.0,0.46707344,1.0,1.0],"colorInnerEnd":[0.0,0.3269514,0.7,0.7],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"rect","o":2.0,"t":[{"n":"Jaw Bottom Left","p":[-1.0,-1.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.12549,0.133333,0.396078,1.0],"blendMode":1.0,"pivot":1.0,"width":1.0,"height":1.0,"type":3.0,"cornerRadiusMode":0.0,"cornerRadii":[0.2,0.2,0.2,0.2],"thickness":0.1,"dashed":0.0,"colorEnd":[1.0,1.0,1.0,1.0],"useFill":0.0,"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"rect","o":2.0,"t":[{"n":"Jaw Top Left","p":[-1.0,1.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]},{"n":"ENERGY STORAGE","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[1.0,0.918384,0.0,1.0],"blendMode":1.0,"pivot":1.0,"width":0.62,"height":0.62,"type":3.0,"cornerRadiusMode":0.0,"cornerRadii":[0.1,0.1,0.1,0.1],"thickness":0.08,"dashed":1.0,"colorEnd":[1.0,1.0,1.0,1.0],"useFill":0.0,"dash":{"type":2.0,"space":-2.0,"snap":1.0,"size":18.82,"spacing":1.0,"offset":0.0}},{"k":"rect","o":2.0,"t":[{"n":"Jaw Top Right","p":[1.0,1.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.12549,0.133333,0.396078,1.0],"blendMode":1.0,"pivot":1.0,"width":1.0,"height":1.0,"type":3.0,"cornerRadiusMode":0.0,"cornerRadii":[0.2,0.2,0.2,0.2],"thickness":0.1,"dashed":0.0,"colorEnd":[1.0,1.0,1.0,1.0],"useFill":0.0,"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"rect","o":2.0,"t":[{"n":"Jaw Bottom Right","p":[1.0,-1.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]},{"n":"ENERGY STORAGE","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[1.0,0.918384,0.0,1.0],"blendMode":1.0,"pivot":1.0,"width":0.62,"height":0.62,"type":3.0,"cornerRadiusMode":0.0,"cornerRadii":[0.1,0.1,0.1,0.1],"thickness":0.08,"dashed":1.0,"colorEnd":[1.0,1.0,1.0,1.0],"useFill":0.0,"dash":{"type":2.0,"space":-2.0,"snap":1.0,"size":18.82,"spacing":1.0,"offset":0.0}},{"k":"rect","o":2.0,"t":[{"n":"Jaw Bottom Right","p":[1.0,-1.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.12549,0.133333,0.396078,1.0],"blendMode":1.0,"pivot":1.0,"width":1.0,"height":1.0,"type":3.0,"cornerRadiusMode":0.0,"cornerRadii":[0.2,0.2,0.2,0.2],"thickness":0.1,"dashed":0.0,"colorEnd":[1.0,1.0,1.0,1.0],"useFill":0.0,"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"rect","o":2.0,"t":[{"n":"Jaw Top Right","p":[1.0,1.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]},{"n":"ENERGY STORAGE","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[1.0,0.918384,0.0,1.0],"blendMode":1.0,"pivot":1.0,"width":0.62,"height":0.62,"type":3.0,"cornerRadiusMode":0.0,"cornerRadii":[0.1,0.1,0.1,0.1],"thickness":0.08,"dashed":1.0,"colorEnd":[1.0,1.0,1.0,1.0],"useFill":0.0,"dash":{"type":2.0,"space":-2.0,"snap":1.0,"size":18.82,"spacing":1.0,"offset":0.0}}],"bumper":[{"k":"triangle","o":-3.0,"t":[{"n":"Visual","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]},{"n":"Background","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.0,0.0,0.0,1.0],"blendMode":1.0,"type":0.0,"thickness":0.5,"dashed":0.0,"colorMode":0.0,"roundness":0.402,"border":0.0,"a":[0.001,-0.9,0.0],"b":[-1.13,0.05,0.0],"c":[1.13,0.05,0.0],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"triangle","o":-2.0,"t":[{"n":"Visual","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.82,0.62,0.06,1.0],"blendMode":1.0,"type":0.0,"thickness":0.14,"dashed":0.0,"colorMode":0.0,"roundness":0.402,"border":1.0,"a":[0.001,-0.9,0.0],"b":[-1.13,0.05,0.0],"c":[1.13,0.05,0.0],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"triangle","o":-1.0,"t":[{"n":"Visual","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]},{"n":"GameObject","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[1.0,0.42,0.1,1.0],"blendMode":1.0,"type":0.0,"thickness":0.0,"dashed":0.0,"colorMode":0.0,"roundness":0.355,"border":0.0,"a":[0.0,-0.62,0.0],"b":[-0.5,-0.19,0.0],"c":[0.5,-0.19,0.0],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}}],"generator":[{"k":"rect","o":-7.0,"t":[{"n":"antenna","p":[0.24,1.269,0.0],"r":0.0,"s":[1.0,1.0,1.0]},{"n":"antenna2","p":[-1.322,-0.34,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.8,0.66,0.04,1.0],"blendMode":1.0,"pivot":1.0,"width":0.2,"height":1.0,"type":1.0,"cornerRadiusMode":0.0,"cornerRadii":[0.25,0.25,0.25,0.25],"thickness":0.1,"dashed":0.0,"colorEnd":[1.0,1.0,1.0,1.0],"useFill":0.0,"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"rect","o":-7.0,"t":[{"n":"antenna","p":[0.24,1.269,0.0],"r":0.0,"s":[1.0,1.0,1.0]},{"n":"antenna1","p":[-0.885,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.8,0.66,0.04,1.0],"blendMode":1.0,"pivot":1.0,"width":0.2,"height":1.0,"type":1.0,"cornerRadiusMode":0.0,"cornerRadii":[0.25,0.25,0.25,0.25],"thickness":0.1,"dashed":0.0,"colorEnd":[1.0,1.0,1.0,1.0],"useFill":0.0,"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"rect","o":-5.0,"t":[{"n":"Background","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.0,0.0,0.0,1.0],"blendMode":1.0,"pivot":1.0,"width":3.27,"height":2.07,"type":1.0,"cornerRadiusMode":0.0,"cornerRadii":[0.33006668,0.33006668,0.33006668,0.33006668],"thickness":0.1,"dashed":0.0,"colorEnd":[1.0,1.0,1.0,1.0],"useFill":0.0,"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"disc","o":1.0,"t":[{"n":"ball","p":[0.769,-0.058,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.8,0.66,0.04,1.0],"blendMode":1.0,"type":2.0,"thickness":0.115,"dashed":0.0,"radius":0.34,"arcEndCaps":0.0,"angRadiansStart":0.0,"angRadiansEnd":2.3561945,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[1.0,1.0,1.0,1.0],"colorInnerEnd":[1.0,1.0,1.0,1.0],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"rect","o":1.0,"t":[{"n":"Border 2","p":[-0.925,-0.288,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.8,0.66,0.04,1.0],"blendMode":1.0,"pivot":1.0,"width":0.84,"height":0.84,"type":3.0,"cornerRadiusMode":0.0,"cornerRadii":[0.16,0.16,0.16,0.16],"thickness":0.08,"dashed":0.0,"colorEnd":[1.0,1.0,1.0,1.0],"useFill":0.0,"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"rect","o":2.0,"t":[{"n":"Border","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.8,0.66,0.04,1.0],"blendMode":1.0,"pivot":1.0,"width":3.35,"height":2.1,"type":3.0,"cornerRadiusMode":0.0,"cornerRadii":[0.25,0.25,0.25,0.25],"thickness":0.1,"dashed":0.0,"colorEnd":[1.0,1.0,1.0,1.0],"useFill":0.0,"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"rect","o":2.0,"t":[{"n":"ENERGY STOCK","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[1.0,0.918,0.0,1.0],"blendMode":1.0,"pivot":1.0,"width":3.05,"height":1.8,"type":3.0,"cornerRadiusMode":0.0,"cornerRadii":[0.16,0.16,0.16,0.16],"thickness":0.12,"dashed":1.0,"colorEnd":[0.9622642,0.93617094,0.0,1.0],"useFill":0.0,"dash":{"type":2.0,"space":-2.0,"snap":1.0,"size":20.0,"spacing":1.0,"offset":0.0}},{"k":"line","o":3.0,"t":[{"n":"line","p":[-1.35,0.7,-0.0],"r":180.0,"s":[1.0,1.0,1.0]}],"color":[0.8,0.66,0.04,1.0],"blendMode":1.0,"type":0.0,"thickness":0.125,"dashed":0.0,"start":[1.0000002,0.0,0.5],"end":[1.0,0.0,0.0],"colorEnd":[1.0,1.0,1.0,1.0],"colorMode":0.0,"endCaps":2.0,"geometry":1.0,"dash":{"type":0.0,"space":-1.0,"snap":2.0,"size":4.0,"spacing":4.0,"offset":0.0}},{"k":"line","o":3.0,"t":[{"n":"line 2","p":[-1.35,0.45,-0.0],"r":180.0,"s":[1.0,1.0,1.0]}],"color":[0.8,0.66,0.04,1.0],"blendMode":1.0,"type":0.0,"thickness":0.125,"dashed":0.0,"start":[1.0000002,0.0,0.5],"end":[1.0,0.0,0.0],"colorEnd":[1.0,1.0,1.0,1.0],"colorMode":0.0,"endCaps":2.0,"geometry":1.0,"dash":{"type":0.0,"space":-1.0,"snap":2.0,"size":4.0,"spacing":4.0,"offset":0.0}},{"k":"polyline","o":5.0,"t":[{"n":"Polyline","p":[-2.037,-0.02,0.0],"r":0.0,"s":[0.8,0.8,1.0]}],"color":[1.0,0.918,0.0,1.0],"blendMode":1.0,"thickness":0.2,"geometry":0.0,"closed":0.0,"points":[[1.2275314,-0.70594925],[1.4707706,-0.3629901],[1.2742321,-0.2803652],[1.5464265,0.03802803]]}],"centrifuge":[{"k":"rect","o":-6.0,"t":[{"n":"Output Background","p":[1.91,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.0,0.0,0.0,1.0],"blendMode":1.0,"pivot":1.0,"width":0.9,"height":1.15,"type":1.0,"cornerRadiusMode":0.0,"cornerRadii":[0.33006668,0.33006668,0.33006668,0.33006668],"thickness":0.1,"dashed":0.0,"colorEnd":[1.0,1.0,1.0,1.0],"useFill":0.0,"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"rect","o":-5.0,"t":[{"n":"Output","p":[1.91,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.05,0.48,0.2,1.0],"blendMode":1.0,"pivot":1.0,"width":0.95,"height":1.2,"type":3.0,"cornerRadiusMode":0.0,"cornerRadii":[0.25,0.25,0.25,0.25],"thickness":0.1,"dashed":0.0,"colorEnd":[1.0,1.0,1.0,1.0],"useFill":0.0,"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"disc","o":-4.0,"t":[{"n":"Background","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.0,0.0,0.0,1.0],"blendMode":1.0,"type":0.0,"thickness":0.12,"dashed":0.0,"radius":1.5,"arcEndCaps":0.0,"angRadiansStart":0.0,"angRadiansEnd":2.3561945,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[0.0,0.46707344,1.0,1.0],"colorInnerEnd":[0.0,0.3269514,0.7,0.7],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"rect","o":-4.0,"t":[{"n":"Output","p":[1.91,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]},{"n":"Arrow Down","p":[0.06,-0.1,0.0],"r":44.99999456184389,"s":[1.0,1.0,1.0]}],"color":[0.12,0.9,0.3,1.0],"blendMode":1.0,"pivot":1.0,"width":0.34,"height":0.1,"type":1.0,"cornerRadiusMode":0.0,"cornerRadii":[0.05,0.05,0.05,0.05],"thickness":0.1,"dashed":0.0,"colorEnd":[1.0,1.0,1.0,1.0],"useFill":0.0,"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"rect","o":-4.0,"t":[{"n":"Output","p":[1.91,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]},{"n":"Arrow Up","p":[0.06,0.1,0.0],"r":-44.99999456184389,"s":[1.0,1.0,1.0]}],"color":[0.12,0.9,0.3,1.0],"blendMode":1.0,"pivot":1.0,"width":0.34,"height":0.1,"type":1.0,"cornerRadiusMode":0.0,"cornerRadii":[0.05,0.05,0.05,0.05],"thickness":0.1,"dashed":0.0,"colorEnd":[1.0,1.0,1.0,1.0],"useFill":0.0,"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"disc","o":-3.0,"t":[{"n":"ENERGY STORAGE","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[1.0,0.918384,0.0,1.0],"blendMode":1.0,"type":2.0,"thickness":0.1,"dashed":1.0,"radius":1.24,"arcEndCaps":0.0,"angRadiansStart":0.0,"angRadiansEnd":2.3561945,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[0.0,0.46707344,1.0,1.0],"colorInnerEnd":[0.0,0.3269514,0.7,0.7],"dash":{"type":2.0,"space":-2.0,"snap":1.0,"size":18.82,"spacing":1.0,"offset":0.0}},{"k":"disc","o":-3.0,"t":[{"n":"Border","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.05,0.48,0.2,1.0],"blendMode":1.0,"type":2.0,"thickness":0.2,"dashed":0.0,"radius":1.5,"arcEndCaps":0.0,"angRadiansStart":0.0,"angRadiansEnd":2.3561945,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[0.0,0.46707344,1.0,1.0],"colorInnerEnd":[0.0,0.3269514,0.7,0.7],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"rect","o":-2.0,"t":[{"n":"Rotor","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]},{"n":"Blade 3","p":[0.407032,-0.235,0.0],"r":-29.99999366366923,"s":[1.0,1.0,1.0]}],"color":[0.05,0.48,0.2,1.0],"blendMode":1.0,"pivot":1.0,"width":0.42,"height":0.13,"type":1.0,"cornerRadiusMode":0.0,"cornerRadii":[0.06,0.06,0.06,0.06],"thickness":0.1,"dashed":0.0,"colorEnd":[1.0,1.0,1.0,1.0],"useFill":0.0,"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"rect","o":-2.0,"t":[{"n":"Rotor","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]},{"n":"Blade 2","p":[-0.407032,-0.235,0.0],"r":-150.00000208880235,"s":[1.0,1.0,1.0]}],"color":[0.05,0.48,0.2,1.0],"blendMode":1.0,"pivot":1.0,"width":0.42,"height":0.13,"type":1.0,"cornerRadiusMode":0.0,"cornerRadii":[0.06,0.06,0.06,0.06],"thickness":0.1,"dashed":0.0,"colorEnd":[1.0,1.0,1.0,1.0],"useFill":0.0,"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"disc","o":-2.0,"t":[{"n":"Rotor","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]},{"n":"Hub","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.05,0.48,0.2,1.0],"blendMode":1.0,"type":2.0,"thickness":0.11,"dashed":0.0,"radius":0.18,"arcEndCaps":0.0,"angRadiansStart":0.0,"angRadiansEnd":2.3561945,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[0.0,0.46707344,1.0,1.0],"colorInnerEnd":[0.0,0.3269514,0.7,0.7],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"rect","o":-2.0,"t":[{"n":"Rotor","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]},{"n":"Blade 1","p":[2.87792e-17,0.47,0.0],"r":90.00000304885037,"s":[1.0,1.0,1.0]}],"color":[0.05,0.48,0.2,1.0],"blendMode":1.0,"pivot":1.0,"width":0.42,"height":0.13,"type":1.0,"cornerRadiusMode":0.0,"cornerRadii":[0.06,0.06,0.06,0.06],"thickness":0.1,"dashed":0.0,"colorEnd":[1.0,1.0,1.0,1.0],"useFill":0.0,"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}}],"accelerator":[{"k":"rect","o":-6.0,"t":[{"n":"Output Background","p":[1.91,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.0,0.0,0.0,1.0],"blendMode":1.0,"pivot":1.0,"width":0.9,"height":1.15,"type":1.0,"cornerRadiusMode":0.0,"cornerRadii":[0.33006668,0.33006668,0.33006668,0.33006668],"thickness":0.1,"dashed":0.0,"colorEnd":[1.0,1.0,1.0,1.0],"useFill":0.0,"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"rect","o":-5.0,"t":[{"n":"Output","p":[1.91,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.6,0.3,0.02,1.0],"blendMode":1.0,"pivot":1.0,"width":0.95,"height":1.2,"type":3.0,"cornerRadiusMode":0.0,"cornerRadii":[0.25,0.25,0.25,0.25],"thickness":0.1,"dashed":0.0,"colorEnd":[1.0,1.0,1.0,1.0],"useFill":0.0,"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"disc","o":-4.0,"t":[{"n":"Background","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.0,0.0,0.0,1.0],"blendMode":1.0,"type":0.0,"thickness":0.12,"dashed":0.0,"radius":1.58,"arcEndCaps":0.0,"angRadiansStart":0.0,"angRadiansEnd":2.3561945,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[0.0,0.46707344,1.0,1.0],"colorInnerEnd":[0.0,0.3269514,0.7,0.7],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"rect","o":-4.0,"t":[{"n":"Output","p":[1.91,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]},{"n":"Arrow Down","p":[0.06,-0.1,0.0],"r":44.99999456184389,"s":[1.0,1.0,1.0]}],"color":[1.0,0.55,0.05,1.0],"blendMode":1.0,"pivot":1.0,"width":0.34,"height":0.1,"type":1.0,"cornerRadiusMode":0.0,"cornerRadii":[0.05,0.05,0.05,0.05],"thickness":0.1,"dashed":0.0,"colorEnd":[1.0,1.0,1.0,1.0],"useFill":0.0,"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"rect","o":-4.0,"t":[{"n":"Output","p":[1.91,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]},{"n":"Arrow Up","p":[0.06,0.1,0.0],"r":-44.99999456184389,"s":[1.0,1.0,1.0]}],"color":[1.0,0.55,0.05,1.0],"blendMode":1.0,"pivot":1.0,"width":0.34,"height":0.1,"type":1.0,"cornerRadiusMode":0.0,"cornerRadii":[0.05,0.05,0.05,0.05],"thickness":0.1,"dashed":0.0,"colorEnd":[1.0,1.0,1.0,1.0],"useFill":0.0,"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"disc","o":-3.0,"t":[{"n":"ENERGY STORAGE","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[1.0,0.918384,0.0,1.0],"blendMode":1.0,"type":2.0,"thickness":0.07,"dashed":1.0,"radius":0.58,"arcEndCaps":0.0,"angRadiansStart":0.0,"angRadiansEnd":2.3561945,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[0.0,0.46707344,1.0,1.0],"colorInnerEnd":[0.0,0.3269514,0.7,0.7],"dash":{"type":2.0,"space":-2.0,"snap":1.0,"size":18.82,"spacing":1.0,"offset":0.0}},{"k":"disc","o":-3.0,"t":[{"n":"Border","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.6,0.3,0.02,1.0],"blendMode":1.0,"type":2.0,"thickness":0.05,"dashed":0.0,"radius":1.58,"arcEndCaps":0.0,"angRadiansStart":-1.0472,"angRadiansEnd":1.0472,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[0.0,0.46707344,1.0,1.0],"colorInnerEnd":[0.0,0.3269514,0.7,0.7],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"disc","o":-3.0,"t":[{"n":"Rail","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[1.0,0.55,0.05,0.25],"blendMode":1.0,"type":2.0,"thickness":0.04,"dashed":0.0,"radius":1.0,"arcEndCaps":0.0,"angRadiansStart":-4.71239,"angRadiansEnd":1.5708,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[0.0,0.46707344,1.0,1.0],"colorInnerEnd":[0.0,0.3269514,0.7,0.7],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"disc","o":-3.0,"t":[{"n":"Magnet 1","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.5,0.24,0.02,1.0],"blendMode":1.0,"type":3.0,"thickness":0.2,"dashed":0.0,"radius":1.42,"arcEndCaps":0.0,"angRadiansStart":0.31416,"angRadiansEnd":0.73304,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[0.0,0.46707344,1.0,1.0],"colorInnerEnd":[0.0,0.3269514,0.7,0.7],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"disc","o":-3.0,"t":[{"n":"Magnet 2","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.5,0.24,0.02,1.0],"blendMode":1.0,"type":3.0,"thickness":0.13,"dashed":0.0,"radius":1.42,"arcEndCaps":0.0,"angRadiansStart":0.83776,"angRadiansEnd":1.25664,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[0.0,0.46707344,1.0,1.0],"colorInnerEnd":[0.0,0.3269514,0.7,0.7],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"disc","o":-3.0,"t":[{"n":"Magnet 3","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.5,0.24,0.02,1.0],"blendMode":1.0,"type":3.0,"thickness":0.2,"dashed":0.0,"radius":1.42,"arcEndCaps":0.0,"angRadiansStart":1.36136,"angRadiansEnd":1.78024,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[0.0,0.46707344,1.0,1.0],"colorInnerEnd":[0.0,0.3269514,0.7,0.7],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"disc","o":-3.0,"t":[{"n":"Magnet 4","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.5,0.24,0.02,1.0],"blendMode":1.0,"type":3.0,"thickness":0.13,"dashed":0.0,"radius":1.42,"arcEndCaps":0.0,"angRadiansStart":1.88496,"angRadiansEnd":2.30383,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[0.0,0.46707344,1.0,1.0],"colorInnerEnd":[0.0,0.3269514,0.7,0.7],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"disc","o":-3.0,"t":[{"n":"Magnet 5","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.5,0.24,0.02,1.0],"blendMode":1.0,"type":3.0,"thickness":0.2,"dashed":0.0,"radius":1.42,"arcEndCaps":0.0,"angRadiansStart":2.40855,"angRadiansEnd":2.82743,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[0.0,0.46707344,1.0,1.0],"colorInnerEnd":[0.0,0.3269514,0.7,0.7],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"disc","o":-3.0,"t":[{"n":"Magnet 6","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.5,0.24,0.02,1.0],"blendMode":1.0,"type":3.0,"thickness":0.13,"dashed":0.0,"radius":1.42,"arcEndCaps":0.0,"angRadiansStart":2.93215,"angRadiansEnd":3.35103,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[0.0,0.46707344,1.0,1.0],"colorInnerEnd":[0.0,0.3269514,0.7,0.7],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"disc","o":-3.0,"t":[{"n":"Magnet 7","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.5,0.24,0.02,1.0],"blendMode":1.0,"type":3.0,"thickness":0.2,"dashed":0.0,"radius":1.42,"arcEndCaps":0.0,"angRadiansStart":3.45575,"angRadiansEnd":3.87463,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[0.0,0.46707344,1.0,1.0],"colorInnerEnd":[0.0,0.3269514,0.7,0.7],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"disc","o":-3.0,"t":[{"n":"Magnet 8","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.5,0.24,0.02,1.0],"blendMode":1.0,"type":3.0,"thickness":0.13,"dashed":0.0,"radius":1.42,"arcEndCaps":0.0,"angRadiansStart":3.97935,"angRadiansEnd":4.39823,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[0.0,0.46707344,1.0,1.0],"colorInnerEnd":[0.0,0.3269514,0.7,0.7],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"disc","o":-3.0,"t":[{"n":"Magnet 9","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.5,0.24,0.02,1.0],"blendMode":1.0,"type":3.0,"thickness":0.2,"dashed":0.0,"radius":1.42,"arcEndCaps":0.0,"angRadiansStart":4.50295,"angRadiansEnd":4.92183,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[0.0,0.46707344,1.0,1.0],"colorInnerEnd":[0.0,0.3269514,0.7,0.7],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"disc","o":-3.0,"t":[{"n":"Magnet 10","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.5,0.24,0.02,1.0],"blendMode":1.0,"type":3.0,"thickness":0.13,"dashed":0.0,"radius":1.42,"arcEndCaps":0.0,"angRadiansStart":5.02655,"angRadiansEnd":5.44543,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[0.0,0.46707344,1.0,1.0],"colorInnerEnd":[0.0,0.3269514,0.7,0.7],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"disc","o":-3.0,"t":[{"n":"Magnet 11","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.5,0.24,0.02,1.0],"blendMode":1.0,"type":3.0,"thickness":0.2,"dashed":0.0,"radius":1.42,"arcEndCaps":0.0,"angRadiansStart":5.55015,"angRadiansEnd":5.96903,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[0.0,0.46707344,1.0,1.0],"colorInnerEnd":[0.0,0.3269514,0.7,0.7],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"disc","o":-3.0,"t":[{"n":"Pipe In","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.6,0.3,0.02,0.6],"blendMode":1.0,"type":2.0,"thickness":0.03,"dashed":0.0,"radius":0.68,"arcEndCaps":0.0,"angRadiansStart":-1.0472,"angRadiansEnd":1.0472,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[0.0,0.46707344,1.0,1.0],"colorInnerEnd":[0.0,0.3269514,0.7,0.7],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"disc","o":-3.0,"t":[{"n":"Pipe Out","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.6,0.3,0.02,0.6],"blendMode":1.0,"type":2.0,"thickness":0.03,"dashed":0.0,"radius":1.27,"arcEndCaps":0.0,"angRadiansStart":-1.0472,"angRadiansEnd":1.0472,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[0.0,0.46707344,1.0,1.0],"colorInnerEnd":[0.0,0.3269514,0.7,0.7],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"disc","o":-2.0,"t":[{"n":"Rotor","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]},{"n":"Hub","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[0.5,0.5,0.5,0.5],"blendMode":1.0,"type":3.0,"thickness":0.06,"dashed":0.0,"radius":0.47,"arcEndCaps":0.0,"angRadiansStart":-4.71239,"angRadiansEnd":1.5708,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[0.0,0.46707344,1.0,1.0],"colorInnerEnd":[0.0,0.3269514,0.7,0.7],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"disc","o":-2.0,"t":[{"n":"Detector","p":[1.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]},{"n":"Detector Out","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[1.0,0.55,0.05,1.0],"blendMode":1.0,"type":2.0,"thickness":0.06,"dashed":0.0,"radius":0.38,"arcEndCaps":0.0,"angRadiansStart":-1.0472,"angRadiansEnd":1.0472,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[0.0,0.46707344,1.0,1.0],"colorInnerEnd":[0.0,0.3269514,0.7,0.7],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}},{"k":"disc","o":-2.0,"t":[{"n":"Detector","p":[1.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]},{"n":"Detector In","p":[0.0,0.0,0.0],"r":0.0,"s":[1.0,1.0,1.0]}],"color":[1.0,0.55,0.05,1.0],"blendMode":1.0,"type":2.0,"thickness":0.04,"dashed":0.0,"radius":0.24,"arcEndCaps":0.0,"angRadiansStart":-1.0472,"angRadiansEnd":1.0472,"colorMode":0.0,"geometry":0.0,"colorOuterStart":[0.0,0.46707344,1.0,1.0],"colorInnerEnd":[0.0,0.3269514,0.7,0.7],"dash":{"type":0.0,"space":-2.0,"snap":1.0,"size":16.0,"spacing":0.5,"offset":0.0}}]};
+</script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const BPM = 90, SECONDS_PER_BEAT = 60 / BPM, PORT = 0.5, BALL = 0.3;
+const COLORS = { red: [255, 0, 0], blue: [0, 119, 255], yellow: [254, 255, 0], green: [31, 230, 77], brown: [214, 108, 0], orange: [255, 140, 13] };
+const YELLOW = [255, 234, 0], GRAY = [104, 104, 100];
+
+let beat = 0, speed = 1, playing = true, look = "line";
+
+// ---------- Small maths ----------
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const mix = (a, b, t) => a.map((v, i) => lerp(v, b[i], t));
+const css = (c, a = 1) => `rgba(${c.map(v => Math.round(clamp(v, 0, 255))).join(",")},${a})`;
+const smooth = t => { t = clamp(t); return t * t * (3 - 2 * t); };
+const outBack = t => { t = clamp(t) - 1; return 1 + 2.7 * t * t * t + 1.7 * t * t; };
+const bump = (seconds, length) => seconds < 0 || seconds > length ? 0 : Math.sin(Math.PI * seconds / length);
+const fall = (seconds, length) => seconds < 0 ? 0 : (1 - clamp(seconds / length)) ** 2;
+const beatNumber = n => ((n % 4) + 4) % 4 + 1;
+
+// ---------- Machines ----------
+const KINDS = {
+  red:         { name: "Rouge", out: "red", exit: 1.6, force: 8, port: [-1.05, -1.05], low: -1.03, high: 1.03, body: 1.2 },
+  blue:        { name: "Bleue", out: "blue", exit: 1.6, force: 8, port: [-1.05, -1.05], low: -1.45, high: 1.45, body: 1.4 },
+  click:       { name: "Clicker", out: "yellow", exit: 1.7, force: 8, port: [-1, -1.3], low: -1.46, high: 1.46, body: 1.4, turn: -90 },
+  press:       { name: "Presse", out: "brown", exit: 0.5, force: 9, port: [-1.5, -1.5], low: -1.5, high: 1.5, body: 0 },
+  centrifuge:  { name: "Centrifugeuse", out: "green", exit: 2.3, force: 9, port: [-1.08, -1.08], low: -1.5, high: 1.5, body: 1.6 },
+  accelerator: { name: "Collisionneur", out: "orange", exit: 2.3, force: 9, port: [0, 0], low: -1.58, high: 1.58, body: 1.6 },
+  bumper:      { name: "Bumper", port: [0, 0.42], body: 0 },
+};
+
+class Machine {
+  constructor(kind, x, y, turn = 0, sync = 0) {
+    Object.assign(this, { kind, x, y, turn, sync, energy: 1, supply: 1, power: 1, armedAt: null, paidAt: -9, struckAt: -99, flow: 0, spin: 0,
+      holds: [], stored: 0, charge: 4, uses: 0, name: KINDS[kind].name });
+    this.port = { inside: sync ? 1 : 0, enteredAt: -99, from: 0 };
+  }
+
+  get rad() { return this.turn * Math.PI / 180; }
+  place(x, y) { const c = Math.cos(this.rad), s = Math.sin(this.rad); return [this.x + x * c - y * s, this.y + x * s + y * c]; }
+  get portPlace() { return this.place(...KINDS[this.kind].port); }
+  get exitAngle() { return this.rad + (KINDS[this.kind].turn || 0) * Math.PI / 180; }
+
+  // Seconds before the strike while the machine is armed, and seconds after it
+  get before() { return this.armedAt === null ? Infinity : (this.armedAt + 1 - beat) * SECONDS_PER_BEAT; }
+  get since() { return (beat - this.struckAt) * SECONDS_PER_BEAT; }
+
+  // The payment leaves the gauge during the whole beat of the wind-up: it never jumps
+  get shown() { return clamp(this.energy + 1 - smooth(beat - this.paidAt)); }
+
+  isReady() {
+    if (this.kind === "press" && this.needsBalls) return this.stored + this.holds.length >= 3;
+    if (this.kind === "blue" && this.needsBalls) return this.holds.length > 0;
+    if (this.kind === "centrifuge" && this.needsBalls) return this.holds.length === 2;
+    return true;
+  }
+
+  playsOn(n) { return !this.sync || beatNumber(n) === this.sync; }
+
+  step(dt, dBeat) {
+    this.energy = Math.min(1, this.energy + this.supply * dBeat / this.charge);
+    this.power += (this.supply - this.power) * (1 - Math.exp(-dt / 0.35));
+    this.flow += dt * 0.5 * this.power;
+    const isTurning = this.armedAt !== null || this.holds.length > 0;
+    const target = this.armedAt !== null ? 900 : isTurning ? 90 : 25 * this.power;
+    this.spin += target * dt * Math.PI / 180;
+  }
+
+  onBeat(n, world) {
+    if (this.armedAt !== null) {
+      this.armedAt = null;
+      this.struckAt = n;
+      world.strike(this, n);
+    }
+    if (n >= (this.startsAt ?? 0) && this.energy >= 0.97 && this.isReady() && this.playsOn(n + 1)) {
+      this.energy -= 1;
+      this.energy = Math.max(0, this.energy);
+      this.armedAt = this.paidAt = n;
+    }
+  }
+}
+
+// ---------- A small copy of the physics of the game: damping 3, balls of radius 0.3 ----------
+class World {
+  constructor(canvas, width, height, machines = [], center = [0, 0]) {
+    Object.assign(this, { canvas, width, height, machines, center, balls: [], holes: [], waves: [], isVisible: true });
+    canvas.world = this;
+    WORLDS.push(this);
+  }
+
+  spawn(kind, x, y, angle = 0, force = 0) {
+    const ball = { kind, x, y, vx: Math.cos(angle) * force, vy: Math.sin(angle) * force, size: 1, born: beat, fade: 1 };
+    this.balls.push(ball);
+    return ball;
+  }
+
+  strike(machine, n) {
+    const kind = KINDS[machine.kind];
+    machine.holds.forEach(ball => ball.isDead = true);
+    machine.holds = [];
+    machine.stored = 0;
+    this.onStrike?.(machine, n);
+    playNote(this, machine);
+    if (!kind.out) return;
+
+    const angle = machine.exitAngle, c = Math.cos(angle), s = Math.sin(angle);
+    this.spawn(kind.out, machine.x + c * kind.exit, machine.y + s * kind.exit, angle, kind.force);
+    if (machine.kind !== "press") return;
+
+    this.waves.push({ x: machine.x, y: machine.y, at: beat });
+    for (const ball of this.balls) {
+      const dx = ball.x - machine.x, dy = ball.y - machine.y, d = Math.hypot(dx, dy) || 1;
+      if (d < 2.5 && ball.kind === "red" && !ball.held) { ball.vx += dx / d * 4 * (1 - d / 2.5); ball.vy += dy / d * 4 * (1 - d / 2.5); }
+    }
+  }
+
+  capture(machine, ball) {
+    const takes = { press: ["red"], blue: ["red"], centrifuge: ["blue", "yellow"] }[machine.kind];
+    if (!machine.needsBalls || !takes?.includes(ball.kind)) return false;
+    if (machine.kind === "press" ? machine.holds.length || machine.stored >= 3 : machine.holds.some(b => b.kind === ball.kind)) return false;
+    if (Math.hypot(ball.x - machine.x, ball.y - machine.y) > (machine.kind === "press" ? 0.9 : KINDS[machine.kind].body + 0.35)) return false;
+    ball.held = { machine, at: beat, x: ball.x, y: ball.y };
+    ball.vx = ball.vy = 0;
+    machine.holds.push(ball);
+    this.onCapture?.(machine, ball);
+    return true;
+  }
+
+  moveHeld(ball) {
+    const { machine, at, x, y } = ball.held, seconds = (beat - at) * SECONDS_PER_BEAT;
+    let tx = machine.x, ty = machine.y;
+    if (machine.kind === "centrifuge") {
+      const angle = machine.spin + (ball.kind === "yellow" ? Math.PI : 0);
+      tx += Math.cos(angle) * 0.8; ty += Math.sin(angle) * 0.8;
+    }
+    const t = 1 - (1 - clamp(seconds / 0.4)) ** 3;
+    ball.x = lerp(x, tx, t); ball.y = lerp(y, ty, t);
+    if (machine.kind !== "press" || seconds < 0.4) return;
+    ball.size = 1 - clamp((seconds - 0.4) / 0.2) ** 2;
+    if (ball.size > 0) return;
+    ball.isDead = true;
+    machine.holds.splice(machine.holds.indexOf(ball), 1);
+    machine.stored++;
+  }
+
+  step(dt, dBeat) {
+    this.onStep?.(dt, dBeat);
+    for (const machine of this.machines) machine.step(dt, dBeat);
+    const damping = Math.exp(-3 * dt);
+    for (const ball of this.balls) {
+      if (ball.held) { this.moveHeld(ball); continue; }
+      if (ball.drive) { ball.drive(ball, dt); if (ball.x > this.width) ball.isDead = true; continue; }
+      if (ball.y < this.floor) ball.isDead = true;
+      for (const hole of this.holes) {
+        const dx = hole.x - ball.x, dy = hole.y - ball.y, d = Math.hypot(dx, dy);
+        if (d < 3.4 && beat - ball.born > 0.25) { ball.vx += dx / d * 26 / (d + 0.6) * dt; ball.vy += dy / d * 26 / (d + 0.6) * dt; }
+        if (d < 0.75) { ball.isDead = true; hole.ateAt = beat; this.onEat?.(ball); }
+      }
+      ball.vx *= damping; ball.vy *= damping;
+      ball.x += ball.vx * dt; ball.y += ball.vy * dt;
+      if (this.fadesAfter && beat - ball.born > this.fadesAfter) { ball.fade -= dt * 2.5; if (ball.fade <= 0) ball.isDead = true; }
+      if (Math.abs(ball.x - this.center[0]) > this.width || Math.abs(ball.y - this.center[1]) > this.height) ball.isDead = true;
+      for (const machine of this.machines) {
+        if (this.capture(machine, ball)) break;
+        const body = KINDS[machine.kind].body, dx = ball.x - machine.x, dy = ball.y - machine.y, d = Math.hypot(dx, dy) || 1;
+        if (body && d < body + BALL && beat - ball.born > 0.3) { ball.x = machine.x + dx / d * (body + BALL); ball.y = machine.y + dy / d * (body + BALL); }
+      }
+    }
+    this.collide();
+    this.balls = this.balls.filter(ball => !ball.isDead);
+    this.waves = this.waves.filter(wave => (beat - wave.at) * SECONDS_PER_BEAT < 0.35);
+  }
+
+  collide() {
+    const free = this.balls.filter(ball => !ball.held && !ball.drive && !ball.isDead);
+    for (let i = 0; i < free.length; i++) for (let j = i + 1; j < free.length; j++) {
+      const a = free[i], b = free[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.001, overlap = BALL * 2 - d;
+      if (overlap <= 0) continue;
+      const nx = dx / d, ny = dy / d, hit = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+      a.x -= nx * overlap / 2; a.y -= ny * overlap / 2; b.x += nx * overlap / 2; b.y += ny * overlap / 2;
+      if (hit < 0) { const push = hit * 0.85; a.vx += nx * push; a.vy += ny * push; b.vx -= nx * push; b.vy -= ny * push; }
+    }
+  }
+
+  onBeat(n) {
+    for (const machine of this.machines) machine.onBeat(n, this);
+    this.afterBeat?.(n);
+  }
+
+  draw() {
+    const { canvas } = this, ratio = Math.min(2, devicePixelRatio || 1), w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w) return;
+    if (canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio)) { canvas.width = Math.round(w * ratio); canvas.height = Math.round(h * ratio); canvas.style.height = h + "px"; }
+    const ctx = canvas.getContext("2d");
+    this.scale = Math.min(w / this.width, h / this.height);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const k = this.scale * ratio;
+    ctx.setTransform(k, 0, 0, -k, canvas.width / 2 - this.center[0] * k, canvas.height / 2 + this.center[1] * k);
+    this.drawUnder?.(ctx);
+    for (const hole of this.holes) drawHole(ctx, hole);
+    const behind = this.balls.filter(ball => !ball.held), inside = this.balls.filter(ball => ball.held);
+    if (!this.ballsOnTop) behind.forEach(ball => drawBall(ctx, ball));
+    for (const machine of this.machines) drawMachine(ctx, machine, this.look || look);
+    inside.forEach(ball => drawBall(ctx, ball));
+    if (this.ballsOnTop) behind.forEach(ball => drawBall(ctx, ball));
+    for (const wave of this.waves) {
+      const t = (beat - wave.at) * SECONDS_PER_BEAT / 0.35;
+      ctx.beginPath(); ctx.arc(wave.x, wave.y, 2.5 * (1 - (1 - t) ** 2), 0, 7);
+      ctx.lineWidth = 0.06; ctx.strokeStyle = css([255, 160, 60], 0.6 * (1 - t)); ctx.stroke();
+    }
+    if (this.hasPorts) for (const machine of this.machines) drawPort(ctx, machine);
+    this.drawOver?.(ctx);
+  }
+
+  /** A chain starts empty, on the first beat of a measure: a ball sent too early would stay one ahead forever. */
+  restart() {
+    this.balls = [];
+    const startsAt = Math.ceil((beat + 1) / 4) * 4 - 1;
+    for (const machine of this.machines) Object.assign(machine, { holds: [], stored: 0, armedAt: null, startsAt });
+  }
+
+  toWorld(event) {
+    const box = this.canvas.getBoundingClientRect();
+    return [(event.clientX - box.left - box.width / 2) / this.scale + this.center[0], -(event.clientY - box.top - box.height / 2) / this.scale + this.center[1]];
+  }
+}
+const WORLDS = [];
+
+// ---------- Drawing ----------
+function drawBall(ctx, ball) {
+  const color = COLORS[ball.kind], r = BALL * ball.size;
+  if (r <= 0.01) return;
+  // Same ring as the ball prefabs: radius 0.3, thickness 0.12, darker inside
+  const width = 0.12 * ball.size, fill = ctx.createRadialGradient(ball.x, ball.y, r - width / 2, ball.x, ball.y, r + width / 2);
+  fill.addColorStop(0, css(mix([0, 0, 0], color, 0.7), 0.85 * ball.fade)); fill.addColorStop(1, css(color, ball.fade));
+  ctx.beginPath(); ctx.arc(ball.x, ball.y, r, 0, 7); ctx.fillStyle = css([0, 0, 0], ball.fade); ctx.fill();
+  ctx.lineWidth = width; ctx.strokeStyle = fill; ctx.stroke();
+}
+
+function drawHole(ctx, hole) {
+  const pulse = fall((beat - (hole.ateAt ?? -99)) * SECONDS_PER_BEAT, 0.5) * 0.09;
+  ctx.beginPath(); ctx.arc(hole.x, hole.y, 0.75 + pulse, 0, 7); ctx.fillStyle = "#000"; ctx.fill();
+  ctx.lineWidth = 0.07; ctx.strokeStyle = "rgba(233,231,224,.8)"; ctx.stroke();
+}
+
+/** Rounded polygon: used by the octagon, the hand and the bumper. */
+function polygonPath(ctx, points, radius) {
+  ctx.beginPath();
+  const last = points[points.length - 1];
+  ctx.moveTo((last[0] + points[0][0]) / 2, (last[1] + points[0][1]) / 2);
+  points.forEach((p, i) => { const next = points[(i + 1) % points.length]; ctx.arcTo(p[0], p[1], (p[0] + next[0]) / 2, (p[1] + next[1]) / 2, Math.max(0, radius)); });
+  ctx.closePath();
+}
+
+function polygonOf(shape) {
+  if (shape.k === "triangle") {
+    const p = [shape.a, shape.b, shape.c], side = (i, j) => Math.hypot(p[i][0] - p[j][0], p[i][1] - p[j][1]);
+    const a = side(1, 2), b = side(0, 2), c = side(0, 1), sum = a + b + c, half = sum / 2;
+    const inner = Math.sqrt((half - a) * (half - b) * (half - c) / half);
+    return { points: p, middle: [0, 1].map(i => (a * p[0][i] + b * p[1][i] + c * p[2][i]) / sum), inner };
+  }
+  const points = Array.from({ length: shape.sides }, (_, i) => { const t = shape.angle + i * 2 * Math.PI / shape.sides; return [Math.cos(t) * shape.radius, Math.sin(t) * shape.radius]; });
+  return { points, middle: [0, 0], inner: shape.radius * Math.cos(Math.PI / shape.sides) };
+}
+
+/** Makes the path of a shape. Returns the width of its line, or 0 when it is filled. */
+function shapePath(ctx, shape) {
+  if (shape.k === "rect") {
+    const border = shape.type >= 2, inset = border ? shape.thickness / 2 : 0, w = shape.width - inset * 2, h = shape.height - inset * 2;
+    ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, clamp((shape.cornerRadii?.[0] || 0) - inset, 0, Math.min(w, h) / 2));
+    return border ? shape.thickness : 0;
+  }
+  if (shape.k === "disc") {
+    ctx.beginPath();
+    if (shape.type === 3) ctx.arc(0, 0, shape.radius, shape.angRadiansStart, shape.angRadiansEnd); else ctx.arc(0, 0, shape.radius, 0, 7);
+    return shape.type >= 2 ? shape.thickness : 0;
+  }
+  if (shape.k === "line") { ctx.beginPath(); ctx.moveTo(shape.start[0], shape.start[1]); ctx.lineTo(shape.end[0], shape.end[1]); return shape.thickness; }
+  const { points, middle, inner } = polygonOf(shape), inset = shape.border ? shape.thickness / 2 : 0, k = (inner - inset) / inner;
+  polygonPath(ctx, points.map(p => [lerp(middle[0], p[0], k), lerp(middle[1], p[1], k)]), shape.roundness * inner - inset);
+  return shape.border ? shape.thickness : 0;
+}
+
+/** Where the moving parts are. The peak of every movement falls on the strike. */
+function pose(machine, name) {
+  const { before, since } = machine, armed = before < Infinity, wind = armed ? smooth(1 - before / SECONDS_PER_BEAT) : 0;
+  const slam = armed ? clamp(1 - before / 0.07) ** 2 : 0, back = since < 0.42 && !armed ? 1 - outBack(clamp((since - 0.12) / 0.3)) : 0;
+  const pop = 1 + 0.16 * fall(since, 0.3) - 0.14 * wind * (1 - slam);
+  switch (machine.kind) {
+    case "red":
+      if (name === "Piston" || name === "Piston 2") return { y: (name === "Piston" ? 0.24 : 0.16) * wind * (1 - slam) - 0.3 * Math.max(slam, back) };
+      if (name === "ball") return { s: pop };
+      if (name === "Exit Arrow") return { x: 0.1 * fall(since, 0.35) };
+      break;
+    case "blue":
+      if (name === "EP") return { r: 45 * (armed ? wind : 0), s: 1 - 0.09 * wind + 0.09 * slam };
+      if (name === "Core") return { s: pop };
+      break;
+    case "click":
+      if (name === "Clicker") return { y: 0.18 * wind * (1 - slam) - 0.42 * Math.max(slam, back) };
+      if (name === "Target") return { s: 1 - 0.1 * Math.max(slam, back) + 0.1 * fall(since - 0.1, 0.3) };
+      if (name === "Exit Arrow") return { y: -0.1 * fall(since, 0.35) };
+      break;
+    case "press":
+      if (name.startsWith("Jaw ")) {
+        const rest = 0.07 * (machine.stored + machine.holds.length * 0.5), offset = armed ? lerp(lerp(rest, -0.05, wind), 0.45, slam) : Math.max(rest, 0.45 * back);
+        return { x: (name.includes("Left") ? 1 : -1) * offset * 0.707, y: (name.includes("Top") ? -1 : 1) * offset * 0.707 };
+      }
+      break;
+    case "centrifuge":
+      if (name === "Rotor") return { r: machine.spin * 180 / Math.PI, s: pop };
+      break;
+    case "accelerator":
+      if (name === "Detector") return { s: 1 + 0.4 * fall(since, 0.4) };
+      break;
+    case "bumper":
+      if (name === "Visual") return { s: 1 + 0.15 * bump(since + 0.06, 0.24) };
+  }
+  return {};
+}
+
+function drawMachine(ctx, machine, style) {
+  ctx.save();
+  ctx.translate(machine.x, machine.y);
+  const upright = ctx.getTransform();
+  ctx.rotate(machine.rad);
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  let gauge = 0;
+  for (const shape of SHAPES[machine.kind]) {
+    const name = shape.t[shape.t.length - 1].n;
+    if (shape.k === "polyline") continue;
+    ctx.save();
+    for (const node of shape.t) {
+      const p = pose(machine, node.n);
+      ctx.translate(node.p[0] + (p.x || 0), node.p[1] + (p.y || 0));
+      ctx.rotate((node.r + (p.r || 0)) * Math.PI / 180);
+      ctx.scale((node.s[0] || 1) * (p.s ?? 1), (node.s[1] || 1) * (p.s ?? 1));
+    }
+    if (name.startsWith("ENERGY")) { drawGauge(ctx, shape, machine, style, gauge++); ctx.restore(); continue; }
+
+    const color = shape.color.slice(0, 3).map(v => v * 255), isBackground = Math.max(...color) < 1;
+    const width = shapePath(ctx, shape);
+    const paint = css(isBackground ? color : style === "glow" ? glowColor(color, machine) : color, shape.color[3]);
+    ctx.lineCap = shape.k === "disc" ? "butt" : "round";
+    if (width) { ctx.lineWidth = width; ctx.strokeStyle = paint; ctx.stroke(); } else { ctx.fillStyle = paint; ctx.fill(); }
+    if (isBackground && style === "level" && machine.kind !== "bumper" && !name.startsWith("Output") && !name.startsWith("Point") && name !== "Background 2" && !name.startsWith("Anchor")) drawLevel(ctx, machine, upright);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+// ---------- The looks of the energy ----------
+const energyColor = machine => mix(GRAY, YELLOW, clamp(machine.power * 1.15));
+
+/** The machine is its own gauge: its lines go from dark to bright. */
+function glowColor(color, machine) {
+  const light = machine.kind === "bumper" ? 0.7 : machine.shown, bright = color.map(v => v * 1.35 + 22), dark = color.map(v => v * 0.26 + 6);
+  const gray = Math.max(...color) * 0.35;
+  return mix([gray, gray, gray], mix(dark, bright, light), clamp(0.25 + machine.power));
+}
+
+/** A soft level rises in the machine, always horizontal, even in a turned machine. */
+function drawLevel(ctx, machine, upright) {
+  const { low, high } = KINDS[machine.kind], y = lerp(low, high, machine.shown), wave = 0.035 * machine.power;
+  ctx.clip();
+  ctx.setTransform(upright);
+  ctx.beginPath(); ctx.moveTo(-2.4, y);
+  for (let x = -2.4; x <= 2.4; x += 0.1) ctx.lineTo(x, y + Math.sin(x * 3.2 + machine.flow * 5) * wave);
+  ctx.lineWidth = 0.07; ctx.strokeStyle = css(energyColor(machine), 0.95); ctx.stroke();
+  ctx.lineTo(2.4, low - 1); ctx.lineTo(-2.4, low - 1); ctx.fillStyle = css(energyColor(machine), 0.16); ctx.fill();
+}
+
+/** Half of the gauge, from the middle of the bottom to the middle of the top. Returns its length. */
+function halfGauge(ctx, shape, side, isAdded) {
+  if (!isAdded) ctx.beginPath();
+  if (shape.k === "disc") { ctx.moveTo(0, -shape.radius); ctx.arc(0, 0, shape.radius, -Math.PI / 2, Math.PI / 2, side < 0); return Math.PI * shape.radius; }
+  const inset = shape.thickness / 2, w = shape.width / 2 - inset, h = shape.height / 2 - inset, r = Math.min(0.2, w, h);
+  ctx.moveTo(0, -h); ctx.arcTo(side * w, -h, side * w, 0, r); ctx.arcTo(side * w, h, 0, h, r); ctx.lineTo(0, h);
+  return (w - r) * 2 + (h - r) * 2 + Math.PI * r;
+}
+
+function drawGauge(ctx, shape, machine, style, index) {
+  const shown = machine.shown, color = energyColor(machine);
+  ctx.lineWidth = shape.thickness;
+
+  if (style === "line") {
+    halfGauge(ctx, shape, 1); halfGauge(ctx, shape, -1, true);
+    ctx.strokeStyle = css(mix([0, 0, 0], color, 0.16)); ctx.stroke();
+    if (shown > 0.01) for (const side of [1, -1]) {
+      const length = halfGauge(ctx, shape, side);
+      ctx.setLineDash([length * shown, length * 2]); ctx.strokeStyle = css(color); ctx.stroke();
+    }
+  }
+
+  if (style === "quarters") {
+    // Four gauges on the Press: one for each beat
+    const isPress = machine.kind === "press", order = [2, 3, 1, 0][index] ?? 0, turned = Math.round(machine.turn / 90);
+    for (const side of [1, -1]) for (const top of [0, 1]) {
+      const length = halfGauge(ctx, shape, side), gap = isPress ? 0 : 0.13 + shape.thickness / 2, part = length / 2 - gap * 2;
+      const local = isPress ? order : side > 0 ? 1 - top : 2 + top, rank = (((local - turned) % 4) + 4) % 4, amount = clamp(shown * 4 - rank);
+      const start = (top ? length / 2 : 0) + gap;
+      ctx.setLineDash([part, length * 2]); ctx.lineDashOffset = -start; ctx.strokeStyle = css(color, 0.14); ctx.stroke();
+      if (amount < 0.02) continue;
+      // Clockwise from the top, like the porthole
+      const from = side > 0 ? start + part * (1 - amount) : start;
+      ctx.setLineDash([part * amount, length * 2]); ctx.lineDashOffset = -from; ctx.strokeStyle = css(color); ctx.stroke();
+    }
+  }
+
+  if (style === "dashes" || style === "today") {
+    const total = 2 * halfGauge(ctx, shape, 1), count = Math.round(shape.dash.size), period = total / count;
+    if (shape.k === "disc") { ctx.beginPath(); ctx.arc(0, 0, shape.radius, 0, 7); } else shapePath(ctx, shape);
+    const amount = style === "today" ? machine.todayShown : shown, phase = style === "today" ? machine.todayPhase : machine.flow;
+    ctx.lineCap = amount > 0.97 ? "butt" : "round";
+    const dash = Math.max(0.001, period * amount - (amount > 0.97 ? 0 : shape.thickness * amount));
+    ctx.setLineDash(amount > 0.995 ? [] : [dash, period - dash]);
+    ctx.lineDashOffset = -phase * period;
+    ctx.strokeStyle = css(style === "today" ? (machine.todayLit ? YELLOW : [128, 128, 128]) : color, style === "today" ? 1 : lerp(0.4, 1, shown));
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+}
+
+// ---------- The porthole ----------
+/** The green ball rests on a notch, then moves so that it reaches the next one exactly on the beat. */
+const clockAngle = () => { const n = Math.floor(beat); return Math.PI / 2 - (n + smooth((beat - n - 0.5) / 0.5)) * Math.PI / 2; };
+
+function drawPort(ctx, machine) {
+  const [x, y] = machine.portPlace, { port } = machine, frame = mainColor(machine);
+  const entered = (beat - port.enteredAt) * SECONDS_PER_BEAT, hit = machine.sync ? fall(machine.since, 0.6) : 0;
+  const r = PORT * (1 + 0.14 * bump(entered, 0.35));
+  ctx.save(); ctx.translate(x, y); ctx.lineCap = "round";
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fillStyle = "#000"; ctx.fill();
+  ctx.lineWidth = 0.09; ctx.strokeStyle = css(mix(mix(frame, [0, 0, 0], 0.45), frame, port.inside)); ctx.stroke();
+
+  for (let i = 0; i < 4; i++) {
+    const a = Math.PI / 2 - i * Math.PI / 2, isChosen = machine.sync === i + 1, c = Math.cos(a), s = Math.sin(a);
+    const long = isChosen ? 0.17 + 0.13 * hit : 0;
+    ctx.beginPath(); ctx.moveTo(c * r, s * r); ctx.lineTo(c * (r + long), s * (r + long));
+    ctx.lineWidth = isChosen ? 0.13 : 0.1; ctx.strokeStyle = isChosen ? css(COLORS.green, port.inside) : css([150, 150, 145], 0.35 + 0.25 * port.inside); ctx.stroke();
+  }
+  if (machine.sync) {
+    // It enters where it came from, then joins the clock
+    const join = smooth(entered / 0.5), clock = clockAngle();
+    let from = port.from; while (from - clock > Math.PI) from -= 2 * Math.PI; while (from - clock < -Math.PI) from += 2 * Math.PI;
+    const a = lerp(from, clock, join), way = r * 0.48;
+    drawBall(ctx, { kind: "green", x: Math.cos(a) * way, y: Math.sin(a) * way, size: 0.56 + 0.06 * hit, fade: 1 });
+  }
+  ctx.restore();
+}
+
+const MAIN = { red: [159, 0, 0], blue: [0, 95, 159], click: [199, 128, 46], press: [70, 76, 170], centrifuge: [13, 122, 51], accelerator: [153, 77, 5], bumper: [209, 158, 15] };
+const mainColor = machine => MAIN[machine.kind];
+
+// ---------- Sound ----------
+let audio = null, heard = null;
+const NOTES = { red: 220, blue: 330, click: 440, press: 73, centrifuge: 550, accelerator: 660, bumper: 294 };
+function tone(frequency, length, volume, type = "triangle", drop = 1) {
+  if (!audio || audio.state !== "running") return;
+  const wave = audio.createOscillator(), gain = audio.createGain(), t = audio.currentTime;
+  wave.type = type; wave.frequency.setValueAtTime(frequency, t); wave.frequency.exponentialRampToValueAtTime(frequency * drop, t + length);
+  gain.gain.setValueAtTime(volume, t); gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
+  wave.connect(gain).connect(audio.destination); wave.start(t); wave.stop(t + length);
+}
+function playNote(world, machine) { if (world === heard) tone(NOTES[machine.kind], machine.kind === "press" ? 0.35 : 0.22, 0.16, "triangle", machine.kind === "press" ? 0.5 : 1); }
+
+// ---------- 1. The porthole scene ----------
+const portScene = new World($("port"), 13, 5.8, [new Machine("red", -1.4, 0.35, 0, 0)], [0.2, 0]);
+portScene.hasPorts = portScene.ballsOnTop = true;
+portScene.fadesAfter = 1.6;
+{
+  const machine = portScene.machines[0];
+  let green = null, held = false, touched = false, leaveAt = Infinity, wait = 0;
+  const restart = () => { green = portScene.spawn("green", 5.6, -2.3); green.age = 0; green.drive = drive; };
+
+  function drive(ball, dt) {
+    const [px, py] = machine.portPlace, dx = px - ball.x, dy = py - ball.y, d = Math.hypot(dx, dy);
+    ball.age += dt;
+    if (ball.pull || (d < 2.3 && ball.age > 0.6)) {
+      // The closer it is, the faster and the smaller. It bends a little, like water in a sink
+      ball.pull = (ball.pull || 0) + dt; held = false;
+      const force = 9 + 46 * ball.pull;
+      ball.vx = lerp(ball.vx, dx / d * force * 0.4 - dy / d * 1.6, 1 - Math.exp(-9 * dt)); ball.vy = lerp(ball.vy, dy / d * force * 0.4 + dx / d * 1.6, 1 - Math.exp(-9 * dt));
+      ball.size = lerp(ball.size, 0.5, 1 - Math.exp(-7 * dt));
+      if (d < 0.24) {
+        ball.isDead = true; green = null;
+        machine.sync = beatNumber(Math.round(beat)); machine.port.enteredAt = beat; machine.port.from = Math.atan2(-dy, -dx);
+        leaveAt = beat + 22;
+        return;
+      }
+    } else if (!held) {
+      if (touched) { ball.vx *= Math.exp(-3 * dt); ball.vy *= Math.exp(-3 * dt); }
+      else { ball.vx = -1.9 * clamp(ball.age * 2); ball.vy = Math.cos(ball.age * 1.7) * 0.5; }
+    } else { ball.vx = ball.vy = 0; return; }
+    ball.x = clamp(ball.x + ball.vx * dt, -6, 6.2); ball.y = clamp(ball.y + ball.vy * dt, -2.8, 2.8);
+  }
+
+  portScene.onStep = dt => {
+    machine.port.inside += ((machine.sync ? 1 : 0) - machine.port.inside) * (1 - Math.exp(-dt / 0.15));
+    if (!green && !machine.sync && (wait -= dt) < 0) restart();
+    if (machine.sync && !touched && beat > leaveAt) release();
+  };
+  function release() {
+    const [x, y] = machine.portPlace;
+    machine.sync = 0; green = portScene.spawn("green", x, y); Object.assign(green, { age: 0, drive, size: 0.5, vx: 3, vy: -4 });
+    green.drive = (ball, dt) => { ball.age += dt; ball.size = lerp(ball.size, 1, 1 - Math.exp(-9 * dt)); if (!held) { ball.vx *= Math.exp(-1.5 * dt); ball.vy *= Math.exp(-3 * dt); ball.x += ball.vx * dt; ball.y = clamp(ball.y + ball.vy * dt, -2.8, 2.8); } if (ball.age > 0.9) { ball.drive = drive; ball.size = 1; } };
+    if (!touched) { green.vx = 11; green.vy = -2; }
+  }
+
+  let start = null;
+  const canvas = portScene.canvas;
+  canvas.addEventListener("pointerdown", event => {
+    const [x, y] = portScene.toWorld(event), [px, py] = machine.portPlace;
+    if (green && Math.hypot(x - green.x, y - green.y) < 0.8) { held = touched = true; canvas.setPointerCapture(event.pointerId); event.preventDefault(); }
+    else if (machine.sync && Math.hypot(x - px, y - py) < 0.7) { start = [x, y]; canvas.setPointerCapture(event.pointerId); }
+  });
+  canvas.addEventListener("pointermove", event => {
+    const [x, y] = portScene.toWorld(event), [px, py] = machine.portPlace;
+    if (start && Math.hypot(x - start[0], y - start[1]) > 0.35) { start = null; touched = held = true; release(); }
+    if (held && green && !green.pull) { green.x = x; green.y = y; }
+    canvas.style.cursor = (green && Math.hypot(x - green.x, y - green.y) < 0.8) || Math.hypot(x - px, y - py) < 0.7 ? "pointer" : "";
+  });
+  const stop = () => { if (start) { touched = true; machine.sync = machine.sync % 4 + 1; } start = null; held = false; };
+  canvas.addEventListener("pointerup", stop);
+  canvas.addEventListener("pointercancel", () => { start = null; held = false; });
+}
+
+/** A click on a porthole goes to the next beat. */
+function listenPorts(world, onChange) {
+  const at = event => { const [x, y] = world.toWorld(event); return world.machines.find(m => m.sync && Math.hypot(x - m.portPlace[0], y - m.portPlace[1]) < 0.7); };
+  world.canvas.addEventListener("pointermove", event => world.canvas.style.cursor = at(event) ? "pointer" : "");
+  world.canvas.addEventListener("click", event => { const machine = at(event); if (machine) { machine.sync = machine.sync % 4 + 1; onChange?.(); } });
+}
+
+const gallery = new World($("gallery"), 31, 6, ["red", "blue", "click", "press", "centrifuge", "accelerator", "bumper"].map((kind, i) => new Machine(kind, 0, 0, 0, [1, 2, 3, 4, 2, 1, 3][i])));
+gallery.hasPorts = true; gallery.fadesAfter = 0.7;
+listenPorts(gallery);
+function layGallery() {
+  const width = gallery.canvas.clientWidth, columns = width > 900 ? 7 : width > 520 ? 4 : 2, rows = Math.ceil(7 / columns);
+  gallery.width = columns * 4.5; gallery.height = rows * 4.8;
+  gallery.canvas.style.height = Math.round(width / gallery.width * gallery.height) + "px";
+  gallery.machines.forEach((m, i) => { m.x = (i % columns - (columns - 1) / 2) * 4.5 - 0.3; m.y = ((rows - 1) / 2 - Math.floor(i / columns)) * 4.8; });
+}
+gallery.strike = (machine) => playNote(gallery, machine);
+
+// ---------- 2. The energy ----------
+const CURRENTS = [["auto", "Tout enchaîner"], ["full", "Courant normal"], ["weak", "Trop de machines"], ["cut", "Débranché"]];
+const LOOKS = [
+  ["today", "Aujourd'hui", "Après 10 min de jeu, 4 machines sur un câble quand le courant manque."],
+  ["dashes", "Pointillés réparés", "Le même dessin, sans sauts. Le moins de travail."],
+  ["line", "Trait qui se ferme", "Part du bas, se ferme en haut. Fermé = prêt."],
+  ["quarters", "Quatre quarts", "Un quart par temps, dans le sens du hublot. Dit aussi quand ça part."],
+  ["level", "Niveau", "La machine se remplit. Se lit de loin."],
+  ["glow", "La machine s'allume", "Plus de jauge : ses propres traits passent de sombre à vif."],
+];
+let current = "auto", kind = "red";
+const model = new Machine("red", -0.7, 0), viewer = { isVisible: true, balls: [] };
+const lookWorlds = LOOKS.map(([id, name, text]) => {
+  const figure = document.createElement("figure"), canvas = document.createElement("canvas"), button = document.createElement("button"), note = document.createElement("small");
+  canvas.style.height = "230px"; button.textContent = name; button.dataset.look = id; note.textContent = text;
+  if (id === "today") button.disabled = true, button.style.cursor = "default";
+  else button.onclick = () => { look = id; refresh(); };
+  figure.append(canvas, button, note); $("looks").append(figure);
+  const world = new World(canvas, 6.8, 4.5, id === "today" ? [new Machine("red", -0.7, 0)] : [model]);
+  world.look = id; world.fadesAfter = 0.9;
+  return world;
+});
+const [todayWorld, firstLook] = lookWorlds;
+// One model, drawn five times: only the first world moves it
+lookWorlds.slice(2).forEach(world => { world.step = world.onBeat = () => {}; world.isCopy = true; });
+
+function currentNow() {
+  if (current !== "auto") return current;
+  const at = beat % 32;
+  return at < 14 ? "full" : at < 24 ? "weak" : at < 28 ? "cut" : "full";
+}
+
+/** Copy of EnergyNetwork.Distribute and of the gauge of today: one generator, one cable, some machines that need 0.5 per tick. */
+const today = { time: 0, fire: -9, offset: 300, generator: 20, cable: 1, machines: [], last: 0 };
+function stepToday(dt) {
+  const machine = todayWorld.machines[0], state = currentNow(), count = state === "weak" ? 4 : 2, TICK = 1 / 6;
+  while (today.machines.length < count) today.machines.push(today.machines[0] ?? 5);
+  today.machines.length = count;
+  for (today.time += dt; today.time >= TICK; today.time -= TICK) {
+    today.generator = state === "cut" ? 0 : Math.min(20, today.generator + 1);
+    today.machines = today.machines.map((e, i) => { if (e < 9.999) return e; if (!i) today.fire = beat; return 0; });
+    const supply = Math.min(5, today.generator), asks = today.machines.map(e => clamp(10 - e, 0, 0.5)), demand = asks.reduce((a, b) => a + b, 0);
+    const offer = Math.min(5, today.cable), fill = Math.min(Math.min(5, 1 - today.cable), supply), direct = Math.min(demand, supply - fill), taken = Math.min(offer, demand - direct);
+    const share = demand > 0 ? (direct + taken) / demand : 0;
+    today.generator -= fill + direct; today.cable += fill - taken;
+    if (state === "cut") today.cable = 0;
+    today.last = state === "cut" ? 0 : asks[0] * share;
+    if (state !== "cut") today.machines = today.machines.map((e, i) => e + asks[i] * share);
+  }
+  const energy = today.machines[0], shown = energy - today.last * (1 - today.time / TICK), spacing = 1 - clamp(shown / 10);
+  const isReceiving = today.last > 0.0001;
+  if (isReceiving) today.offset += dt * 0.5;
+  const size = SHAPES[machine.kind].find(s => s.t.at(-1).n.startsWith("ENERGY")).dash.size;
+  Object.assign(machine, { todayShown: clamp(shown / 10), todayPhase: today.offset % (size + spacing), todayLit: isReceiving || energy >= 9.999, power: 0, struckAt: today.fire + 0.53, armedAt: null });
+}
+todayWorld.onBeat = () => {};
+todayWorld.step = dt => stepToday(dt);
+firstLook.onStep = () => model.supply = { full: 1, weak: 0.5, cut: 0 }[currentNow()];
+// Every look shows the ball of the model
+firstLook.draw = function () { World.prototype.draw.call(this); lookWorlds.slice(2).forEach(world => { world.balls = this.balls; world.waves = this.waves; }); };
+
+function setKind(next) {
+  kind = next;
+  Object.assign(model, { kind, struckAt: -99, armedAt: null });
+  todayWorld.machines[0].kind = kind;
+  lookWorlds.forEach(world => { world.center = [kind === "click" ? -0.7 : 0, kind === "click" ? -0.2 : 0.15]; world.height = kind === "click" ? 4.9 : 4.5; world.balls = []; });
+  refresh();
+}
+
+// ---------- 3. The chains ----------
+const reds = (...places) => places.map(([x, y, turn, sync], i) => Object.assign(new Machine("red", x, y, turn, sync), { name: places.length > 1 ? "Rouge " + (i + 1) : "Rouge" }));
+const needing = machine => Object.assign(machine, { needsBalls: true });
+const near = (value, decimals = 1) => value.toFixed(decimals).replace(".", ",");
+
+const CHAINS = [
+  {
+    title: "La file : 3 rouges, puis CRASH",
+    text: "La Presse n'avale qu'une boule à la fois. Avec les vertes, chaque rouge arrive quand la place est libre, et le coup tombe sur le temps fort.",
+    make: canvas => {
+      const world = new World(canvas, 14.6, 12, [...reds([-4.1, 0, 0, 1], [0, 4.1, -90, 2], [0, -4.1, 90, 3]), needing(new Machine("press", 0, 0, 0, 1))], [0.7, 0]);
+      world.holes = [{ x: 4.6, y: 0 }];
+      let waiting = 0, shown = 0;
+      world.onStep = () => waiting = Math.max(waiting, world.machines[3].holds.length ? world.balls.filter(b => b.kind === "red" && !b.held && Math.hypot(b.x, b.y) < 2.2 && Math.hypot(b.vx, b.vy) < 1.5).length : 0);
+      world.afterBeat = n => { if (n % 4 === 0) { shown = waiting; waiting = 0; } };
+      world.result = () => shown ? `${shown} boule${shown > 1 ? "s" : ""} à l'arrêt devant la Presse` : "aucune boule à l'arrêt";
+      return world;
+    },
+  },
+  {
+    title: "Le rendez-vous : deux entrées au même moment",
+    text: "La Centrifugeuse veut une bleue et une jaune. La bleue a une machine de plus à passer : on retarde la jaune, et elles entrent ensemble.",
+    make: canvas => {
+      const world = new World(canvas, 15.6, 11.6, [...reds([-5.4, 0, 0, 1]), needing(new Machine("blue", -1.2, 0, 0, 3)), Object.assign(new Machine("click", 3.2, 4.3, 0, 3), { name: "Jaune" }), needing(new Machine("centrifuge", 3.2, 0, -90, 1))], [-0.6, 0.35]);
+      world.holes = [{ x: 3.2, y: -4.4 }];
+      let first = 0, gap = null;
+      world.onCapture = machine => { if (machine.kind !== "centrifuge") return; if (machine.holds.length === 1) first = beat; else gap = beat - first; };
+      world.result = () => gap === null ? "…" : gap < 0.5 ? "elles entrent ensemble" : `la première attend ${near(gap)} temps`;
+      return world;
+    },
+  },
+  {
+    height: 260,
+    title: "Le tri : un Bumper qui ne tape qu'un temps sur quatre",
+    text: "Une file mélangée, 3 rouges et 1 bleue. Sans verte le Bumper dévie tout. Avec une verte sur le 4, il ne sort que la bleue.",
+    make: canvas => {
+      const world = new World(canvas, 15, 7.4, [new Machine("bumper", 0, 1.9, 0, 4)], [0, -0.3]), bumper = world.machines[0], LANE = 1.5, STEP = 2.7;
+      world.floor = -4.4;
+      const hop = f => (1 - Math.exp(-4 * f)) / (1 - Math.exp(-4));
+      let out = [];
+      world.onBeat = n => {
+        const ball = world.spawn(beatNumber(n + 3) === 4 ? "blue" : "red", -3 * STEP, LANE), arrives = n + 3;
+        ball.drive = ball => { const at = beat - arrives, whole = Math.floor(at); ball.x = (whole + hop(at - whole)) * STEP; };
+        ball.arrives = arrives;
+        for (const other of world.balls) {
+          if (other.arrives !== n || !bumper.playsOn(n)) continue;
+          other.drive = null; other.vy = -22; other.vx = 0; other.x = 0; out = [...out, other.kind].slice(-8);
+          bumper.struckAt = n; playNote(world, bumper);
+        }
+      };
+      world.drawUnder = ctx => { ctx.lineWidth = 0.05; ctx.strokeStyle = "#23272f"; ctx.beginPath(); ctx.moveTo(-9, LANE); ctx.lineTo(9, LANE); ctx.moveTo(0, LANE); ctx.lineTo(0, -7); ctx.stroke(); };
+      world.result = () => {
+        const blues = out.filter(kind => kind === "blue").length;
+        return !out.length ? "…" : blues === out.length ? "il ne sort que des bleues" : blues ? "les bleues et les rouges sortent ensemble" : "il ne sort que des rouges";
+      };
+      return world;
+    },
+  },
+  {
+    title: "La recette : 5 rouges et 1 jaune par mesure",
+    text: "Le nombre de machines donne la quantité, le temps donne l'ordre. La jaune tombe toujours seule, sur le 4.",
+    make: canvas => {
+      const at = (degrees, sync) => [Math.cos(degrees * Math.PI / 180) * 4.9, Math.sin(degrees * Math.PI / 180) * 4.9, degrees + 180, sync];
+      const [x, y, turn] = at(300, 4);
+      const world = new World(canvas, 14.6, 13.4, [...reds(at(180, 1), at(0, 1), at(120, 2), at(240, 2), at(60, 3)), Object.assign(new Machine("click", x, y, turn + 90, 4), { name: "Jaune" })]);
+      world.holes = [{ x: 0, y: 0 }];
+      let counts = [0, 0, 0, 0], shown = counts;
+      world.onStrike = (_, n) => counts[beatNumber(n) - 1]++;
+      world.afterBeat = n => { if (beatNumber(n) === 4) { shown = counts; counts = [0, 0, 0, 0]; } };
+      world.result = () => "boules par temps : " + shown.join(" · ");
+      return world;
+    },
+  },
+];
+
+const results = [], scores = [];
+for (const chain of CHAINS) {
+  const section = document.createElement("section");
+  section.innerHTML = `<h3></h3><p></p><div class="two"><figure><canvas></canvas><figcaption></figcaption></figure><figure><canvas></canvas><figcaption></figcaption><div class="score"></div></figure></div>`;
+  section.querySelectorAll("canvas").forEach(canvas => canvas.style.height = (chain.height ?? 380) + "px");
+  section.querySelector("h3").textContent = chain.title; section.querySelector("p").textContent = chain.text;
+  $("chains").append(section);
+  const [left, right] = [...section.querySelectorAll("canvas")].map(chain.make), captions = section.querySelectorAll("figcaption"), score = section.querySelector(".score");
+  left.machines.forEach(machine => { machine.sync = 0; machine.port.inside = 0; });
+  left.hasPorts = right.hasPorts = true;
+  results.push([left, captions[0], "Sans verte"], [right, captions[1], "Avec vertes"]);
+
+  const buttons = right.machines.map(machine => {
+    const label = document.createElement("span"); label.textContent = machine.name; score.append(label);
+    return [1, 2, 3, 4].map(n => { const b = document.createElement("button"); b.setAttribute("aria-label", `${machine.name}, temps ${n}`); b.onclick = () => { machine.sync = n; change(); }; score.append(b); return b; });
+  });
+  const show = () => right.machines.forEach((machine, i) => buttons[i].forEach((b, n) => {
+    const on = machine.sync === n + 1, kind = KINDS[machine.kind].out || "green";
+    b.setAttribute("aria-pressed", on); b.style.background = on ? css(COLORS[kind]) : "";
+  }));
+  const change = () => { right.restart(); show(); };
+  listenPorts(right, change); change();
+  scores.push(buttons);
+}
+
+// ---------- Controls ----------
+const choices = (id, list, get, set) => list.forEach(([value, name]) => {
+  const button = document.createElement("button"); button.textContent = name;
+  button.onclick = () => { set(value); refresh(); }; button.isOn = () => get() === value; $(id).append(button);
+});
+choices("speeds", [[1, "×1"], [1.5, "×1,5"], [2, "Jukebox ×2"]], () => speed, v => speed = v);
+choices("currents", CURRENTS, () => current, v => current = v);
+choices("kinds", Object.entries(KINDS).filter(([id]) => id !== "bumper").map(([id, k]) => [id, k.name]), () => kind, v => setKind(v));
+function refresh() {
+  document.querySelectorAll(".group button").forEach(b => b.setAttribute("aria-pressed", b.isOn()));
+  document.querySelectorAll("#looks button").forEach(b => b.setAttribute("aria-pressed", b.dataset.look === look));
+}
+$("pause").onclick = event => { playing = !playing; event.target.setAttribute("aria-pressed", !playing); };
+$("sound").onclick = event => {
+  audio ??= new AudioContext();
+  const on = event.target.getAttribute("aria-pressed") !== "true";
+  on ? audio.resume() : audio.suspend(); event.target.setAttribute("aria-pressed", on);
+};
+for (const world of WORLDS) {
+  world.canvas.addEventListener("pointerenter", () => heard = world);
+  world.canvas.addEventListener("pointerleave", () => { if (heard === world) heard = null; });
+}
+const watcher = new IntersectionObserver(entries => entries.forEach(e => e.target.world.isVisible = e.isIntersecting), { rootMargin: "80px" });
+WORLDS.forEach(world => watcher.observe(world.canvas));
+
+// ---------- The clock: everything comes from here ----------
+function advance(seconds) {
+  for (let left = seconds; left > 1e-9;) {
+    const dt = Math.min(1 / 120, left), dBeat = dt / SECONDS_PER_BEAT, before = Math.floor(beat);
+    left -= dt; beat += dBeat;
+    for (const world of WORLDS) world.step(dt, dBeat);
+    const n = Math.floor(beat);
+    if (n === before) continue;
+    tone(n % 4 ? 1200 : 95, n % 4 ? 0.03 : 0.16, n % 4 ? 0.03 : 0.3, "sine", n % 4 ? 1 : 0.5);
+    for (const world of WORLDS) world.onBeat(n);
+  }
+}
+function show() {
+  const now = beatNumber(Math.floor(beat)) - 1;
+  [...$("beats").children].forEach((dot, i) => dot.classList.toggle("on", i === now && beat % 1 < 0.35));
+  for (const rows of scores) for (const row of rows) row.forEach((b, i) => b.classList.toggle("now", i === now));
+  for (const [world, caption, name] of results) { const text = `<b>${name}</b> : ${world.result()}`; if (caption.last !== text) caption.innerHTML = caption.last = text; }
+  for (const world of WORLDS) if (world.isVisible) world.draw();
+}
+let last = 0;
+function frame(now) {
+  const seconds = Math.min(0.1, (now - last) / 1000); last = now;
+  if (playing) advance(seconds * speed);
+  show();
+  requestAnimationFrame(frame);
+}
+addEventListener("resize", layGallery);
+layGallery(); setKind("red"); requestAnimationFrame(now => { last = now; frame(now); });
+</script>
+</body>
+</html>
