@@ -13,6 +13,57 @@
 
 
 
+## [2026-12-28] - Mode créatif pour les tests
+**Date** : 2026-12-28
+
+- **CreativeMode** : la touche T ouvre un panneau à gauche avec toutes les billes et toutes les machines. On les glisse dans le jeu au clic gauche. Relâché sur le panneau, l'objet disparaît.
+- **Spawners de test** : la machine à rouges, recolorée pour chaque bille. Ils marchent sans énergie et la sauvegarde les garde (`testBallId`).
+- **Réglages** : points, taille de la zone et taille du trou noir, avec un bouton moins et un bouton plus. Un bouton maintenu se répète. Le bouton plus du trou noir le crée s'il n'existe pas.
+- **Accès** : dans l'éditeur et les builds de développement seulement. Le composant est dans le prefab GameInputManager, donc dans toutes les scènes.
+- **Nouvelle bille ou machine** : l'ajouter à `_items`. Le test `Panel_HasEveryBallAndMachineOfTheSave` échoue si elle manque.
+- **NightmareBall** : absente exprès, elle supprime la sauvegarde.
+- **Attention** : la partie est sauvegardée comme d'habitude, avec ce que le mode créatif a changé.
+- **Codex** : aperçus du Noyau et du Plot créés dans `JournalPreview`.
+- **Vérification** : `CreativeModeTests` écrits, à lancer dans le Test Runner.
+
+---
+
+## [2026-12-28] - Flipper : prototype
+**Date** : 2026-12-28
+
+- **PinballCore** (Noyau) : les boules rouges, bleues, vertes, orange, brunes et jaunes qui touchent son cercle entrent en jeu, pour 5 d'énergie. Elles jouent 5 s, blanchissent, puis explosent. La blanche, la First et le jackpot ne jouent pas.
+- **Caractères** (`_rules`) : rouge lente, bleue en aller-retour sur sa ligne, verte en cercle le long des Plots, orange rapide, brune lourde (points x2), jaune qui rallume les Plots éteints, et tous quand elle explose, mais ne marque aucun point. Une jaune posée reste un câble : elle joue seulement si elle est lancée vers le Noyau.
+- **Champ de force** : le cercle (rayon 5) retient seulement les boules en jeu. Il coûte 0,5 d'énergie par tick. Sans énergie, il tombe, les boules s'échappent et le score est perdu.
+- **Prise électrique** : sur le cercle, à l'opposé de la flèche, reliée au centre par un câble. Le réseau mesure la portée depuis la prise (`IEnergyNode.Position` du Noyau). Avant, un Generator hors du cercle ne pouvait pas atteindre le centre.
+- **PinballTarget** (Plot) : s'aimante sur le cercle d'un Noyau, glisse le long, suit le Noyau et prend sa couleur. Lâché à l'intérieur, il va au bord le plus proche. Les Plots ne se chevauchent pas et laissent libres la prise et la sortie. Allumé, il donne 1 point x le nombre de boules en jeu, puis s'éteint 3 s. Sans ce multiplicateur, le score plafonne et une grosse usine ne sert à rien.
+- **Plots spéciaux** (retirés du jeu pour l'instant : ni recette, ni sauvegarde, ni mode créatif. Les prefabs `PinballCopyTarget`, `PinballTimeTarget` et `PinballGoldTarget` restent) : copie (une deuxième boule, une seule fois par boule), temps (+2 s, 10 s au maximum) et or (5 points, éteint 8 s). La jaune ne les rallume pas : en simulation, copie et jaune ensemble faisaient exploser le score.
+- **Entrée** : une boule qui vient de dehors traverse les Plots, donc elle entre par n'importe où, même si le cercle est plein. Trop lente ou mal visée, le Noyau la dirige vers le centre. Un Plot ne donne rien à l'entrée. Les boules qui ne jouent pas (blanche, jackpot) butent toujours dessus.
+- **Lisibilité** : une traînée par boule (rouge courte, bleue en ligne fine, verte en long ruban, orange en flammes, brune large, jaune fine). Un impact qui compte envoie un trait de la couleur de la boule du Plot vers le score, deux fois plus large pour la brune. L'explosion d'une jaune envoie un trait vers chaque Plot rallumé. Un Plot éteint se remplit jusqu'à son rallumage.
+- **Moins de bruit** : en jeu, les chocs ordinaires ne font plus d'onde, seule la brune fait vibrer le cercle, et une boule garde sa couleur jusqu'à 0,5 s avant d'exploser. Le score passe devant les boules.
+- **Jackpot** : toutes les 10 s, le score sort en une grosse boule dorée. Elle ne se duplique pas, ne sert pas au craft et reste là jusqu'au trou noir. Si le flipper se vide avant, le score est perdu.
+- **Trou noir** : il paie `BallBehavior.GetPointValue`. L'orange y ajoute ses points gagnés, gardés dans la sauvegarde (`bonusPoints`).
+- **Recettes** : Noyau 2 orange, 2 vertes, 1 brune. Plot 1 orange, 2 rouges, 1 bleue. Dans le prefab CraftingManager. `DevLog.noyade` a sa propre liste et ne les voit pas.
+- **Reste** : fiches du Codex.
+- **Vérification** : équilibrage simulé hors de Unity, sans Bumper. `PinballTests` écrits, à lancer dans le Test Runner.
+
+---
+
+## [2026-12-28] - OrangeBall : prototype
+**Date** : 2026-12-28
+
+- **OrangeBallBehavior** : chaque clic en fait une fusée. Elle tremble 0,15 s, vole 0,4 s à 60 dans une direction au hasard, puis freine net. Elle rebondit sur les murs et les machines. 6 clics pour dupliquer, 5 points.
+- **BallBehavior.GetMaxSpeed** : une bille peut avoir sa propre limite de vitesse. Seule l'orange en vol dépasse 25, celles qu'elle pousse restent limitées.
+- **Poids en vol** : 5. À 50, comme les autres effets, elle poussait parfois des billes à travers un mur de 0,3.
+- **Effets** : prefab `RocketParticles` (flammes et fumée), onde de choc et secousse légère au décollage.
+- **Bumper** : il relance l'orange en fusée dans sa direction, à pleine vitesse, même sans clic. `OnBumped` reçoit maintenant cette direction. Pas de secousse de caméra dans ce cas.
+- **Clicker** : accepté. Le clic compte dans la machine, et la bille décolle quand le Clicker la relâche.
+- **Duplication** : la bille d'origine part au hasard après la séparation, l'enfant s'écarte comme les autres.
+- **Shop** : un emplacement verrouillé vend l'orange à 300 points. Provisoire.
+- **Codex** : fiche `OrangeBall` créée, à ajouter à la liste du JournalManager.
+- **Vérification** : vol simulé hors de Unity avec Box2D (zone, enclos, billes serrées). `OrangeBallTests` écrits, à lancer dans le Test Runner.
+
+---
+
 ## [2026-12-28] - Caméra immersive : l'image réagit aux chocs selon le zoom
 **Date** : 2026-12-28
 

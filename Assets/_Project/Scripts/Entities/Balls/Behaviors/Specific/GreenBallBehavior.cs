@@ -120,7 +120,7 @@ public class GreenBallBehavior : BallBehavior
     /// <summary>
     /// A bumper throws the ball: it opens a new circle where it stops.
     /// </summary>
-    public override void OnBumped(BallEntity ball)
+    public override void OnBumped(BallEntity ball, Vector2 direction)
     {
         LeaveCircle();
     }
@@ -135,6 +135,11 @@ public class GreenBallBehavior : BallBehavior
         Vector2 away = ball.Rb.position - collision.GetContact(0).point;
         Vector2 forward = GetForward(GetOutward(ball.Rb.position, out _));
         if (Vector2.Dot(forward, away) < 0f) TurnBack();
+    }
+
+    public override void OnLeavePinball(BallEntity ball, bool isAlive)
+    {
+        LeaveCircle();
     }
 
     /// <summary>

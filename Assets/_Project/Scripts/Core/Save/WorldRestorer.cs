@@ -159,6 +159,8 @@ public class WorldRestorer
         {
             green.RestoreCircle(data.circleCenter, data.circleTurn);
         }
+
+        if (ball.Behavior is OrangeBallBehavior orange) orange.BonusPoints = data.bonusPoints;
     }
 
     private void RestoreMachine(MachineSaveData data)
@@ -173,6 +175,9 @@ public class WorldRestorer
         GameObject machine = Object.Instantiate(prefab, data.position, Quaternion.Euler(0f, 0f, data.rotationZ));
         machine.GetComponent<MachineEntity>().CurrentEnergy = data.currentEnergy;
         if (machine.TryGetComponent(out PressMachine press)) press.StoredBalls = data.storedBalls;
+
+        BallDataSO testBall = _ballTypes.Find(ballType => ballType != null && ballType.id == data.testBallId);
+        if (testBall != null && machine.TryGetComponent(out RedMaterialisatorMachine spawner)) spawner.SetTestBall(testBall);
     }
 
     // Destroy waits for the end of the frame: switched off, the object leaves the game at once

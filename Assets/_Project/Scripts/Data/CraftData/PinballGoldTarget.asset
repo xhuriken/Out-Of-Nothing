@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5fb29fc96a470dc46adf9405412a4ed9, type: 3}
+  m_Name: PinballGoldTarget
+  m_EditorClassIdentifier: Assembly-CSharp::CraftRecipeSO
+  requirements:
+  - ballData: {fileID: 11400000, guid: c7adedeceed543628b29fbb467e28896, type: 2}
+    count: 1
+  - ballData: {fileID: 11400000, guid: d7cdc62acaecd73468aaebc623cf8888, type: 2}
+    count: 2
+  - ballData: {fileID: 11400000, guid: 8d01071631ac25e4fa82dc5636359ba7, type: 2}
+    count: 1
+  resultPrefab: {fileID: 2898152504908557037, guid: 990a2afe55c24bcfa545daa6efb82d09, type: 3}
+  shadowPrefab: {fileID: 6635101455161681628, guid: 09cdc9546fee4e88b481890e3de59e4e, type: 3}

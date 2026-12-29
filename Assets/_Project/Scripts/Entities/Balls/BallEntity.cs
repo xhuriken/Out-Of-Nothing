@@ -138,6 +138,11 @@ public class BallEntity : MonoBehaviour, IDraggable
     /// </summary>
     public bool IsAttracted { get; set; }
 
+    /// <summary>
+    /// The core that plays with the ball, null outside of a pinball.
+    /// </summary>
+    public PinballCore Pinball { get; set; }
+
     public CircleCollider2D Collider => _collider;
 
     private void Awake()
@@ -163,8 +168,10 @@ public class BallEntity : MonoBehaviour, IDraggable
         EndExpiredEffects(time);
 
         // Skip behavior execution if being dragged
-        if (!_isProcessing && !_isBeingDragged) _behavior?.ExecuteFixedUpdate(this, deltaTime);
+        // In a pinball, the core moves the ball
+        if (!_isProcessing && !_isBeingDragged && Pinball == null) _behavior?.ExecuteFixedUpdate(this, deltaTime);
 
+        if (_behavior != null) maxSpeed = _behavior.GetMaxSpeed(maxSpeed);
         _passport.ApplyRequests(_isBeingDragged ? Mathf.Infinity : maxSpeed);
         Jelly.DetectImpact(_passport.TrueVelocity, time);
     }
@@ -222,6 +229,7 @@ public class BallEntity : MonoBehaviour, IDraggable
         _lastClickTime = 0f;
         _isBeingDragged = false;
         IsAttracted = false;
+        Pinball = null;
     }
 
     #region Interaction Relay
@@ -258,9 +266,11 @@ public class BallEntity : MonoBehaviour, IDraggable
         ContactPoint2D contact = collision.GetContact(0);
         Vector2 impactVelocity = contact.normal * Vector2.Dot(_passport.TrueVelocity, contact.normal);
         // PLAY SOUND EFFECT (LATER)
-        Shockwaves.EmitImpact(contact.point, impactVelocity, _data.shockwavePower);
+        // In a pinball there are too many impacts: the core shows the ones that count
+        if (Pinball == null) Shockwaves.EmitImpact(contact.point, impactVelocity, _data.shockwavePower);
 
-        _behavior?.OnBallCollisionEnter(this, collision);
+        if (Pinball != null) Pinball.OnBallCollision(this, collision);
+        else _behavior?.OnBallCollisionEnter(this, collision);
     }
 
     #endregion
@@ -375,6 +385,7 @@ public class BallEntity : MonoBehaviour, IDraggable
         Unlock();
         _behavior?.OnThrown(this);
         _passport.RequestVelocity(velocity, PhysicsPriority.Machine, VelocityMode.Override);
+        if (Pinball != null) Pinball.OnBallThrown(this, velocity);
     }
 
     /// <summary>

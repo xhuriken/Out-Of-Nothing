@@ -100,7 +100,8 @@ public static class WorldCapture
                 currentClickCount = ball.CurrentClickCount,
                 currentEnergy = ball.Behavior is YellowBallBehavior battery ? battery.CurrentEnergy : 0f,
                 circleCenter = green != null ? green.Center : Vector2.zero,
-                circleTurn = green != null ? green.Turn : 0f
+                circleTurn = green != null ? green.Turn : 0f,
+                bonusPoints = ball.Behavior is OrangeBallBehavior orange ? orange.BonusPoints : 0
             });
         }
     }
@@ -115,7 +116,8 @@ public static class WorldCapture
                 position = machine.transform.position,
                 rotationZ = machine.transform.eulerAngles.z,
                 currentEnergy = machine.CurrentEnergy,
-                storedBalls = machine is PressMachine press ? press.StoredBalls : 0
+                storedBalls = machine is PressMachine press ? press.StoredBalls : 0,
+                testBallId = machine is RedMaterialisatorMachine spawner && spawner.TestBall != null ? spawner.TestBall.id : string.Empty
             });
         }
     }

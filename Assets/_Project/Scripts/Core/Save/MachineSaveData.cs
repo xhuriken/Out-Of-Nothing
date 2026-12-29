@@ -31,4 +31,9 @@ public class MachineSaveData
     /// The balls already crushed in a Press, 0 for the others.
     /// </summary>
     public int storedBalls;
+
+    /// <summary>
+    /// The id of the ball of a test spawner, empty for the others.
+    /// </summary>
+    public string testBallId;
 }

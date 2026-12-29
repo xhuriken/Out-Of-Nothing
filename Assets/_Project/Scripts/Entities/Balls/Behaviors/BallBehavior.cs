@@ -35,7 +35,8 @@ public abstract class BallBehavior : MonoBehaviour
     /// <summary>
     /// Triggered when a bumper throws the ball.
     /// </summary>
-    public virtual void OnBumped(BallEntity ball) { }
+    /// <param name="direction">Where the bumper throws it.</param>
+    public virtual void OnBumped(BallEntity ball, Vector2 direction) { }
 
     /// <summary>
     /// Triggered when the ball collides with another physics object.
@@ -50,9 +51,36 @@ public abstract class BallBehavior : MonoBehaviour
     public virtual float GetWallBounceSpeed(float impactSpeed, float wallSpeed) => wallSpeed;
 
     /// <summary>
+    /// Speed the ball never passes. By default it is the same for every ball.
+    /// </summary>
+    /// <param name="commonLimit">Limit of the other balls.</param>
+    public virtual float GetMaxSpeed(float commonLimit) => commonLimit;
+
+    /// <summary>
+    /// Points the black hole gives for the ball.
+    /// </summary>
+    public virtual int GetPointValue(BallEntity ball) => ball.Data.pointValue;
+
+    /// <summary>
     /// Triggered when a machine throws the ball.
     /// </summary>
     public virtual void OnThrown(BallEntity ball) { }
+
+    /// <summary>
+    /// Triggered when the ball starts to play in a pinball. The core moves it from there.
+    /// </summary>
+    public virtual void OnEnterPinball(BallEntity ball) { }
+
+    /// <summary>
+    /// Triggered at each physics step of the ball in a pinball.
+    /// </summary>
+    public virtual void OnPinballMove(BallEntity ball, Vector2 velocity) { }
+
+    /// <summary>
+    /// Triggered when the ball stops playing in a pinball.
+    /// </summary>
+    /// <param name="isAlive">False if it is about to explode.</param>
+    public virtual void OnLeavePinball(BallEntity ball, bool isAlive) { }
 
     public virtual void OnEnableBehavior(BallEntity ball) { }
 

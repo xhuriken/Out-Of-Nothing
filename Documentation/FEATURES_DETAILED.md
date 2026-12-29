@@ -64,6 +64,15 @@ This document provides a comprehensive technical audit of the "Out-Of-Nothing" p
 | **Dependencies** | `BallEntity`, `BallPhysicsPassport`. |
 | **Debug Logs** | N/A |
 
+#### **OrangeBallBehavior.cs** (Logic)
+| Feature | Details |
+| :--- | :--- |
+| **Purpose** | Each click turns the ball into a rocket that flies in a random direction. |
+| **Logic & Algorithms** | Three phases: rest, ignition (it trembles), flight. In flight it asks for the same speed at each physics step and passes the common speed limit (`BallBehavior.GetMaxSpeed`). It turns back at the walls of the zone from its position, and reflects on the other obstacles. Heavier in flight, it pushes the balls away. A bumper (`BallBehavior.OnBumped`) launches it again in its own direction, at full speed. A drag, a black hole or another machine that throws it ends the flight. A click in a Clicker, or the one that duplicates it, ignites it once the ball is free. |
+| **Exposed Members** | `_ignitionDuration`, `_speed`, `_flightDuration`, `_brakeSpeed`, `_massMultiplier`, `_tremble`, `_shockStrength`, `_burstCount`, `_puffCount`, `_flames`, `_smoke`. |
+| **Dependencies** | `BallEntity`, `BallPhysicsPassport`. |
+| **Debug Logs** | N/A |
+
 ---
 
 ### 2.2 Machine System
@@ -75,6 +84,24 @@ This document provides a comprehensive technical audit of the "Out-Of-Nothing" p
 | **Logic & Algorithms** | Implements rotation modes (Fixed 90° or Free). Stops logic (`_isRunning = false`) while dragging. |
 | **Exposed Members** | `_rotationMode`, `_connectionRadius`, `_freeRotationSpeed`. |
 | **Dependencies** | `IEnergyNode`, `IDraggable`. |
+| **Debug Logs** | N/A |
+
+#### **PinballCore.cs** (Pinball)
+| Feature | Details |
+| :--- | :--- |
+| **Purpose** | Turns a flow of balls into a growing score, paid by a jackpot ball. |
+| **Logic & Algorithms** | At each physics step, every ball of `_rules` that touches the circle starts to play if there is energy. A yellow ball must be thrown at the core. A ball that comes from outside goes through the targets (`IgnoreCollisionFor`) until it is past them. The core then moves the ball instead of its behavior (`BallEntity.Pinball`), with the motion of its rule: straight, back and forth, orbit or heavy. A lit target gives its points x balls in play x factor of the ball. A yellow ball lights up the normal targets it touches, and all of them when it explodes, but its hits give no points. A ball explodes after `_ballLifetime`, or later with the time targets, up to `_maxBallLifetime`. A ball gives one copy at most, and a copy gives none. Every `_jackpotInterval`, the score leaves by the exit in a ball whose `BonusPoints` hold it. Without any ball in play, the score is lost. Each rule has its own trail (`trailWidth`, `trailDuration`), and the trails are used again once faded. The energy comes in by a socket on the circle, opposite the exit. |
+| **Exposed Members** | `_fieldRadius`, `_rules`, `_ballLifetime`, `_maxBallLifetime`, `_bonusLifetime`, `_jackpotInterval`, `_consumptionPerAction`, `_fieldConsumption`, `_colors`. |
+| **Dependencies** | `BallEntity`, `BallBehavior`, `OrangeBallBehavior` (jackpot), `PinballTarget`. |
+| **Debug Logs** | N/A |
+
+#### **PinballTarget.cs** (Pinball)
+| Feature | Details |
+| :--- | :--- |
+| **Purpose** | Gives points to the balls in play. The special ones (copy, time, gold) exist as prefabs but are out of the game for now: no recipe, no save, not in the creative mode. |
+| **Logic & Algorithms** | Sticks to the circle of a core and follows it. The core finds the nearest free place (`PinballCore.TryFindPlace`), away from the other targets, the exit and the socket. Goes off for `_relightDuration` after a hit, and its light grows until it is back. A hit that counts sends a spark of the color of the ball to the core. A special target keeps its own color, and the yellow balls cannot light it up. |
+| **Exposed Members** | `_points`, `_relightDuration`, `_effect`, `_isSpecial`, `_specialColor`. |
+| **Dependencies** | `PinballCore`. |
 | **Debug Logs** | N/A |
 
 #### **GeneratorMachine.cs** (Energy Source)

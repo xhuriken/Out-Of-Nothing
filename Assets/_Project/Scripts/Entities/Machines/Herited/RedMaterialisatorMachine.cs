@@ -33,11 +33,24 @@ public class RedMaterialisatorMachine : MachineEntity, IEnergyConsumer
     private Color _originalColor;
     private int _ticksSinceLastAction;
 
+    /// <summary>
+    /// Ball of a test spawner of the creative mode, which needs no energy. Null for the real machine.
+    /// </summary>
+    public BallDataSO TestBall { get; private set; }
+
+    /// <summary>
+    /// Color of the balls it makes, and of the machine in a darker shade.
+    /// </summary>
+    public Color BallColor => _redBallData.color;
+
+    // A test spawner works alone, at full speed
+    private float Efficiency => TestBall != null ? 1f : NetworkEfficiency;
+
     public float InputTransferSpeed
     {
         get
         {
-            if (CurrentEnergy >= MaxStorage - 0.0001f) return 0f;
+            if (TestBall != null || CurrentEnergy >= MaxStorage - 0.0001f) return 0f;
             return _inputTransferSpeed;
         }
     }
@@ -55,6 +68,32 @@ public class RedMaterialisatorMachine : MachineEntity, IEnergyConsumer
         if (_energyRenderer != null)
         {
             _originalColor = _energyRenderer.Color;
+        }
+    }
+
+    /// <summary>
+    /// Turns the machine into a test spawner of another ball.
+    /// </summary>
+    public void SetTestBall(BallDataSO ball)
+    {
+        Recolor(transform, BallColor, ball.color);
+        _redBallData = ball;
+        TestBall = ball;
+    }
+
+    /// <summary>
+    /// Replaces every shade of a color by the same shade of another one, in all the shapes under an object.
+    /// </summary>
+    public static void Recolor(Transform root, Color from, Color to)
+    {
+        foreach (ShapeRenderer shape in root.GetComponentsInChildren<ShapeRenderer>(true))
+        {
+            Color color = shape.Color;
+            float shade = color.maxColorComponent / from.maxColorComponent;
+            Vector3 gap = new Vector3(color.r - from.r * shade, color.g - from.g * shade, color.b - from.b * shade);
+            if (shade <= 0f || gap.magnitude > 0.05f) continue;
+
+            shape.Color = new Color(to.r * shade, to.g * shade, to.b * shade, color.a);
         }
     }
 
@@ -81,9 +120,10 @@ public class RedMaterialisatorMachine : MachineEntity, IEnergyConsumer
     protected override void OnTickExecuted()
     {
         _ticksSinceLastAction++;
+        if (TestBall != null) CurrentEnergy = MaxStorage;
 
         // Required ticks to trigger is scaled by NetworkEfficiency
-        int requiredTicks = Mathf.RoundToInt(_actionCadenceTicks / NetworkEfficiency);
+        int requiredTicks = Mathf.RoundToInt(_actionCadenceTicks / Efficiency);
         if (_ticksSinceLastAction >= requiredTicks)
         {
             if (CurrentEnergy >= _consumptionPerAction - 0.001f)
@@ -101,11 +141,11 @@ public class RedMaterialisatorMachine : MachineEntity, IEnergyConsumer
     {
         if (_animator != null && IsOnScreen)
         {
-            _animator.speed = _animationSpeed * NetworkEfficiency;
+            _animator.speed = _animationSpeed * Efficiency;
             _animator.SetTrigger(_spawnTriggerName);
         }
 
-        float scaledDelay = _ejectionDelay / NetworkEfficiency;
+        float scaledDelay = _ejectionDelay / Efficiency;
         if (scaledDelay > 0.001f)
         {
             DOVirtual.DelayedCall(scaledDelay, () =>
