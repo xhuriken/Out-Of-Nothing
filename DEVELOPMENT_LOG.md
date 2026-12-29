@@ -26,7 +26,7 @@
 - Réglages sur le prefab `CraftingManager`, partie Camera : `View Size` (7,5 ; la vue normale est à 9,8) et `View Duration` (0,5 s). La caméra ne dézoome jamais.
 
 ### 3. Arcs électriques
-- Quand le courant arrive dans un lien, l'arc part d'un nœud et frappe l'autre en 0,14 s, blanc et plus large. Un lien sans courant reste gris et discret. Un arc perdu casse au milieu, et ses deux moitiés rentrent dans leurs nœuds en 0,2 s.
+- Quand le courant arrive dans un lien, l'arc part d'un nœud et frappe l'autre en 0,07 s, blanc et plus large. Un lien sans courant reste gris et discret. Un arc perdu casse au milieu, et ses deux moitiés rentrent dans leurs nœuds en 0,1 s.
 - `ElectricLinks` retient les liens affichés. Réglages sur le prefab `ElectricArcs`, partie Strike and break.
 
 ### 4. OrangeBall

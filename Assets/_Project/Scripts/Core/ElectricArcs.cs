@@ -23,9 +23,9 @@ public class ElectricArcs : MonoBehaviour
 
     [Header("Strike and break")]
     [Tooltip("Time a new arc takes to go from one node to the other, in seconds.")]
-    [SerializeField, Min(0.01f)] private float _strikeDuration = 0.14f;
+    [SerializeField, Min(0.01f)] private float _strikeDuration = 0.07f;
     [Tooltip("Time a lost arc takes to break in its middle and go back to its two nodes, in seconds.")]
-    [SerializeField, Min(0.01f)] private float _breakDuration = 0.2f;
+    [SerializeField, Min(0.01f)] private float _breakDuration = 0.1f;
     [Tooltip("Width a new arc adds when it strikes. It is white too, and both go away before its end.")]
     [SerializeField, Min(0f)] private float _strikeWidth = 1f;
 
