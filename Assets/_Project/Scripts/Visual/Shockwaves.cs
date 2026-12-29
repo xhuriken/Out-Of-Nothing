@@ -18,7 +18,7 @@ public class Shockwaves : MonoBehaviour
 
     [Header("Look")]
     [Tooltip("Radius of a wave of strength 1. It grows with the square root of the strength, so the wave of a normal ball is not lost next to the one of a brown ball.")]
-    [SerializeField] private float _radius = 1.3f;
+    [SerializeField] private float _radius = 2.4f;
     [SerializeField] private float _duration = 0.6f;
 
     // More waves than this at the same time would only be noise
@@ -39,7 +39,7 @@ public class Shockwaves : MonoBehaviour
         public Vector3 Position;
         public Color32 Color;
         public Vector4 Wave; // Place in the quad, age, radius
-        public Vector4 Shape; // Direction of the break, seed, strength of the effect
+        public Vector4 Shape; // Direction of the break, seed, proximity of the camera
     }
 
     private static readonly VertexAttributeDescriptor[] VertexLayout =
@@ -153,8 +153,8 @@ public class Shockwaves : MonoBehaviour
 
     private void LateUpdate()
     {
-        // The square root makes the waves clear soon after the normal view. A zoom out hides the running ones
-        float visibility = Mathf.Sqrt(CameraController.Proximity);
+        // A zoom out hides the running waves
+        float proximity = CameraController.Proximity;
         int count = 0;
         for (int i = 0; i < Capacity; i++)
         {
@@ -162,7 +162,7 @@ public class Shockwaves : MonoBehaviour
 
             float age = (Time.time - _waves[i].StartTime) / _duration;
             if (age >= 1f) _waves[i].Strength = 0f;
-            else WriteQuad(count++, _waves[i], age, visibility);
+            else WriteQuad(count++, _waves[i], age, proximity);
         }
 
         _renderer.enabled = count > 0;
@@ -175,7 +175,7 @@ public class Shockwaves : MonoBehaviour
 
     private float GetRadius(float strength) => _radius * Mathf.Sqrt(strength);
 
-    private void WriteQuad(int index, in Wave wave, float age, float visibility)
+    private void WriteQuad(int index, in Wave wave, float age, float proximity)
     {
         float radius = GetRadius(wave.Strength);
         for (int i = 0; i < 4; i++)
@@ -185,7 +185,7 @@ public class Shockwaves : MonoBehaviour
                 Position = wave.Center + Corners[i] * radius,
                 Color = wave.Color,
                 Wave = new Vector4(Corners[i].x, Corners[i].y, age, radius),
-                Shape = new Vector4(wave.BreakDirection.x, wave.BreakDirection.y, wave.Seed, visibility)
+                Shape = new Vector4(wave.BreakDirection.x, wave.BreakDirection.y, wave.Seed, proximity)
             };
         }
     }

@@ -18,7 +18,10 @@
 
 ### 1. Cassage d'écran
 - L'image ne se casse plus que sur les murs de la zone. Partout ailleurs (piston, boule contre boule, explosion), il ne reste qu'une ondulation.
-- Il est plus petit et plus faible : pour une BrownBall, un rayon de 1,6 au lieu de 4,5, presque plus de séparation des couleurs, et une secousse de caméra réduite de 40 %.
+- Il est plus discret : des morceaux moins nombreux et plus grands, des bords doux, presque plus de lumière blanche, presque plus de séparation des couleurs. Le rayon est de 3 pour une BrownBall, au lieu de 4,5.
+- Seules les fissures qui partent du choc s'éclairent. Celles qui fermaient les morceaux donnaient des écailles.
+- Sa force suit le carré de la proximité : presque rien au début du rouge de la barre de zoom, le maximum seulement au bout. L'ondulation suit la proximité elle-même.
+- La secousse de caméra d'une BrownBall est réduite de 40 %.
 
 ### 2. Murs élastiques
 - À chaque choc, le mur de la zone plie dans le sens du coup, se balance, puis revient en 0,6 s. À peine pour une boule normale, beaucoup pour une BrownBall. Le fond juste à côté suit.
@@ -27,7 +30,7 @@
 
 ### 3. BrownBall et trou noir dans le fond
 - Plus de sprite posé par-dessus : `TextureBackground.shadergraph` lit la liste des corps lourds (`GroundWeight`) et déforme son propre relief. `ElasticGround.hlsl` contient le calcul, `ElasticGround` envoie les valeurs.
-- La BrownBall tire le relief vers elle et le traîne derrière quand elle bouge. Le trou noir le tire, le fait tourner et l'éclaire, jusqu'où il attire les boules.
+- La BrownBall tire le relief vers elle, et le traîne derrière quand elle bouge. Autour d'elle le fond est noir, seules les crêtes sortent en gris. Le trou noir le tire et l'éclaire, sans le faire tourner, jusqu'où il attire les boules.
 - Seize corps et seize chocs au maximum à la fois. Supprimés : `HeavyWake.shader`, `HeavyLens.mat`, `HeavyWake.mat`, `BhAttack.mat`.
 
 ### 4. YellowBall

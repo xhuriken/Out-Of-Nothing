@@ -5392,13 +5392,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 540ae04b819d73849a41d88588ed32a0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GroundWeight
-  _radius: 1.6
-  _pull: 0.8
-  _twist: 0
+  _radius: 2.2
+  _pull: 1
   _returnTime: 0.16
-  _light: {r: 0.36, g: 0.24, b: 0.14, a: 1}
-  _lightStrength: 0.4
-  _lightFade: 1.6
+  _light: {r: 0.3, g: 0.3, b: 0.3, a: 1}
+  _lightStrength: 0.8
+  _lightFade: 1.2
+  _shade: 1
 --- !u!1 &7083942241058875810
 GameObject:
   m_ObjectHideFlags: 0

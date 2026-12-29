@@ -25,12 +25,13 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _Bend: 0.16
-    - _CrackLight: 1.1
+    - _Bend: 0.08
+    - _CrackLight: 0.3
     - _Dispersion: 0.05
-    - _Gain: 2
+    - _Gain: 0.4
     - _Glow: 1.2
-    - _Shatter: 0.07
+    - _Shatter: 0.05
+    - _Softness: 0.12
     m_Colors: []
   m_BuildTextureStacks: []
   m_AllowLocking: 1

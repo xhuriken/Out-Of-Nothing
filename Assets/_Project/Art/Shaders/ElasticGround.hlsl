@@ -6,7 +6,7 @@
 #define GROUND_PLACES 16
 
 float4 _WeightPlaces[GROUND_PLACES]; // xy: center of the body, zw: from the ground it leaves behind to its center
-float4 _WeightShapes[GROUND_PLACES]; // x: radius, y: how much it pulls the ground, z: how much it turns it (radians), w: width of the edge of its light
+float4 _WeightShapes[GROUND_PLACES]; // x: radius, y: how much it pulls the ground, z: width of the edge of its light, w: how dark the ground gets under that light
 float4 _WeightLights[GROUND_PLACES]; // rgb: light on the ground, a: strength
 float4 _ShockPlaces[GROUND_PLACES];  // xy: place of the impact, zw: how far the sheet is pushed there
 float _ShockRadii[GROUND_PLACES];
@@ -45,14 +45,11 @@ void BendGround_float (float3 World, float Size, out float2 UV)
         float4 shape = _WeightShapes[i];
         if (shape.x <= 0) continue;
 
-        // The body pulls the ground to itself, and turns it
+        // The body pulls the ground to itself
         float2 trail = _WeightPlaces[i].zw;
         float2 fromBody = World.xy - _WeightPlaces[i].xy;
         float falloff = GroundFalloff(fromBody, shape.x);
-        float turnSin, turnCos;
-        sincos(shape.z * falloff, turnSin, turnCos);
-        float2 turned = float2(fromBody.x * turnCos - fromBody.y * turnSin, fromBody.x * turnSin + fromBody.y * turnCos);
-        place += turned * (1 + shape.y * falloff) - fromBody;
+        place += fromBody * (shape.y * falloff);
 
         // It drags the ground along its way. Under a half, or the ground would fold on itself
         float3 way = GetWayOffset(fromBody, trail);
@@ -72,8 +69,9 @@ void LightGround_float (float3 World, float Hills, float3 Color, out float3 Out)
         if (shape.x <= 0) continue;
 
         float3 way = GetWayOffset(World.xy - _WeightPlaces[i].xy, _WeightPlaces[i].zw);
-        float light = smoothstep(shape.x, shape.x - shape.w, length(way.xy)) * (1 - way.z) * relief;
-        Out = lerp(Out, _WeightLights[i].rgb, saturate(light * _WeightLights[i].a));
+        float near = smoothstep(shape.x, shape.x - shape.z, length(way.xy)) * (1 - way.z);
+        Out *= 1 - near * shape.w;
+        Out = lerp(Out, _WeightLights[i].rgb, saturate(near * relief * _WeightLights[i].a));
     }
 }
 

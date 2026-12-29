@@ -4,11 +4,12 @@ Shader "OutOfNothing/Shockwave"
 {
     Properties
     {
-        _Shatter ("How far the shards slip (part of the radius)", Range(0, 0.5)) = 0.07
-        _Bend ("How much the ripple bends (part of the radius)", Range(0, 0.5)) = 0.16
+        _Shatter ("How far the shards slip (part of the radius)", Range(0, 0.5)) = 0.05
+        _Softness ("Width of the soft side of a shard (part of the radius)", Range(0.001, 0.2)) = 0.12
+        _Bend ("How much the ripple bends (part of the radius)", Range(0, 0.5)) = 0.08
         _Dispersion ("How much the colors split", Range(0, 1)) = 0.05
-        _Gain ("Light the shards add to what is behind them", Range(0, 8)) = 2
-        _CrackLight ("Light in the cracks", Range(0, 4)) = 1.1
+        _Gain ("Light the shards add to what is behind them", Range(0, 8)) = 0.4
+        _CrackLight ("Light in the cracks", Range(0, 4)) = 0.3
         _Glow ("Glow of the explosions", Range(0, 4)) = 1.2
     }
     SubShader
@@ -31,15 +32,15 @@ Shader "OutOfNothing/Shockwave"
             #include "UnityCG.cginc"
 
             #define TAU 6.2831853
-            #define SECTORS 11.0
-            #define RING_GROWTH 1.7
+            #define SECTORS 9.0
+            #define RING_GROWTH 3.0
 
             struct appdata
             {
                 float4 vertex : POSITION;
                 fixed4 color : COLOR;     // Light of the cracks. a: 1 when the wave also glows, 0 when it only bends the picture
                 float4 wave : TEXCOORD0;  // xy: place in the quad (-1 to 1), z: age (0 to 1), w: radius
-                float4 shape : TEXCOORD1; // xy: where the impact breaks the picture (0 when it does not), z: seed, w: strength of the effect (0 to 1)
+                float4 shape : TEXCOORD1; // xy: where the impact breaks the picture (0 when it does not), z: seed, w: how close the camera is (0 to 1)
             };
 
             struct v2f
@@ -56,11 +57,12 @@ Shader "OutOfNothing/Shockwave"
                 float2 center;
                 float2 random;
                 float edge; // Distance to the nearest crack
-                float light; // Light of that crack: some are bright, some do not show
+                float light; // Light of that crack: some are bright, some do not show, and none that turns around the impact
             };
 
             sampler2D _ShockwaveBackground;
             float _Shatter;
+            float _Softness;
             float _Bend;
             float _Dispersion;
             float _Gain;
@@ -85,7 +87,7 @@ Shader "OutOfNothing/Shockwave"
                 return frac((p.xx + p.yz) * p.zy);
             }
 
-            // Finds the shard of a place. The centers of the shards are on rings, so they are dust near the impact and large far from it
+            // Finds the shard of a place. The centers of the shards are on rings, so they are small near the impact, then long and large
             Shard FindShard (float2 place, float seed)
             {
                 Shard shard = (Shard)0;
@@ -95,7 +97,7 @@ Shader "OutOfNothing/Shockwave"
                 float secondRandom = 0;
 
                 float turn = atan2(place.y, place.x) / TAU;
-                float ring = round(log(max(length(place), 0.02)) / log(RING_GROWTH));
+                float ring = round(log(max(length(place), 0.12)) / log(RING_GROWTH));
                 for (int i = -1; i <= 1; i++)
                 {
                     float shift = 0.5 * (ring + i);
@@ -127,8 +129,14 @@ Shader "OutOfNothing/Shockwave"
                     }
                 }
 
-                shard.edge = (second - nearest) / (2 * max(length(secondCenter - shard.center), 0.0001));
-                shard.light = saturate(frac((shard.random.x + secondRandom) * 5.3) * 1.6 - 0.6);
+                float2 across = secondCenter - shard.center;
+                float gap = max(length(across), 0.0001);
+                shard.edge = (second - nearest) / (2 * gap);
+                shard.light = saturate(frac((shard.random.x + secondRandom) * 5.3) * 1.6 - 0.3);
+
+                // Only the cracks that run away from the impact have light: closed ones would look like scales
+                float turning = dot(across / gap, place / max(length(place), 0.0001));
+                shard.light *= smoothstep(0.6, 0.15, abs(turning));
                 return shard;
             }
 
@@ -157,14 +165,17 @@ Shader "OutOfNothing/Shockwave"
 
                 // The shards go back in place from the outside to the center
                 float healing = lerp(0.6, 0.15, shardDistance) + shard.random.y * 0.15;
-                broken *= (1 - smoothstep(healing, healing + 0.3, age)) * strength * dot(i.shape.xy, i.shape.xy);
+                broken *= 1 - smoothstep(healing, healing + 0.3, age);
+
+                // Barely there for a camera that just left the normal view, and only full from the closest one. It fades away from the impact
+                broken *= strength * strength * dot(i.shape.xy, i.shape.xy) * smoothstep(1, 0.3, distance);
 
                 // Each shard slips its own way, away from the impact, turns, and shows a picture of another size. It never stops moving
                 float2 slip = (shard.random - 0.5) * 1.6 + shard.center / max(shardDistance, 0.0001) * 0.6;
                 float2 inside = place - shard.center;
                 float2 turned = inside * 0.2 * shard.random.x + float2(-inside.y, inside.x) * (shard.random.y - 0.5) * 0.7;
                 float drift = 0.6 + 1.4 * age;
-                float2 offset = -(slip * _Shatter + turned) * drift * broken * (1 - 0.6 * shardDistance);
+                float2 offset = -(slip * _Shatter + turned) * drift * broken * (1 - 0.6 * shardDistance) * smoothstep(0, _Softness, shard.edge);
 
                 // The ripple follows. Its front is not a circle: it runs faster in some directions
                 float angle = atan2(place.y, place.x);
@@ -173,7 +184,7 @@ Shader "OutOfNothing/Shockwave"
                 float phase = (distance * (1 + wobble) - front * 0.85) / lerp(0.1, 0.2, age);
                 float ripple = 2.33 * phase * exp(-phase * phase);
                 float fade = (1 - age) * (1 - age) * saturate((1 - distance) * 5) * strength;
-                offset += outwards * ripple * _Bend * fade;
+                offset += outwards * ripple * _Bend * fade * smoothstep(0, 0.3, distance); // Nothing turns over at the center
 
                 // Each color takes its own way through the glass
                 float2 bend = offset * i.wave.w;
@@ -185,12 +196,11 @@ Shader "OutOfNothing/Shockwave"
                 // The shards catch light, or nothing would show on the dark background. What is already bright keeps its light
                 color += color * (_Gain * broken * shard.random.y / (1 + 12 * max(color.r, max(color.g, color.b))));
 
-                // The cracks get thin and dark away from the impact, and their colors are split too
-                float near = 1 - saturate(shardDistance / reach);
-                float width = fwidth(distance) * lerp(0.7, 2.5, near);
-                float3 crack = 1 - smoothstep(0, width * float3(1.2, 1.6, 2.1), shard.edge);
-                float dust = smoothstep(0.04, 0.2, shardDistance); // The smallest shards are all cracks: they would make a white spot
-                color += i.color.rgb * crack * (broken * near * dust * shard.light * _CrackLight);
+                // The cracks are soft folds of light, that get dark away from the impact. Their colors are split too
+                float near = saturate(1 - distance) * smoothstep(0.02, 0.25, distance);
+                float width = fwidth(distance) * 1.3;
+                float3 crack = exp(-shard.edge / (width * float3(0.8, 1, 1.25)));
+                color += i.color.rgb * crack * (broken * near * shard.light * _CrackLight);
 
                 // The glow has a sharp front and a long tail
                 float glow = 0.8 * exp(-phase * phase * (phase > 0 ? 14 : 1.5));

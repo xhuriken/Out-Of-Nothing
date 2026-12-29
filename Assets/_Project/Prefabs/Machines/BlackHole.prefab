@@ -5375,8 +5375,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GroundWeight
   _radius: 3
   _pull: 1
-  _twist: 35
   _returnTime: 0.16
   _light: {r: 0.608, g: 0.525, b: 0.624, a: 1}
   _lightStrength: 0.9
   _lightFade: 3.8
+  _shade: 0
