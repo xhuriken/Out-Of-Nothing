@@ -1,6 +1,5 @@
 using DG.Tweening;
 using Shapes;
-using TMPro;
 using UnityEngine;
 
 /// <summary>
@@ -8,7 +7,7 @@ using UnityEngine;
 /// and each notch of the wheel moves the thumb by the same amount.
 /// The part closer than the normal view has its own color: the picture reacts to impacts there.
 /// </summary>
-[RequireComponent(typeof(ShapeGroup), typeof(CanvasGroup))]
+[RequireComponent(typeof(ShapeGroup))]
 public class ZoomIndicator : MonoBehaviour
 {
     [Header("Parts")]
@@ -21,9 +20,6 @@ public class ZoomIndicator : MonoBehaviour
     [Tooltip("The current view. It has the color of the part of the scale it is on.")]
     [SerializeField] private Disc _thumb;
 
-    [Tooltip("Size of things on the screen, compared to the normal view.")]
-    [SerializeField] private TMP_Text _label;
-
     [Header("Visibility")]
     [Tooltip("Ease function for the fade in and out transitions.")]
     [SerializeField] private Ease _fadeEase = Ease.OutQuad;
@@ -35,7 +31,6 @@ public class ZoomIndicator : MonoBehaviour
     [SerializeField] private float _hideDelay = 0.05f;
 
     private ShapeGroup _shapeGroup;
-    private CanvasGroup _canvasGroup;
     private float _lastOrthoSize;
     private float _lastZoomTime;
 
@@ -47,7 +42,6 @@ public class ZoomIndicator : MonoBehaviour
     private void Awake()
     {
         _shapeGroup = GetComponent<ShapeGroup>();
-        _canvasGroup = GetComponent<CanvasGroup>();
         SetOpacity(0f);
     }
 
@@ -93,14 +87,10 @@ public class ZoomIndicator : MonoBehaviour
         _closeTrack.Start = new Vector3(0f, normalHeight);
         _closeTrack.End = _track.End;
 
-        float height = GetHeight(view, view.CurrentOrthoSize);
         Color color = CameraController.Proximity > 0.01f ? _closeTrack.Color : _track.Color;
         color.a = 1f;
-        _thumb.transform.localPosition = new Vector3(0f, height);
+        _thumb.transform.localPosition = new Vector3(0f, GetHeight(view, view.CurrentOrthoSize));
         _thumb.Color = color;
-        _label.transform.localPosition = new Vector3(_label.transform.localPosition.x, height);
-        _label.color = color;
-        _label.SetText("{0:0}%", 100f / CameraController.ViewScale);
     }
 
     /// <summary>
@@ -115,17 +105,16 @@ public class ZoomIndicator : MonoBehaviour
     {
         _isVisible = visible;
         _fadeTween?.Kill();
-        _fadeTween = DOTween.To(() => _canvasGroup.alpha, SetOpacity, visible ? 1f : 0f, _fadeDuration)
+        _fadeTween = DOTween.To(() => _shapeGroup.Color.a, SetOpacity, visible ? 1f : 0f, _fadeDuration)
             .SetEase(_fadeEase)
             .SetUpdate(true); // Ensure it functions even if timeScale is paused/altered
     }
 
     /// <summary>
-    /// Sets the opacity of the whole scale. The shapes do not listen to the CanvasGroup, only the text does.
+    /// Sets the opacity of the whole scale.
     /// </summary>
     private void SetOpacity(float opacity)
     {
-        _canvasGroup.alpha = opacity;
         _shapeGroup.Color = new Color(1f, 1f, 1f, opacity);
     }
 
