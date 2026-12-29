@@ -142,6 +142,11 @@ public class BlackHole : MonoBehaviour
     public event Action<float> OnRadiusChanged;
 
     /// <summary>
+    /// Event fired each time a black hole eats a ball or a machine.
+    /// </summary>
+    public static event Action OnEntityEaten;
+
+    /// <summary>
     /// Gets or sets the event horizon radius. Fires the OnRadiusChanged event.
     /// </summary>
     public float GRadius
@@ -250,6 +255,7 @@ public class BlackHole : MonoBehaviour
         if (isTargetValid)
         {
             PlayFlash();
+            OnEntityEaten?.Invoke();
         }
 
         GrowBlackHole();

@@ -1,5 +1,6 @@
 // What is around the zone: the same ground as the background, but nobody filled it. Only its contour lines are left, like on a
-// map. They wrap around the walls, move away slowly, and break into dots until there is nothing.
+// map. They wrap around the walls, move away with the ticks of the factory, and break into dots until there is nothing.
+// When the black hole eats, grains of this ground glitter: a few near the walls first, then more of them and farther.
 Shader "OutOfNothing/OutsideZone"
 {
     Properties
@@ -11,9 +12,12 @@ Shader "OutOfNothing/OutsideZone"
         _Scale ("Size of the hills, for a zone 20 high", Float) = 5
         _LinesPerHill ("Lines in the height of a hill", Float) = 7
         _LinesPerUnit ("Lines for each unit away from the walls, for a zone 20 high", Float) = 0.35
-        _Drift ("Lines that leave the zone each second", Float) = 0.12
+        _Pulse ("How much the lines slow down between two rings (0 = steady)", Range(0, 1)) = 0.8
+        _Birth ("Extra light of a ring that leaves the walls", Float) = 1.5
         _LineWidth ("Width of the lines (pixels)", Float) = 1.3
         _Reach ("Where the lines are all gone (part of the zone height)", Float) = 0.75
+        _GlitterColor ("Glitter", Color) = (0.62, 0.7, 1, 1)
+        _GrainSize ("Space between two grains, for a zone 20 high", Float) = 0.5
     }
     SubShader
     {
@@ -37,15 +41,20 @@ Shader "OutOfNothing/OutsideZone"
             };
 
             float2 _ZoneHalfSize; // Set by GameZone
+            float2 _Rings;        // Set by OutsideZone: age of the last ring from 0 to 1, rings that left before it
+            float _Glitter;       // Set by OutsideZone: 0 when the black hole is calm, close to 1 when it never stops eating
             fixed4 _Color;
             fixed4 _FillColor;
             fixed4 _VoidColor;
             float _Scale;
             float _LinesPerHill;
             float _LinesPerUnit;
-            float _Drift;
+            float _Pulse;
+            float _Birth;
             float _LineWidth;
             float _Reach;
+            fixed4 _GlitterColor;
+            float _GrainSize;
 
             v2f vert (float4 vertex : POSITION)
             {
@@ -81,6 +90,19 @@ Shader "OutOfNothing/OutsideZone"
                 return (4 * (2 * low.x + 3 * low.y - 4 * low.x * low.y) + 2 * high.x + 3 * high.y - 4 * high.x * high.y + 0.5) / 16;
             }
 
+            // Light of the grains around a place. Each one has its own rhythm and its own moment to wake up,
+            // so the whole ground never blinks at once, even when the black hole eats all the time.
+            float Grains (float2 world, float size, float awake)
+            {
+                float2 p = world / size;
+                float2 cell = floor(p);
+                float seed = Random(cell);
+                float2 spot = 0.2 + 0.6 * float2(Random(cell + 31.7), Random(cell + 71.3));
+                float radius = max(length(ddy(world)) * 1.8, size * 0.06); // Never thinner than the pixels, larger from close
+                float twinkle = saturate(sin(_Time.y * (2.5 + 4 * frac(seed * 57)) + seed * 100));
+                return (1 - smoothstep(0.3, 1, length(frac(p) - spot) * size / radius)) * twinkle * twinkle * smoothstep(seed, seed + 0.2, awake);
+            }
+
             fixed4 frag (v2f i) : SV_Target
             {
                 // Distance to the walls, with round corners
@@ -94,19 +116,33 @@ Shader "OutOfNothing/OutsideZone"
                 float2 place = i.world / hill;
                 float ground = Noise(place + _Time.y * 0.02) * 0.7 + Noise(place * 2.3 - _Time.y * 0.015) * 0.3;
 
+                // The lines run when a ring leaves the walls, then slow down until the next one
+                float advance = _Rings.x + _Pulse * sin(_Rings.x * UNITY_TWO_PI) / UNITY_TWO_PI;
+
                 // Near the walls, only the distance counts: the first lines follow the zone
-                float height = ground * _LinesPerHill * smoothstep(0, hill, away) + away * _LinesPerUnit / zoneScale - _Time.y * _Drift;
+                float height = ground * _LinesPerHill * smoothstep(0, hill, away) + away * _LinesPerUnit / zoneScale - advance;
                 float slope = max(fwidth(height), 0.0001);
                 float level = round(height);
-                float width = _LineWidth * (fmod(abs(level), 4) < 0.5 ? 1.8 : 1); // One line out of four is larger, like on a map
+                float width = _LineWidth * (fmod(abs(level - _Rings.y), 4) < 0.5 ? 1.8 : 1); // One line out of four is larger, like on a map
                 float contour = 1 - smoothstep(width * 0.5, width * 0.5 + 1, abs(height - level) / slope);
                 contour *= saturate(1.5 - slope * 1.5); // From too far, the lines would touch each other
 
                 float presence = saturate(1 - away / (_ZoneHalfSize.y * 2 * _Reach));
                 float shown = step(Dither(floor(i.pos.xy / 2)), presence * 1.1);
 
-                float3 color = lerp(_VoidColor.rgb, _FillColor.rgb * (0.7 + 0.6 * Random(floor(height).xx)), presence * presence);
-                color += _Color.rgb * contour * shown * lerp(0.35, 1, presence);
+                float3 color = lerp(_VoidColor.rgb, _FillColor.rgb * (0.7 + 0.6 * Random((floor(height) - _Rings.y).xx)), presence * presence);
+                float light = lerp(0.35, 1, presence);
+                if (level == 0) light += _Birth * (1 - _Rings.x) * (1 - _Rings.x);
+
+                if (_Glitter > 0.001)
+                {
+                    float awake = _Glitter * lerp(0.2, 1.2, presence);
+                    float shimmer = Noise(place * 5 + _Time.y * float2(1.1, -0.8));
+                    light += awake * 3 * shimmer * shimmer;
+                    color += _GlitterColor.rgb * Grains(i.world, _GrainSize * zoneScale, awake) * lerp(0.5, 1.2, _Glitter);
+                }
+
+                color += _Color.rgb * contour * shown * light;
                 return fixed4(color, 1);
             }
             ENDCG

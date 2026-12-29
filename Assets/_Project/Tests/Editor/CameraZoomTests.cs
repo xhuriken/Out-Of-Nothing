@@ -1,5 +1,6 @@
 using System.Collections;
 using NUnit.Framework;
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
@@ -34,6 +35,14 @@ public class CameraZoomTests : InputPlayModeBench
         });
         yield return Wait(0.5f);
         onRatio(_camera.orthographicSize / before);
+    }
+
+    /// <summary>
+    /// The bar fades in real time, which the length of the test frames does not change.
+    /// </summary>
+    private static IEnumerator WaitRealTime(float seconds)
+    {
+        for (float end = Time.realtimeSinceStartup + seconds; Time.realtimeSinceStartup < end;) yield return null;
     }
 
     [UnityTest]
@@ -76,6 +85,54 @@ public class CameraZoomTests : InputPlayModeBench
         Assert.That(_camera.orthographicSize, Is.EqualTo(controller.MaxDezoomSize).Within(0.01f));
         Assert.That(controller.MaxDezoomSize, Is.GreaterThan(controller.ZoneViewSize * 1.2f));
         Assert.That(((Vector2)_camera.transform.position).magnitude, Is.LessThan(0.01f), "the zone stays in the middle");
+    }
+
+    [UnityTest]
+    public IEnumerator ViewGoesFartherPastTheWallsFromClose()
+    {
+        yield return CreateView(3f);
+        GameZone.Instance.SetSize(35.5f, 20f, 0.1f);
+
+        // Part of the screen that is behind the right wall when the camera goes as far as it can
+        float[] outside = new float[2];
+        float[] sizes = { 3f, 9.8f };
+        for (int i = 0; i < sizes.Length; i++)
+        {
+            _camera.orthographicSize = sizes[i];
+            _camera.transform.position = new Vector3(500f, 0f, -10f);
+            yield return null;
+            outside[i] = 1f - _camera.WorldToViewportPoint(new Vector3(GameZone.Instance.MaxX, 0f)).x;
+        }
+
+        Assert.That(outside[0], Is.InRange(0.25f, 0.45f));
+        Assert.That(outside[1], Is.InRange(0.1f, outside[0]));
+    }
+
+    [UnityTest]
+    public IEnumerator ZoomBarMovesTheSameForEachNotchThenHides()
+    {
+        yield return CreateView(9.8f);
+        GameObject bar = Object.Instantiate(Load<GameObject>("Prefabs/Canvas.prefab").transform.Find("ZoomBar").gameObject);
+        Transform thumb = bar.transform.Find("Thumb");
+        TMP_Text label = bar.GetComponentInChildren<TMP_Text>();
+        yield return null;
+        Assert.That(label.text, Is.EqualTo("100%"));
+        Assert.That(bar.GetComponent<CanvasGroup>().alpha, Is.Zero, "hidden until the zoom changes");
+
+        float start = thumb.localPosition.y;
+        yield return Scroll(-1f, _ => { });
+        float firstStep = start - thumb.localPosition.y;
+        yield return WaitRealTime(0.35f);
+        Assert.That(bar.GetComponent<CanvasGroup>().alpha, Is.EqualTo(1f).Within(0.001f));
+
+        yield return Scroll(-6f, _ => { });
+        float far = thumb.localPosition.y;
+        yield return Scroll(-1f, _ => { });
+        Assert.That(firstStep, Is.GreaterThan(1f));
+        Assert.That(far - thumb.localPosition.y, Is.EqualTo(firstStep).Within(0.05f));
+
+        yield return WaitRealTime(1.2f);
+        Assert.That(bar.GetComponent<CanvasGroup>().alpha, Is.Zero, "gone once the zoom rests");
     }
 
     [UnityTest]

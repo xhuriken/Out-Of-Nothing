@@ -21,8 +21,8 @@ public class CameraController : MonoBehaviour
     [Tooltip("How far the camera can zoom out: 1 shows exactly the whole zone, 2 a space twice as large.")]
     [SerializeField] private float _maxDezoomScale = 1.6f;
 
-    [Tooltip("Part of the view that can go past the walls of the zone.")]
-    [SerializeField, Range(0f, 1f)] private float _outsideView = 0.15f;
+    [Tooltip("How far the camera can go past the walls of the zone from very close: 0 stops at the walls, 1 brings them to the middle of the screen. It goes less far when the view is larger, and stays centered at the largest one.")]
+    [SerializeField, Range(0f, 1f)] private float _closeViewPastWalls = 0.75f;
 
     [Tooltip("How much one notch of the wheel changes the size of the view (0.15 = 15%). It feels the same at every zoom level.")]
     [SerializeField] private float _zoomPerNotch = 0.15f;
@@ -216,7 +216,7 @@ public class CameraController : MonoBehaviour
         if (GameZone.Instance == null || _camera == null) return position;
 
         float aspect = _camera.aspect;
-        orthoSize *= 1f - _outsideView;
+        orthoSize *= 1f - _closeViewPastWalls * Mathf.Clamp01(1f - orthoSize / MaxDezoomSize);
 
         float minX = GameZone.Instance.MinX + orthoSize * aspect;
         float maxX = GameZone.Instance.MaxX - orthoSize * aspect;

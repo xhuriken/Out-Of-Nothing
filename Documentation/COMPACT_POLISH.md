@@ -41,7 +41,8 @@ C'est codé et testé. Personne n'a encore jugé le résultat en jouant : commen
 
 **Zone** (`GameZone`, `OutsideZone.shader`)
 - Un slider pour la taille, le ratio suit l'écran. Un monde sauvegardé garde ses dimensions.
-- On dézoome plus loin que les murs. Dehors, le relief du fond n'a plus que ses courbes de niveau, qui se perdent dans le vide.
+- On dézoome plus loin que les murs, et de près la caméra passe derrière eux. Dehors, le relief du fond n'a plus que ses courbes de niveau, qui se perdent dans le vide.
+- Un anneau part des murs tous les 32 ticks. Le sol scintille quand le trou noir mange, de plus en plus s'il n'arrête pas (`OutsideZone`).
 
 ## 3. Les réglages
 
@@ -58,8 +59,9 @@ C'est codé et testé. Personne n'a encore jugé le résultat en jouant : commen
 | Électricité du piston | prefab `PistonMachine`, enfant `Electricity` | `_fullArcs`, `_strikeBolts`, `_strikeSparks`, `_ejectionSparks`, `_flashRadius`, `_kick` | 9 / 4 / 16 / 90 / 1,7 / 0,22 |
 | Changement de mur | prefab `BrownBall` | `_wallChangeDistance` | 4 |
 | Sillage | `HeavyLens.mat`, `HeavyWake.mat` | `_Bend`, `_Relief` | 0,6 / 2,5 et 0,6 / 1,8 |
-| Dézoom | `CameraController` | `_maxDezoomScale`, `_outsideView` | 1,6 / 0,15 |
-| Extérieur | `OutsideZone.mat` | `_Scale`, `_LinesPerHill`, `_LinesPerUnit`, `_Drift`, `_Reach` | 5 / 7 / 0,35 / 0,12 / 0,75 |
+| Dézoom | `CameraController` | `_maxDezoomScale`, `_closeViewPastWalls` | 1,6 / 0,75 |
+| Extérieur | `OutsideZone.mat` | `_Scale`, `_LinesPerHill`, `_LinesPerUnit`, `_Pulse`, `_Birth`, `_Reach`, `_GrainSize` | 5 / 7 / 0,35 / 0,8 / 1,5 / 0,75 / 0,5 |
+| Anneaux et scintillement | prefab `ZONE`, enfant `Outside` | `_ticksPerRing`, `_glitterPerMeal`, `_glitterFade` | 32 / 0,16 / 1,5 |
 | Taille de l'onde | `BrownBallSO` | `shockwavePower` | 3 (1 pour les autres) |
 | Onde, commun | prefab `BallPoolManager` | `_radius`, `_duration`, `_minImpactSpeed`, `_maxImpactSpeed` | 2,6 / 0,75 / 6 / 25 |
 | Cassure | `Shockwave.mat` | `_Shatter`, `_Bend`, `_Dispersion`, `_Gain`, `_CrackLight`, `_Glow` | 0,18 / 0,3 / 0,22 / 4 / 2,2 / 1,2 |

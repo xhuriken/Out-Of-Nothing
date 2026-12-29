@@ -13,6 +13,30 @@
 
 
 
+## [2026-12-29] - Barre de zoom, bords de la zone, extérieur calé sur les ticks
+**Date** : 2026-12-29
+
+### 1. Barre de zoom
+- Refaite : 200 px de haut au lieu de 750, trait fin, `+` en haut et `-` en bas. Elle apparaît quand le zoom change et part 0,6 s après.
+- Le curseur donne le zoom en pour cent de la vue normale (100 %). Il devient rouge avec son texte dans la partie où l'image réagit aux chocs.
+- Un petit rectangle marque la vue qui montre toute la zone.
+- L'échelle est logarithmique : un cran de molette déplace toujours le curseur d'autant. Avant, tout le zoom de près tenait dans un petit bout de la barre.
+- `DevLog.0.0.6` et `DevLog.noyade` avaient une copie de l'ancienne barre par-dessus celle du prefab `Canvas`. Elle est retirée.
+
+### 2. Bords de la zone
+- De près, la caméra passe beaucoup plus loin derrière les murs : `_closeViewPastWalls` (0,75) remplace `_outsideView` (0,15). Au zoom maximum, l'extérieur prend jusqu'à 35 % de l'écran, au lieu de 7,5 %.
+- L'effet baisse quand on dézoome. Au dézoom maximum, la zone reste au centre.
+
+### 3. Extérieur (`OutsideZone`)
+- Les anneaux n'étaient pas synchro : ils suivaient le temps du jeu (`_Drift`). Un anneau part maintenant des murs exactement sur un tick, tous les 32 ticks, soit deux mesures (`_ticksPerRing`). Il part vite et lumineux, puis ralentit jusqu'au suivant.
+- Le sol scintille quand le trou noir mange (`BlackHole.OnEntityEaten`). Un repas réveille quelques grains près des murs. Plus il mange, plus il y en a, plus loin et plus lumineux.
+- Chaque repas ajoute moins que le précédent et chaque grain a son rythme : l'écran ne clignote pas, même à 30 repas par seconde. Tout se calme en quelques secondes.
+
+### 4. Tests
+- Nouveaux : `OutsideZoneTests` (anneaux sur les ticks, scintillement qui monte puis retombe), la barre et les bords dans `CameraZoomTests`.
+- Le rendu a été jugé sur des images de `DevLog.0.0.7`, pas en jouant.
+
+
 ## [2026-12-29] - Extérieur de la zone, piston plus ample, sillage de la BrownBall
 **Date** : 2026-12-29
 
