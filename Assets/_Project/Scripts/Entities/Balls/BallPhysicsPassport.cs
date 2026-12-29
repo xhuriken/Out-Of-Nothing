@@ -37,6 +37,7 @@ public class BallPhysicsPassport : MonoBehaviour
     private bool _hasOverrideThisFrame;
     private Vector2 _trueVelocity;
     private bool _isSmoothed;
+    private bool _isSwept;
 
     public Rigidbody2D Rb => _rb;
     public Vector2 TrueVelocity => _trueVelocity;
@@ -50,6 +51,7 @@ public class BallPhysicsPassport : MonoBehaviour
     {
         _rb = GetComponent<Rigidbody2D>();
         _isSmoothed = _rb.interpolation == RigidbodyInterpolation2D.Interpolate;
+        _isSwept = _rb.collisionDetectionMode == CollisionDetectionMode2D.Continuous;
     }
 
     /// <summary>
@@ -97,7 +99,8 @@ public class BallPhysicsPassport : MonoBehaviour
     /// Applies the requests received since the last physics step. Called by the ball, just before physics moves it.
     /// </summary>
     /// <param name="maxSpeed">The ball leaves with this speed at most, whatever hit it.</param>
-    public void ApplyRequests(float maxSpeed)
+    /// <param name="radius">Radius of the collider of the ball.</param>
+    public void ApplyRequests(float maxSpeed, float radius)
     {
         // Apply the resolved override if one was requested
         if (_hasOverrideThisFrame)
@@ -118,6 +121,22 @@ public class BallPhysicsPassport : MonoBehaviour
             _rb.linearVelocity = _trueVelocity;
         }
         SmoothOnlyIfMoving();
+        SweepOnlyIfFast(radius);
+    }
+
+    /// <summary>
+    /// Only a ball that does more than its radius in one physics step could jump over another one: only that one looks for the balls on its way.
+    /// In a pile, this search (continuous collisions) costs far more than all the rest of the physics.
+    /// No ball goes through the walls and the machines at any speed: their own bodies are continuous, and look for the balls.
+    /// </summary>
+    private void SweepOnlyIfFast(float radius)
+    {
+        float safeSpeed = radius / Time.fixedDeltaTime;
+        bool isFast = _trueVelocity.sqrMagnitude > safeSpeed * safeSpeed;
+        if (isFast == _isSwept) return;
+
+        _isSwept = isFast;
+        _rb.collisionDetectionMode = isFast ? CollisionDetectionMode2D.Continuous : CollisionDetectionMode2D.Discrete;
     }
 
     /// <summary>

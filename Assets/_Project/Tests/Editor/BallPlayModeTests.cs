@@ -47,6 +47,18 @@ public abstract class BallPlayModeTests
     }
 
     /// <summary>
+    /// Creates a wall that stops the balls at any speed, like the walls and the machines of the game.
+    /// </summary>
+    protected static Transform CreateWall(Vector2 size)
+    {
+        Rigidbody2D body = new GameObject("Wall").AddComponent<Rigidbody2D>();
+        body.bodyType = RigidbodyType2D.Static;
+        body.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
+        body.gameObject.AddComponent<BoxCollider2D>().size = size;
+        return body.transform;
+    }
+
+    /// <summary>
     /// Counts the balls of a type that are in the scene.
     /// </summary>
     protected static int CountBalls(string id)

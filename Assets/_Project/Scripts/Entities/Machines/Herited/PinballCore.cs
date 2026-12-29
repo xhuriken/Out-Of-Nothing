@@ -432,10 +432,23 @@ public class PinballCore : MachineEntity, IEnergyConsumer
         }
     }
 
+    private bool TryGetRule(BallDataSO data, out BallRule rule)
+    {
+        foreach (BallRule candidate in _rules)
+        {
+            if (candidate.ball != data) continue;
+
+            rule = candidate;
+            return true;
+        }
+
+        rule = default;
+        return false;
+    }
+
     private bool CanEnter(BallEntity ball, out BallRule rule)
     {
-        rule = System.Array.Find(_rules, candidate => candidate.ball == ball.Data);
-        if (rule.ball == null || ball.IsBeingDragged || ball.IsProcessing || ball.IsAttracted || ball.Pinball != null) return false;
+        if (!TryGetRule(ball.Data, out rule) || ball.IsBeingDragged || ball.IsProcessing || ball.IsAttracted || ball.Pinball != null) return false;
         if (ball.Behavior is OrangeBallBehavior orange && orange.IsJackpot) return false;
         if (!rule.mustBeThrown) return true;
 

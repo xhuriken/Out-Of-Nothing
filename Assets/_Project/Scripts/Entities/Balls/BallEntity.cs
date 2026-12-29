@@ -180,7 +180,7 @@ public class BallEntity : MonoBehaviour, IDraggable
         if (!_isProcessing && !_isBeingDragged && Pinball == null) _behavior?.ExecuteFixedUpdate(this, deltaTime);
 
         if (_behavior != null) maxSpeed = _behavior.GetMaxSpeed(maxSpeed);
-        _passport.ApplyRequests(_isBeingDragged ? Mathf.Infinity : maxSpeed);
+        _passport.ApplyRequests(_isBeingDragged ? Mathf.Infinity : maxSpeed, ColliderRadius);
         Jelly.DetectImpact(_passport.TrueVelocity, time);
     }
 

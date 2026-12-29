@@ -23,7 +23,6 @@ public class BlueBallBehavior : BallBehavior
     private float _oscillationTime;
     private bool _isSmall;
     private float _originalRadius;
-    private float _originalColliderRadius;
 
     private readonly PhysicsPriority _priority = PhysicsPriority.Behavior;
 
@@ -32,7 +31,6 @@ public class BlueBallBehavior : BallBehavior
         _currentPauseTimer = _pauseDuration;
         _oscillationTime = 0f;
         _originalRadius = ball.Data.radius;
-        _originalColliderRadius = ball.ColliderRadius;
         _isPaused = true;
         _isSmall = false;
     }
@@ -62,20 +60,14 @@ public class BlueBallBehavior : BallBehavior
 
     private void HandlePauseState(BallEntity ball, float fixedDeltaTime)
     {
-        // Visual: Shrink
-        if (!_isSmall)
-        {
-            ApplyVisualScale(ball, _originalRadius * _shrinkScale, _originalColliderRadius * _shrinkScale);
-            _isSmall = true;
-        }
-
         _currentPauseTimer -= fixedDeltaTime;
 
-        // Visual: Prepare to grow back
-        if (_currentPauseTimer <= _tweenDuration && _isSmall)
+        // Visual: small during the pause, and back to its size just before the end
+        bool isSmall = _currentPauseTimer > _tweenDuration;
+        if (isSmall != _isSmall)
         {
-            ApplyVisualScale(ball, _originalRadius, _originalColliderRadius);
-            _isSmall = false;
+            _isSmall = isSmall;
+            ApplyVisualScale(ball, isSmall ? _originalRadius * _shrinkScale : _originalRadius);
         }
 
         if (_currentPauseTimer <= 0f)
@@ -85,14 +77,13 @@ public class BlueBallBehavior : BallBehavior
         }
     }
 
-    private void ApplyVisualScale(BallEntity ball, float targetRadius, float targetColliderRadius)
+    /// <summary>
+    /// Changes the size of the picture only. A collider that changes its size loses all its contacts, and in a pile they all start again at each frame.
+    /// </summary>
+    private void ApplyVisualScale(BallEntity ball, float targetRadius)
     {
         DOTween.Kill(this);
         DOTween.To(() => ball.Renderer.Radius, x => ball.Renderer.Radius = x, targetRadius, _tweenDuration)
-            .SetEase(Ease.OutElastic)
-            .SetTarget(this);
-
-        DOTween.To(() => ball.Collider.radius, x => ball.Collider.radius = x, targetColliderRadius, _tweenDuration)
             .SetEase(Ease.OutElastic)
             .SetTarget(this);
     }

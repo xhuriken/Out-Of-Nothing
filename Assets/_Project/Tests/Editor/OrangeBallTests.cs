@@ -69,10 +69,9 @@ public class OrangeBallTests : BallPlayModeTests
         const float Half = 2.5f;
         for (int i = 0; i < 4; i++)
         {
-            BoxCollider2D wall = new GameObject("Wall").AddComponent<BoxCollider2D>();
-            wall.transform.rotation = Quaternion.Euler(0f, 0f, 90f * i);
-            wall.transform.position = wall.transform.up * Half;
-            wall.size = new Vector2(Half * 2f + 0.3f, 0.3f);
+            Transform wall = CreateWall(new Vector2(Half * 2f + 0.3f, 0.3f));
+            wall.rotation = Quaternion.Euler(0f, 0f, 90f * i);
+            wall.position = wall.up * Half;
         }
 
         BallEntity ball = Spawn(Orange);
@@ -144,9 +143,7 @@ public class OrangeBallTests : BallPlayModeTests
     [UnityTest]
     public IEnumerator Bumper_TakesItBackFromACloseWall()
     {
-        BoxCollider2D wall = new GameObject("Wall").AddComponent<BoxCollider2D>();
-        wall.size = new Vector2(10f, 1f);
-        wall.transform.position = new Vector3(0f, -3f);
+        CreateWall(new Vector2(10f, 1f)).position = new Vector3(0f, -3f);
         BallEntity ball = Spawn(Orange);
         yield return Play(0.1f);
         Create("Machines/Bumper");

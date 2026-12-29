@@ -1,4 +1,6 @@
 using System.Collections;
+using System.Collections.Generic;
+using DG.Tweening;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -236,6 +238,40 @@ public class BallImpactTests : BallPlayModeTests
 
         yield return RemoveBalls();
         Assert.AreEqual(0f, Shader.GetGlobalVectorArray("_WeightShapes")[0].x);
+    }
+
+    [UnityTest]
+    public IEnumerator Balls_NeverGoThroughAThinWall_WhateverTheirSpeed()
+    {
+        CreateWall(new Vector2(0.2f, 60f));
+        BallEntity[] balls = new BallEntity[50];
+        for (int i = 0; i < balls.Length; i++)
+        {
+            // Not all at the same distance: each one ends its step at another place in the wall
+            balls[i] = Spawn("RedBallSO", new Vector2(-1.5f - i % 7 * 0.07f, i - 25f));
+            balls[i].Rb.linearVelocity = Vector2.right * (i + 1) * 0.5f;
+        }
+
+        yield return Play(1f);
+        foreach (BallEntity ball in balls) Assert.Less(ball.Rb.position.x, 0f, $"{ball.Rb.position.y + 25f}");
+    }
+
+    [UnityTest]
+    public IEnumerator BlueBall_ShrinksOnce_ThenGrowsOnce_InAPause()
+    {
+        BallEntity blue = Spawn("BlueBallSO");
+        float colliderRadius = blue.Collider.radius;
+        HashSet<Tween> tweens = new HashSet<Tween>();
+        for (float end = Time.time + 1.9f; Time.time < end;)
+        {
+            yield return new WaitForFixedUpdate();
+            tweens.UnionWith(DOTween.TweensByTarget(blue.Behavior) ?? new List<Tween>());
+            Assert.AreEqual(colliderRadius, blue.Collider.radius, "a collider that changes its size loses its contacts");
+        }
+        Assert.AreEqual(2, tweens.Count);
+
+        yield return Play(0.6f);
+        Assert.AreEqual(blue.Data.radius, blue.Renderer.Radius, 0.001f);
     }
 
     /// <summary>

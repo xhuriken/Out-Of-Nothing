@@ -13,6 +13,31 @@
 
 
 
+## [2026-12-29] - Audit de performance : amas de boules et mémoire
+**Date** : 2026-12-29
+
+### 1. Mesures (400 boules contre le mur du haut, éditeur, sans le rendu)
+| Amas | Avant | Après |
+|---|---|---|
+| Bleues | 15,9 ms | 2,7 ms |
+| Marron | 6,8 ms | 2,7 ms |
+| Jaunes secouées | non mesuré | 3,9 ms |
+| Bleues, marron, jaunes et rouges secouées | 53,8 ms | 3,0 ms |
+
+### 2. Collisions continues
+- Toutes les boules cherchaient à chaque pas ce qu'elles allaient toucher (`Continuous`). Dans un amas, cette recherche coûtait bien plus que tout le reste de la physique.
+- `BallPhysicsPassport` ne la garde que pour une boule qui fait plus que son rayon en un pas (vitesse au-dessus de 18) et qui pourrait donc sauter par-dessus une autre : la fusée orange, une boule tirée vite à la souris.
+- Les murs et les machines arrêtent toujours les boules à toutes les vitesses, car ce sont eux qui les cherchent : leur corps est en `Continuous`. Le mur de la zone n'avait pas de corps, `ZONE.prefab` en a un maintenant (`Rigidbody2D` statique).
+- Un test vérifie que tout ce qui est solide a un corps en `Continuous`. À respecter pour une nouvelle machine, sinon une boule rapide peut passer à travers.
+
+### 3. Pause de la boule bleue
+- À la fin de sa pause, la boule rétrécissait puis regrossissait à chaque pas de physique, avec quatre tweens neufs à chaque fois (253 Ko de déchets par image pour 400 boules). Elle rétrécit une fois et regrossit une fois.
+- Son collider ne change plus de taille : il perdait tous ses contacts à chaque image, ce qui relançait sa pause.
+
+### 4. Mémoire
+- `TestUsines` pendant 10 minutes de jeu : pas de fuite. Ce qui augmente, ce sont les boules jaunes, environ 45 de plus par minute : cette usine en produit plus qu'elle n'en consomme. Chacune pèse environ 150 Ko, presque tout dans ses trois systèmes de particules.
+- `PinballCore` et `ConstantBounceSurface` ne créent plus de déchets pour lire une règle ou un contact.
+
 ## [2026-12-29] - Animations coupées de loin, zoom du craft, arcs qui frappent, OrangeBall et bumpers
 **Date** : 2026-12-29
 

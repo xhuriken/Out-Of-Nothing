@@ -24,7 +24,7 @@ public class ConstantBounceSurface : MonoBehaviour
         }
 
         // 2. Determine the normal (Use GameZone's flawless normal if available, otherwise fallback to collision contact)
-        Vector2 normal = collision.contacts[0].normal;
+        Vector2 normal = collision.GetContact(0).normal;
         bool isZone = TryGetComponent(out GameZone zone);
         if (isZone)
         {

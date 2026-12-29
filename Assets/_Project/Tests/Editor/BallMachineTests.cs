@@ -1,5 +1,8 @@
 using System.Collections;
+using System.Collections.Generic;
+using System.IO;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 
@@ -8,6 +11,30 @@ using UnityEngine.TestTools;
 /// </summary>
 public class BallMachineTests : BallPlayModeTests
 {
+    [Test]
+    public void SolidThings_LookForTheBalls_WhichDoNot()
+    {
+        // See BallPhysicsPassport: a slow ball does not look for what is on its way, so what it can hit must do it
+        List<string> prefabs = new List<string> { Prefabs + "Main/ZONE.prefab" };
+        foreach (string path in Directory.GetFiles(Prefabs + "Machines", "*.prefab"))
+        {
+            // The black hole eats the balls it touches
+            if (Path.GetFileName(path) != "BlackHole.prefab") prefabs.Add(path);
+        }
+
+        foreach (string path in prefabs)
+        {
+            foreach (Collider2D collider in AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponentsInChildren<Collider2D>(true))
+            {
+                if (collider.isTrigger) continue;
+
+                Rigidbody2D body = collider.GetComponentInParent<Rigidbody2D>(true);
+                Assert.IsNotNull(body, $"{path}: {collider.name}");
+                Assert.AreEqual(CollisionDetectionMode2D.Continuous, body.collisionDetectionMode, $"{path}: {collider.name}");
+            }
+        }
+    }
+
     [UnityTest]
     public IEnumerator Walls_StopBalls_ExceptTheBumper(
         [Values("Bumper", "ClickMachine", "BlueMachine", "GeneratorMachine", "RedMaterialisorMachine", "PistonMachine", "PressMachine")] string machine)
