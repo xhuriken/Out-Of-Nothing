@@ -122,6 +122,24 @@ This document provides a comprehensive technical audit of the "Out-Of-Nothing" p
 | **Dependencies** | `IEnergyConsumer`, `BallCaptureHandler`, `BallPoolManager`, `Shapes`, `DOTween`. |
 | **Debug Logs** | N/A |
 
+#### **EnergyGauge.cs** (Visual)
+| Feature | Details |
+| :--- | :--- |
+| **Purpose** | Shows the energy of a machine that has no gauge of its own (Clicker, BlueOscillator). |
+| **Logic & Algorithms** | The gaps of a dashed shape close as the energy goes up. The dashes move while energy comes in, and get gray when it is missing. |
+| **Exposed Members** | `_machine`, `_shape`. |
+| **Dependencies** | `MachineEntity`, `PowerTickManager`, `Shapes.IDashable`. |
+| **Debug Logs** | N/A |
+
+#### **AcceleratorMachine.cs** (Consumer)
+| Feature | Details |
+| :--- | :--- |
+| **Purpose** | Turns a red ball and a yellow ball into an orange one. |
+| **Logic & Algorithms** | Three `BallCaptureHandler` hold a green ball in the center, a red one and a yellow one, in any order. `OnTickExecuted` pays `_consumptionPerAction`. The red and the yellow ball turn in opposite ways on the ring until they meet in front of the arrow. The green ball is used up after `_motorLifetime` fusions (`MotorUses`, saved). |
+| **Exposed Members** | `_motorLifetime`, `_accelerationDuration`, `_inputTransferSpeed`, `_consumptionPerAction`, `_ejectionForce`. |
+| **Dependencies** | `BallCaptureHandler`, `IEnergyConsumer`, `EnergyManager`, `ElectricBursts`, `Shockwaves`. |
+| **Debug Logs** | N/A |
+
 #### **CentrifugeMachine.cs** (Consumer)
 | Feature | Details |
 | :--- | :--- |

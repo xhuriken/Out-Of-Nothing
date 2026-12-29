@@ -110,6 +110,10 @@ MonoBehaviour:
     ball: {fileID: 0}
     prefab: {fileID: 5471821104077837392, guid: e1a32c43f55a4c6c88f96655badd4a99, type: 3}
     isMachine: 1
+  - name: Accelerator
+    ball: {fileID: 0}
+    prefab: {fileID: 5471821104077837392, guid: ff09b48b71ed40f6a2dfd0c62a89e52c, type: 3}
+    isMachine: 1
   - name: Multi selector
     ball: {fileID: 0}
     prefab: {fileID: 746673261679251023, guid: daee87a5d1e479e4c950bf52890cc738, type: 3}

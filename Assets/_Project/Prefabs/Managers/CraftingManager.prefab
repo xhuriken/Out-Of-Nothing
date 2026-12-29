@@ -204,6 +204,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: ce1459557f8b05745a8119c5203cc8c6, type: 2}
   - {fileID: 11400000, guid: ad448cb2399c44a0b22f81d04eff1f95, type: 2}
   - {fileID: 11400000, guid: ded0ba5c67714557b22f6b2e06d6eaa6, type: 2}
+  - {fileID: 11400000, guid: e3503e22d8414cc3baacca468f8d4aea, type: 2}
   _zoom: 1.2
   _zoomDuration: 0.5
   _selectionDisc: {fileID: 1367179158980152950}
