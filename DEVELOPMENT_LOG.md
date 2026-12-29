@@ -41,9 +41,8 @@
 **Date** : 2026-12-29
 
 ### 1. Barre de zoom
-- Refaite : 200 px de haut au lieu de 750, trait fin, `+` en haut et `-` en bas. Elle apparaît quand le zoom change et part 0,6 s après.
+- Refaite : 200 px de haut au lieu de 750, trait fin, `+` en haut et `-` en bas. Elle apparaît quand le zoom change et part dès qu'il s'arrête (`_hideDelay`, 0,05 s).
 - Le curseur donne le zoom en pour cent de la vue normale (100 %). Il devient rouge avec son texte dans la partie où l'image réagit aux chocs.
-- Un petit rectangle marque la vue qui montre toute la zone.
 - L'échelle est logarithmique : un cran de molette déplace toujours le curseur d'autant. Avant, tout le zoom de près tenait dans un petit bout de la barre.
 - `DevLog.0.0.6` et `DevLog.noyade` avaient une copie de l'ancienne barre par-dessus celle du prefab `Canvas`. Elle est retirée.
 

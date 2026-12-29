@@ -18,9 +18,6 @@ public class ZoomIndicator : MonoBehaviour
     [Tooltip("Part of the scale that is closer than the normal view.")]
     [SerializeField] private Line _closeTrack;
 
-    [Tooltip("Small zone, next to the view that shows the whole zone.")]
-    [SerializeField] private Transform _zoneMark;
-
     [Tooltip("The current view. It has the color of the part of the scale it is on.")]
     [SerializeField] private Disc _thumb;
 
@@ -35,7 +32,7 @@ public class ZoomIndicator : MonoBehaviour
     [SerializeField] private float _fadeDuration = 0.2f;
 
     [Tooltip("Time in seconds to wait after the last zoom change before fading out.")]
-    [SerializeField] private float _hideDelay = 0.6f;
+    [SerializeField] private float _hideDelay = 0.05f;
 
     private ShapeGroup _shapeGroup;
     private CanvasGroup _canvasGroup;
@@ -95,7 +92,6 @@ public class ZoomIndicator : MonoBehaviour
         float normalHeight = GetHeight(view, view.NormalViewSize);
         _closeTrack.Start = new Vector3(0f, normalHeight);
         _closeTrack.End = _track.End;
-        _zoneMark.localPosition = new Vector3(_zoneMark.localPosition.x, GetHeight(view, view.ZoneViewSize));
 
         float height = GetHeight(view, view.CurrentOrthoSize);
         Color color = CameraController.Proximity > 0.01f ? _closeTrack.Color : _track.Color;
