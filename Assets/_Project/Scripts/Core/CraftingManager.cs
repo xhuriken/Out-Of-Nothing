@@ -24,6 +24,12 @@ public class CraftingManager : MonoBehaviour
     [SerializeField] private LayerMask _ballLayerMask;
     [SerializeField] private List<CraftRecipeSO> _recipes;
 
+    [Header("Camera")]
+    [Tooltip("Size of the view when the first ball is selected: the camera zooms on it until there. 9.8 is the normal view, lower is closer. It never zooms out.")]
+    [SerializeField] private float _viewSize = 7.5f;
+    [Tooltip("Time the camera takes to go there, in seconds.")]
+    [SerializeField] private float _viewDuration = 0.5f;
+
     [Header("Visuals")]
     [SerializeField] private Disc _selectionDisc;
     [SerializeField] private CraftArc _craftArcPrefab;
@@ -312,6 +318,7 @@ public class CraftingManager : MonoBehaviour
             _selectionDisc.Radius = 0;
 
             AnimateDiscRadius(_maxRadius, _radiusGrowthDuration, Ease.OutBack);
+            CameraController.Instance?.ZoomOn(ball.transform.position, _maxRadius, _viewSize, _viewDuration);
         }
         else
         {

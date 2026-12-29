@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
@@ -72,6 +73,9 @@ public class OrangeBallBehavior : BallBehavior
     private Vector2 _direction;
     private BallEntity _me;
     private int _bonusPoints;
+
+    // Reused by the search of the bumpers, which runs at each physics step of a flight
+    private static readonly List<RaycastHit2D> _way = new List<RaycastHit2D>();
 
     /// <summary>
     /// Points won in a pinball. The black hole pays them.
@@ -264,7 +268,38 @@ public class OrangeBallBehavior : BallBehavior
     {
         TurnBackAtWalls(ball);
         PointFlames(_direction);
+        if (MeetsBumper(ball)) return;
+
         ball.Passport.RequestVelocity(_direction * _speed, PhysicsPriority.Behavior, VelocityMode.Override);
+    }
+
+    /// <summary>
+    /// Physics only sees a ball in a bumper where a step ends, and a rocket goes farther than the size of a bumper in one step.
+    /// So it looks for them on its way, until the first thing it would bounce on.
+    /// </summary>
+    /// <returns>True if a bumper takes the ball.</returns>
+    private bool MeetsBumper(BallEntity ball)
+    {
+        int layer = ball.gameObject.layer;
+        ContactFilter2D filter = new ContactFilter2D { useTriggers = true };
+        filter.SetLayerMask(Physics2D.GetLayerCollisionMask(layer));
+        Physics2D.CircleCast(ball.Rb.position, ball.ColliderRadius, _direction, filter, _way, _speed * Time.fixedDeltaTime);
+
+        foreach (RaycastHit2D hit in _way)
+        {
+            Collider2D collider = hit.collider;
+            if (collider.GetComponentInParent<BumperMachine>() is { } bumper)
+            {
+                bumper.Push(ball, Vector2.Dot(_direction, bumper.PushDirection) < 0f);
+                if (ball.IsProcessing) return true;
+                continue;
+            }
+
+            // Balls get out of its way. What it already touches is behind it: it just bounced there
+            bool isSolid = !collider.isTrigger && (collider.excludeLayers & (1 << layer)) == 0 && !collider.TryGetComponent(out BallEntity _);
+            if (isSolid && hit.distance > 0f) return false;
+        }
+        return false;
     }
 
     /// <summary>

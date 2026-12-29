@@ -24,6 +24,9 @@ public class CameraController : MonoBehaviour
     [Tooltip("How many times larger than the normal view the view is when the visuals are at their simplest. They lose their details little by little on the way.")]
     [SerializeField, Min(1.1f)] private float _simpleViewScale = 3f;
 
+    [Tooltip("How many times larger than the normal view the view is when the machines stop moving and the walls stop bending: they are too small to be seen.")]
+    [SerializeField, Min(1.2f)] private float _stillViewScale = 6f;
+
     [Tooltip("How far the camera can go past the walls of the zone from very close: 0 stops at the walls, 1 brings them to the middle of the screen. It goes less far when the view is larger, and stays centered at the largest one.")]
     [SerializeField, Range(0f, 1f)] private float _closeViewPastWalls = 0.75f;
 
@@ -46,6 +49,16 @@ public class CameraController : MonoBehaviour
 
     // Part of the world on the screen
     private Rect _view;
+
+    /// <summary>
+    /// Raised when the view gets so large that nobody sees the machines move, and when it comes back. See ShowsMotion.
+    /// </summary>
+    public static event System.Action ShowsMotionChanged;
+
+    /// <summary>
+    /// Says if the view is close enough to see the machines move. It is true when the scene has no camera controller.
+    /// </summary>
+    public static bool ShowsMotion { get; private set; } = true;
 
     // The shaders read it under this name
     private static readonly int SimplicityId = Shader.PropertyToID("_Simplicity");
@@ -81,6 +94,7 @@ public class CameraController : MonoBehaviour
 
         Instance = null;
         Shader.SetGlobalFloat(SimplicityId, 0f);
+        SetShowsMotion(true);
     }
 
     private void Update()
@@ -120,6 +134,15 @@ public class CameraController : MonoBehaviour
         Vector2 halfSize = new Vector2(_camera.orthographicSize * _camera.aspect, _camera.orthographicSize);
         _view = new Rect((Vector2)transform.position - halfSize, halfSize * 2f);
         Shader.SetGlobalFloat(SimplicityId, Simplicity);
+        SetShowsMotion(ViewScale < _stillViewScale);
+    }
+
+    private static void SetShowsMotion(bool isShown)
+    {
+        if (ShowsMotion == isShown) return;
+
+        ShowsMotion = isShown;
+        ShowsMotionChanged?.Invoke();
     }
 
     /// <summary>
@@ -161,24 +184,40 @@ public class CameraController : MonoBehaviour
         if (sizeOld < 0.001f) sizeOld = 0.001f;
 
         Vector2 offset = (Vector2)transform.position - focusPoint;
-        Vector3 targetCameraPos = focusPoint + offset * (newTargetOrthoSize / sizeOld);
-        targetCameraPos.z = transform.position.z;
+        MoveView(newTargetOrthoSize, focusPoint + offset * (newTargetOrthoSize / sizeOld), _smoothTime, Ease.OutQuad);
+    }
 
-        // Clamp the calculated target position within GameZone boundaries
-        Vector3 clampedTargetPos = ClampCameraPosition(targetCameraPos, newTargetOrthoSize);
+    /// <summary>
+    /// Zooms on a place of the world. It stays under the mouse, unless what is around it would leave the screen. Never zooms out.
+    /// </summary>
+    /// <param name="radius">Radius around the place that must fit in the view.</param>
+    /// <param name="viewSize">Orthographic size of the view at the end.</param>
+    public void ZoomOn(Vector2 place, float radius, float viewSize, float duration)
+    {
+        if (_camera == null || _targetOrthoSize <= viewSize) return;
 
-        _targetOrthoSize = newTargetOrthoSize;
+        Vector2 position = place + ((Vector2)transform.position - place) * (viewSize / _camera.orthographicSize);
+        Vector2 room = Vector2.Max(new Vector2(viewSize * _camera.aspect, viewSize) - Vector2.one * radius, Vector2.zero);
+        position = Vector2.Max(place - room, Vector2.Min(place + room, position));
+        MoveView(viewSize, position, duration, Ease.OutCubic);
+    }
 
-        // Smoothly animate the transition using DOTween (both orthographic size and position)
+    /// <summary>
+    /// Smoothly brings the view to a size and a place, within the GameZone boundaries.
+    /// </summary>
+    private void MoveView(float orthoSize, Vector2 position, float duration, Ease ease)
+    {
+        _targetOrthoSize = orthoSize;
+
         DOTween.Kill(_camera);
         DOTween.Kill(transform);
 
-        _camera.DOOrthoSize(_targetOrthoSize, _smoothTime)
-            .SetEase(Ease.OutQuad)
+        _camera.DOOrthoSize(orthoSize, duration)
+            .SetEase(ease)
             .SetTarget(_camera);
 
-        transform.DOMove(clampedTargetPos, _smoothTime)
-            .SetEase(Ease.OutQuad)
+        transform.DOMove(ClampCameraPosition(new Vector3(position.x, position.y, transform.position.z), orthoSize), duration)
+            .SetEase(ease)
             .SetTarget(transform);
     }
 
@@ -193,6 +232,7 @@ public class CameraController : MonoBehaviour
         if (Mouse.current.middleButton.wasPressedThisFrame)
         {
             _isPanning = true;
+            DOTween.Kill(transform); // The hand of the player is stronger than a zoom that still moves the view
             _dragStartMousePos = Mouse.current.position.ReadValue();
             _dragStartCameraPos = transform.position;
         }

@@ -72,7 +72,7 @@ public class ElasticGround : MonoBehaviour
 
     private void Add(Vector2 center, Vector2 push)
     {
-        if (!CameraController.IsInView(center, _minRadius + _extraRadius)) return;
+        if (!CameraController.ShowsMotion || !CameraController.IsInView(center, _minRadius + _extraRadius)) return;
 
         // Take the place of the weakest swing: a small impact never stops a big one
         int weakest = 0;

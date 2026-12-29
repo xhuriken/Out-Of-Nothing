@@ -118,6 +118,47 @@ public class OrangeBallTests : BallPlayModeTests
     }
 
     [UnityTest]
+    public IEnumerator Bumper_NeverMissesIt()
+    {
+        BumperMachine bumper = Create("Machines/Bumper", new Vector2(20f, 0f)).GetComponent<BumperMachine>();
+        bumper.transform.rotation = Quaternion.Euler(0f, 0f, 180f);
+        BallEntity ball = Spawn(Orange);
+        var rocket = (OrangeBallBehavior)ball.Behavior;
+
+        // Across the bumper, from its middle to its tip, from places that do not end their steps at the same points
+        for (int i = 0; i < 24; i++)
+        {
+            ball.Passport.SetLockState(true);
+            yield return Play(0.25f);
+            ball.transform.position = new Vector3(20f + Mathf.Lerp(-0.7f, 0.7f, i % 4 / 3f), -8f - i * 0.17f);
+            ball.Passport.SetLockState(false);
+            yield return Play(0.05f);
+            rocket.Launch(ball, Vector2.up);
+            bool isTaken = false;
+            for (float end = Time.time + 0.35f; Time.time < end && !isTaken; isTaken = ball.IsProcessing) yield return null;
+            Assert.IsTrue(isTaken, $"flight {i} went through");
+            while (ball.IsProcessing) yield return null;
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator Bumper_TakesItBackFromACloseWall()
+    {
+        BoxCollider2D wall = new GameObject("Wall").AddComponent<BoxCollider2D>();
+        wall.size = new Vector2(10f, 1f);
+        wall.transform.position = new Vector3(0f, -3f);
+        BallEntity ball = Spawn(Orange);
+        yield return Play(0.1f);
+        Create("Machines/Bumper");
+
+        for (float end = Time.time + 3f; Time.time < end;)
+        {
+            yield return null;
+            Assert.Less(ball.Rb.position.y, 1.5f, "it went through the bumper");
+        }
+    }
+
+    [UnityTest]
     public IEnumerator LastClick_DuplicatesIt()
     {
         BallEntity ball = Spawn(Orange);

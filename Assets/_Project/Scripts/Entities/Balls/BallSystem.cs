@@ -58,9 +58,10 @@ public class BallSystem : MonoBehaviour
     private void Update()
     {
         float deltaTime = Time.deltaTime;
+        float visibility = 1f - CameraController.Simplicity;
         for (int i = 0; i < _balls.Count; i++)
         {
-            _balls[i].Jelly.Animate(deltaTime);
+            _balls[i].Jelly.Animate(deltaTime, visibility);
         }
     }
 }

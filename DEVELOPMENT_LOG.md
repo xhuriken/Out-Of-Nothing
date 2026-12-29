@@ -13,6 +13,27 @@
 
 
 
+## [2026-12-29] - Animations coupées de loin, zoom du craft, arcs qui frappent, OrangeBall et bumpers
+**Date** : 2026-12-29
+
+### 1. Ce qui s'arrête de loin
+- Deux réglages sur le `CameraController` de la caméra : `Simple View Scale` (3) et `Still View Scale` (6). Ils disent combien de fois la vue est plus grande que la vue normale.
+- Entre 1 et 3, le rebond gélatineux des boules diminue, puis s'arrête. Les particules de clic se font plus rares, comme celles de duplication. Le deuxième matériau des éclairs, qui déforme ce qu'il y a derrière et copie tout l'écran, est retiré.
+- À partir de 6, les `Animator` des machines s'arrêtent dans la pose où ils sont, donc rien ne saute. Ils repartent de là quand on se rapproche. Les murs ne plient plus et les bumpers ne grossissent plus.
+
+### 2. Zoom du craft
+- Quand on sélectionne la première boule, la caméra zoome un peu vers elle. La boule reste sous la souris, et tout le cercle de craft tient à l'écran.
+- Réglages sur le prefab `CraftingManager`, partie Camera : `View Size` (7,5 ; la vue normale est à 9,8) et `View Duration` (0,5 s). La caméra ne dézoome jamais.
+
+### 3. Arcs électriques
+- Quand le courant arrive dans un lien, l'arc part d'un nœud et frappe l'autre en 0,14 s, blanc et plus large. Un lien sans courant reste gris et discret. Un arc perdu casse au milieu, et ses deux moitiés rentrent dans leurs nœuds en 0,2 s.
+- `ElectricLinks` retient les liens affichés. Réglages sur le prefab `ElectricArcs`, partie Strike and break.
+
+### 4. OrangeBall
+- Elle était déjà en collision continue, mais un bumper est un trigger, et Unity ne cherche les triggers qu'à la fin de chaque pas. À 60 de vitesse, elle avance de 1,2 par pas, donc elle pouvait sauter le bout d'un bumper. Elle cherche maintenant les bumpers sur son chemin.
+- Un bumper ignorait aussi une boule pendant 0,2 s après l'avoir lancée. Une fusée qui revenait d'un mur proche passait à travers.
+
+
 ## [2026-12-29] - TestUsines : usines à boules jaunes, flippers et tout le contenu du jeu
 **Date** : 2026-12-29
 

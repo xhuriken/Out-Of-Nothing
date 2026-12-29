@@ -139,7 +139,7 @@ public class RedMaterialisatorMachine : MachineEntity, IEnergyConsumer
 
     private void TriggerSpawnSequence()
     {
-        if (_animator != null && IsOnScreen)
+        if (_animator != null && ShowsMotion)
         {
             _animator.speed = _animationSpeed * Efficiency;
             _animator.SetTrigger(_spawnTriggerName);

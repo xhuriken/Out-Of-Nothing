@@ -84,9 +84,11 @@ public class EnergyManagerTests
         for (int i = 0; i < 10; i++) yield return null;
         Assert.That(ShownArcs(), Is.EqualTo(3));
 
-        // A ball that goes back to the pool takes its two arcs with it, without waiting for a tick
+        // A ball that goes back to the pool breaks its two arcs in halves, without waiting for a tick
         BallPoolManager.Instance.ReleaseBall(nearCable);
         yield return null;
+        Assert.That(ShownArcs(), Is.EqualTo(5));
+        for (int i = 0; i < 15; i++) yield return null;
         Assert.That(ShownArcs(), Is.EqualTo(1));
         Assert.That((nearCable.Behavior as YellowBallBehavior).CurrentNetwork, Is.Null);
 
@@ -98,8 +100,7 @@ public class EnergyManagerTests
         Assert.That(machine.CurrentEnergy, Is.EqualTo(energy));
 
         Object.Destroy(machine.gameObject);
-        yield return null;
-        yield return null;
+        for (int i = 0; i < 15; i++) yield return null;
         Assert.That(ShownArcs(), Is.EqualTo(0));
 
         Time.captureDeltaTime = 0f;

@@ -106,7 +106,8 @@ public class BallJellyBounce : MonoBehaviour
     /// <summary>
     /// Moves the spring and squishes the visual (stretch X, squash Y). Does nothing when the ball is still.
     /// </summary>
-    public void Animate(float deltaTime)
+    /// <param name="visibility">Part of the squash that shows: 1 in the normal view, 0 from so far that nobody sees it. The spring stops there.</param>
+    public void Animate(float deltaTime, float visibility)
     {
         if (_spring == Vector2.zero) return;
 
@@ -118,10 +119,10 @@ public class BallJellyBounce : MonoBehaviour
         float remaining = Mathf.Exp(-SpringDamping * step);
         _spring = new Vector2(_spring.x * cos - _spring.y * sin, _spring.x * sin + _spring.y * cos) * remaining;
 
-        if (_spring.sqrMagnitude < StillSquash * StillSquash) _spring = Vector2.zero;
+        if (visibility == 0f || _spring.sqrMagnitude < StillSquash * StillSquash) _spring = Vector2.zero;
 
         // Impacts in a row never squash more than the strongest one
-        float squash = Mathf.Clamp(_spring.y, -_maxJellyPunch, _maxJellyPunch);
+        float squash = Mathf.Clamp(_spring.y, -_maxJellyPunch, _maxJellyPunch) * visibility;
         _targetTransform.localScale = new Vector3(1f + squash, 1f - squash, 1f);
     }
 

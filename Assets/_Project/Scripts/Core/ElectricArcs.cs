@@ -21,6 +21,14 @@ public class ElectricArcs : MonoBehaviour
     [Tooltip("Thickness of the thread at its two ends, compared to its middle. Under 1, the arc ends in a point.")]
     [SerializeField, Min(0f)] private float _endThickness = 2.6f;
 
+    [Header("Strike and break")]
+    [Tooltip("Time a new arc takes to go from one node to the other, in seconds.")]
+    [SerializeField, Min(0.01f)] private float _strikeDuration = 0.14f;
+    [Tooltip("Time a lost arc takes to break in its middle and go back to its two nodes, in seconds.")]
+    [SerializeField, Min(0.01f)] private float _breakDuration = 0.2f;
+    [Tooltip("Width a new arc adds when it strikes. It is white too, and both go away before its end.")]
+    [SerializeField, Min(0f)] private float _strikeWidth = 1f;
+
     [Header("Colors")]
     [SerializeField] private Color _activeColor = new Color(1f, 0.9f, 0f, 1f); // Golden Yellow
     [SerializeField] private Color _waitingColor = new Color(0.5f, 0.5f, 0.5f, 0.6f); // Neutral Gray
@@ -54,12 +62,25 @@ public class ElectricArcs : MonoBehaviour
 
     private Mesh _mesh;
     private MeshRenderer _renderer;
+    private Material[] _materials;
+    private Material[] _farMaterials;
+    private bool _isFar;
     private ArcVertex[] _vertices = new ArcVertex[0];
 
     /// <summary>
     /// Number of arcs added since the last Clear().
     /// </summary>
     public int Count { get; private set; }
+
+    /// <summary>
+    /// Time a new arc takes to go from one node to the other.
+    /// </summary>
+    public float StrikeDuration => _strikeDuration;
+
+    /// <summary>
+    /// Time a lost arc takes to break.
+    /// </summary>
+    public float BreakDuration => _breakDuration;
 
     private int VerticesPerArc => _segmentCount * 2;
     private int IndicesPerArc => (_segmentCount - 1) * 6;
@@ -68,6 +89,8 @@ public class ElectricArcs : MonoBehaviour
     {
         _renderer = GetComponent<MeshRenderer>();
         _renderer.enabled = false;
+        _materials = _renderer.sharedMaterials;
+        _farMaterials = new[] { _materials[_materials.Length - 1] };
         _mesh = new Mesh { name = "Electric Arcs", bounds = AlwaysVisible };
         _mesh.MarkDynamic();
         GetComponent<MeshFilter>().sharedMesh = _mesh;
@@ -97,7 +120,9 @@ public class ElectricArcs : MonoBehaviour
     /// <param name="to">Second node.</param>
     /// <param name="isActive">True if energy flows: the arc is golden and moves. Else it is gray and straight.</param>
     /// <param name="seed">Gives the arc its own path. It must be the same at each frame.</param>
-    public void Add(in EnergyTopology.Node from, in EnergyTopology.Node to, bool isActive, int seed)
+    /// <param name="growth">Part of the arc that is there, from 0 to 1.</param>
+    /// <param name="isBreaking">True if the arc is lost: it leaves from its middle. Else it strikes from the first node.</param>
+    public void Add(in EnergyTopology.Node from, in EnergyTopology.Node to, bool isActive, int seed, float growth, bool isBreaking)
     {
         // The arc becomes transparent, then thin, as the nodes move away from each other
         float strength = Mathf.Clamp01(1f - Vector2.Distance(from.Position, to.Position) / (from.LinkRadius + to.LinkRadius));
@@ -106,7 +131,44 @@ public class ElectricArcs : MonoBehaviour
 
         // It goes from the edge of a node to the edge of the other one
         Vector2 direction = (to.Position - from.Position).normalized;
-        Add(from.Position + direction * from.BodyRadius, to.Position - direction * to.BodyRadius, color, Mathf.Clamp01(strength / 0.2f), isActive, seed);
+        Vector2 start = from.Position + direction * from.BodyRadius;
+        Vector2 end = to.Position - direction * to.BodyRadius;
+        float width = Mathf.Clamp01(strength / 0.2f);
+
+        if (isBreaking)
+        {
+            float half = growth * 0.5f;
+            width *= growth;
+            Add(start, Vector2.Lerp(start, end, half), color, width, isActive, seed);
+            FadeTip(isSecondEnd: true);
+            Add(Vector2.Lerp(end, start, half), end, color, width, isActive, seed + 1);
+            FadeTip(isSecondEnd: false);
+            return;
+        }
+
+        if (isActive)
+        {
+            color = Color.Lerp(Color.white, color, growth);
+            width *= 1f + _strikeWidth * (1f - growth);
+        }
+        Add(start, Vector2.Lerp(start, end, growth), color, width, isActive, seed);
+        if (growth < 1f) FadeTip(isSecondEnd: true);
+    }
+
+    /// <summary>
+    /// Fades the last arc towards an end that touches nothing, so it does not look cut with scissors.
+    /// </summary>
+    private void FadeTip(bool isSecondEnd)
+    {
+        const float Length = 0.4f; // Part of the arc
+        int first = (Count - 1) * VerticesPerArc;
+        for (int i = 0; i < VerticesPerArc; i++)
+        {
+            float place = i / 2 / (_segmentCount - 1f);
+            float fade = Mathf.Clamp01((isSecondEnd ? 1f - place : place) / Length);
+            ref Color32 color = ref _vertices[first + i].Color;
+            color.a = (byte)(color.a * fade);
+        }
     }
 
     /// <summary>
@@ -142,6 +204,14 @@ public class ElectricArcs : MonoBehaviour
     {
         _renderer.enabled = Count > 0;
         if (Count == 0) return;
+
+        // The last material draws the arcs. The one before, if any, bends what is behind them: it needs a copy of the screen, so it leaves once its shader has faded it out
+        bool isFar = CameraController.Simplicity >= 1f;
+        if (isFar != _isFar)
+        {
+            _isFar = isFar;
+            _renderer.sharedMaterials = isFar ? _farMaterials : _materials;
+        }
 
         int vertexCount = Count * VerticesPerArc;
         _mesh.SetVertexBufferData(_vertices, 0, 0, vertexCount, 0, NoCheck);

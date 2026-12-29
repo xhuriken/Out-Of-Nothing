@@ -35,6 +35,11 @@ public class BumperMachine : MachineEntity
 
     public override bool IsDemanding => false;
 
+    /// <summary>
+    /// Direction the balls leave in.
+    /// </summary>
+    public Vector2 PushDirection => _pushDirectionMode == BumperPushDirection.BumperFacingUp ? transform.up : -transform.up;
+
     protected override void OnDrawGizmos()
     {
         // Bumper doesn't need energy connection radius gizmo, so we override it to do nothing.
@@ -62,7 +67,8 @@ public class BumperMachine : MachineEntity
     /// <summary>
     /// Brings the ball to the center of the bumper, then throws it.
     /// </summary>
-    private void Push(BallEntity ball)
+    /// <param name="isComingBack">True if the ball surely comes back from its last push: it needs no cooldown.</param>
+    public void Push(BallEntity ball, bool isComingBack = false)
     {
         if (ball.IsUnmovable) return;
 
@@ -70,10 +76,10 @@ public class BumperMachine : MachineEntity
         if (ball.IsProcessing && ball.IsDuplicating) return;
         if (CraftingManager.Instance != null && CraftingManager.Instance.OwnsBall(ball)) return;
 
-        if (WasJustPushed(ball)) return; // Cooldown active, prevent double-push
+        if (WasJustPushed(ball) && !isComingBack) return; // Cooldown active, prevent double-push
         _recentPushes.Add((ball, Time.time));
 
-        if (IsOnScreen) PlayBump();
+        if (ShowsMotion) PlayBump();
 
         // The player cannot hold it back
         GameInputManager.Instance?.ForceDrop(ball);
@@ -89,7 +95,7 @@ public class BumperMachine : MachineEntity
             .SetRecyclable(true)
             .OnComplete(() =>
             {
-                Vector2 pushDirection = _pushDirectionMode == BumperPushDirection.BumperFacingUp ? transform.up : -transform.up;
+                Vector2 pushDirection = PushDirection;
                 ball.Throw(pushDirection * _repulsionForce);
                 ball.Behavior?.OnBumped(ball, pushDirection);
             });

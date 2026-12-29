@@ -99,6 +99,62 @@ public class CameraZoomTests : InputPlayModeBench
     }
 
     [UnityTest]
+    public IEnumerator MachinesStopMovingFromFar_ThenGoOnFromThere()
+    {
+        yield return CreateView(9.8f);
+        Animator generator = Spawn<Animator>("Prefabs/Machines/GeneratorMachine.prefab");
+        generator.cullingMode = AnimatorCullingMode.AlwaysAnimate; // Tests do not always draw
+        Transform antenna = generator.transform.Find("antenna/antenna1");
+        yield return Wait(0.37f);
+        Assert.That(generator.enabled, Is.True);
+
+        _camera.orthographicSize = 9.8f * 7f;
+        yield return null;
+        yield return null;
+        Vector3 still = antenna.localPosition;
+        Assert.That(still.y, Is.Not.Zero, "in the middle of its move");
+        yield return Wait(0.5f);
+        Assert.That(antenna.localPosition, Is.EqualTo(still));
+
+        Animator late = Spawn<Animator>("Prefabs/Machines/GeneratorMachine.prefab");
+        yield return null;
+        Assert.That(late.enabled, Is.False, "a machine that arrives from far is still too");
+
+        float time = generator.GetCurrentAnimatorStateInfo(0).normalizedTime;
+        _camera.orthographicSize = 9.8f;
+        yield return null;
+        yield return null;
+        Assert.That(late.enabled, Is.True);
+        Assert.That(generator.GetCurrentAnimatorStateInfo(0).normalizedTime - time, Is.InRange(0f, 0.1f), "it does not start again");
+    }
+
+    [UnityTest]
+    public IEnumerator ZoomOnAPlaceKeepsItUnderTheMouse_AndNeverZoomsOut()
+    {
+        yield return CreateView(20f);
+        Vector2 place = new Vector2(8f, -3f);
+        Vector2 screen = _camera.WorldToViewportPoint(place);
+        CameraController.Instance.ZoomOn(place, 2f, 7.5f, 0.2f);
+        yield return Wait(0.1f);
+        Assert.That(((Vector2)_camera.WorldToViewportPoint(place) - screen).magnitude, Is.LessThan(0.01f));
+        yield return Wait(0.3f);
+        Assert.That(_camera.orthographicSize, Is.EqualTo(7.5f).Within(0.01f));
+
+        // Closer already: nothing moves
+        CameraController.Instance.ZoomOn(place, 2f, 12f, 0.1f);
+        yield return Wait(0.3f);
+        Assert.That(_camera.orthographicSize, Is.EqualTo(7.5f).Within(0.01f));
+
+        // A place on the edge of the screen comes in with what is around it
+        CameraController.Instance.AnimateOrthoSize(20f, 0.05f);
+        yield return Wait(0.2f);
+        place = (Vector2)_camera.transform.position + new Vector2(0f, 19f);
+        CameraController.Instance.ZoomOn(place, 4f, 7.5f, 0.1f);
+        yield return Wait(0.3f);
+        Assert.That(place.y + 4f, Is.LessThan(_camera.transform.position.y + 7.51f));
+    }
+
+    [UnityTest]
     public IEnumerator ViewGoesPastTheZone()
     {
         yield return CreateView(10f);

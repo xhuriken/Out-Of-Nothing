@@ -640,14 +640,16 @@ public class BallEntity : MonoBehaviour, IDraggable
     }
 
     /// <summary>
-    /// Throws the particles of a duplication or of an explosion. The farther the view, the fewer balls do it: they are too small to be seen.
+    /// Throws the particles of a duplication or of an explosion.
     /// </summary>
-    public void PlayDuplicationParticles()
+    public void PlayDuplicationParticles() => PlayIfVisible(_particlesDuplicate);
+
+    /// <summary>
+    /// The farther the view, the fewer balls throw their particles: they are too small to be seen.
+    /// </summary>
+    private static void PlayIfVisible(ParticleSystem particles)
     {
-        if (_particlesDuplicate != null && Random.value >= CameraController.Simplicity)
-        {
-            _particlesDuplicate.Play();
-        }
+        if (particles != null && Random.value >= CameraController.Simplicity) particles.Play();
     }
 
     public void PerformDefaultClick()
@@ -656,7 +658,7 @@ public class BallEntity : MonoBehaviour, IDraggable
         transform.localScale = Vector3.one;
         this.transform.DOScale(Vector3.one * 0.90f, _data.clickCooldown)
                       .From().SetEase(Ease.InOutElastic).SetTarget(this);
-        _particlesClick.Play();
+        PlayIfVisible(_particlesClick);
     }
 
     #endregion

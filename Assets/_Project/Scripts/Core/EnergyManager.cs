@@ -26,7 +26,7 @@ public class EnergyManager : MonoBehaviour
     // _networks[i] is the network i of the topology. The list only grows: networks are filled again, not replaced.
     private readonly List<EnergyNetwork> _networks = new List<EnergyNetwork>();
 
-    private ElectricArcs _arcs;
+    private ElectricLinks _links;
     private int _shownLinksVersion;
     private float _nextArcRefresh;
 
@@ -48,7 +48,7 @@ public class EnergyManager : MonoBehaviour
         }
 
         Instance = this;
-        _arcs = Instantiate(_arcPrefab, transform);
+        _links = new ElectricLinks(Instantiate(_arcPrefab, transform));
     }
 
     /// <summary>
@@ -82,7 +82,7 @@ public class EnergyManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Unregisters a node. Its arcs disappear at once, the networks follow on the next PowerTick.
+    /// Unregisters a node. Its arcs break at once, the networks follow on the next PowerTick.
     /// </summary>
     public void UnregisterNode(IEnergyNode node)
     {
@@ -165,15 +165,15 @@ public class EnergyManager : MonoBehaviour
         if (refresh) _nextArcRefresh = Time.time + ArcRefreshPeriod;
 
         // In the meantime, the arcs only follow what changes. The graphics card moves them by itself
-        if (!refresh && !_isDragging && !_haveNodesMoved && _shownLinksVersion == _topology.LinksVersion) return;
+        if (!refresh && !_isDragging && !_haveNodesMoved && !_links.IsAnimating && _shownLinksVersion == _topology.LinksVersion) return;
 
         _haveNodesMoved = false;
         _shownLinksVersion = _topology.LinksVersion;
 
-        _arcs.Clear();
+        _links.Begin();
         DrawLinks();
         if (_isDragging) DrawPreview();
-        _arcs.Show();
+        _links.End();
     }
 
     private void DrawLinks()
@@ -186,7 +186,6 @@ public class EnergyManager : MonoBehaviour
 
             // The preview draws the arcs of the nodes in the player's hand
             if (first.IsDragged || second.IsDragged) continue;
-            if (!CameraController.IsInView(first.Position, first.LinkRadius + second.LinkRadius)) continue;
 
             DrawLink(link, _networks[first.Network].IsActive);
         }
@@ -215,8 +214,8 @@ public class EnergyManager : MonoBehaviour
 
         // The arc starts on the side the energy comes from: the nearest to a generator, and never a machine that takes it
         bool isReversed = first.Kind == EnergyTopology.Kind.Consumer || first.DistanceToSource > second.DistanceToSource;
-        if (isReversed) _arcs.Add(second, first, isActive, seed);
-        else _arcs.Add(first, second, isActive, seed);
+        if (isReversed) _links.Add(_nodes[link.B], second, _nodes[link.A], first, isActive, seed);
+        else _links.Add(_nodes[link.A], first, _nodes[link.B], second, isActive, seed);
     }
 
     private bool IsPowered(int index)

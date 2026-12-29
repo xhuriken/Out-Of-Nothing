@@ -32,6 +32,7 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     [SerializeField] protected float _currentEnergy;
     private Rigidbody2D _rb;
     private bool _isAttracted;
+    private Animator[] _animators;
 
     // Every machine is drawn within this distance of its center
     private const float LookRadius = 4f;
@@ -78,6 +79,11 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     /// </summary>
     protected bool IsOnScreen => CameraController.IsInView(transform.position, LookRadius);
 
+    /// <summary>
+    /// True if the player can see the machine move: it is on the screen, and not too far.
+    /// </summary>
+    protected bool ShowsMotion => CameraController.ShowsMotion && IsOnScreen;
+
     // Only machines that take or give energy belong to the grid and act on ticks
     private bool UsesEnergy => this is IEnergyConsumer || this is IEnergyProducer;
 
@@ -105,6 +111,7 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
         _rb = GetComponent<Rigidbody2D>();
         PhysicsCollider = GetComponent<Collider2D>();
         _captureHandler = GetComponent<BallCaptureHandler>();
+        _animators = GetComponentsInChildren<Animator>(true);
     }
 
     /// <summary>
@@ -112,6 +119,11 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     /// </summary>
     protected virtual void OnEnable()
     {
+        if (_animators.Length > 0)
+        {
+            CameraController.ShowsMotionChanged += RunAnimators;
+            RunAnimators();
+        }
         if (!UsesEnergy) return;
 
         EnergyManager.Instance?.RegisterNode(this);
@@ -123,6 +135,7 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     /// </summary>
     protected virtual void OnDisable()
     {
+        CameraController.ShowsMotionChanged -= RunAnimators;
         EnergyManager.Instance?.UnregisterNode(this);
         if (PowerTickManager.Instance != null) PowerTickManager.Instance.OnPowerTick -= HandleTick;
 
@@ -141,6 +154,14 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
                 Destroy(ball.gameObject);
             }
         }
+    }
+
+    /// <summary>
+    /// From far, the animations stop where they are, so nothing jumps. They go on from there when the view comes back.
+    /// </summary>
+    private void RunAnimators()
+    {
+        foreach (Animator animator in _animators) animator.enabled = CameraController.ShowsMotion;
     }
 
     private void HandleTick()
