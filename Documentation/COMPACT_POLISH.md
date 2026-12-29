@@ -22,7 +22,7 @@ C'est codé et testé. Personne n'a encore jugé le résultat en jouant : commen
 - Le mur la renvoie toujours à 25. Elle ne s'arrête donc jamais toute seule.
 - Son noyau penche vers le mur et continue sur sa lancée au choc.
 - Elle garde son mur tant qu'un autre n'est pas plus proche de 4 unités : lancée plus loin que le milieu, elle retombe d'où elle vient.
-- Elle tire le relief du fond vers elle et le traîne derrière elle (`GroundWeight`). Autour d'elle le fond est noir, seules les crêtes sortent en gris. C'est le fond lui-même qui se déforme, rien n'est posé par-dessus.
+- Elle tire le relief du fond vers elle et le traîne derrière elle (`GroundWeight`). Autour d'elle le fond est noir, seules les crêtes sortent en gris. Plus elle va vite, plus la trace s'allonge en queue de comète. C'est le fond lui-même qui se déforme, rien n'est posé par-dessus.
 
 **Piston** (`PistonHead` pour le plateau, `PistonMachine` pour l'énergie)
 - Pas de joint : le plateau suit un rail, avec un ressort écrit dans le script.
@@ -64,7 +64,7 @@ C'est codé et testé. Personne n'a encore jugé le résultat en jouant : commen
 | Sortie de la YellowBall | prefab `PistonMachine` | `_ejectionForce` | 10 |
 | Électricité du piston | prefab `PistonMachine`, enfant `Electricity` | `_hitSparks`, `_ejectionSparks`, `_flashRadius`, `_kick` | 4 / 8 / 0,7 / 0,07 |
 | Changement de mur | prefab `BrownBall` | `_wallChangeDistance` | 4 |
-| Fond autour de la BrownBall | prefab `BrownBall`, `GroundWeight` | `_radius`, `_pull`, `_returnTime`, `_light`, `_lightStrength`, `_lightFade`, `_shade` | 2,2 / 1 / 0,16 / gris / 0,8 / 1,2 / 1 |
+| Fond autour de la BrownBall | prefab `BrownBall`, `GroundWeight` | `_radius`, `_pull`, `_returnTime`, `_light`, `_lightStrength`, `_lightFade`, `_shade` | 1,2 / 0,9 / 0,28 / gris / 0,7 / 0,9 / 1 |
 | Fond autour du trou noir | prefab `BlackHole`, `GroundWeight` | `_pull`, `_light`, `_lightStrength`, `_lightFade` | 1 / gris violet / 0,9 / 3,8 |
 | Murs élastiques | prefab `BallPoolManager`, enfant `ElasticGround` | `_give`, `_maxDepth`, `_minRadius`, `_extraRadius`, `_frequency`, `_duration` | 0,006 / 0,7 / 1 / 2 / 4 / 0,6 |
 | Dézoom | `CameraController` | `_maxDezoomScale`, `_closeViewPastWalls` | 1,6 / 0,75 |

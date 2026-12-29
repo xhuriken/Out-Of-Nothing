@@ -57,7 +57,7 @@ public class BallEntity : MonoBehaviour, IDraggable
     [Tooltip("The ease function used for the scale recovery.")]
     private Ease _scaleEase = Ease.OutElastic;
 
-    private float _lastClickTime;
+    private float _lastClickTime = float.NegativeInfinity; // Nobody clicked it yet
     private int _currentClickCount;
     private Rigidbody2D _rb;
     private CircleCollider2D _collider;
@@ -227,7 +227,7 @@ public class BallEntity : MonoBehaviour, IDraggable
         _rb.linearVelocity = Vector2.zero;
         _rb.angularVelocity = 0f;
         _currentClickCount = 0;
-        _lastClickTime = 0f;
+        _lastClickTime = float.NegativeInfinity;
         _isBeingDragged = false;
         IsAttracted = false;
     }

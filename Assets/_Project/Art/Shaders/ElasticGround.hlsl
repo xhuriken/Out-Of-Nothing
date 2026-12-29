@@ -29,11 +29,12 @@ float2 GetShockOffset (float2 world)
     return offset;
 }
 
-// Offset of a place from the way a body just made: x and y, then how far back on that way (0: at the body, 1: at the end)
-float3 GetWayOffset (float2 fromBody, float2 trail)
+// Offset of a place from the way a body just made: x and y, then how much of the body is left there (1: at the body, 0: at the end).
+// A way shorter than the radius does not go down to 0, or a slow body would cut the ground in two
+float3 GetWayOffset (float2 fromBody, float2 trail, float radius)
 {
     float back = saturate(-dot(fromBody, trail) / max(dot(trail, trail), 0.0001));
-    return float3(fromBody + trail * back, back);
+    return float3(fromBody + trail * back, 1 - back * saturate(length(trail) / radius));
 }
 
 // Finds what part of the ground shows at a place. World to UV: the ground is Size units wide around the center of the world
@@ -52,8 +53,8 @@ void BendGround_float (float3 World, float Size, out float2 UV)
         place += fromBody * (shape.y * falloff);
 
         // It drags the ground along its way. Under a half, or the ground would fold on itself
-        float3 way = GetWayOffset(fromBody, trail);
-        place -= trail * (0.4 * GroundFalloff(way.xy, shape.x) * (1 - way.z) * (1 - way.z));
+        float3 way = GetWayOffset(fromBody, trail, shape.x);
+        place -= trail * (0.4 * GroundFalloff(way.xy, shape.x) * way.z * way.z);
     }
     UV = place / Size + 0.5;
 }
@@ -68,8 +69,9 @@ void LightGround_float (float3 World, float Hills, float3 Color, out float3 Out)
         float4 shape = _WeightShapes[i];
         if (shape.x <= 0) continue;
 
-        float3 way = GetWayOffset(World.xy - _WeightPlaces[i].xy, _WeightPlaces[i].zw);
-        float near = smoothstep(shape.x, shape.x - shape.z, length(way.xy)) * (1 - way.z);
+        // It ends in a point behind a fast body
+        float3 way = GetWayOffset(World.xy - _WeightPlaces[i].xy, _WeightPlaces[i].zw, shape.x);
+        float near = smoothstep(shape.x, shape.x - shape.z, length(way.xy) / max(sqrt(way.z), 0.01)) * way.z;
         Out *= 1 - near * shape.w;
         Out = lerp(Out, _WeightLights[i].rgb, saturate(near * relief * _WeightLights[i].a));
     }

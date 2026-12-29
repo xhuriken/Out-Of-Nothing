@@ -30,7 +30,7 @@
 
 ### 3. BrownBall et trou noir dans le fond
 - Plus de sprite posé par-dessus : `TextureBackground.shadergraph` lit la liste des corps lourds (`GroundWeight`) et déforme son propre relief. `ElasticGround.hlsl` contient le calcul, `ElasticGround` envoie les valeurs.
-- La BrownBall tire le relief vers elle, et le traîne derrière quand elle bouge. Autour d'elle le fond est noir, seules les crêtes sortent en gris. Le trou noir le tire et l'éclaire, sans le faire tourner, jusqu'où il attire les boules.
+- La BrownBall tire le relief vers elle, et le traîne derrière quand elle bouge. Autour d'elle le fond est noir, seules les crêtes sortent en gris, avec une queue de comète quand elle va vite. L'effet n'est plus coupé en deux quand elle est presque arrêtée. Le trou noir le tire et l'éclaire, sans le faire tourner, jusqu'où il attire les boules.
 - Seize corps et seize chocs au maximum à la fois. Supprimés : `HeavyWake.shader`, `HeavyLens.mat`, `HeavyWake.mat`, `BhAttack.mat`.
 
 ### 4. YellowBall
@@ -43,6 +43,7 @@
 - Sortie de la YellowBall : 8 étincelles au lieu de 90, une petite lueur, un léger recul.
 
 ### 6. Tests
+- Une boule jamais cliquée n'a plus de cooldown au tout début du jeu. Ça faisait échouer deux tests de la YellowBall de temps en temps.
 - Nouveaux dans `BallImpactTests` : le mur plie plus sous une BrownBall puis revient droit, le fond suit la BrownBall, la YellowBall part plus vite à chaque clic. Dans `PistonTests` : une boîte vide ne se charge pas.
 - Le rendu a été jugé sur des images de `DevLog.0.0.7`, pas en jouant.
 
