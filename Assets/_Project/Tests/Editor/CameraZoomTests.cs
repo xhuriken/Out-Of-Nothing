@@ -134,24 +134,24 @@ public class CameraZoomTests : InputPlayModeBench
         yield return CreateView(20f);
         Vector2 place = new Vector2(8f, -3f);
         Vector2 screen = _camera.WorldToViewportPoint(place);
-        CameraController.Instance.ZoomOn(place, 2f, 7.5f, 0.2f);
+        CameraController.Instance.ZoomOn(place, 2f, 0.25f, 0.2f);
         yield return Wait(0.1f);
         Assert.That(((Vector2)_camera.WorldToViewportPoint(place) - screen).magnitude, Is.LessThan(0.01f));
         yield return Wait(0.3f);
-        Assert.That(_camera.orthographicSize, Is.EqualTo(7.5f).Within(0.01f));
+        Assert.That(_camera.orthographicSize, Is.EqualTo(15f).Within(0.01f));
 
-        // Closer already: nothing moves
-        CameraController.Instance.ZoomOn(place, 2f, 12f, 0.1f);
+        // Too close already to show what is around the place: nothing moves
+        CameraController.Instance.ZoomOn(place, 16f, 0.25f, 0.1f);
         yield return Wait(0.3f);
-        Assert.That(_camera.orthographicSize, Is.EqualTo(7.5f).Within(0.01f));
+        Assert.That(_camera.orthographicSize, Is.EqualTo(15f).Within(0.01f));
 
         // A place on the edge of the screen comes in with what is around it
         CameraController.Instance.AnimateOrthoSize(20f, 0.05f);
         yield return Wait(0.2f);
         place = (Vector2)_camera.transform.position + new Vector2(0f, 19f);
-        CameraController.Instance.ZoomOn(place, 4f, 7.5f, 0.1f);
+        CameraController.Instance.ZoomOn(place, 4f, 0.25f, 0.1f);
         yield return Wait(0.3f);
-        Assert.That(place.y + 4f, Is.LessThan(_camera.transform.position.y + 7.51f));
+        Assert.That(place.y + 4f, Is.LessThan(_camera.transform.position.y + 15.01f));
     }
 
     [UnityTest]

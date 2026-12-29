@@ -23,7 +23,7 @@
 
 ### 2. Zoom du craft
 - Quand on sélectionne la première boule, la caméra zoome un peu vers elle. La boule reste sous la souris, et tout le cercle de craft tient à l'écran.
-- Réglages sur le prefab `CraftingManager`, partie Camera : `View Size` (7,5 ; la vue normale est à 9,8) et `View Duration` (0,5 s). La caméra ne dézoome jamais.
+- Réglages sur le prefab `CraftingManager`, partie Camera : `Zoom` (0,15 : la vue rétrécit de 15 %, comme un cran de molette, de près comme de loin) et `Zoom Duration` (0,5 s). La caméra ne dézoome jamais.
 
 ### 3. Arcs électriques
 - Quand le courant arrive dans un lien, l'arc part d'un nœud et frappe l'autre en 0,07 s, blanc et plus large. Un lien sans courant reste gris et discret. Un arc perdu casse au milieu, et ses deux moitiés rentrent dans leurs nœuds en 0,1 s.

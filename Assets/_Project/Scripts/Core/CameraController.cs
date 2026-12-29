@@ -191,9 +191,10 @@ public class CameraController : MonoBehaviour
     /// Zooms on a place of the world. It stays under the mouse, unless what is around it would leave the screen. Never zooms out.
     /// </summary>
     /// <param name="radius">Radius around the place that must fit in the view.</param>
-    /// <param name="viewSize">Orthographic size of the view at the end.</param>
-    public void ZoomOn(Vector2 place, float radius, float viewSize, float duration)
+    /// <param name="zoom">Part of the view to lose: 0.15 for a view 15% smaller, from close as from far.</param>
+    public void ZoomOn(Vector2 place, float radius, float zoom, float duration)
     {
+        float viewSize = Mathf.Max(_targetOrthoSize * (1f - zoom), radius);
         if (_camera == null || _targetOrthoSize <= viewSize) return;
 
         Vector2 position = place + ((Vector2)transform.position - place) * (viewSize / _camera.orthographicSize);
