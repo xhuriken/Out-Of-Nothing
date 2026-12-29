@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5fb29fc96a470dc46adf9405412a4ed9, type: 3}
+  m_Name: PinballTimeTarget
+  m_EditorClassIdentifier: Assembly-CSharp::CraftRecipeSO
+  requirements:
+  - ballData: {fileID: 11400000, guid: c7adedeceed543628b29fbb467e28896, type: 2}
+    count: 1
+  - ballData: {fileID: 11400000, guid: b87d463b792347048e114244ef356e71, type: 2}
+    count: 2
+  - ballData: {fileID: 11400000, guid: 4cec66ca4a186e640ab24beb347eeb1b, type: 2}
+    count: 1
+  resultPrefab: {fileID: 2898152504908557037, guid: 6960c0191d62408e89ec3e90cf265bc6, type: 3}
+  shadowPrefab: {fileID: 6635101455161681628, guid: 9247e7ffeffc446dbbaf0a804c20c681, type: 3}

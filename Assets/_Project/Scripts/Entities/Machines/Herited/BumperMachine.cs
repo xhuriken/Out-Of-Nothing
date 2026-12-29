@@ -91,7 +91,7 @@ public class BumperMachine : MachineEntity
             {
                 Vector2 pushDirection = _pushDirectionMode == BumperPushDirection.BumperFacingUp ? transform.up : -transform.up;
                 ball.Throw(pushDirection * _repulsionForce);
-                ball.Behavior?.OnBumped(ball);
+                ball.Behavior?.OnBumped(ball, pushDirection);
             });
     }
 

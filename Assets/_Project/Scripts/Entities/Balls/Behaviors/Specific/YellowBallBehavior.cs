@@ -144,6 +144,19 @@ public class YellowBallBehavior : BallBehavior, IEnergyStorage
     private float GetClickProgress() => (float)_me.CurrentClickCount / _me.Data.clicksRequiredForDuplication;
 
     /// <summary>
+    /// In a pinball, it is no longer a cable.
+    /// </summary>
+    public override void OnEnterPinball(BallEntity ball)
+    {
+        EnergyManager.Instance?.UnregisterNode(this);
+    }
+
+    public override void OnLeavePinball(BallEntity ball, bool isAlive)
+    {
+        if (isAlive) EnergyManager.Instance?.RegisterNode(this);
+    }
+
+    /// <summary>
     /// Too many clicks: the battery overloads, then explodes.
     /// </summary>
     public override void OnDuplicate(BallEntity ball)

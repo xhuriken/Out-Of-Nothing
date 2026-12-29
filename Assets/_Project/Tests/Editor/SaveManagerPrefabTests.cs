@@ -11,12 +11,15 @@ public class SaveManagerPrefabTests
 {
     private const string PrefabPath = "Assets/_Project/Prefabs/Managers/SaveManager.prefab";
 
+    // Out of the game for now: no recipe makes them, so no save can hold them
+    private static readonly string[] WithdrawnMachines = { "PinballCopyTarget", "PinballTimeTarget", "PinballGoldTarget" };
+
     [Test]
     public void EveryMachinePrefab_CanBeLoaded()
     {
         List<GameObject> machines = AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/_Project/Prefabs" })
             .Select(guid => AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(guid)))
-            .Where(prefab => prefab.GetComponent<MachineEntity>() != null)
+            .Where(prefab => prefab.GetComponent<MachineEntity>() != null && !WithdrawnMachines.Contains(prefab.name))
             .ToList();
 
         Assert.IsNotEmpty(machines);

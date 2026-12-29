@@ -2086,14 +2086,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BallShop
   _identity:
-    Price: 1
-    BallData: {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+    Price: 300
+    BallData: {fileID: 11400000, guid: c7adedeceed543628b29fbb467e28896, type: 2}
   _priceText: {fileID: 221561346518119305}
   _visualDisc: {fileID: 2185897854276493639}
   _priceTextOffset: 0.9
   _hoverScaleMultiplier: 1.15
   _hoverGlowMultiplier: 1.5
-  _isLocked: 1
+  _isLocked: 0
 --- !u!114 &2185897854276493639
 MonoBehaviour:
   m_ObjectHideFlags: 0

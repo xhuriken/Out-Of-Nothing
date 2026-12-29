@@ -41,4 +41,9 @@ public class BallSaveData
     /// The way a Green Ball turns on its circle (1 or -1), 0 for the others and for a ball without a circle.
     /// </summary>
     public float circleTurn;
+
+    /// <summary>
+    /// The points an Orange Ball won in a pinball, 0 for the others.
+    /// </summary>
+    public int bonusPoints;
 }

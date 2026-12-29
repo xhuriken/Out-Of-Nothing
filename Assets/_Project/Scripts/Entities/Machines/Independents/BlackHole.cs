@@ -222,7 +222,7 @@ public class BlackHole : MonoBehaviour
             // Award points based on the consumed ball's SO configuration
             if (ball.Data != null && IncrementManager.Instance != null)
             {
-                IncrementManager.Instance.AddPoints(ball.Data.pointValue);
+                IncrementManager.Instance.AddPoints(ball.Behavior != null ? ball.Behavior.GetPointValue(ball) : ball.Data.pointValue);
             }
 
             if (BallPoolManager.Instance != null)

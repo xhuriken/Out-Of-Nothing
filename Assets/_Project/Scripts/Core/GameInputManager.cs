@@ -145,7 +145,7 @@ public class GameInputManager : MonoBehaviour
     public void OnClick(InputAction.CallbackContext context)
     {
         if (MenuController.Instance != null && MenuController.Instance.IsOpen) return;
-        if (_isSelecting || _draggedObjects.Count > 1) return;
+        if (_isSelecting || _draggedObjects.Count > 1 || CreativeMode.IsPointerOnPanel) return;
 
         if (context.performed)
         {
@@ -175,6 +175,8 @@ public class GameInputManager : MonoBehaviour
         // Allow dragging even in crafting mode
         if (context.performed)
         {
+            if (CreativeMode.IsPointerOnPanel) return;
+
             bool isShiftPressed = Keyboard.current != null && Keyboard.current.shiftKey.isPressed;
             if (isShiftPressed && MultiSelectorMachine.IsAnyActive)
             {
@@ -198,6 +200,7 @@ public class GameInputManager : MonoBehaviour
     public void OnScroll(InputAction.CallbackContext context)
     {
         if (MenuController.Instance != null && MenuController.Instance.IsOpen) return;
+        if (CreativeMode.IsPointerOnPanel) return;
 
         if (context.performed)
         {
@@ -408,6 +411,19 @@ public class GameInputManager : MonoBehaviour
         {
             GameCursor.Instance?.SetDragAnimation(true);
         }
+    }
+
+    /// <summary>
+    /// Puts one object in the player's hand, in place of what it holds.
+    /// </summary>
+    /// <returns>False if the object refuses.</returns>
+    public bool Hold(IDraggable target)
+    {
+        ReleaseEverything();
+        if (!StartDrag(target, Vector2.zero)) return false;
+
+        GameCursor.Instance?.SetDragAnimation(true);
+        return true;
     }
 
     /// <summary>

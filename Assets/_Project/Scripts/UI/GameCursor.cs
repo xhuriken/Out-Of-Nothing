@@ -90,7 +90,7 @@ public class GameCursor : MonoBehaviour
     private void Update()
     {
         // Automatically toggle cursor visibility based on the menu state
-        bool isMenuOpen = MenuController.Instance != null && MenuController.Instance.IsOpen;
+        bool isMenuOpen = (MenuController.Instance != null && MenuController.Instance.IsOpen) || CreativeMode.IsPointerOnPanel;
         Cursor.visible = isMenuOpen;
 
         // Same size on the screen at every zoom, in every scene
