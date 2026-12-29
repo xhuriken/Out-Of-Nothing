@@ -6,7 +6,7 @@ using Shapes;
 
 /// <summary>
 /// A draggable, clickable machine that functions as a purchase shop.
-/// Expels purchased items physically using forces and scale transitions.
+/// Expels purchased items physically using forces.
 /// Coordinates purchase slots relative to its local coordinates so they follow dragging.
 /// </summary>
 [ExecuteAlways]
@@ -31,8 +31,8 @@ public class Shop : MonoBehaviour, IDraggable
     private SpriteRenderer _shaderRenderer;
 
     [SerializeField]
-    [Tooltip("Reflect / repulsion zone visual sprite renderer.")]
-    private SpriteRenderer _reflectRenderer;
+    [Tooltip("The repulsion zone: the shop pushes the ground away and lights it.")]
+    private GroundWeight _ground;
 
     [Header("Shop Dimension Settings")]
     [SerializeField]
@@ -46,15 +46,15 @@ public class Shop : MonoBehaviour, IDraggable
 
     [SerializeField]
     [Tooltip("Offset added to _gRadius for the Background Disc radius.")]
-    private float _backgroundOffset = 0.09f;
+    private float _backgroundOffset = 0f;
 
     [SerializeField]
     [Tooltip("Offset added to _gRadius for the BlackHoleShader _BlackHoleRadius.")]
     private float _shaderOffset = -0.1f;
 
     [SerializeField]
-    [Tooltip("Offset added to _gRadius for the Reflect shader _BlackHoleRadius.")]
-    private float _reflectShaderOffset = 2.5f;
+    [Tooltip("Offset added to _gRadius for the radius of the ground.")]
+    private float _groundOffset = 2.4f;
 
     [Header("Expel Animation Settings")]
     [SerializeField] private float _spawnDelay = 0.03f;
@@ -97,7 +97,6 @@ public class Shop : MonoBehaviour, IDraggable
     private bool _wasOpenBeforeDrag = false;
     private Rigidbody2D _rb;
     private MaterialPropertyBlock _propBlock;
-    private Vector3 _lastPosition;
 
     /// <summary>
     /// Reference to the active spawn coroutine.
@@ -147,7 +146,6 @@ public class Shop : MonoBehaviour, IDraggable
         _rb = GetComponent<Rigidbody2D>();
         _circleCollider = GetComponent<CircleCollider2D>();
         _propBlock = new MaterialPropertyBlock();
-        _lastPosition = transform.position;
         _baseGRadius = _gRadius;
         UpdateVisualsAndCollider();
     }
@@ -177,7 +175,6 @@ public class Shop : MonoBehaviour, IDraggable
             }
         }
 
-        _lastPosition = transform.position;
         UpdateVisualsAndCollider();
     }
 
@@ -199,40 +196,10 @@ public class Shop : MonoBehaviour, IDraggable
     }
 
     /// <summary>
-    /// Synchronizes shader reflect center whenever the shop changes position.
+    /// Syncs GRadius to the Shapes Discs, the shader, the ground, and CircleCollider2D inside Unity editor and at runtime.
+    /// Called when the radius or the black hole attraction changes. It also works on a shop that never woke up, like its look in the menus.
     /// </summary>
-    private void LateUpdate()
-    {
-        if (transform.position != _lastPosition)
-        {
-            _lastPosition = transform.position;
-            UpdateShaderReflectCenter();
-        }
-    }
-
-    /// <summary>
-    /// Updates the reflect shader's center parameter in the material property block.
-    /// </summary>
-    private void UpdateShaderReflectCenter()
-    {
-        if (_reflectRenderer != null)
-        {
-            if (_propBlock == null)
-            {
-                _propBlock = new MaterialPropertyBlock();
-            }
-            _propBlock.Clear();
-            _reflectRenderer.GetPropertyBlock(_propBlock);
-            _propBlock.SetVector("_ReflectCenter", transform.position);
-            _reflectRenderer.SetPropertyBlock(_propBlock);
-        }
-    }
-
-    /// <summary>
-    /// Syncs GRadius to the Shapes Discs, SpriteRenderers, and CircleCollider2D inside Unity editor and at runtime.
-    /// Called when the radius or the black hole attraction changes. LateUpdate follows the position.
-    /// </summary>
-    private void UpdateVisualsAndCollider()
+    public void UpdateVisualsAndCollider()
     {
         float activeRadius = _gRadius * _attractionScaleFactor + _attractionGlitchOffset;
 
@@ -272,13 +239,10 @@ public class Shop : MonoBehaviour, IDraggable
             _shaderRenderer.SetPropertyBlock(_propBlock);
         }
 
-        if (_reflectRenderer != null)
+        // 5. Ground around the shop
+        if (_ground != null)
         {
-            _propBlock.Clear();
-            _reflectRenderer.GetPropertyBlock(_propBlock);
-            _propBlock.SetFloat("_BlackHoleRadius", Mathf.Max(0.01f, activeRadius + _reflectShaderOffset));
-            _propBlock.SetVector("_ReflectCenter", transform.position);
-            _reflectRenderer.SetPropertyBlock(_propBlock);
+            _ground.Radius = Mathf.Max(0.01f, activeRadius + _groundOffset);
         }
     }
 
@@ -563,8 +527,7 @@ public class Shop : MonoBehaviour, IDraggable
             BallEntity newBall = BallPoolManager.Instance.SpawnBall(ballData, spawnPosition);
             if (newBall != null)
             {
-                newBall.transform.localScale = Vector3.zero;
-                newBall.IsProcessing = true;
+                newBall.Appear();
 
                 // Let the ball cross the Shop collider for the time it needs to leave
                 newBall.IgnoreCollisionFor(_circleCollider, 0.5f);
@@ -580,17 +543,6 @@ public class Shop : MonoBehaviour, IDraggable
                     newBall.Rb.angularVelocity = 0f;          // Clear rotation velocity
                     newBall.Rb.AddForce(direction * ((_expelForce * 0.5f) * newBall.Rb.mass), ForceMode2D.Impulse);
                 }
-
-                // Smoothly animate scale from 0 to normal size
-                newBall.transform.DOScale(Vector3.one, 0.5f)
-                    .SetEase(Ease.OutQuad)
-                    .OnComplete(() =>
-                    {
-                        if (newBall != null)
-                        {
-                            newBall.IsProcessing = false;
-                        }
-                    });
             }
         }
         _isShopActive = false;
@@ -636,7 +588,7 @@ public class Shop : MonoBehaviour, IDraggable
             // Call the black hole implosion sequence
             blackHole.ImploseNothing();
 
-            // Destroy the parent object (which includes the shader/visuals) if available
+            // Destroy the parent object if available: it only holds the shop
             GameObject targetToDestroy = transform.parent != null ? transform.parent.gameObject : gameObject;
             targetToDestroy.SetActive(false);
             Destroy(targetToDestroy);

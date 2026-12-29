@@ -15,7 +15,7 @@ MonoBehaviour:
   itemName: RedMaterialisorMachine
   description: The red materializer automatically produces red balls if connected
     with electricity.
-  previewPrefab: {fileID: 6162139808707930919, guid: 05539f676f801bb4eaf442b9386330b1, type: 3}
+  previewPrefab: {fileID: 6162139808707930919, guid: 4f7b0be5d41156a4f9e469ffb2370fd4, type: 3}
   isUnlocked: 1
   type: 1
   craftRecipe:

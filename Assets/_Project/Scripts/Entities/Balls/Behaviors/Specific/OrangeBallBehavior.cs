@@ -52,11 +52,6 @@ public class OrangeBallBehavior : BallBehavior
     [Tooltip("Smoke thrown when the fuel runs out.")]
     private int _puffCount = 12;
 
-    [SerializeField]
-    [Tooltip("Trail of the rocket. The smoke is its child: they start and stop together.")]
-    private ParticleSystem _flames;
-    [SerializeField] private ParticleSystem _smoke;
-
     // The ball turns back this close to a wall of the zone
     private const float WallMargin = 0.05f;
 
@@ -103,12 +98,11 @@ public class OrangeBallBehavior : BallBehavior
     }
 
     /// <summary>
-    /// Clears the trail with the ball.
+    /// The trail ends there. What it already left fades by itself.
     /// </summary>
     public override void OnDisableBehavior(BallEntity ball)
     {
         StopRocket(ball);
-        _flames.Clear();
     }
 
     /// <summary>
@@ -219,13 +213,8 @@ public class OrangeBallBehavior : BallBehavior
     public override void OnEnterPinball(BallEntity ball)
     {
         StopRocket(ball);
-        _flames.Play();
-        _flames.Emit(_burstCount);
-    }
-
-    public override void OnPinballMove(BallEntity ball, Vector2 velocity)
-    {
-        PointFlames(velocity);
+        BallParticles.StartTrail(ball.transform);
+        BallParticles.EmitFlames(ball.transform.position, -ball.Rb.linearVelocity, _burstCount);
     }
 
     public override void OnLeavePinball(BallEntity ball, bool isAlive)
@@ -259,15 +248,14 @@ public class OrangeBallBehavior : BallBehavior
         ball.Renderer.transform.localPosition = Vector3.zero;
         Fly(ball);
 
-        _flames.Play();
-        _flames.Emit(_burstCount);
+        BallParticles.StartTrail(ball.transform);
+        BallParticles.EmitFlames(ball.transform.position, -_direction, _burstCount);
         Shockwaves.Emit(ball.Rb.position, shockStrength, ball.Data.color, -_direction);
     }
 
     private void Fly(BallEntity ball)
     {
         TurnBackAtWalls(ball);
-        PointFlames(_direction);
         if (MeetsBumper(ball)) return;
 
         ball.Passport.RequestVelocity(_direction * _speed, PhysicsPriority.Behavior, VelocityMode.Override);
@@ -303,14 +291,6 @@ public class OrangeBallBehavior : BallBehavior
     }
 
     /// <summary>
-    /// The flames leave on the other side.
-    /// </summary>
-    private void PointFlames(Vector2 direction)
-    {
-        _flames.transform.rotation = Quaternion.LookRotation(-direction, Vector3.back);
-    }
-
-    /// <summary>
     /// Turns the rocket back inside the zone. Its place is enough to know the wall, even in a corner.
     /// </summary>
     private void TurnBackAtWalls(BallEntity ball)
@@ -329,14 +309,14 @@ public class OrangeBallBehavior : BallBehavior
     private void RunOutOfFuel(BallEntity ball)
     {
         StopRocket(ball);
-        _smoke.Emit(_puffCount);
+        BallParticles.EmitSmoke(ball.transform.position, -_direction, _puffCount);
         ball.Passport.RequestVelocity(_direction * _brakeSpeed, PhysicsPriority.Behavior, VelocityMode.Override);
     }
 
     private void StopRocket(BallEntity ball)
     {
         _phase = Phase.Rest;
-        _flames.Stop();
+        BallParticles.StopTrail(ball.transform);
         ball.Renderer.transform.localPosition = Vector3.zero;
     }
 }

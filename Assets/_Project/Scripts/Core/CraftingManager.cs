@@ -49,6 +49,10 @@ public class CraftingManager : MonoBehaviour
     [SerializeField] private float _lineJitter = 0.03f;
     [SerializeField] private float _lineUpdateFrequency = 0.05f;
 
+    // The preview of the machine, over the balls
+    private const int GhostOrder = 5;
+    private const float GhostAlpha = 0.6f;
+
     /// <summary>
     /// A craft that plays its animation. It owns its balls, so the player can already select others.
     /// </summary>
@@ -426,7 +430,10 @@ public class CraftingManager : MonoBehaviour
 
     private void SpawnPreview(CraftRecipeSO recipe)
     {
-        GameObject preview = Instantiate(recipe.shadowPrefab);
+        EntityLook look = EntityLook.Create(recipe.resultPrefab, null);
+        look.Paint(GetGhostColor);
+        look.Sort(0, GhostOrder);
+        GameObject preview = look.gameObject;
         _currentPreview = preview;
         _previewedRecipe = recipe;
 
@@ -444,6 +451,14 @@ public class CraftingManager : MonoBehaviour
             _additionalPreviewInstance.transform.localScale = Vector3.zero;
             _additionalPreviewInstance.transform.DOScale(0.5f, _shadowAnimationDuration).SetEase(Ease.OutBack).SetLink(_additionalPreviewInstance);
         }
+    }
+
+    /// <summary>
+    /// The preview is the machine made of a faint white light: its dark parts let the ground show.
+    /// </summary>
+    private static Color GetGhostColor(Color color)
+    {
+        return new Color(1f, 1f, 1f, color.a * Mathf.Clamp01(color.maxColorComponent) * GhostAlpha);
     }
 
     private void DestroyPreview()

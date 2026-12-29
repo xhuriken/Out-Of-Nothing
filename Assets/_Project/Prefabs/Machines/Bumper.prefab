@@ -532,9 +532,6 @@ MonoBehaviour:
   _currentEnergy: 0
   _repulsionForce: 22
   _pushDirectionMode: 1
-  _objectsLayerMask:
-    serializedVersion: 2
-    m_Bits: 0
   _localCenterOffset: {x: 0, y: -0.4}
   _visual: {fileID: 2750913846620175583}
   _bumpScale: 1.15

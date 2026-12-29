@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: Multi Selector
   description: Allows you to use multi selection with shift + right click.
-  previewPrefab: {fileID: 746673261679251023, guid: 98dd0ee50a05d6b4d93aa2d155b3e4f4, type: 3}
+  previewPrefab: {fileID: 746673261679251023, guid: daee87a5d1e479e4c950bf52890cc738, type: 3}
   isUnlocked: 1
   type: 1
   craftRecipe:

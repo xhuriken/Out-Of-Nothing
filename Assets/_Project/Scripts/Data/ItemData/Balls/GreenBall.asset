@@ -15,7 +15,7 @@ MonoBehaviour:
   itemName: Green Ball
   description: 'The green ball turns around the place where you drop it. An impact
     sends it back on the same circle; they have an energy of 4. '
-  previewPrefab: {fileID: 8102840107874242056, guid: c3d13ffa4e5e4cd69baf3def055bf29c, type: 3}
+  previewPrefab: {fileID: 8102840107874242056, guid: eb8acfed56964b1680bed48a8fd29704, type: 3}
   isUnlocked: 1
   type: 0
   craftRecipe: []

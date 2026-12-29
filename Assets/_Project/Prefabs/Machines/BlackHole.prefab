@@ -5106,6 +5106,7 @@ GameObject:
   - component: {fileID: 5088892304724699252}
   - component: {fileID: 4618933418700326718}
   - component: {fileID: 5594166021228670833}
+  - component: {fileID: 1293692557919539145}
   m_Layer: 0
   m_Name: BlackHole
   m_TagString: Untagged
@@ -5380,3 +5381,22 @@ MonoBehaviour:
   _lightStrength: 0.9
   _lightFade: 3.8
   _shade: 0
+--- !u!114 &1293692557919539145
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9221366279253860388}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20b64b6b158203149b5e2fad39f65c0d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BlackHoleBirth
+  _swimDuration: 3
+  _shadowDepth: 1
+  _shadowWidth: 0.22
+  _lastShadowWidth: 0.6
+  _splitDuration: 1.1
+  _pointSize: 0.16
+  _growDuration: 3

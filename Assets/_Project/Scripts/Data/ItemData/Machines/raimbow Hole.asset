@@ -15,7 +15,7 @@ MonoBehaviour:
   itemName: Raimbow Hole
   description: The Shop allows you to obtain the different balls in exchange for
     points.
-  previewPrefab: {fileID: 6398136477132450388, guid: 1ff903ce025b07d42b274835c9659e59, type: 3}
+  previewPrefab: {fileID: 8066355344277714226, guid: 76b2e03532ed69444944920d72b7ffd3, type: 3}
   isUnlocked: 1
   type: 1
   craftRecipe: []

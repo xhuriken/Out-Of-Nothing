@@ -15,7 +15,7 @@ MonoBehaviour:
   itemName: Oscillateur Machine
   description: If a red ball enters the oscillator, it will be converted into a blue
     ball and spat out in the direction it is placed.
-  previewPrefab: {fileID: 7792627674517951936, guid: dfec07b76f13d664bae2b3d3f5937f1f, type: 3}
+  previewPrefab: {fileID: 7792627674517951936, guid: afd3964590030ee4da3cf9bf7190268c, type: 3}
   isUnlocked: 1
   type: 1
   craftRecipe:

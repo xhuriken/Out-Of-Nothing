@@ -15,7 +15,7 @@ MonoBehaviour:
   itemName: Yellow Ball
   description: 'The yellow ball is a ball that transmits energy in a chain from point
     A to B, like a cable; they have an energy of 1 '
-  previewPrefab: {fileID: 5276091440895640841, guid: ddebafd694e195b47bd454a74d95e9ba, type: 3}
+  previewPrefab: {fileID: 5276091440895640841, guid: 3ac2e378087851d4faabdaaef02c86a7, type: 3}
   isUnlocked: 1
   type: 0
   craftRecipe: []

@@ -24,9 +24,6 @@ public class CreativeMode : MonoBehaviour
         public string name;
         public BallDataSO ball;
         public GameObject prefab;
-        public GameObject icon;
-        [Tooltip("Size of the icon. 0 keeps the size of its prefab.")]
-        public float iconScale;
         public bool isMachine;
 
         // Only for the test spawners, which the panel makes from the balls
@@ -54,7 +51,6 @@ public class CreativeMode : MonoBehaviour
     [SerializeField]
     [Tooltip("Machine recolored for each ball. These spawners need no energy.")]
     private RedMaterialisatorMachine _spawnerPrefab;
-    [SerializeField] private GameObject _spawnerIcon;
 
     [Header("Look")]
     [SerializeField]
@@ -76,11 +72,12 @@ public class CreativeMode : MonoBehaviour
     private const float PanelWidth = 470f;
     private const float Margin = 30f;
     private const float CellSize = 68f;
+    private const float IconSize = 54f;
     private const int Columns = 6;
     private const float RowHeight = 78f;
     private const float ButtonRadius = 22f;
 
-    // Above the other canvases. The icons keep their own order, on top of the panel
+    // Above the other canvases, with the icons on top of the panel
     private const int PanelOrder = 300;
     private const int IconOrder = 400;
 
@@ -279,7 +276,12 @@ public class CreativeMode : MonoBehaviour
 
     private static IDraggable Spawn(Item item, Vector2 position)
     {
-        if (item.ball != null) return BallPoolManager.Instance.SpawnBall(item.ball, position);
+        if (item.ball != null)
+        {
+            BallEntity ball = BallPoolManager.Instance.SpawnBall(item.ball, position);
+            ball.Appear();
+            return ball;
+        }
 
         // There is only one shop: the panel brings it back
         if (item.prefab.GetComponentInChildren<Shop>(true) != null)
@@ -294,6 +296,7 @@ public class CreativeMode : MonoBehaviour
 
         GameObject copy = Instantiate(item.prefab, position, Quaternion.identity);
         if (item.spawnedBall != null) copy.GetComponent<RedMaterialisatorMachine>().SetTestBall(item.spawnedBall);
+        if (copy.TryGetComponent(out BallEntity firstBall)) firstBall.Appear();
         return copy.GetComponentInChildren<IDraggable>();
     }
 
@@ -364,7 +367,7 @@ public class CreativeMode : MonoBehaviour
             if (sign < 0) return;
 
             float height = GameZone.Instance != null ? GameZone.Instance.MaxY * 0.5f : 0f;
-            Instantiate(_blackHolePrefab, new Vector3(0f, height), Quaternion.identity);
+            Instantiate(_blackHolePrefab, new Vector3(0f, height), Quaternion.identity).GetComponent<BlackHole>().Appear();
             return;
         }
 
@@ -438,7 +441,6 @@ public class CreativeMode : MonoBehaviour
         {
             name = item.name + " spawner",
             prefab = _spawnerPrefab.gameObject,
-            icon = _spawnerIcon,
             isMachine = true,
             spawnedBall = item.ball
         });
@@ -466,19 +468,10 @@ public class CreativeMode : MonoBehaviour
 
     private Transform AddIcon(Item item, RectTransform slot)
     {
-        Transform icon = Instantiate(item.icon, slot, false).transform;
-        icon.localPosition = Vector3.zero;
-        if (item.iconScale > 0f) icon.localScale = new Vector3(item.iconScale, item.iconScale, 1f);
-
-        if (item.spawnedBall != null) RedMaterialisatorMachine.Recolor(icon, _spawnerPrefab.BallColor, item.spawnedBall.color);
-        foreach (Renderer part in icon.GetComponentsInChildren<Renderer>(true)) PutOnPanel(part, part.sortingOrder);
-        return icon;
-    }
-
-    private void PutOnPanel(Renderer target, int order)
-    {
-        target.sortingLayerID = _referenceCanvas.sortingLayerID;
-        target.sortingOrder = IconOrder + order;
+        EntityLook icon = EntityLook.Create(item.ball != null ? item.ball.prefab.gameObject : item.prefab, slot);
+        icon.Fit(IconSize, _referenceCanvas.sortingLayerID, IconOrder);
+        if (item.spawnedBall != null) RedMaterialisatorMachine.Recolor(icon.transform, _spawnerPrefab.BallColor, item.spawnedBall.color);
+        return icon.transform;
     }
 
     /// <summary>
@@ -512,7 +505,8 @@ public class CreativeMode : MonoBehaviour
         disc.Radius = radius;
         disc.Thickness = 3f;
         disc.Color = color;
-        PutOnPanel(disc.GetComponent<Renderer>(), 0);
+        disc.SortingLayerID = _referenceCanvas.sortingLayerID;
+        disc.SortingOrder = IconOrder;
     }
 
     private TMP_Text AddText(string content, float size, float x, float y, TextAlignmentOptions alignment)

@@ -29,6 +29,9 @@
         },
         {
             "m_Id": "ee4c95ce65314f31b5231cd15a578c80"
+        },
+        {
+            "m_Id": "b1f0c2a4d8e64f7c9a35e07d1c6b2f90"
         }
     ],
     "m_Keywords": [],
@@ -173,6 +176,9 @@
         },
         {
             "m_Id": "6733cd45ddb945a691a84df5e5c8e51c"
+        },
+        {
+            "m_Id": "5c3d9e7a1b2f4c068d74a9f0e3b6c851"
         }
     ],
     "m_GroupDatas": [],
@@ -706,6 +712,20 @@
             "m_InputSlot": {
                 "m_Node": {
                     "m_Id": "9a5399a6b1a24fa2bc10acbc9a36f953"
+                },
+                "m_SlotId": 1
+            }
+        },
+        {
+            "m_OutputSlot": {
+                "m_Node": {
+                    "m_Id": "5c3d9e7a1b2f4c068d74a9f0e3b6c851"
+                },
+                "m_SlotId": 0
+            },
+            "m_InputSlot": {
+                "m_Node": {
+                    "m_Id": "893072c8627541e8a0abb24f6fe6b84a"
                 },
                 "m_SlotId": 1
             }
@@ -1612,6 +1632,9 @@
         },
         {
             "m_Id": "ee4c95ce65314f31b5231cd15a578c80"
+        },
+        {
+            "m_Id": "b1f0c2a4d8e64f7c9a35e07d1c6b2f90"
         }
     ]
 }
@@ -5901,5 +5924,101 @@
     "m_EnumValues": [
         0
     ]
+}
+
+{
+    "m_SGVersion": 1,
+    "m_Type": "UnityEditor.ShaderGraph.Internal.Vector1ShaderProperty",
+    "m_ObjectId": "b1f0c2a4d8e64f7c9a35e07d1c6b2f90",
+    "m_Guid": {
+        "m_GuidSerialized": "0d6c1f3e-52a7-4b98-8e41-9f7a2c5d3b60"
+    },
+    "promotedFromAssetID": "",
+    "promotedFromCategoryName": "",
+    "promotedOrdering": -1,
+    "m_Name": "Fade",
+    "m_DefaultRefNameVersion": 1,
+    "m_RefNameGeneratedByDisplayName": "Fade",
+    "m_DefaultReferenceName": "_Fade",
+    "m_OverrideReferenceName": "",
+    "m_GeneratePropertyBlock": true,
+    "m_UseCustomSlotLabel": false,
+    "m_CustomSlotLabel": "",
+    "m_DismissedVersion": 0,
+    "m_Precision": 0,
+    "overrideHLSLDeclaration": false,
+    "hlslDeclarationOverride": 0,
+    "m_Hidden": false,
+    "m_PerRendererData": false,
+    "m_customAttributes": [],
+    "m_Value": 0.20000000298023225,
+    "m_FloatType": 0,
+    "m_LiteralFloatMode": false,
+    "m_RangeValues": {
+        "x": 0.0,
+        "y": 1.0
+    },
+    "m_SliderType": 0,
+    "m_SliderPower": 3.0,
+    "m_EnumType": 0,
+    "m_CSharpEnumString": "",
+    "m_EnumNames": [
+        "Default"
+    ],
+    "m_EnumValues": [
+        0
+    ]
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.PropertyNode",
+    "m_ObjectId": "5c3d9e7a1b2f4c068d74a9f0e3b6c851",
+    "m_Group": {
+        "m_Id": ""
+    },
+    "m_Name": "Property",
+    "m_DrawState": {
+        "m_Expanded": true,
+        "m_Position": {
+            "serializedVersion": "2",
+            "x": 3480.0,
+            "y": 1660.0,
+            "width": 105.0,
+            "height": 34.0
+        }
+    },
+    "m_Slots": [
+        {
+            "m_Id": "e7a4b8d02c9f4e13a65b0d8c7f19e324"
+        }
+    ],
+    "synonyms": [],
+    "m_Precision": 0,
+    "m_PreviewExpanded": true,
+    "m_DismissedVersion": 0,
+    "m_PreviewMode": 0,
+    "m_CustomColors": {
+        "m_SerializableColors": []
+    },
+    "m_Property": {
+        "m_Id": "b1f0c2a4d8e64f7c9a35e07d1c6b2f90"
+    }
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.Vector1MaterialSlot",
+    "m_ObjectId": "e7a4b8d02c9f4e13a65b0d8c7f19e324",
+    "m_Id": 0,
+    "m_DisplayName": "Fade",
+    "m_SlotType": 1,
+    "m_Hidden": false,
+    "m_ShaderOutputName": "Out",
+    "m_StageCapability": 3,
+    "m_Value": 0.0,
+    "m_DefaultValue": 0.0,
+    "m_Labels": [],
+    "m_LiteralMode": false
 }
 

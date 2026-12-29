@@ -35,16 +35,8 @@ public class NightmareBall : BallBehavior
             ball.Rb.angularVelocity = 0f;
         }
 
-        // Spooky elastic entry animation
-        ball.transform.localScale = Vector3.zero;
-        ball.transform.DOScale(_originalScale, 1.2f)
-            .SetEase(Ease.OutElastic)
-            .SetUpdate(true)
-            .OnComplete(() =>
-            {
-                // Start creepy breathing scale pulse using DOTween loop only when entry completes
-                StartBreathingLoop(1f);
-            });
+        // Start creepy breathing scale pulse using DOTween loop only when entry completes
+        ball.Appear().OnComplete(() => StartBreathingLoop(1f));
 
         ball.transform.DOShakePosition(1f, 0.2f, 15).SetUpdate(true);
 
@@ -150,8 +142,9 @@ public class NightmareBall : BallBehavior
         // Reset the 10-second timer so it starts over at 0
         ResetExpirationTimer();
 
-        // Temporarily stop the breathing loop to perform the click feedback
+        // Temporarily stop the breathing loop, or the birth, to perform the click feedback
         _ball.transform.DOKill();
+        _ball.ResetShape();
 
         // Punch scale and shake position
         _ball.transform.DOShakePosition(0.2f, 0.15f * _clicks, 20).SetUpdate(true);

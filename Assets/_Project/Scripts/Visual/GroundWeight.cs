@@ -2,15 +2,30 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// A body so heavy that it bends the ground: it pulls it to itself, drags it along when it moves, lights its hills and can darken the rest.
+/// What the shaders need to know about a heavy body. Same fields as GroundBody in ElasticGround.hlsl, which says what they hold.
+/// </summary>
+public struct GroundBody
+{
+    /// <summary>
+    /// Bytes of one body.
+    /// </summary>
+    public const int Size = 3 * 4 * sizeof(float);
+
+    public Vector4 Place;
+    public Vector4 Shape;
+    public Vector4 Light;
+}
+
+/// <summary>
+/// A body so heavy that it bends the ground: it pulls it to itself or pushes it away, drags it along when it moves, lights its hills and can darken the rest.
 /// The ground comes back in place behind it. It follows the scale of the body. See ElasticGround, which draws it.
 /// </summary>
 public class GroundWeight : MonoBehaviour
 {
     [Tooltip("Distance at which the ground stops to feel the body.")]
     [SerializeField] private float _radius = 1.4f;
-    [Tooltip("How much the ground is pulled to the body. Above 1.2, it would fold on itself.")]
-    [SerializeField, Range(0f, 1.2f)] private float _pull = 1f;
+    [Tooltip("How much the ground is pulled to the body, or pushed away below 0. Past these limits, it would fold on itself.")]
+    [SerializeField, Range(-0.8f, 1.2f)] private float _pull = 1f;
     [Tooltip("Seconds the ground needs to come back once the body is gone.")]
     [SerializeField, Min(0.01f)] private float _returnTime = 0.15f;
 
@@ -26,6 +41,7 @@ public class GroundWeight : MonoBehaviour
     private const float MaxTrail = 3f;
 
     private Vector2 _groundPosition;
+    private bool _isNew;
 
     /// <summary>
     /// Every weight of the game that is active.
@@ -37,9 +53,35 @@ public class GroundWeight : MonoBehaviour
     /// </summary>
     public float Radius { get => _radius; set => _radius = value; }
 
+    /// <summary>
+    /// How much the ground is pulled to the body. Below 0, it is pushed away.
+    /// </summary>
+    public float Pull { get => _pull; set => _pull = value; }
+
+    /// <summary>
+    /// Color of the light on the hills around the body.
+    /// </summary>
+    public Color Light { get => _light; set => _light = value; }
+
+    /// <summary>
+    /// How bright the hills get around the body.
+    /// </summary>
+    public float LightStrength { get => _lightStrength; set => _lightStrength = value; }
+
+    /// <summary>
+    /// Distance over which the light fades, from the radius to the body.
+    /// </summary>
+    public float LightFade => _lightFade;
+
+    /// <summary>
+    /// How dark the ground gets around the body, under its light.
+    /// </summary>
+    public float Shade => _shade;
+
     private void OnEnable()
     {
-        _groundPosition = transform.position;
+        // Whoever creates the body can still put it in its place: the ground starts there, without a trail
+        _isNew = true;
         All.Add(this);
     }
 
@@ -48,26 +90,26 @@ public class GroundWeight : MonoBehaviour
         All.Remove(this);
     }
 
-    private void LateUpdate()
-    {
-        Vector2 position = transform.position;
-        Vector2 trail = position - Vector2.Lerp(_groundPosition, position, 1f - Mathf.Exp(-Time.deltaTime / _returnTime));
-        _groundPosition = position - Vector2.ClampMagnitude(trail, MaxTrail);
-    }
-
     /// <summary>
-    /// Gives what the shaders need, as ElasticGround.hlsl reads it.
+    /// The ground follows the body for one frame. ElasticGround calls it for every body.
     /// </summary>
+    /// <param name="body">What the shaders need.</param>
     /// <returns>False if nothing of it can be seen.</returns>
-    public bool Write(out Vector4 place, out Vector4 shape, out Vector4 light)
+    public bool Follow(float deltaTime, out GroundBody body)
     {
         Vector2 position = transform.position;
-        Vector2 trail = position - _groundPosition;
+        if (_isNew) _groundPosition = position;
+        _isNew = false;
+
+        Vector2 trail = (position - _groundPosition) * Mathf.Exp(-deltaTime / _returnTime);
+        trail = Vector2.ClampMagnitude(trail, MaxTrail);
+        _groundPosition = position - trail;
+
         float scale = Mathf.Abs(transform.lossyScale.x);
         Color color = _light.linear;
-        place = new Vector4(position.x, position.y, trail.x, trail.y);
-        shape = new Vector4(_radius * scale, _pull, _lightFade * scale, _shade);
-        light = new Vector4(color.r, color.g, color.b, _lightStrength);
-        return shape.x > 0f && CameraController.IsInView(position, shape.x + MaxTrail);
+        body.Place = new Vector4(position.x, position.y, trail.x, trail.y);
+        body.Shape = new Vector4(_radius * scale, _pull, _lightFade * scale, _shade);
+        body.Light = new Vector4(color.r, color.g, color.b, _lightStrength);
+        return body.Shape.x > 0f && CameraController.IsInView(position, body.Shape.x + MaxTrail);
     }
 }

@@ -31,6 +31,24 @@ public class OrangeBallTests : BallPlayModeTests
     }
 
     [UnityTest]
+    public IEnumerator Trail_StaysWhenTheBallDies_ThenFades()
+    {
+        BallEntity ball = Spawn(Orange);
+        yield return Play(0.1f);
+        ball.ReceiveClick();
+        yield return Play(0.4f);
+        ParticleSystem flames = GameObject.Find("RocketParticles").GetComponent<ParticleSystem>();
+        Assert.Greater(flames.particleCount, 0, "the rocket has a trail");
+
+        BallPoolManager.Instance.ReleaseBall(ball);
+        yield return null;
+        Assert.Greater(flames.particleCount, 0, "the trail outlives the ball");
+
+        yield return Play(1.5f);
+        Assert.AreEqual(0, flames.particleCount, "nothing feeds the trail any more");
+    }
+
+    [UnityTest]
     public IEnumerator Clicks_GiveDifferentDirections()
     {
         Random.InitState(1);

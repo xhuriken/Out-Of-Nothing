@@ -17,7 +17,6 @@ public class CraftRecipeSO : ScriptableObject
 
     [Title("Results")]
     public GameObject resultPrefab;
-    public GameObject shadowPrefab;
 
     public bool Matches(List<BallEntity> selectedBalls)
     {

@@ -72,11 +72,6 @@ public abstract class BallBehavior : MonoBehaviour
     public virtual void OnEnterPinball(BallEntity ball) { }
 
     /// <summary>
-    /// Triggered at each physics step of the ball in a pinball.
-    /// </summary>
-    public virtual void OnPinballMove(BallEntity ball, Vector2 velocity) { }
-
-    /// <summary>
     /// Triggered when the ball stops playing in a pinball.
     /// </summary>
     /// <param name="isAlive">False if it is about to explode.</param>

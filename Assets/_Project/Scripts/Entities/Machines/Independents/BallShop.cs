@@ -1,7 +1,6 @@
 using UnityEngine;
 using TMPro;
 using DG.Tweening;
-using Shapes;
 
 /// <summary>
 /// Represents an individual purchasable ball slot within the Shop interface.
@@ -29,10 +28,6 @@ public class BallShop : MonoBehaviour
     [Tooltip("Text element displaying the price of this ball.")]
     private TMP_Text _priceText;
 
-    [SerializeField]
-    [Tooltip("Shapes Disc component representing the ball visual.")]
-    private Disc _visualDisc;
-
     [Header("Hover & Offset Settings")]
     [SerializeField]
     [Tooltip("Offset distance for price text relative to slot center.")]
@@ -53,11 +48,18 @@ public class BallShop : MonoBehaviour
 
     private Vector3 _localSpawnTargetPosition;
     private Shop _shop;
+    private EntityLook _look; // The real ball, as it is in the game
     private bool _isInteractive = false;
     private bool _isHiding = false;
     private float _lastFlashTime = -1f;
     private Color _originalPriceColor = Color.white;
     private bool _hasCachedOriginalColor = false;
+
+    // Over the black disc of the slot
+    private const int LookOrder = 2;
+
+    // Bright enough to glow
+    private static readonly Color FlashColor = new Color(5f, 0f, 0f);
 
     private float _nextRuneChangeTime = 0f;
     private const float RuneChangeInterval = 0.1f;
@@ -126,24 +128,8 @@ public class BallShop : MonoBehaviour
             }
         }
 
-        if (_visualDisc != null)
-        {
-            if (_isLocked)
-            {
-                _visualDisc.ColorInner = Color.gray * 0.7f;
-                _visualDisc.ColorOuter = Color.gray;
-                _visualDisc.Radius = 0.35f; // Standard default radius for locked slots
-            }
-            else if (_identity != null && _identity.BallData != null)
-            {
-                _visualDisc.ColorInner = _identity.BallData.color * 0.7f;
-                _visualDisc.ColorOuter = _identity.BallData.color;
-                _visualDisc.Radius = _identity.BallData.radius;
-            }
-            
-            // Set base local scale to one
-            _visualDisc.transform.localScale = Vector3.one;
-        }
+        _look = EntityLook.Create(_identity.BallData.prefab.gameObject, transform);
+        _look.Sort(0, LookOrder);
 
         gameObject.SetActive(false);
     }
@@ -179,13 +165,8 @@ public class BallShop : MonoBehaviour
         transform.localPosition = Vector3.zero;
         transform.localScale = Vector3.zero;
         
-        // Ensure child visual scale and color outer are reset to defaults
-        if (_visualDisc != null)
-        {
-            _visualDisc.transform.localScale = Vector3.one;
-            Color baseColor = _isLocked ? Color.gray : (_identity != null && _identity.BallData != null ? _identity.BallData.color : Color.gray);
-            _visualDisc.ColorOuter = baseColor;
-        }
+        // Ensure child visual scale and colors are reset to defaults
+        ResetLook();
         
         transform.DOLocalMove(localTargetPos, duration).SetEase(Ease.OutBack).SetId(moveId);
         transform.DOScale(Vector3.one, duration).SetEase(Ease.OutBack).SetId(moveId);
@@ -221,13 +202,8 @@ public class BallShop : MonoBehaviour
             _priceText.color = _originalPriceColor;
         }
 
-        // Reset hover scale and colors on the child visual disc
-        if (_visualDisc != null)
-        {
-            _visualDisc.transform.localScale = Vector3.one;
-            Color baseColor = _isLocked ? Color.gray : (_identity != null && _identity.BallData != null ? _identity.BallData.color : Color.gray);
-            _visualDisc.ColorOuter = baseColor;
-        }
+        // Reset hover scale and colors on the child visual
+        ResetLook();
 
         // If not active in hierarchy, clean up state immediately without generating tweens
         if (!gameObject.activeInHierarchy)
@@ -250,7 +226,7 @@ public class BallShop : MonoBehaviour
     /// <summary>
     /// Triggers a visual flash and shake feedback when funds are insufficient.
     /// Shakes the child components instead of the main transform to avoid breaking spawn animations.
-    /// Animates its outer disc to a bright red glow.
+    /// Animates the ball from a bright red glow.
     /// </summary>
     public void FlashPriceTextRed()
     {
@@ -260,11 +236,9 @@ public class BallShop : MonoBehaviour
         string shakeId = "slot_shake_" + GetInstanceID();
         DOTween.Kill(shakeId);
 
-        // Shake the visual disc instead of the main transform
-        if (_visualDisc != null)
-        {
-            _visualDisc.transform.DOShakePosition(0.4f, 0.15f, 30).SetId(shakeId);
-        }
+        // Shake the ball instead of the main transform
+        _look.transform.localPosition = Vector3.zero;
+        _look.transform.DOShakePosition(0.4f, 0.15f, 30).SetId(shakeId);
 
         // Shake and color the price text
         if (_priceText != null)
@@ -276,48 +250,65 @@ public class BallShop : MonoBehaviour
             _priceText.DOColor(_originalPriceColor, 0.5f).SetDelay(0.2f);
         }
 
-        // Trigger red HDR glow intensity on the outer disc
-        if (_visualDisc != null)
-        {
-            Color originalColor = _isLocked ? Color.gray : (_identity != null && _identity.BallData != null ? _identity.BallData.color : Color.gray);
-            _visualDisc.ColorOuter = Color.red * 5.0f; // High intensity HDR glow red
-            DOTween.To(() => _visualDisc.ColorOuter, x => _visualDisc.ColorOuter = x, originalColor, 0.5f).SetEase(Ease.OutQuad).SetId(shakeId);
-        }
+        // Red HDR glow that fades to the normal colors
+        DOVirtual.Float(1f, 0f, 0.5f, flash => _look.Paint(color => Color.Lerp(GetRestColor(color), FlashColor, flash))).SetEase(Ease.OutQuad).SetId(shakeId);
     }
 
     /// <summary>
     /// Scales up/down and brightens/resets the slot visuals based on hover state.
-    /// Tweens are directed at the _visualDisc to prevent interrupting parent slot movement.
+    /// Tweens are directed at the look to prevent interrupting parent slot movement.
     /// Unity built-in mouse messages are not used: GameInputManager calls this from its custom cursor and action radius.
     /// </summary>
     public void SetHovered(bool hovered)
     {
         if (_isHiding) return; // Do not apply hover changes while retracting/hiding
-        if (_visualDisc == null) return;
 
         string hoverId = "slot_hover_" + GetInstanceID();
-        Transform targetTransform = _visualDisc.transform;
-
-        Color baseColor = _isLocked ? Color.gray : (_identity != null && _identity.BallData != null ? _identity.BallData.color : Color.gray);
+        Transform targetTransform = _look.transform;
 
         if (hovered)
         {
             if (_shop != null && _shop.IsBeingDragged) return;
             
-            // Tween scale of the child visual disc component using unique ID
+            // Tween scale of the look using unique ID
             DOTween.Kill(hoverId);
             targetTransform.DOScale(Vector3.one * _hoverScaleMultiplier, 0.2f).SetEase(Ease.OutQuad).SetId(hoverId);
 
-            _visualDisc.ColorOuter = baseColor * _hoverGlowMultiplier;
+            _look.Paint(GetHoverColor);
         }
         else
         {
-            // Reset scale of the child visual disc component using unique ID
+            // Reset scale of the look using unique ID
             DOTween.Kill(hoverId);
             targetTransform.DOScale(Vector3.one, 0.2f).SetEase(Ease.OutQuad).SetId(hoverId);
 
-            _visualDisc.ColorOuter = baseColor;
+            _look.Paint(GetRestColor);
         }
+    }
+
+    private void ResetLook()
+    {
+        _look.transform.localPosition = Vector3.zero;
+        _look.transform.localScale = Vector3.one;
+        _look.Paint(GetRestColor);
+    }
+
+    /// <summary>
+    /// Gives a color of the ball as the slot shows it: a locked ball is grey, with the same shades.
+    /// </summary>
+    private Color GetRestColor(Color color)
+    {
+        if (!_isLocked) return color;
+
+        float shade = color.maxColorComponent * 0.5f;
+        return new Color(shade, shade, shade, color.a);
+    }
+
+    private Color GetHoverColor(Color color)
+    {
+        Color glow = GetRestColor(color) * _hoverGlowMultiplier;
+        glow.a = color.a;
+        return glow;
     }
 
     /// <summary>

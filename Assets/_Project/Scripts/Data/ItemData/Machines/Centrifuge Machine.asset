@@ -15,7 +15,7 @@ MonoBehaviour:
   itemName: Centrifuge
   description: If a blue ball and a yellow ball enter the centrifuge, they spin until
     they merge into a green ball, spat out on the side of the arrow.
-  previewPrefab: {fileID: 2303698143195071696, guid: 1a9d01e40cec4544ae9df97655c769b3, type: 3}
+  previewPrefab: {fileID: 5471821104077837392, guid: e1a32c43f55a4c6c88f96655badd4a99, type: 3}
   isUnlocked: 1
   type: 1
   craftRecipe:

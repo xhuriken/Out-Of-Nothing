@@ -105,9 +105,6 @@ public class PinballCore : MachineEntity, IEnergyConsumer
     private const float PlayerMass = 5f;
     private const float WallMargin = 0.05f;
 
-    // Time the particles need after an explosion, before the ball goes back to the pool
-    private const float ParticlesDuration = 1f;
-
     // The jackpot goes from the core to the exit, over the targets, before it flies away
     private const float JackpotExitDuration = 0.5f;
     private const float JackpotExitMargin = 0.6f;
@@ -566,13 +563,9 @@ public class PinballCore : MachineEntity, IEnergyConsumer
         BallEntity ball = player.Ball;
         if (player.Rule.relights) RelightAll(ball.transform.position, ball.Data.color);
 
-        // The ball owns the call: it ends with it
-        DOTween.Kill(ball);
-        ball.Lock();
         Shockwaves.Emit(ball.transform.position, player.Rule.relights ? RelightWave : ExplosionWave, ball.Data.color);
         ball.PlayDuplicationParticles();
-        ball.transform.localScale = Vector3.zero;
-        DOVirtual.DelayedCall(ParticlesDuration, () => BallPoolManager.Instance.ReleaseBall(ball), false).SetTarget(ball);
+        BallPoolManager.Instance.ReleaseBall(ball);
     }
 
     /// <summary>
@@ -626,7 +619,6 @@ public class PinballCore : MachineEntity, IEnergyConsumer
         }
 
         ball.Passport.RequestVelocity(player.Velocity, PhysicsPriority.Surface, VelocityMode.Override);
-        ball.Behavior?.OnPinballMove(ball, player.Velocity);
     }
 
     /// <summary>
@@ -739,6 +731,7 @@ public class PinballCore : MachineEntity, IEnergyConsumer
         BallEntity ball = BallPoolManager.Instance.SpawnBall(player.Ball.Data, position);
         if (ball == null) return;
 
+        ball.Appear();
         player.HasCopy = true;
         Vector2 direction = player.Rule.motion == Motion.BackAndForth ? -player.Velocity.normalized : GetRandomDirection();
         Player copy = AddPlayer(ball, player.Rule, direction, player.EndTime);
@@ -764,6 +757,7 @@ public class PinballCore : MachineEntity, IEnergyConsumer
 
         // Locked, it goes over the targets. The core can turn, move or disappear in the meantime
         ball.Lock();
+        ball.Appear(JackpotExitDuration);
         Vector3 start = transform.position;
         Vector3 exit = start;
         Vector2 direction = transform.right;
@@ -776,10 +770,8 @@ public class PinballCore : MachineEntity, IEnergyConsumer
                 if (GameZone.Instance != null) exit = GameZone.Instance.Clamp(exit, ball.Collider.radius);
             }
             ball.transform.position = Vector3.Lerp(start, exit, progress);
-            ball.transform.localScale = Vector3.one * Mathf.Min(1f, progress * 2f);
         }).SetEase(Ease.InQuad).SetTarget(ball).OnComplete(() =>
         {
-            ball.transform.localScale = Vector3.one;
             ball.Throw(direction * JackpotSpeed);
             orange.Launch(ball, direction);
         });

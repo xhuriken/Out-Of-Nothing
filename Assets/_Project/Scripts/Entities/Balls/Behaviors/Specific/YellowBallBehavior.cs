@@ -43,9 +43,6 @@ public class YellowBallBehavior : BallBehavior, IEnergyStorage
     [Tooltip("Size of the shockwave: 1 for the hardest impact of a normal ball.")]
     [SerializeField] private float _blastWave = 1.5f;
 
-    // Time the particles need after the explosion, before the ball goes back to the pool
-    private const float ParticlesDuration = 1f;
-
     // Look of a click
     private const float ShakeDuration = 0.3f;
     private const float ShakeSpeed = 28f;
@@ -66,11 +63,11 @@ public class YellowBallBehavior : BallBehavior, IEnergyStorage
     private float _overload;
     private float _shake;
     private float _nextCalmTime;
-    private float _explosionEnd;
+    private bool _isExploding;
 
     public Vector2 Position => transform.position;
     public float ConnectionRadius => 3f;
-    public float PhysicalRadius => _me != null ? _me.Renderer.Radius : 0.5f;
+    public float PhysicalRadius => _me != null ? _me.Data.radius : 0.5f;
     public bool IsBeingDragged => _me != null && _me.IsBeingDragged;
     public bool IsDemanding => true;
 
@@ -97,7 +94,7 @@ public class YellowBallBehavior : BallBehavior, IEnergyStorage
         _calmOuter = ball.Renderer.ColorOuter;
         _overload = 0f;
         _shake = 0f;
-        _explosionEnd = 0f;
+        _isExploding = false;
         _nextCalmTime = Time.time + _calmDelay;
         ball.Renderer.transform.localPosition = Vector3.zero;
     }
@@ -127,8 +124,7 @@ public class YellowBallBehavior : BallBehavior, IEnergyStorage
         _shake = progress;
         _nextCalmTime = Time.time + _calmDelay;
 
-        DOTween.Kill(ball); // Animation of the last click
-        ball.transform.localScale = Vector3.one;
+        ball.ResetShape(); // Animation of the last click
         ball.transform.DOPunchScale(Vector3.one * (ClickPunch * progress), ShakeDuration, 8, 0.6f).SetTarget(ball);
 
         // The lightning strikes where the mouse is, and the ball leaves the other way, or anywhere if that is right in its middle
@@ -163,7 +159,7 @@ public class YellowBallBehavior : BallBehavior, IEnergyStorage
     {
         DOTween.Kill(ball); // Animation of the last click
         ball.Lock();
-        _explosionEnd = Time.time + _fuseDuration + ParticlesDuration;
+        _isExploding = true;
 
         // The ball owns this tween: it ends with it
         ball.transform.DOScale(1.35f, _fuseDuration).SetEase(Ease.InBack).OnComplete(() => Explode(ball));
@@ -172,14 +168,9 @@ public class YellowBallBehavior : BallBehavior, IEnergyStorage
     private void Explode(BallEntity ball)
     {
         Vector2 center = ball.transform.position;
-
-        // The cables that used this ball are cut now, not when its particles are gone
-        EnergyManager.Instance?.UnregisterNode(this);
-
         Shockwaves.Emit(center, _blastWave, ball.Data.color);
         ElectricBursts.Emit(center, ball.ColliderRadius, 1f);
         ball.PlayDuplicationParticles();
-        ball.transform.localScale = Vector3.zero;
 
         foreach (Collider2D other in Physics2D.OverlapCircleAll(center, _blastRadius))
         {
@@ -190,7 +181,7 @@ public class YellowBallBehavior : BallBehavior, IEnergyStorage
             passport.ApplyImpulse(away.normalized * force, PhysicsPriority.Behavior);
         }
 
-        DOVirtual.DelayedCall(ParticlesDuration, () => BallPoolManager.Instance.ReleaseBall(ball), false).SetTarget(ball);
+        BallPoolManager.Instance.ReleaseBall(ball);
     }
 
     private void Update()
@@ -207,7 +198,7 @@ public class YellowBallBehavior : BallBehavior, IEnergyStorage
             _calmInner = _calmOuter = Color.Lerp(_colorEmpty, _colorFull, energy / _maxStorage);
         }
 
-        float target = Time.time < _explosionEnd ? 1f : GetClickProgress();
+        float target = _isExploding ? 1f : GetClickProgress();
         bool isOverloaded = _overload > 0f || target > 0f;
         if (isOverloaded) ShowOverload(target);
         if (!hasNewEnergy && !isOverloaded) return;

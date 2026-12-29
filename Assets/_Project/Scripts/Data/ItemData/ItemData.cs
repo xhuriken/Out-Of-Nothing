@@ -10,7 +10,7 @@ public class ItemData : ScriptableObject
     public string description;         
 
     [Header("Visuel")]
-    [Tooltip("Le prefab de prévisualisation (contenant les shapes)")]
+    [Tooltip("The real prefab of the ball or of the machine. The journal shows its look.")]
     public GameObject previewPrefab;
     public bool isUnlocked;            
 

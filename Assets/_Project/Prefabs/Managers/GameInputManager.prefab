@@ -1,5 +1,140 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &2768272355704024482
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8868005425823792523}
+  - component: {fileID: 8723148625710988463}
+  m_Layer: 5
+  m_Name: Creative Mode
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8868005425823792523
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2768272355704024482}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4907360227073456443}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8723148625710988463
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2768272355704024482}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8cfae7c50ab347f0a7d221766748555a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CreativeMode
+  _toggleKey: 34
+  _items:
+  - name: First ball
+    ball: {fileID: 0}
+    prefab: {fileID: 6365762943045552501, guid: 655bced4138eb6840b5814511bb1b210, type: 3}
+    isMachine: 0
+  - name: Red ball
+    ball: {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+    prefab: {fileID: 0}
+    isMachine: 0
+  - name: Blue ball
+    ball: {fileID: 11400000, guid: 8d01071631ac25e4fa82dc5636359ba7, type: 2}
+    prefab: {fileID: 0}
+    isMachine: 0
+  - name: Green ball
+    ball: {fileID: 11400000, guid: b87d463b792347048e114244ef356e71, type: 2}
+    prefab: {fileID: 0}
+    isMachine: 0
+  - name: Orange ball
+    ball: {fileID: 11400000, guid: c7adedeceed543628b29fbb467e28896, type: 2}
+    prefab: {fileID: 0}
+    isMachine: 0
+  - name: Brown ball
+    ball: {fileID: 11400000, guid: d7cdc62acaecd73468aaebc623cf8888, type: 2}
+    prefab: {fileID: 0}
+    isMachine: 0
+  - name: Yellow ball
+    ball: {fileID: 11400000, guid: 4cec66ca4a186e640ab24beb347eeb1b, type: 2}
+    prefab: {fileID: 0}
+    isMachine: 0
+  - name: White ball
+    ball: {fileID: 11400000, guid: e518297afdf885341ab9e007c1f8491b, type: 2}
+    prefab: {fileID: 0}
+    isMachine: 0
+  - name: Generator
+    ball: {fileID: 0}
+    prefab: {fileID: 746673261679251023, guid: 6b9c71f39c00ffa489e7dff47f05b902, type: 3}
+    isMachine: 1
+  - name: Red materialisor
+    ball: {fileID: 0}
+    prefab: {fileID: 6162139808707930919, guid: 4f7b0be5d41156a4f9e469ffb2370fd4, type: 3}
+    isMachine: 1
+  - name: Blue oscillator
+    ball: {fileID: 0}
+    prefab: {fileID: 7792627674517951936, guid: afd3964590030ee4da3cf9bf7190268c, type: 3}
+    isMachine: 1
+  - name: Clicker
+    ball: {fileID: 0}
+    prefab: {fileID: 4589521823684586251, guid: 0cd0721c1304eb54587546ab8f7966e9, type: 3}
+    isMachine: 1
+  - name: Bumper
+    ball: {fileID: 0}
+    prefab: {fileID: 8065190857723303819, guid: c0c1d4de894ce9f40b1337c3c8c0a4f6, type: 3}
+    isMachine: 1
+  - name: Piston
+    ball: {fileID: 0}
+    prefab: {fileID: 1730482935677311700, guid: 70ae4f13ae8e6d548a4597378e4a4c4c, type: 3}
+    isMachine: 1
+  - name: Press
+    ball: {fileID: 0}
+    prefab: {fileID: 29052955468199588, guid: d79a183a9e9da6949a9d32e8748b550f, type: 3}
+    isMachine: 1
+  - name: Centrifuge
+    ball: {fileID: 0}
+    prefab: {fileID: 5471821104077837392, guid: e1a32c43f55a4c6c88f96655badd4a99, type: 3}
+    isMachine: 1
+  - name: Multi selector
+    ball: {fileID: 0}
+    prefab: {fileID: 746673261679251023, guid: daee87a5d1e479e4c950bf52890cc738, type: 3}
+    isMachine: 1
+  - name: Pinball core
+    ball: {fileID: 0}
+    prefab: {fileID: 7106275790715932278, guid: cc53ffd0174348a7bdd036aaa5ec1171, type: 3}
+    isMachine: 1
+  - name: Pinball target
+    ball: {fileID: 0}
+    prefab: {fileID: 2898152504908557037, guid: 1a332331e8cc47419b7fd9448a47ee4c, type: 3}
+    isMachine: 1
+  - name: Shop
+    ball: {fileID: 0}
+    prefab: {fileID: 8066355344277714226, guid: 76b2e03532ed69444944920d72b7ffd3, type: 3}
+    isMachine: 1
+  _blackHolePrefab: {fileID: 9221366279253860388, guid: 00cdc9da06a954145a5d01809e0a69c5, type: 3}
+  _spawnerPrefab: {fileID: 1088451177946880862, guid: 4f7b0be5d41156a4f9e469ffb2370fd4, type: 3}
+  _referenceCanvas: {fileID: 7349877636266613383}
+  _font: {fileID: 11400000, guid: 24f84c30923420e4286f0607886ac9be, type: 2}
+  _panelColor: {r: 0, g: 0, b: 0, a: 0.9}
+  _accentColor: {r: 1, g: 0.55, b: 0.05, a: 1}
+  _zoneStep: 1.1
+  _minZoneWidth: 12
+  _blackHoleStep: 0.25
 --- !u!1 &7962950333864709303
 GameObject:
   m_ObjectHideFlags: 0
@@ -135,6 +270,8 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 256
   _cursorActionRadius: 0.35
+  _dragPull: 30
+  _maxTouchSpeed: 60
   _selectionBoxCanvas: {fileID: 7349877636266613383}
   _selectionBox: {fileID: 353438909729936495}
 --- !u!114 &9046847195434887996
@@ -378,179 +515,3 @@ MonoBehaviour:
   m_EffectColor: {r: 1, g: 0.92, b: 0.016, a: 0.85}
   m_EffectDistance: {x: 2, y: -2}
   m_UseGraphicAlpha: 1
---- !u!1 &2768272355704024482
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 8868005425823792523}
-  - component: {fileID: 8723148625710988463}
-  m_Layer: 5
-  m_Name: Creative Mode
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &8868005425823792523
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2768272355704024482}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 4907360227073456443}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &8723148625710988463
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2768272355704024482}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8cfae7c50ab347f0a7d221766748555a, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CreativeMode
-  _toggleKey: 34
-  _items:
-  - name: First ball
-    ball: {fileID: 0}
-    prefab: {fileID: 6365762943045552501, guid: 655bced4138eb6840b5814511bb1b210, type: 3}
-    icon: {fileID: 8758211866433413932, guid: 816549f75a141e34980f0b812e1655f1, type: 3}
-    iconScale: 0
-    isMachine: 0
-  - name: Red ball
-    ball: {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
-    prefab: {fileID: 0}
-    icon: {fileID: 8758211866433413932, guid: 816549f75a141e34980f0b812e1655f1, type: 3}
-    iconScale: 0
-    isMachine: 0
-  - name: Blue ball
-    ball: {fileID: 11400000, guid: 8d01071631ac25e4fa82dc5636359ba7, type: 2}
-    prefab: {fileID: 0}
-    icon: {fileID: 8102840107874242056, guid: 87f9064494643264a96c3bb90f3b8c11, type: 3}
-    iconScale: 0
-    isMachine: 0
-  - name: Green ball
-    ball: {fileID: 11400000, guid: b87d463b792347048e114244ef356e71, type: 2}
-    prefab: {fileID: 0}
-    icon: {fileID: 8102840107874242056, guid: c3d13ffa4e5e4cd69baf3def055bf29c, type: 3}
-    iconScale: 0
-    isMachine: 0
-  - name: Orange ball
-    ball: {fileID: 11400000, guid: c7adedeceed543628b29fbb467e28896, type: 2}
-    prefab: {fileID: 0}
-    icon: {fileID: 8102840107874242056, guid: 46b5830a4b5244ca85426de08ff79963, type: 3}
-    iconScale: 0
-    isMachine: 0
-  - name: Brown ball
-    ball: {fileID: 11400000, guid: d7cdc62acaecd73468aaebc623cf8888, type: 2}
-    prefab: {fileID: 0}
-    icon: {fileID: 4381004003925531019, guid: 9e2083a5e0f1916408e7a8c146ab9822, type: 3}
-    iconScale: 0
-    isMachine: 0
-  - name: Yellow ball
-    ball: {fileID: 11400000, guid: 4cec66ca4a186e640ab24beb347eeb1b, type: 2}
-    prefab: {fileID: 0}
-    icon: {fileID: 5276091440895640841, guid: ddebafd694e195b47bd454a74d95e9ba, type: 3}
-    iconScale: 0
-    isMachine: 0
-  - name: White ball
-    ball: {fileID: 11400000, guid: e518297afdf885341ab9e007c1f8491b, type: 2}
-    prefab: {fileID: 0}
-    icon: {fileID: 8758211866433413932, guid: fc34e4b9e94e38b4e9c199ef794b3d11, type: 3}
-    iconScale: 0
-    isMachine: 0
-  - name: Generator
-    ball: {fileID: 0}
-    prefab: {fileID: 746673261679251023, guid: 6b9c71f39c00ffa489e7dff47f05b902, type: 3}
-    icon: {fileID: 746673261679251023, guid: cf8d3af90a04d074d80f691d9a68417c, type: 3}
-    iconScale: 0
-    isMachine: 1
-  - name: Red materialisor
-    ball: {fileID: 0}
-    prefab: {fileID: 6162139808707930919, guid: 4f7b0be5d41156a4f9e469ffb2370fd4, type: 3}
-    icon: {fileID: 6162139808707930919, guid: 05539f676f801bb4eaf442b9386330b1, type: 3}
-    iconScale: 0
-    isMachine: 1
-  - name: Blue oscillator
-    ball: {fileID: 0}
-    prefab: {fileID: 7792627674517951936, guid: afd3964590030ee4da3cf9bf7190268c, type: 3}
-    icon: {fileID: 7792627674517951936, guid: dfec07b76f13d664bae2b3d3f5937f1f, type: 3}
-    iconScale: 0
-    isMachine: 1
-  - name: Clicker
-    ball: {fileID: 0}
-    prefab: {fileID: 4589521823684586251, guid: 0cd0721c1304eb54587546ab8f7966e9, type: 3}
-    icon: {fileID: 4589521823684586251, guid: e6ee4d0716dfcb3469ec760734b67b13, type: 3}
-    iconScale: 0
-    isMachine: 1
-  - name: Bumper
-    ball: {fileID: 0}
-    prefab: {fileID: 8065190857723303819, guid: c0c1d4de894ce9f40b1337c3c8c0a4f6, type: 3}
-    icon: {fileID: 8065190857723303819, guid: 10183712eb5e78346b9771ba5f803135, type: 3}
-    iconScale: 0
-    isMachine: 1
-  - name: Piston
-    ball: {fileID: 0}
-    prefab: {fileID: 1730482935677311700, guid: 70ae4f13ae8e6d548a4597378e4a4c4c, type: 3}
-    icon: {fileID: 1730482935677311700, guid: d4bd5ebec86478a45b765a96a0c3474f, type: 3}
-    iconScale: 0
-    isMachine: 1
-  - name: Press
-    ball: {fileID: 0}
-    prefab: {fileID: 29052955468199588, guid: d79a183a9e9da6949a9d32e8748b550f, type: 3}
-    icon: {fileID: 29052955468199588, guid: f73f5a9fd39b4824bbb057737a90415b, type: 3}
-    iconScale: 0
-    isMachine: 1
-  - name: Centrifuge
-    ball: {fileID: 0}
-    prefab: {fileID: 5471821104077837392, guid: e1a32c43f55a4c6c88f96655badd4a99, type: 3}
-    icon: {fileID: 2303698143195071696, guid: 1a9d01e40cec4544ae9df97655c769b3, type: 3}
-    iconScale: 0
-    isMachine: 1
-  - name: Multi selector
-    ball: {fileID: 0}
-    prefab: {fileID: 746673261679251023, guid: daee87a5d1e479e4c950bf52890cc738, type: 3}
-    icon: {fileID: 746673261679251023, guid: 98dd0ee50a05d6b4d93aa2d155b3e4f4, type: 3}
-    iconScale: 20
-    isMachine: 1
-  - name: Pinball core
-    ball: {fileID: 0}
-    prefab: {fileID: 7106275790715932278, guid: cc53ffd0174348a7bdd036aaa5ec1171, type: 3}
-    icon: {fileID: 8721551249830790877, guid: b029e5eb4b784d0fa6aea849eca2f92a, type: 3}
-    iconScale: 0
-    isMachine: 1
-  - name: Pinball target
-    ball: {fileID: 0}
-    prefab: {fileID: 2898152504908557037, guid: 1a332331e8cc47419b7fd9448a47ee4c, type: 3}
-    icon: {fileID: 6635101455161681628, guid: 8ca47dce710e406a9437401e351515c1, type: 3}
-    iconScale: 0
-    isMachine: 1
-  - name: Shop
-    ball: {fileID: 0}
-    prefab: {fileID: 8066355344277714226, guid: 76b2e03532ed69444944920d72b7ffd3, type: 3}
-    icon: {fileID: 6398136477132450388, guid: 1ff903ce025b07d42b274835c9659e59, type: 3}
-    iconScale: 0
-    isMachine: 1
-  _blackHolePrefab: {fileID: 9221366279253860388, guid: 00cdc9da06a954145a5d01809e0a69c5, type: 3}
-  _spawnerPrefab: {fileID: 1088451177946880862, guid: 4f7b0be5d41156a4f9e469ffb2370fd4, type: 3}
-  _spawnerIcon: {fileID: 6162139808707930919, guid: 05539f676f801bb4eaf442b9386330b1, type: 3}
-  _referenceCanvas: {fileID: 7349877636266613383}
-  _font: {fileID: 11400000, guid: 24f84c30923420e4286f0607886ac9be, type: 2}
-  _panelColor: {r: 0, g: 0, b: 0, a: 0.9}
-  _accentColor: {r: 1, g: 0.55, b: 0.05, a: 1}
-  _zoneStep: 1.1
-  _minZoneWidth: 12
-  _blackHoleStep: 0.25

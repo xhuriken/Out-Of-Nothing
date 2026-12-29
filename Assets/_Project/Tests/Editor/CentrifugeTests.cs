@@ -115,7 +115,6 @@ public class CentrifugeTests : BallPlayModeTests
         yield return null;
         CraftRecipeSO recipe = AssetDatabase.LoadAssetAtPath<CraftRecipeSO>("Assets/_Project/Scripts/Data/CraftData/Centrifuge.asset");
         Assert.IsNotNull(recipe.resultPrefab.GetComponent<CentrifugeMachine>());
-        Assert.IsNotNull(recipe.shadowPrefab);
         Assert.AreEqual(3, recipe.requirements.Count);
     }
 

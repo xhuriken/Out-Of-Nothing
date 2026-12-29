@@ -51,7 +51,7 @@ public class BallDataSO : ScriptableObject
     public bool shocksEverything;
 
     /// <summary>
-    /// The specific prefab containing the visual components (ParticleSystem, Shaders, etc.) for this ball.
+    /// The specific prefab containing the visual components (Shapes, Shaders, etc.) for this ball.
     /// Must contain a BallEntity component.
     /// </summary>
     public BallEntity prefab;

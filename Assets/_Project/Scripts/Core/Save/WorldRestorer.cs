@@ -100,7 +100,10 @@ public class WorldRestorer
 
         blackHole.transform.position = data.blackHolePosition;
 
-        // It only grows: a smaller radius was saved while it was appearing
+        // It is there at once, even if the one of the scene was in its birth
+        blackHole.FinishAppearing();
+
+        // It only grows: an old save can hold a smaller radius, taken while it was appearing
         blackHole.GRadius = Mathf.Max(blackHole.StartRadius, data.blackHoleRadius);
     }
 

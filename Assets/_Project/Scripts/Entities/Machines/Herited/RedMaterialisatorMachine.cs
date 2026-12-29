@@ -29,6 +29,10 @@ public class RedMaterialisatorMachine : MachineEntity, IEnergyConsumer
     [Tooltip("Number of global ticks before attempting an action. (e.g., 20 ticks = 1 action every 20 ticks)")]
     [SerializeField] private int _actionCadenceTicks = 20;
 
+    // The ball opens on its way out, just after its slide
+    private const float SlideDuration = 0.15f;
+    private const float BirthDuration = 0.3f;
+
     private float _currentDashOffset;
     private Color _originalColor;
     private int _ticksSinceLastAction;
@@ -203,20 +207,16 @@ public class RedMaterialisatorMachine : MachineEntity, IEnergyConsumer
 
         if (newBall != null)
         {
-            // Initial state: size 0, lock physics
-            newBall.transform.localScale = Vector3.zero;
+            // Initial state: just born, lock physics
+            newBall.Appear(BirthDuration);
             newBall.IsProcessing = true;
             newBall.Passport.SetLockState(true);
 
             // Ignore collision so the ball doesn't get stuck inside the machine, for the slide and the time to exit
             newBall.IgnoreCollisionFor(PhysicsCollider, 0.35f);
 
-            // Slide out smoothly and scale up
-            Sequence spawnSeq = DOTween.Sequence().SetTarget(newBall);
-            spawnSeq.Append(newBall.transform.DOScale(Vector3.one, 0.15f).SetEase(Ease.OutQuad));
-            spawnSeq.Join(newBall.transform.DOMove(targetPosition, 0.15f).SetEase(Ease.OutQuad));
-            
-            spawnSeq.OnComplete(() =>
+            // Slide out smoothly
+            newBall.transform.DOMove(targetPosition, SlideDuration).SetEase(Ease.OutQuad).SetTarget(newBall).OnComplete(() =>
             {
                 newBall.Unlock();
 

@@ -15,7 +15,7 @@ MonoBehaviour:
   itemName: Piston Machine
   description: 'If a ball enters the piston, and the latter is subjected to pressure,
     the red ball will charge to become a yellow ball. '
-  previewPrefab: {fileID: 1730482935677311700, guid: d4bd5ebec86478a45b765a96a0c3474f, type: 3}
+  previewPrefab: {fileID: 1730482935677311700, guid: 70ae4f13ae8e6d548a4597378e4a4c4c, type: 3}
   isUnlocked: 1
   type: 1
   craftRecipe:

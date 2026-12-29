@@ -1,10 +1,13 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
 /// The ground and the walls of the zone are one elastic sheet: the heavy bodies pull it (see GroundWeight), and each impact on a wall makes it swing.
 /// Only the picture bends: the balls still bounce on a straight wall. The shaders do it themselves, see ElasticGround.hlsl.
+/// All the bodies are drawn at once in the ground map, a small picture of the view that the background reads. There is no map when there is no body.
 /// Sits on a child of the BallPoolManager.
 /// </summary>
+[DefaultExecutionOrder(100)] // The bodies and the camera are at their final place of the frame
 public class ElasticGround : MonoBehaviour
 {
     [Header("Impacts on the walls")]
@@ -21,8 +24,19 @@ public class ElasticGround : MonoBehaviour
     [Tooltip("Seconds the wall needs to come back to rest.")]
     [SerializeField] private float _duration = 0.6f;
 
+    [Header("Ground map")]
+    [Tooltip("Draws the heavy bodies in the map, with GroundMap.shader.")]
+    [SerializeField] private Material _mapMaterial;
+    [Tooltip("Pixels of the screen for one pixel of the map, on each side. The ground bends softly: it needs only a few.")]
+    [SerializeField, Min(1)] private int _mapPixelSize = 4;
+    [Tooltip("The material of the background. The icons of the menus show the same ground: they get its values from here (GroundHalo.shader).")]
+    [SerializeField] private Material _background;
+
     // Same number as in ElasticGround.hlsl
     private const int Capacity = 16;
+
+    // The map is a bit larger than the view: CameraShake moves the picture after it is drawn
+    private const float MapMargin = 1.1f;
 
     private struct Shock
     {
@@ -31,33 +45,54 @@ public class ElasticGround : MonoBehaviour
         public float StartTime;
     }
 
-    private static readonly int WeightPlacesId = Shader.PropertyToID("_WeightPlaces");
-    private static readonly int WeightShapesId = Shader.PropertyToID("_WeightShapes");
-    private static readonly int WeightLightsId = Shader.PropertyToID("_WeightLights");
     private static readonly int ShockPlacesId = Shader.PropertyToID("_ShockPlaces");
     private static readonly int ShockRadiiId = Shader.PropertyToID("_ShockRadii");
+    private static readonly int GroundBodiesId = Shader.PropertyToID("_GroundBodies");
+    private static readonly int GroundAreaId = Shader.PropertyToID("_GroundArea");
+    private static readonly int GroundBendId = Shader.PropertyToID("_GroundBend");
+    private static readonly int GroundLightId = Shader.PropertyToID("_GroundLight");
+    private static readonly int GroundScrollId = Shader.PropertyToID("_GroundScroll");
+    private static readonly int GroundHillsId = Shader.PropertyToID("_GroundHills");
+
+    private static readonly int GroundShadowId = Shader.PropertyToID("_GroundShadow");
+    private static readonly int GroundShadowDepthId = Shader.PropertyToID("_GroundShadowDepth");
 
     private static ElasticGround _instance;
 
     private readonly Shock[] _shocks = new Shock[Capacity];
     private readonly Vector4[] _shockPlaces = new Vector4[Capacity];
     private readonly float[] _shockRadii = new float[Capacity];
-    private readonly Vector4[] _weightPlaces = new Vector4[Capacity];
-    private readonly Vector4[] _weightShapes = new Vector4[Capacity];
-    private readonly Vector4[] _weightLights = new Vector4[Capacity];
-    private bool _isFlat;
+    private bool _areWallsStraight;
+
+    private readonly RenderBuffer[] _mapTargets = new RenderBuffer[2];
+    private RenderTexture _bendMap;
+    private RenderTexture _lightMap;
+    private GroundBody[] _bodies = new GroundBody[64];
+    private GraphicsBuffer _bodyBuffer;
+    private Camera _camera;
 
     private void Awake()
     {
         _instance = this;
+
+        // Under other names than the material: these ones are for the shaders that copy the background
+        Vector4 scroll = _background.GetVector("_scroll_speed");
+        Vector4 scrollBack = _background.GetVector("_scroll_speed_1");
+        Shader.SetGlobalVector(GroundScrollId, new Vector4(scroll.x, scroll.y, scrollBack.x, scrollBack.y));
+        Shader.SetGlobalVector(GroundHillsId, new Vector4(_background.GetFloat("_NoiseTiling"), _background.GetFloat("_intensity")));
     }
 
     private void OnDisable()
     {
         // The shaders keep what they got last, even once the game is stopped
         System.Array.Clear(_shockRadii, 0, Capacity);
-        System.Array.Clear(_weightShapes, 0, Capacity);
-        Send();
+        SendShocks();
+        Shader.SetGlobalVector(GroundAreaId, Vector4.zero);
+        ShowShadow(Vector2.zero, 0f, 0f, 0f);
+
+        ReleaseMap();
+        _bodyBuffer?.Release();
+        _bodyBuffer = null;
     }
 
     /// <summary>
@@ -68,6 +103,17 @@ public class ElasticGround : MonoBehaviour
     public static void Push(Vector2 point, Vector2 force)
     {
         if (_instance != null) _instance.Add(point, Vector2.ClampMagnitude(force * _instance._give, _instance._maxDepth));
+    }
+
+    /// <summary>
+    /// Shows a ring of shadow under the ground. It stays until the next call.
+    /// </summary>
+    /// <param name="width">Distance over which it fades, on each side. 0 for no shadow.</param>
+    /// <param name="depth">How dark it is, up to 1.</param>
+    public static void ShowShadow(Vector2 center, float radius, float width, float depth)
+    {
+        Shader.SetGlobalVector(GroundShadowId, new Vector4(center.x, center.y, radius, width));
+        Shader.SetGlobalFloat(GroundShadowDepthId, depth);
     }
 
     private void Add(Vector2 center, Vector2 push)
@@ -94,9 +140,11 @@ public class ElasticGround : MonoBehaviour
 
     private void LateUpdate()
     {
-        bool isFlat = WriteShocks() + WriteWeights() == 0;
-        if (!isFlat || !_isFlat) Send();
-        _isFlat = isFlat;
+        bool areWallsStraight = WriteShocks() == 0;
+        if (!areWallsStraight || !_areWallsStraight) SendShocks();
+        _areWallsStraight = areWallsStraight;
+
+        DrawMap(WriteBodies());
     }
 
     private int WriteShocks()
@@ -118,24 +166,101 @@ public class ElasticGround : MonoBehaviour
         return count;
     }
 
-    private int WriteWeights()
-    {
-        int count = 0;
-        foreach (GroundWeight weight in GroundWeight.All)
-        {
-            if (count == Capacity) break;
-            if (weight.Write(out _weightPlaces[count], out _weightShapes[count], out _weightLights[count])) count++;
-        }
-        for (int i = count; i < Capacity; i++) _weightShapes[i] = Vector4.zero;
-        return count;
-    }
-
-    private void Send()
+    private void SendShocks()
     {
         Shader.SetGlobalVectorArray(ShockPlacesId, _shockPlaces);
         Shader.SetGlobalFloatArray(ShockRadiiId, _shockRadii);
-        Shader.SetGlobalVectorArray(WeightPlacesId, _weightPlaces);
-        Shader.SetGlobalVectorArray(WeightShapesId, _weightShapes);
-        Shader.SetGlobalVectorArray(WeightLightsId, _weightLights);
+    }
+
+    /// <summary>
+    /// Moves the ground of every body, and lists the bodies on the screen.
+    /// </summary>
+    private int WriteBodies()
+    {
+        List<GroundWeight> weights = GroundWeight.All;
+        if (_bodies.Length < weights.Count) _bodies = new GroundBody[Mathf.NextPowerOfTwo(weights.Count)];
+
+        int count = 0;
+        float deltaTime = Time.deltaTime;
+        foreach (GroundWeight weight in weights)
+        {
+            if (weight.Follow(deltaTime, out _bodies[count])) count++;
+        }
+        return count;
+    }
+
+    /// <summary>
+    /// Draws the bodies in the map of what the camera sees.
+    /// </summary>
+    private void DrawMap(int count)
+    {
+        if (_camera == null) _camera = Camera.main;
+        if (count == 0 || _camera == null)
+        {
+            Shader.SetGlobalVector(GroundAreaId, Vector4.zero);
+            return;
+        }
+
+        FitMap();
+        if (_bodyBuffer == null || _bodyBuffer.count < _bodies.Length)
+        {
+            _bodyBuffer?.Release();
+            _bodyBuffer = new GraphicsBuffer(GraphicsBuffer.Target.Structured, _bodies.Length, GroundBody.Size);
+        }
+        _bodyBuffer.SetData(_bodies, 0, 0, count);
+        Shader.SetGlobalBuffer(GroundBodiesId, _bodyBuffer);
+
+        Vector2 halfSize = new Vector2(_camera.aspect, 1f) * (_camera.orthographicSize * MapMargin);
+        Vector2 corner = (Vector2)_camera.transform.position - halfSize;
+        Shader.SetGlobalVector(GroundAreaId, new Vector4(corner.x, corner.y, 0.5f / halfSize.x, 0.5f / halfSize.y));
+
+        RenderTexture active = RenderTexture.active;
+        Graphics.SetRenderTarget(_mapTargets, _bendMap.depthBuffer);
+        GL.Clear(false, true, Color.clear);
+        _mapMaterial.SetPass(0);
+        Graphics.DrawProceduralNow(MeshTopology.Triangles, 6, count);
+        RenderTexture.active = active;
+    }
+
+    /// <summary>
+    /// Gives the map the size of the screen, divided by the size of its pixels.
+    /// </summary>
+    private void FitMap()
+    {
+        int width = Mathf.CeilToInt(_camera.pixelWidth * MapMargin / _mapPixelSize);
+        int height = Mathf.CeilToInt(_camera.pixelHeight * MapMargin / _mapPixelSize);
+        if (_bendMap != null && _bendMap.width == width && _bendMap.height == height) return;
+
+        ReleaseMap();
+        _bendMap = CreateMap("Ground Bend", width, height);
+        _lightMap = CreateMap("Ground Light", width, height);
+        _mapTargets[0] = _bendMap.colorBuffer;
+        _mapTargets[1] = _lightMap.colorBuffer;
+        Shader.SetGlobalTexture(GroundBendId, _bendMap);
+        Shader.SetGlobalTexture(GroundLightId, _lightMap);
+    }
+
+    // The offsets have a sign and the piles go far above 1: only float colors can hold them
+    private static RenderTexture CreateMap(string name, int width, int height)
+    {
+        var map = new RenderTexture(width, height, 0, RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear)
+        {
+            name = name,
+            filterMode = FilterMode.Bilinear,
+            wrapMode = TextureWrapMode.Clamp
+        };
+        map.Create();
+        return map;
+    }
+
+    private void ReleaseMap()
+    {
+        if (_bendMap == null) return;
+
+        // Destroying a render texture also frees its memory on the graphics card
+        Destroy(_bendMap);
+        Destroy(_lightMap);
+        _bendMap = null;
+        _lightMap = null;
     }
 }

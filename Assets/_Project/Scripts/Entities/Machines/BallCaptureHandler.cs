@@ -155,7 +155,7 @@ public class BallCaptureHandler : MonoBehaviour
     }
 
     /// <summary>
-    /// Turns the captured ball into another one: it shrinks, the new ball grows in its place and leaves the machine.
+    /// Turns the captured ball into another one: it shrinks, the new ball is born in its place and leaves the machine.
     /// </summary>
     /// <param name="newData">Type of the new ball.</param>
     /// <param name="duration">Time before the new ball leaves.</param>
@@ -166,7 +166,7 @@ public class BallCaptureHandler : MonoBehaviour
     {
         BallEntity oldBall = CapturedBall;
 
-        // Sequence: Scale down the old ball, swap it with the new ball at scale 0, scale it up, then eject it!
+        // Sequence: Scale down the old ball, swap it with the new ball, let it appear, then eject it!
         Sequence shrinkSeq = DOTween.Sequence().SetTarget(oldBall);
         _transformTween = shrinkSeq;
 
@@ -181,18 +181,14 @@ public class BallCaptureHandler : MonoBehaviour
 
             // Capture the new ball instantly (which locks it and disables collider)
             BallEntity newBall = BallPoolManager.Instance.SpawnBall(newData, HoldPosition);
-            newBall.transform.localScale = Vector3.zero;
             Capture(newBall, HoldPosition);
 
-            // Scale it up
-            _transformTween = newBall.transform.DOScale(Vector3.one, duration * 0.5f)
-                .SetEase(Ease.OutBack)
-                .OnComplete(() =>
-                {
-                    ClearReference();
-                    Eject(newBall, exitDirection, ejectionForce);
-                    onEjected?.Invoke(newBall);
-                });
+            _transformTween = newBall.Appear(duration * 0.5f).OnComplete(() =>
+            {
+                ClearReference();
+                Eject(newBall, exitDirection, ejectionForce);
+                onEjected?.Invoke(newBall);
+            });
         });
     }
 

@@ -8,11 +8,17 @@ public class JournalSlot : MonoBehaviour, IPointerEnterHandler, IPointerExitHand
     [Header("Structure")]
     public Transform previewContainer;
     public Image questionMarkImage;
+    [SerializeField]
+    [Tooltip("Biggest side of the ball or of the machine in the slot.")]
+    private float _previewSize = 64f;
 
     [Header("Animations Survol (Hover)")]
     public float hoverScale = 1.15f;
     public float hoverDuration = 0.2f;
     public Ease hoverEase = Ease.OutBack;
+
+    // Over the shapes of the journal, which are in the same sorting layer
+    private const int PreviewOrder = 200;
 
     private GameObject currentPreview;
     private Vector3 originalSlotScale;
@@ -34,23 +40,7 @@ public class JournalSlot : MonoBehaviour, IPointerEnterHandler, IPointerExitHand
 
         if (currentPreview != null) Destroy(currentPreview);
 
-        if (data.previewPrefab != null)
-        {
-            // On utilise ", false" ici aussi pour que l'instanciation respecte le prefab
-            currentPreview = Instantiate(data.previewPrefab, previewContainer, false);
-            RectTransform previewRt = currentPreview.GetComponent<RectTransform>();
-            if (previewRt != null)
-            {
-                previewRt.anchoredPosition = Vector2.zero;
-
-                // --- LA CORRECTION EST ICI ---
-                // Au lieu d'imposer Vector3.one, on va lire l'échelle configurée sur ton PREFAB visuel
-                Vector3 originalPrefabScale = data.previewPrefab.transform.localScale;
-
-                // On applique cette échelle d'origine pour que le visuel garde sa vraie taille dans le slot
-                previewRt.localScale = originalPrefabScale;
-            }
-        }
+        if (data.previewPrefab != null) currentPreview = CreatePreview(data, previewContainer, _previewSize);
 
         // Gestion des états (Débloqué / Bloqué)
         if (data.isUnlocked)
@@ -70,6 +60,16 @@ public class JournalSlot : MonoBehaviour, IPointerEnterHandler, IPointerExitHand
         transform.DOScale(originalSlotScale, 0.4f)
             .SetEase(Ease.OutBack)
             .SetDelay(Random.Range(0f, 0.15f));
+    }
+
+    /// <summary>
+    /// Shows the real look of an item in the middle of a container of the journal.
+    /// </summary>
+    public static GameObject CreatePreview(ItemData data, Transform container, float size)
+    {
+        EntityLook look = EntityLook.Create(data.previewPrefab, container);
+        look.Fit(size, container.GetComponentInParent<Canvas>(true).sortingLayerID, PreviewOrder);
+        return look.gameObject;
     }
 
     // --- DETECTION DU CLIC ---

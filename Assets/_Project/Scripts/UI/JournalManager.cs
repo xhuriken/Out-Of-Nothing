@@ -6,6 +6,18 @@ using DG.Tweening;
 
 public class JournalManager : MonoBehaviour
 {
+    /// <summary>
+    /// The object that stands for a category, beside the switch between the balls and the machines.
+    /// </summary>
+    [System.Serializable]
+    private struct CategoryIcon
+    {
+        public ItemData item;
+        public Transform place;
+        [Tooltip("Biggest side of the icon.")]
+        public float size;
+    }
+
     [Header("Menu Controller Link")]
     public MenuController menuController; // Référence au script principal
 
@@ -13,12 +25,17 @@ public class JournalManager : MonoBehaviour
     public Transform gridLayoutGroup;
     public GameObject slotPrefab;
 
+    [SerializeField] private CategoryIcon[] _categoryIcons;
+
     [Header("Configuration UI - Détails (Panel 2)")]
     public GameObject titreJournal;       // L'objet texte "JOURNAL"
     public GameObject zoneDetails;         // Un parent vide unique qui contient (Nom, Desc, Image, Craft) pour les masquer/afficher d'un coup
     public TextMeshProUGUI textNom;
     public TextMeshProUGUI textDescription;
     public Transform previewContainerPanel2; // Là où on va instancier le visuel en gros
+    [SerializeField]
+    [Tooltip("Biggest side of the ball or of the machine in the details.")]
+    private float _largePreviewSize = 224f;
     public Transform craftGridLayoutGroup;  // La grille pour les slots de craft
     public GameObject craftSlotPrefab;      // Le prefab utilisé pour afficher les ingrédients (peut être le même slotPrefab)
 
@@ -53,6 +70,7 @@ public class JournalManager : MonoBehaviour
         titreJournal.SetActive(true);
         zoneDetails.SetActive(false);
         ShowCategory(ItemData.ItemType.Ball);
+        foreach (CategoryIcon icon in _categoryIcons) JournalSlot.CreatePreview(icon.item, icon.place, icon.size);
     }
 
     public void OnClickBallsButton()
@@ -100,21 +118,8 @@ public class JournalManager : MonoBehaviour
         textNom.text = data.itemName;
         textDescription.text = data.description;
 
-        // 3. GRANDE PREVIEW : Conservation STRICTE du scale du prefab
-        if (data.previewPrefab != null)
-        {
-            // --- CORRECTIF ICI ---
-            // Le ", false" à la fin dit à Unity : "Ne touche pas au scale, laisse celui du prefab !"
-            currentLargePreview = Instantiate(data.previewPrefab, previewContainerPanel2, false);
-
-            RectTransform rt = currentLargePreview.GetComponent<RectTransform>();
-            if (rt != null)
-            {
-                // On le recentre, mais on ne touche SURTOUT PLUS à son localScale
-          
-                rt.localScale = rt.localScale * 3.5f;
-            }
-        }
+        // 3. GRANDE PREVIEW
+        if (data.previewPrefab != null) currentLargePreview = JournalSlot.CreatePreview(data, previewContainerPanel2, _largePreviewSize);
 
         // 4. Recette de craft
         UpdateCraftRecipes(data);

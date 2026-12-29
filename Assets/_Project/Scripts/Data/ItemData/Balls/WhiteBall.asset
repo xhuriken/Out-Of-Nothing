@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: White Ball
   description: Doubles the playing area.
-  previewPrefab: {fileID: 8758211866433413932, guid: fc34e4b9e94e38b4e9c199ef794b3d11, type: 3}
+  previewPrefab: {fileID: 2069084223640898178, guid: f0a89e12aa7507e4d88f947f8e21a155, type: 3}
   isUnlocked: 1
   type: 0
   craftRecipe: []

@@ -15,7 +15,7 @@ MonoBehaviour:
   itemName: Click Machine
   description: If a ball penetrates the click machine, it will be automatically clicked
     once and returned to the opposite side.
-  previewPrefab: {fileID: 4589521823684586251, guid: e6ee4d0716dfcb3469ec760734b67b13, type: 3}
+  previewPrefab: {fileID: 4589521823684586251, guid: 0cd0721c1304eb54587546ab8f7966e9, type: 3}
   isUnlocked: 1
   type: 1
   craftRecipe:

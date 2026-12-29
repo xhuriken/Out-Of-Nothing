@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: Generator Machine
   description: The generator collects balls and converts them into electricity
-  previewPrefab: {fileID: 746673261679251023, guid: cf8d3af90a04d074d80f691d9a68417c, type: 3}
+  previewPrefab: {fileID: 746673261679251023, guid: 6b9c71f39c00ffa489e7dff47f05b902, type: 3}
   isUnlocked: 1
   type: 1
   craftRecipe:

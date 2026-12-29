@@ -4,7 +4,6 @@ using UnityEngine;
 /// <summary>
 /// Controls the size and properties of the black hole's visual renders (Shapes Disc and Sprite Shaders) relative to the radius.
 /// </summary>
-[RequireComponent(typeof(BlackHole))]
 public class BlackHoleVisuals : MonoBehaviour
 {
     [Header("Visual References")]
@@ -46,7 +45,23 @@ public class BlackHoleVisuals : MonoBehaviour
 
     private BlackHole _blackHole;
     private Disc _renderer;
+    private float _mainDiscThickness;
     private MaterialPropertyBlock _propBlock;
+
+    /// <summary>
+    /// How open the black disc is: 0 shows nothing, 1 its real size.
+    /// </summary>
+    public float Opening { get; private set; } = 1f;
+
+    /// <summary>
+    /// The same for what shows inside the black disc. It opens after it in the birth.
+    /// </summary>
+    public float Inside { get; private set; } = 1f;
+
+    /// <summary>
+    /// How far the ground feels the hole: 0 for not at all, 1 for its real distance. The ground feels it before it opens.
+    /// </summary>
+    public float GroundReach { get; private set; } = 1f;
 
     /// <summary>
     /// Initializes cached physical values and performs auto-find references.
@@ -54,7 +69,6 @@ public class BlackHoleVisuals : MonoBehaviour
     private void Awake()
     {
         _blackHole = GetComponent<BlackHole>();
-        _renderer = GetComponent<Disc>();
         _propBlock = new MaterialPropertyBlock();
         
         AutoFindReferences();
@@ -84,23 +98,45 @@ public class BlackHoleVisuals : MonoBehaviour
     }
 
     /// <summary>
-    /// Synchronizes the visual rendering using pure additive differences.
+    /// Opens or closes the hole, whatever its radius is.
+    /// </summary>
+    /// <param name="opening">See Opening.</param>
+    /// <param name="inside">See Inside.</param>
+    /// <param name="groundReach">See GroundReach.</param>
+    public void Open(float opening, float inside, float groundReach)
+    {
+        Opening = opening;
+        Inside = inside;
+        GroundReach = groundReach;
+        UpdateVisuals(_blackHole.GRadius);
+    }
+
+    /// <summary>
+    /// Synchronizes the visual rendering using pure additive differences, then opens it as much as the hole is.
+    /// Also works on a copy of the prefab that never woke up.
     /// </summary>
     public void UpdateVisuals(float currentGRadius)
     {
-        if (_renderer != null && (_blackHole == null || !_blackHole.OverrideMainDisc))
+        if (_renderer == null)
         {
-            _renderer.Radius = Mathf.Max(0.01f, currentGRadius + _mainDiscOffset);
+            _renderer = GetComponent<Disc>();
+            _mainDiscThickness = _renderer.Thickness;
+        }
+
+        if (_blackHole == null || !_blackHole.OverrideMainDisc)
+        {
+            _renderer.Radius = Mathf.Max(0.01f, currentGRadius + _mainDiscOffset) * Inside;
+            _renderer.Thickness = _mainDiscThickness * Inside;
         }
 
         if (BackgroundDisc != null)
         {
-            BackgroundDisc.Radius = Mathf.Max(0.01f, currentGRadius + _backgroundOffset);
+            BackgroundDisc.Radius = Mathf.Max(0.01f, currentGRadius + _backgroundOffset) * Opening;
         }
 
         if (_blackHole == null || !_blackHole.OverrideAttractShader)
         {
-            SetAttractShaderRadius(currentGRadius + _attractShaderOffset);
+            SetAttractShaderRadius((currentGRadius + _attractShaderOffset) * GroundReach);
         }
 
         if (ShaderRenderer != null)
@@ -111,7 +147,7 @@ public class BlackHoleVisuals : MonoBehaviour
             }
             _propBlock.Clear();
             ShaderRenderer.GetPropertyBlock(_propBlock);
-            _propBlock.SetFloat("_BlackHoleRadius", Mathf.Max(0.01f, currentGRadius + _shaderOffset));
+            _propBlock.SetFloat("_BlackHoleRadius", Mathf.Max(0.01f, currentGRadius + _shaderOffset) * Inside);
             ShaderRenderer.SetPropertyBlock(_propBlock);
         }
     }
@@ -123,7 +159,7 @@ public class BlackHoleVisuals : MonoBehaviour
     {
         if (Ground != null)
         {
-            Ground.Radius = Mathf.Max(0.01f, radius);
+            Ground.Radius = Mathf.Max(0f, radius);
         }
     }
 

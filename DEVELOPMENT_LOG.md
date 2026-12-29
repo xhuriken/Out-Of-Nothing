@@ -13,6 +13,54 @@
 
 
 
+## [2026-12-29] - Zoom calé sur la plus grande vue, halos du Shop et de la FirstBall
+**Date** : 2026-12-29
+
+### 1. Bords de la caméra (`CameraController`)
+- La vue ne sort jamais de celle du dézoom maximum, de près comme de loin. Tout ce qui se voit en dézoomant reste donc sous la souris quand on zoome dessus : la caméra ne glisse plus dans les coins. `_closeViewPastWalls` est retiré.
+
+### 2. Zoom du craft (`CraftingManager._zoom`)
+- Une seule valeur, le zoom à atteindre : 1,2, soit 20 % de plus que la vue normale. La caméra y va d'où qu'on parte, et ne bouge pas si on y est déjà ou si on est plus près. Avant, elle enlevait 15 % à la vue du moment.
+
+### 3. Carrés autour de la FirstBall en dézoomant (`ElasticGround.hlsl`)
+- Le fond mélangeait les pixels de la carte du sol avant de faire la moyenne des corps. Un petit corps gardait donc toute sa lumière jusqu'au bord d'un pixel de la carte, qui fait 4 pixels d'écran. La moyenne passe maintenant avant le mélange.
+- Mesuré dans l'éditeur en 1920x1080 avec 40 BrownBall : 0,7 ms de GPU par image, pas plus que sans elles.
+
+### 4. Halos
+- **Shop** : la lumière saturait et dessinait un disque à bord net, et un cercle noir entourait la machine : on voyait deux boules. La lumière descend maintenant en dégradé et le cercle noir est très fin.
+- **FirstBall** : lumière bien plus faible et serrée contre la balle, fond plus déformé (`_pull` à 1,2, le maximum).
+
+---
+
+## [2026-12-29] - Naissances, sol partagé et particules des boules
+**Date** : 2026-12-29
+
+### 1. Règle visuelle
+- Minimaliste et cohérent : un même effet a le même aspect partout. Une naissance est un petit point plein qui grandit et s'ouvre. Pas de flash, pas d'étincelles, pas de secousse.
+
+### 2. Sol partagé (`ElasticGround`, `GroundWeight`, `GroundMap.shader`)
+- Avec plus de seize BrownBall, certaines perdaient le sol déformé derrière elles : le shader ne recevait que seize corps. Tous les corps sont maintenant dessinés d'un coup dans une petite image de la vue, que le fond lit une fois. Il n'y a plus de limite.
+- Vérifié avec 40 BrownBall à l'écran : les 40 ont leur sol. Temps GPU mesuré dans l'éditeur : 1,2 à 1,6 ms, de 62 à 462 BrownBall. Le temps CPU n'est pas mesuré.
+- Le Shop et la FirstBall avaient chacun une copie du fond (`Reflect` et `Aura`). Les copies sont retirées, les deux ont un `GroundWeight` comme le trou noir et la BrownBall. L'aura de la FirstBall la suit quand elle bouge.
+- Un corps qui apparaît ne laisse plus de traînée depuis son ancienne place.
+
+### 3. Naissance du trou noir (`BlackHoleBirth`)
+- Une ombre dans le shader du fond part des bords de l'écran et va au centre (3 s). Le sol se fend sur un point noir mat (1,1 s). Le point grandit pendant que l'attraction apparaît (3 s). Durées réglables dans `BlackHole.prefab`.
+- Les boules ne sentent rien avant que le point grandisse.
+
+### 4. Naissance des boules (`BallEntity.Appear`)
+- Une seule animation pour toutes : un point de leur couleur grandit et s'ouvre en anneau (0,45 s). Elle sert au Shop, aux machines et au début de la partie. Un clic, une machine ou le trou noir l'arrête proprement.
+
+### 5. Particules des boules (`BallParticles`)
+- Les flammes et la fumée de l'OrangeBall disparaissaient avec elle. Les particules des boules sont maintenant dans quatre systèmes partagés, sur `BallPoolManager` : elles finissent de s'éteindre toutes seules.
+- Les neuf prefabs de boules n'ont plus de système de particules à eux.
+
+### 6. Vrais visuels dans l'interface (`EntityLook`)
+- Le journal, les recettes, le mode créatif, les emplacements du Shop et les aperçus de craft avaient chacun leur copie des boules et des machines, faite à la main. Ils montrent maintenant le vrai prefab, sans sa logique, avec son shader et son sol.
+- `icon`, `iconScale`, `_spawnerIcon`, `_visualDisc` et `shadowPrefab` n'existent plus. `previewPrefab` pointe sur le vrai prefab.
+- Dans les prefabs de la Press, du Piston et du flipper, ce que le script éteint au repos est maintenant éteint dans le prefab.
+- Les 39 prefabs de `Balls Journals`, `JournalPreview` et `Preview Craft Machines` ne sont plus utilisés. Ils ne sont pas supprimés.
+
 ## [2026-12-29] - Audit de performance : amas de boules et mémoire
 **Date** : 2026-12-29
 

@@ -14,13 +14,15 @@ public class BallEntity : MonoBehaviour, IDraggable
     // Part of the shockwave that is left when the ball hits something else than the wall: it must not hide the machine
     private const float OffWallWave = 0.5f;
 
+    // Time of a birth, and part of it at which the hole of the ring starts to open
+    private const float BirthDuration = 0.45f;
+    private const float HoleStart = 0.35f;
+
     [Required]
     [SerializeField] private BallDataSO _data;
 
     [Header("References")]
     [SerializeField] private Disc _renderer;
-    [SerializeField] private ParticleSystem _particlesClick;
-    [SerializeField] private ParticleSystem _particlesDuplicate;
 
     [Header("States")]
     [SerializeField] private bool _isProcessing;
@@ -64,6 +66,8 @@ public class BallEntity : MonoBehaviour, IDraggable
     private BallBehavior _behavior; // Found on the prefab
     private bool _isBeingDragged;
     private float _originalMass;
+    private float _ringThickness;
+    private float _openRadius; // Radius the ring gets back at the end of the birth, 0 when there is none
 
     /// <summary>
     /// A collider this ball does not collide with for a moment.
@@ -115,7 +119,12 @@ public class BallEntity : MonoBehaviour, IDraggable
     /// </summary>
     public int SystemIndex { get; set; }
 
-    public float ColliderRadius => _data.radius + (_renderer.Thickness / 2);
+    public float ColliderRadius => _data.radius + (_ringThickness / 2);
+
+    /// <summary>
+    /// True during the birth of the ball: its ring is not open yet, and nothing else may change it.
+    /// </summary>
+    public bool IsAppearing => _openRadius > 0f;
 
     public bool IsProcessing
     {
@@ -163,6 +172,7 @@ public class BallEntity : MonoBehaviour, IDraggable
         _behavior = GetComponent<BallBehavior>();
 
         _originalMass = _rb.mass;
+        _ringThickness = _renderer.Thickness;
 
         if (_data != null) ApplyData(_data);
     }
@@ -404,14 +414,70 @@ public class BallEntity : MonoBehaviour, IDraggable
     }
 
     /// <summary>
+    /// Birth of a ball that comes out of nothing: a small dot grows, and opens into the ring of the ball, like a cell.
+    /// It is only a look: the ball is already in the game. A machine that makes a ball calls it once it holds the ball.
+    /// </summary>
+    /// <returns>The time of the birth. It completes even if something takes the ball over, so a machine never waits for nothing.</returns>
+    public Tween Appear(float duration = BirthDuration)
+    {
+        ResetShape();
+        _openRadius = _renderer.Radius;
+        Vector3 scale = transform.localScale = Vector3.zero;
+
+        return DOVirtual.Float(0f, 1f, duration, progress =>
+        {
+            // A craft, a machine or the black hole wrote another scale: the ball is theirs
+            if (transform.localScale != scale) OpenRing();
+            if (!IsAppearing) return;
+
+            transform.localScale = scale = Vector3.one * Mathf.SmoothStep(0f, 1f, progress);
+            if (progress < 1f) ShowHole(Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(HoleStart, 1f, progress)));
+            else OpenRing();
+        }).SetEase(Ease.Linear).SetTarget(this);
+    }
+
+    /// <summary>
+    /// Opens the hole in the middle of the ball. The outer edge does not move.
+    /// </summary>
+    /// <param name="opening">0 for a full dot, 1 for the normal ring.</param>
+    private void ShowHole(float opening)
+    {
+        float edge = _openRadius + _ringThickness / 2f;
+        float hole = (_openRadius - _ringThickness / 2f) * opening;
+        _renderer.Radius = (edge + hole) / 2f;
+        _renderer.Thickness = edge - hole;
+    }
+
+    /// <summary>
+    /// Ends the birth: the ring is exactly the normal one.
+    /// </summary>
+    private void OpenRing()
+    {
+        if (!IsAppearing) return;
+
+        _renderer.Radius = _openRadius;
+        _renderer.Thickness = _ringThickness;
+        _openRadius = 0f;
+    }
+
+    /// <summary>
+    /// Stops what changes the shape of the ball (birth, click, duplication) and gives it its normal shape back.
+    /// </summary>
+    public void ResetShape()
+    {
+        DOTween.Kill(this);
+        OpenRing();
+        transform.localScale = Vector3.one;
+    }
+
+    /// <summary>
     /// Stops every animation of the ball and gives it back to the game with its normal shape.
     /// </summary>
     public void Free()
     {
-        DOTween.Kill(this);
+        ResetShape();
         DOTween.Kill(transform);
         transform.rotation = Quaternion.identity;
-        transform.localScale = Vector3.one;
         _isDuplicating = false;
         Unlock();
     }
@@ -539,8 +605,7 @@ public class BallEntity : MonoBehaviour, IDraggable
         }
 
         // Kill active tweens on this object to prevent overlap conflicts
-        DOTween.Kill(this);
-        transform.localScale = Vector3.one;
+        ResetShape();
 
         // A free ball splits in a random direction
         MachineSplit machineSplit = _machineSplit;
@@ -640,25 +705,16 @@ public class BallEntity : MonoBehaviour, IDraggable
     }
 
     /// <summary>
-    /// Throws the particles of a duplication or of an explosion.
+    /// Throws the particles of a duplication or of an explosion. They stay when the ball leaves.
     /// </summary>
-    public void PlayDuplicationParticles() => PlayIfVisible(_particlesDuplicate);
-
-    /// <summary>
-    /// The farther the view, the fewer balls throw their particles: they are too small to be seen.
-    /// </summary>
-    private static void PlayIfVisible(ParticleSystem particles)
-    {
-        if (particles != null && Random.value >= CameraController.Simplicity) particles.Play();
-    }
+    public void PlayDuplicationParticles() => BallParticles.EmitSplit(transform.position, _data.color);
 
     public void PerformDefaultClick()
     {
-        DOTween.Kill(this);
-        transform.localScale = Vector3.one;
+        ResetShape();
         this.transform.DOScale(Vector3.one * 0.90f, _data.clickCooldown)
                       .From().SetEase(Ease.InOutElastic).SetTarget(this);
-        PlayIfVisible(_particlesClick);
+        BallParticles.EmitClick(transform.position, _data.color);
     }
 
     #endregion

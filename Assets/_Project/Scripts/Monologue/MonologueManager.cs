@@ -56,15 +56,7 @@ public class MonologueManager : MonoBehaviour
     [Tooltip("Delay in seconds between the 20-points monologue trigger and the Shop spawn.")]
     private float _shopSpawnDelay = 1f;
 
-    [Header("Event Durations and Eases")]
-    [SerializeField]
-    [Tooltip("Duration for the First Ball spawn scale animation.")]
-    private float _firstBallSpawnDuration = 0.6f;
-
-    [SerializeField]
-    [Tooltip("Duration for the Black Hole GRadius spawn animation.")]
-    private float _blackHoleSpawnDuration = 1.5f;
-
+    [Header("Shop Spawn")]
     [SerializeField]
     [Tooltip("Duration for the Shop GRadius spawn animation (Xtemps).")]
     private float _shopSpawnDuration = 1f;
@@ -72,10 +64,6 @@ public class MonologueManager : MonoBehaviour
     [SerializeField]
     [Tooltip("The Ease type for the Shop GRadius spawn animation.")]
     private Ease _shopSpawnEase = Ease.InOutSine;
-
-    [SerializeField]
-    [Tooltip("The Ease type for the Black Hole GRadius spawn animation.")]
-    private Ease _blackHoleSpawnEase = Ease.InOutElastic;
 
     [SerializeField]
     [Tooltip("Safety margin added to the Black Hole attraction range when spawning the Shop.")]
@@ -370,7 +358,7 @@ public class MonologueManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Spawns the First Ball at (0,0,0) and animates its scale quickly from 0 to 1.
+    /// Spawns the First Ball at (0,0,0), out of nothing.
     /// </summary>
     private void SpawnFirstBall()
     {
@@ -380,16 +368,11 @@ public class MonologueManager : MonoBehaviour
             return;
         }
 
-        GameObject firstBall = Instantiate(_firstBallPrefab, Vector3.zero, Quaternion.identity);
-        if (firstBall != null)
-        {
-            firstBall.transform.localScale = Vector3.zero;
-            firstBall.transform.DOScale(Vector3.one, _firstBallSpawnDuration).SetEase(Ease.OutElastic);
-        }
+        Instantiate(_firstBallPrefab, Vector3.zero, Quaternion.identity).GetComponent<BallEntity>().Appear();
     }
 
     /// <summary>
-    /// Spawns the Black Hole at Vector3.zero, sets GRadius to 0, and animates it to StartRadius.
+    /// Lets the Black Hole be born at Vector3.zero. There is never a second one.
     /// </summary>
     private void SpawnBlackHole()
     {
@@ -406,20 +389,7 @@ public class MonologueManager : MonoBehaviour
             return;
         }
 
-        GameObject bhObj = Instantiate(_blackHolePrefab, Vector3.zero, Quaternion.identity);
-        BlackHole bh = bhObj.GetComponent<BlackHole>();
-        if (bh != null)
-        {
-            float targetRadius = bh.StartRadius;
-
-            // Start GRadius at 0
-            bh.GRadius = 0f;
-
-            // Animate GRadius from 0 to targetRadius using the specified Ease and duration
-            DOTween.To(() => bh.GRadius, x => bh.GRadius = x, targetRadius, _blackHoleSpawnDuration)
-                   .SetEase(_blackHoleSpawnEase)
-                   .SetLink(bhObj);
-        }
+        Instantiate(_blackHolePrefab, Vector3.zero, Quaternion.identity).GetComponent<BlackHole>().Appear();
     }
 
     /// <summary>

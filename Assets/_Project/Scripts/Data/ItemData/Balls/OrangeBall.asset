@@ -15,7 +15,7 @@ MonoBehaviour:
   itemName: Orange Ball
   description: 'Each click throws the orange ball very fast in a random direction;
     they have an energy of 5. '
-  previewPrefab: {fileID: 8102840107874242056, guid: 46b5830a4b5244ca85426de08ff79963, type: 3}
+  previewPrefab: {fileID: 8102840107874242056, guid: 998fd4d82b734a9683f18fb4dafbad15, type: 3}
   isUnlocked: 1
   type: 0
   craftRecipe: []

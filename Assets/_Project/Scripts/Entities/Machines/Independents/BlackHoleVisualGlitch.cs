@@ -4,8 +4,6 @@ using System.Collections.Generic;
 /// <summary>
 /// Controls the visual scale distortion (glitch) and spaghettification shrink factor of objects inside the attraction zone.
 /// </summary>
-[RequireComponent(typeof(BlackHole))]
-[RequireComponent(typeof(BlackHolePhysics))]
 public class BlackHoleVisualGlitch : MonoBehaviour
 {
     [Header("Visual Glitch Settings")]
@@ -86,7 +84,7 @@ public class BlackHoleVisualGlitch : MonoBehaviour
         }
 
         float gRadius = _blackHole.GRadius;
-        float attractRadiusOffset = _physics.AttractRadiusOffset;
+        float attractWidth = _physics.AttractWidth;
         var attractedObjects = _physics.AttractedObjects;
 
         // 1. Identify objects that left the attraction zone
@@ -149,7 +147,7 @@ public class BlackHoleVisualGlitch : MonoBehaviour
             float distanceToCenter = Vector2.Distance(transform.position, tx.position);
             
             // shrinkFactor goes from 1.0 (at outer edge) to 0.0 (at gRadius)
-            float shrinkFactor = Mathf.Clamp01((distanceToCenter - gRadius) / attractRadiusOffset);
+            float shrinkFactor = Mathf.Clamp01((distanceToCenter - gRadius) / attractWidth);
 
             // Apply customizable shrink exponent curve
             shrinkFactor = Mathf.Pow(shrinkFactor, _shrinkPower);

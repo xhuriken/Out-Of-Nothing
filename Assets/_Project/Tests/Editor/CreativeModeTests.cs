@@ -26,7 +26,6 @@ public class CreativeModeTests : InputPlayModeBench
             offered.Add(item.FindPropertyRelative("ball").objectReferenceValue);
             offered.Add(prefab);
             if (prefab != null && prefab.TryGetComponent(out BallEntity ball)) offered.Add(ball.Data);
-            Assert.IsNotNull(item.FindPropertyRelative("icon").objectReferenceValue, item.FindPropertyRelative("name").stringValue);
         }
 
         SerializedObject save = new SerializedObject(Load<GameObject>("Prefabs/Managers/SaveManager.prefab").GetComponentInChildren<SaveManager>(true));

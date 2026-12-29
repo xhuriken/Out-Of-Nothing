@@ -220,8 +220,7 @@ public class CentrifugeMachine : MachineEntity, IEnergyConsumer
 
         _output = green;
         _blueHolder.Capture(green, transform.position);
-        green.transform.localScale = Vector3.zero;
-        green.transform.DOScale(Vector3.one, GrowDuration).SetEase(Ease.OutBack).SetTarget(green).OnComplete(() =>
+        green.Appear(GrowDuration).OnComplete(() =>
         {
             _blueHolder.EntryDirection = -transform.right;
             _blueHolder.EjectCapturedBall(_ejectionForce);

@@ -30,7 +30,6 @@ public struct AttractedObjectData
 /// <summary>
 /// Handles gravity attraction forces and event horizon consumption for the BlackHole.
 /// </summary>
-[RequireComponent(typeof(BlackHole))]
 public class BlackHolePhysics : MonoBehaviour
 {
     [Header("Physics Settings")]
@@ -63,6 +62,16 @@ public class BlackHolePhysics : MonoBehaviour
     public float AttractRadiusOffset => _attractRadiusOffset;
 
     /// <summary>
+    /// Gets or sets how far the attraction goes: 1 for its whole range. At 0 the hole attracts and eats nothing, as in its birth.
+    /// </summary>
+    public float Reach { get; set; } = 1f;
+
+    /// <summary>
+    /// Gets the width of the attraction zone around the event horizon, now.
+    /// </summary>
+    public float AttractWidth => _attractRadiusOffset * Reach;
+
+    /// <summary>
     /// Initializes reference to the core BlackHole component and the filter of the range query.
     /// </summary>
     private void Awake()
@@ -85,13 +94,13 @@ public class BlackHolePhysics : MonoBehaviour
     /// </summary>
     private void FixedUpdate()
     {
-        if (_blackHole == null)
+        if (_blackHole == null || Reach <= 0f)
         {
             return;
         }
 
         float gRadius = _blackHole.GRadius;
-        float currentAttractRadius = _blackHole.OverrideAttractShader ? _blackHole.CurrentAttractPhysicsRadius : (gRadius + _attractRadiusOffset);
+        float currentAttractRadius = _blackHole.OverrideAttractShader ? _blackHole.CurrentAttractPhysicsRadius : (gRadius + AttractWidth);
         Vector2 center = transform.position;
         Physics2D.OverlapCircle(center, currentAttractRadius, _targetFilter, _collidersInRange);
 

@@ -20,4 +20,3 @@ MonoBehaviour:
   - ballData: {fileID: 11400000, guid: d7cdc62acaecd73468aaebc623cf8888, type: 2}
     count: 1
   resultPrefab: {fileID: 7106275790715932278, guid: cc53ffd0174348a7bdd036aaa5ec1171, type: 3}
-  shadowPrefab: {fileID: 8721551249830790877, guid: fbf422a46d914e0aa2a4161c9d2d05f4, type: 3}

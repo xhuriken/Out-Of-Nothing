@@ -233,11 +233,12 @@ public class BallImpactTests : BallPlayModeTests
         BallEntity brown = Spawn("BrownBallSO");
         brown.Rb.linearVelocity = Vector2.right * 10f;
         yield return Play(0.2f);
-        Assert.Greater(Shader.GetGlobalVectorArray("_WeightShapes")[0].x, brown.ColliderRadius);
-        Assert.Greater(Shader.GetGlobalVectorArray("_WeightPlaces")[0].z, 0.2f, "the ground is late behind the ball");
+        Assert.IsTrue(brown.GetComponent<GroundWeight>().Follow(0f, out GroundBody ground));
+        Assert.Greater(ground.Shape.x, brown.ColliderRadius);
+        Assert.Greater(ground.Place.z, 0.2f, "the ground is late behind the ball");
 
         yield return RemoveBalls();
-        Assert.AreEqual(0f, Shader.GetGlobalVectorArray("_WeightShapes")[0].x);
+        Assert.IsEmpty(GroundWeight.All);
     }
 
     [UnityTest]

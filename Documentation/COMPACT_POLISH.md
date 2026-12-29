@@ -37,9 +37,23 @@ C'est codé et testé. Personne n'a encore jugé le résultat en jouant : commen
 - Force = vitesse du choc (de 6 à 25) x `shockwavePower` de la boule. Toutes les ondes sont dans un seul maillage.
 
 **Fond et murs élastiques** (`ElasticGround`, `GroundWeight`, `ElasticGround.hlsl`)
-- `GroundWeight` se pose sur un corps lourd : la BrownBall et le trou noir. `ElasticGround`, dans `BallPoolManager`, envoie aux shaders jusqu'à seize corps et seize chocs.
+- `GroundWeight` se pose sur un corps lourd : la BrownBall, la FirstBall, le Shop et le trou noir. Un `Pull` négatif repousse le sol (le Shop). `ElasticGround`, dans `BallPoolManager`, dessine tous les corps d'un coup dans une petite image de la vue (`GroundMap.shader`), que le fond lit. Le nombre de corps n'a pas de limite. Les chocs restent limités à seize.
+- Aucun objet n'a son propre fond : un nouvel objet qui plie ou éclaire le sol prend un `GroundWeight`, jamais un shader à lui.
 - Le fond (`TextureBackground.shadergraph`) et l'extérieur (`OutsideZone.shader`) se déforment eux-mêmes. `OutsideZone.shader` dessine aussi les murs.
 - Chaque choc contre un mur le fait plier, selon le poids et la vitesse de la boule. La collision ne change pas.
+
+**Naissances** (`BallEntity.Appear`, `BlackHoleBirth`)
+- Une seule règle pour tout le jeu : un petit point plein qui grandit et s'ouvre. Pas de flash, pas d'étincelles, pas de secousse.
+- Boules : un point de leur couleur grandit et s'ouvre en anneau (0,45 s). Toutes pareilles. Une machine qui crée une boule appelle `Appear`.
+- Trou noir : une ombre dans le shader du fond part des bords de l'écran et va au centre (3 s), le sol se fend sur un point noir mat (1,1 s), puis le point grandit pendant que l'attraction apparaît (3 s). Réglages sur `BlackHoleBirth`, dans le prefab.
+
+**Visuels dans l'interface** (`EntityLook`)
+- Le vrai prefab est le seul endroit qui contient un visuel. Le journal, le mode créatif, les emplacements du Shop et les aperçus de craft montrent une copie de ce prefab sans sa logique. Changer le prefab change toutes les icônes.
+- Pour une nouvelle boule ou machine, il suffit de donner son vrai prefab (`previewPrefab` de l'`ItemData`, `resultPrefab` de la recette). Pas de prefab d'icône à fabriquer.
+- Ce qu'un script éteint au repos doit être éteint dans le prefab, sinon l'icône le montre.
+
+**Particules des boules** (`BallParticles`)
+- Quatre systèmes partagés dans `BallPoolManager` (clic, duplication, flammes, fumée). Les boules n'en ont plus : les particules restent quand la boule meurt.
 
 **Caméra** (`CameraShake`, `ShockProfile`, `CameraController.Proximity`)
 - Une onde de force supérieure à 1 secoue l'image, à fond à partir de 2. L'effet est multiplié par la proximité : 1 au zoom maximum, 0 dès la vue normale. L'onde la suit aussi, et la cassure suit son carré : elle n'est à fond qu'au bout du rouge. C'est la partie rouge de la barre de zoom.
@@ -54,7 +68,7 @@ C'est codé et testé. Personne n'a encore jugé le résultat en jouant : commen
 
 **Zone** (`GameZone`, `OutsideZone.shader`)
 - Un slider pour la taille, le ratio suit l'écran. Un monde sauvegardé garde ses dimensions.
-- On dézoome plus loin que les murs, et de près la caméra passe derrière eux. Dehors, le relief du fond n'a plus que ses courbes de niveau, qui se perdent dans le vide.
+- On dézoome plus loin que les murs. De près, la caméra va jusqu'aux bords de cette plus grande vue, donc zoomer dans un coin ne la fait pas glisser. Dehors, le relief du fond n'a plus que ses courbes de niveau, qui se perdent dans le vide.
 - Un anneau part des murs tous les 32 ticks. Le sol scintille quand le trou noir mange, de plus en plus s'il n'arrête pas (`OutsideZone`).
 
 ## 3. Les réglages
@@ -73,8 +87,11 @@ C'est codé et testé. Personne n'a encore jugé le résultat en jouant : commen
 | Changement de mur | prefab `BrownBall` | `_wallChangeDistance` | 4 |
 | Fond autour de la BrownBall | prefab `BrownBall`, `GroundWeight` | `_radius`, `_pull`, `_returnTime`, `_light`, `_lightStrength`, `_lightFade`, `_shade` | 1,2 / 0,9 / 0,28 / gris / 0,7 / 0,9 / 1 |
 | Fond autour du trou noir | prefab `BlackHole`, `GroundWeight` | `_pull`, `_light`, `_lightStrength`, `_lightFade` | 1 / gris violet / 0,9 / 3,8 |
+| Fond autour du Shop | prefab `Shop`, `GroundWeight` et `_groundOffset` du `Shop` | rayon, `_pull`, `_lightStrength`, `_lightFade` | 3,4 / -0,6 / 0,9 / 3,4 |
+| Fond autour de la FirstBall | prefab `FirstBall`, `GroundWeight` | `_radius`, `_pull`, `_lightStrength`, `_lightFade` | 0,9 / 1,2 / 0,8 / 1,2 |
 | Murs élastiques | prefab `BallPoolManager`, enfant `ElasticGround` | `_give`, `_maxDepth`, `_minRadius`, `_extraRadius`, `_frequency`, `_duration` | 0,006 / 0,7 / 1 / 2 / 4 / 0,6 |
-| Dézoom | `CameraController` | `_maxDezoomScale`, `_closeViewPastWalls` | 1,6 / 0,75 |
+| Dézoom | `CameraController` | `_maxDezoomScale` | 1,6 |
+| Zoom du craft | prefab `CraftingManager` | `_zoom`, `_zoomDuration` | 1,2 (20 % de plus que la vue normale) / 0,5 |
 | Extérieur | `OutsideZone.mat` | `_Scale`, `_LinesPerHill`, `_LinesPerUnit`, `_Pulse`, `_Birth`, `_Reach`, `_GrainSize` | 5 / 7 / 0,35 / 0,8 / 1,5 / 0,75 / 0,5 |
 | Anneaux et scintillement | prefab `ZONE`, enfant `Outside` | `_ticksPerRing`, `_glitterPerMeal`, `_glitterFade` | 32 / 0,16 / 1,5 |
 | Taille de l'onde | `BrownBallSO` | `shockwavePower` | 1,6 (1 pour les autres) |

@@ -14,6 +14,7 @@ using System;
 [RequireComponent(typeof(BlackHolePhysics))]
 [RequireComponent(typeof(BlackHoleVisuals))]
 [RequireComponent(typeof(BlackHoleVisualGlitch))]
+[RequireComponent(typeof(BlackHoleBirth))]
 public class BlackHole : MonoBehaviour
 {
     [Header("Growth Settings")]
@@ -109,6 +110,7 @@ public class BlackHole : MonoBehaviour
     private Sequence _implodeSequence;
     private float _originalMainDiscThickness;
     private BlackHoleVisuals _visuals;
+    private BlackHoleBirth _birth;
     private float _gRadiusShakeOffset = 0f;
 
     /// <summary>
@@ -130,6 +132,11 @@ public class BlackHole : MonoBehaviour
     /// Gets a value indicating whether the black hole is currently playing the implosion sequence.
     /// </summary>
     public bool IsImploding { get; private set; } = false;
+
+    /// <summary>
+    /// Gets a value indicating whether the black hole is being born.
+    /// </summary>
+    public bool IsAppearing => _birth.enabled;
 
     /// <summary>
     /// Gets the starting radius of the black hole.
@@ -172,6 +179,7 @@ public class BlackHole : MonoBehaviour
             _originalMainDiscThickness = _disc.Thickness;
         }
         _visuals = GetComponent<BlackHoleVisuals>();
+        _birth = GetComponent<BlackHoleBirth>();
         GRadius = _startRadius;
     }
 
@@ -187,6 +195,23 @@ public class BlackHole : MonoBehaviour
         }
     }
 #endif
+
+    /// <summary>
+    /// Plays the birth of the black hole, from nothing to its start radius. It attracts nothing before the ground feels it.
+    /// </summary>
+    public void Appear()
+    {
+        _birth.enabled = true;
+    }
+
+    /// <summary>
+    /// Ends the birth at once: the hole is open, at its real size. Does nothing to a hole that is already there.
+    /// </summary>
+    public void FinishAppearing()
+    {
+        _birth.enabled = false;
+        _visuals.Open(1f, 1f, 1f);
+    }
 
     /// <summary>
     /// Destroys or recycles the entity and triggers the black hole growth.
@@ -345,6 +370,7 @@ public class BlackHole : MonoBehaviour
             _implodeSequence.Kill();
         }
 
+        FinishAppearing();
         IsImploding = true;
         OverrideMainDisc = false;
         OverrideAttractShader = false;

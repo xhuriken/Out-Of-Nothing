@@ -62,9 +62,9 @@ public class BlueBallBehavior : BallBehavior
     {
         _currentPauseTimer -= fixedDeltaTime;
 
-        // Visual: small during the pause, and back to its size just before the end
+        // Visual: small during the pause, and back to its size just before the end. It waits for the birth to give the ring to the ball
         bool isSmall = _currentPauseTimer > _tweenDuration;
-        if (isSmall != _isSmall)
+        if (isSmall != _isSmall && !ball.IsAppearing)
         {
             _isSmall = isSmall;
             ApplyVisualScale(ball, isSmall ? _originalRadius * _shrinkScale : _originalRadius);

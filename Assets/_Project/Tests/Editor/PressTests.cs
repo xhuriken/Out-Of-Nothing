@@ -116,7 +116,6 @@ public class PressTests : BallPlayModeTests
         yield return null;
         CraftRecipeSO recipe = AssetDatabase.LoadAssetAtPath<CraftRecipeSO>("Assets/_Project/Scripts/Data/CraftData/Press.asset");
         Assert.IsNotNull(recipe.resultPrefab.GetComponent<PressMachine>());
-        Assert.IsNotNull(recipe.shadowPrefab);
     }
 
     private IEnumerator CreatePress(Vector2 position = default)
