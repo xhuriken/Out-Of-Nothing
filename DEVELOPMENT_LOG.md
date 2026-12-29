@@ -13,6 +13,16 @@
 
 
 
+## [2026-12-29] - Scène de test pleine d'usines
+**Date** : 2026-12-29
+
+- `Assets/_Project/Scenes/TestUsines.unity` : 24 usines (48 lignes) déjà posées et alimentées, avec un petit trou noir au milieu. La disposition vient de `StressFactoryMap`, mais tout est posé dans la scène en instances de prefabs, rangées par route et par usine sous `Factories`. On peut donc tout déplacer à la main.
+- Le trou noir part de 0,5 et grandit, contrairement à celui de `StressFactories`. `_growthAmount` vaut 0,001 dans cette scène, au lieu de 0,005 sur le prefab : il mange environ 26 boules par seconde, et avec 0,005 il touchait déjà les premiers Bumpers après un peu plus d'une minute.
+- Mesuré : rayon de 1,65 à 1 minute, 7 à 4 min 25 s (il avale les premiers Bumpers), 14 à 9 minutes (il commence à manger les usines), 22 à 14 minutes. Les Bumpers suivants prennent le relais, donc les usines qui restent continuent de le nourrir.
+- Pas de `SaveManager` : la scène ne lit et n'écrit jamais la save. Pas de `MonologueManager` non plus, il ferait apparaître la First Ball dans le trou noir. La boutique est déjà posée, à gauche.
+- Test : `FactorySceneTests`.
+
+
 ## [2026-12-29] - Barre de zoom, bords de la zone, extérieur calé sur les ticks
 **Date** : 2026-12-29
 

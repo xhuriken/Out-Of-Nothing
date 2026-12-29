@@ -20,20 +20,28 @@ public class StressFactoryMapTests
     [UnityTest]
     public IEnumerator FactoriesFeedTheBlackHole()
     {
-        // The game reads the mouse and the keyboard from its first frame: add them before the scene is loaded
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
         yield return new EnterPlayMode();
-        if (Mouse.current == null) InputSystem.AddDevice<Mouse>();
-        if (Keyboard.current == null) InputSystem.AddDevice<Keyboard>();
-        Time.captureDeltaTime = SimulatedStep;
-        AsyncOperation load = EditorSceneManager.LoadSceneAsyncInPlayMode(StressBuild.ScenePath, new LoadSceneParameters(LoadSceneMode.Single));
-        while (!load.isDone) yield return null;
-        yield return null;
+        yield return LoadScene(StressBuild.ScenePath);
 
         yield return PlayAndCheck();
 
         Time.captureDeltaTime = 0f;
         yield return new ExitPlayMode();
+    }
+
+    /// <summary>
+    /// Loads a scene of the game in play mode, at a fixed frame rate. The caller puts Time.captureDeltaTime back to 0.
+    /// </summary>
+    internal static IEnumerator LoadScene(string path)
+    {
+        // The game reads the mouse and the keyboard from its first frame: add them before the scene is loaded
+        if (Mouse.current == null) InputSystem.AddDevice<Mouse>();
+        if (Keyboard.current == null) InputSystem.AddDevice<Keyboard>();
+        Time.captureDeltaTime = SimulatedStep;
+        AsyncOperation load = EditorSceneManager.LoadSceneAsyncInPlayMode(path, new LoadSceneParameters(LoadSceneMode.Single));
+        while (!load.isDone) yield return null;
+        yield return null;
     }
 
     private static IEnumerator PlayAndCheck()
