@@ -102,7 +102,7 @@ const KINDS = {
 
 class Machine {
   constructor(kind, x, y, turn = 0, sync = 0) {
-    Object.assign(this, { kind, x, y, turn, sync, energy: 1, supply: 1, power: 1, armedAt: null, paidAt: -9, struckAt: -99, flow: 0, spin: 0,
+    Object.assign(this, { kind, x, y, turn, sync, energy: 1, supply: 1, power: 1, armedAt: null, struckAt: -99, flow: 0, spin: 0,
       holds: [], stored: 0, charge: 4, uses: 0, name: KINDS[kind].name });
     this.port = { inside: sync ? 1 : 0, enteredAt: -99, from: 0 };
   }
@@ -116,8 +116,8 @@ class Machine {
   get before() { return this.armedAt === null ? Infinity : (this.armedAt + 1 - beat) * SECONDS_PER_BEAT; }
   get since() { return (beat - this.struckAt) * SECONDS_PER_BEAT; }
 
-  // The payment leaves the gauge during the whole beat of the wind-up: it never jumps
-  get shown() { return clamp(this.energy + 1 - smooth(beat - this.paidAt)); }
+  // The payment leaves the gauge with the strike, in 0.2 second: it never jumps
+  get shown() { return clamp(this.energy + 1 - smooth((beat - this.struckAt) / 0.3)); }
 
   isReady() {
     if (this.kind === "press" && this.needsBalls) return this.stored + this.holds.length >= 3;
@@ -141,13 +141,12 @@ class Machine {
     if (this.armedAt !== null) {
       this.armedAt = null;
       this.struckAt = n;
+      this.energy = Math.max(0, this.energy - 1);
       world.strike(this, n);
     }
-    if (n >= (this.startsAt ?? 0) && this.energy >= 0.97 && this.isReady() && this.playsOn(n + 1)) {
-      this.energy -= 1;
-      this.energy = Math.max(0, this.energy);
-      this.armedAt = this.paidAt = n;
-    }
+    // It arms when it will be full on the next beat: the gauge closes exactly on the strike
+    const isFullNext = this.energy + this.supply / this.charge >= 0.97;
+    if (n >= (this.startsAt ?? 0) && isFullNext && this.isReady() && this.playsOn(n + 1)) this.armedAt = n;
   }
 }
 
