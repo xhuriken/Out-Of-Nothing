@@ -18,15 +18,15 @@ public class PistonHead : MonoBehaviour
     [Tooltip("Weight of the plate. A ball lighter than it barely pushes it: a normal ball weighs 1, the brown one 5.")]
     [SerializeField] private float _mass = 8f;
     [Tooltip("Force that brings the plate back, for each unit of depth.")]
-    [SerializeField] private float _stiffness = 3000f;
+    [SerializeField] private float _stiffness = 1100f;
     [Tooltip("Brake of the spring. A low value makes the plate shake longer.")]
-    [SerializeField] private float _damping = 90f;
+    [SerializeField] private float _damping = 45f;
 
     [Header("Throw")]
     [Tooltip("Speed a ball leaves with, compared to the speed it came with. A bit over 1, so a ball that keeps falling on the plate does not lose height.")]
     [SerializeField] private float _bounciness = 1.1f;
     [Tooltip("Speed the plate never throws faster than. A ball that keeps falling ends up at this speed.")]
-    [SerializeField] private float _maxThrowSpeed = 20f;
+    [SerializeField] private float _maxThrowSpeed = 25f;
 
     [Header("Rail")]
     [Tooltip("How far the plate can go down.")]

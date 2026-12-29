@@ -13,6 +13,8 @@ public class BrownBallBehavior : BallBehavior
     [SerializeField] private float _attractionForce = 210f;
     [Tooltip("Brake of the ball along the wall. Nothing brakes its fall: the Linear Damping of its Rigidbody2D stays at 0.")]
     [SerializeField] private float _sidewaysDamping = 3f;
+    [Tooltip("Another wall only takes the ball over when it is closer by this distance. A ball that is thrown past the middle of the zone falls back where it comes from.")]
+    [SerializeField] private float _wallChangeDistance = 4f;
     [Tooltip("Speed the wall gives to the ball, whatever the impact. The other balls leave at 15 or more.")]
     [SerializeField] private float _wallBounceSpeed = 25f;
 
@@ -23,7 +25,14 @@ public class BrownBallBehavior : BallBehavior
     [SerializeField] private float _coreStiffness = 500f;
     [SerializeField] private float _coreDamping = 14f;
 
+    [Header("Wake")]
+    [Tooltip("The ball is so heavy that it bends the background, and leaves it disturbed behind it.")]
+    [SerializeField] private TrailRenderer _wake;
+
     private PhysicsPriority _physicsPriority = PhysicsPriority.Behavior;
+
+    // Direction of the wall that pulls the ball, zero when it has to find one
+    private Vector2 _side;
 
     private Vector2 _coreOffset;
     private Vector2 _coreSpeed;
@@ -34,6 +43,8 @@ public class BrownBallBehavior : BallBehavior
     /// </summary>
     public override void Initialize(BallEntity ball)
     {
+        _side = Vector2.zero;
+        _wake.Clear();
         _coreOffset = Vector2.zero;
         _coreSpeed = Vector2.zero;
         _lastVelocity = Vector2.zero;
@@ -45,10 +56,16 @@ public class BrownBallBehavior : BallBehavior
     /// </summary>
     public override void ExecuteFixedUpdate(BallEntity ball, float fixedDeltaTime)
     {
-        if (ball.IsBeingDragged || ball.IsProcessing) return;
+        if (ball.IsBeingDragged || ball.IsProcessing)
+        {
+            _side = Vector2.zero;
+            return;
+        }
 
         // find the nearest side of the zone (Vector 3 direction)
-        Vector2 direction = GameZone.Instance.GetNearestSide(ball.Rb.position, out _);
+        Vector2 nearest = GameZone.Instance.GetNearestSide(ball.Rb.position, out float distance);
+        if (_side == Vector2.zero || GameZone.Instance.GetDistance(ball.Rb.position, _side) > distance + _wallChangeDistance) _side = nearest;
+        Vector2 direction = _side;
         Vector2 velocity = ball.Rb.linearVelocity;
         Vector2 sideways = velocity - direction * Vector2.Dot(velocity, direction);
 

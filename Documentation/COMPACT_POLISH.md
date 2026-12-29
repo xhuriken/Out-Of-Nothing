@@ -21,21 +21,27 @@ C'est codé et testé. Personne n'a encore jugé le résultat en jouant : commen
 - Le mur le plus proche la tire avec la même force partout. Aucun frein dans la chute (`Linear Damping` à 0), un frein seulement le long du mur.
 - Le mur la renvoie toujours à 25. Elle ne s'arrête donc jamais toute seule.
 - Son noyau penche vers le mur et continue sur sa lancée au choc.
+- Elle garde son mur tant qu'un autre n'est pas plus proche de 4 unités : lancée plus loin que le milieu, elle retombe d'où elle vient.
+- Elle courbe le fond autour d'elle (`Lens`) et le laisse troublé derrière elle (`Wake`), avec `HeavyWake.shader`.
 
 **Piston** (`PistonHead` pour le plateau, `PistonMachine` pour l'énergie)
 - Pas de joint : le plateau suit un rail, avec un ressort écrit dans le script.
-- En bas de course, il renvoie la boule à 110 % de sa vitesse d'arrivée, 20 au maximum. Le gain juste au-dessus de 1 avec un plafond garde la boucle à hauteur constante.
+- En bas de course, il renvoie la boule à 110 % de sa vitesse d'arrivée, 25 au maximum. Le gain juste au-dessus de 1 avec un plafond garde la boucle à hauteur constante.
 - Force d'un coup : poids x vitesse. Le piston encaisse les 20 premiers, puis chaque unité donne 1,7 d'énergie. Il faut 100 pour changer une RedBall en YellowBall. Une boule normale n'y arrive presque pas, même avec un Bumper.
 - `PistonElectricity` dessine tout le reste : arcs avec la charge, éclairs du coup, sortie de la YellowBall.
 
 **Onde de choc** (`Shockwaves`, `Shockwave.shader`, `Shockwave.mat`)
 - Un choc casse l'image comme une vitre, avec des fissures de la couleur de la boule. Seules les explosions (YellowBall, WhiteBall) ont une lueur à elles.
-- Une boule normale n'en fait que contre les murs de la zone. Avec `shocksEverything`, la BrownBall en fait partout.
+- Une boule normale n'en fait que contre les murs de la zone. Avec `shocksEverything`, la BrownBall en fait partout, deux fois moins fort ailleurs que sur un mur.
 - Force = vitesse du choc (de 6 à 25) x `shockwavePower` de la boule. Toutes les ondes sont dans un seul maillage.
 
 **Caméra** (`CameraShake`, `ShockProfile`, `CameraController.Proximity`)
 - Une onde de force supérieure à 1 secoue l'image, à fond à partir de 2. L'effet est multiplié par la proximité : 1 au zoom maximum, 0 dès la vue normale. L'onde la suit aussi. C'est la partie rouge de la barre de zoom.
 - C'est l'image qui bouge, jamais la caméra. Seul le choc le plus fort compte.
+
+**Zone** (`GameZone`, `OutsideZone.shader`)
+- Un slider pour la taille, le ratio suit l'écran. Un monde sauvegardé garde ses dimensions.
+- On dézoome plus loin que les murs. Dehors, le relief du fond n'a plus que ses courbes de niveau, qui se perdent dans le vide.
 
 ## 3. Les réglages
 
@@ -45,11 +51,15 @@ C'est codé et testé. Personne n'a encore jugé le résultat en jouant : commen
 | Frein le long du mur | prefab `BrownBall` | `_sidewaysDamping` | 3 |
 | Renvoi du mur | prefab `BrownBall` | `_wallBounceSpeed` | 25 |
 | Noyau | prefab `BrownBall` | `_maxCoreOffset`, `_coreStiffness`, `_coreDamping` | 0,07 / 500 / 14 |
-| Renvoi du piston | prefab `PistonMachine` | `_bounciness`, `_maxThrowSpeed` | 1,1 / 20 |
-| Ressort du piston | prefab `PistonMachine` | `_mass`, `_stiffness`, `_damping`, `_stroke` | 8 / 3000 / 90 / 0,95 |
+| Renvoi du piston | prefab `PistonMachine` | `_bounciness`, `_maxThrowSpeed` | 1,1 / 25 |
+| Ressort du piston | prefab `PistonMachine` | `_mass`, `_stiffness`, `_damping`, `_stroke` | 8 / 1100 / 45 / 0,95 |
 | Énergie du piston | prefab `PistonMachine` | `_resistance`, `_energyPerForce`, `_maxStorage` | 20 / 1,7 / 100 |
 | Sortie de la YellowBall | prefab `PistonMachine` | `_ejectionForce` | 10 |
-| Électricité du piston | prefab `PistonMachine`, enfant `Electricity` | `_fullArcs`, `_strikeSparks`, `_ejectionSparks`, `_flashRadius`, `_kick` | 9 / 70 / 90 / 1,7 / 0,22 |
+| Électricité du piston | prefab `PistonMachine`, enfant `Electricity` | `_fullArcs`, `_strikeBolts`, `_strikeSparks`, `_ejectionSparks`, `_flashRadius`, `_kick` | 9 / 4 / 16 / 90 / 1,7 / 0,22 |
+| Changement de mur | prefab `BrownBall` | `_wallChangeDistance` | 4 |
+| Sillage | `HeavyLens.mat`, `HeavyWake.mat` | `_Bend`, `_Relief` | 0,6 / 2,5 et 0,6 / 1,8 |
+| Dézoom | `CameraController` | `_maxDezoomScale`, `_outsideView` | 1,6 / 0,15 |
+| Extérieur | `OutsideZone.mat` | `_Scale`, `_LinesPerHill`, `_LinesPerUnit`, `_Drift`, `_Reach` | 5 / 7 / 0,35 / 0,12 / 0,75 |
 | Taille de l'onde | `BrownBallSO` | `shockwavePower` | 3 (1 pour les autres) |
 | Onde, commun | prefab `BallPoolManager` | `_radius`, `_duration`, `_minImpactSpeed`, `_maxImpactSpeed` | 2,6 / 0,75 / 6 / 25 |
 | Cassure | `Shockwave.mat` | `_Shatter`, `_Bend`, `_Dispersion`, `_Gain`, `_CrackLight`, `_Glow` | 0,18 / 0,3 / 0,22 / 4 / 2,2 / 1,2 |
@@ -65,7 +75,7 @@ C'est codé et testé. Personne n'a encore jugé le résultat en jouant : commen
 | Mur, boule qui arrive à moins de 5 | 15 |
 | Mur, boule plus rapide | la même qu'à l'arrivée |
 | Mur, BrownBall | 25 |
-| Piston | 110 % de l'arrivée, 20 au maximum |
+| Piston | 110 % de l'arrivée, 25 au maximum |
 | Bumper (`_repulsionForce`) | 22 |
 | Limite de toute boule libre (`_maxBallSpeed` de `BallSystem`) | 25 |
 
@@ -73,14 +83,14 @@ Les boules normales ont une masse de 1 et un frein de 3. La BrownBall a une mass
 
 Mesuré par les tests :
 - BrownBall : 0,7 s du milieu de la zone (35,5 x 20) au mur. Elle remonte à 7,7 à chaque rebond, contre 3,8 pour une RedBall lancée à 16.
-- Piston : une RedBall à 15 donne 0, poussée par un Bumper de 0 à 3. Une BrownBall qui tombe de 3,5 donne 24, de 5 donne 73, de 8 remplit tout : un rebond, une YellowBall.
+- Piston : une RedBall à 15 donne 0, poussée par un Bumper de 0 à 3. Une BrownBall qui tombe de 3,5 donne 23, de 8 remplit tout : un rebond, une YellowBall. De 8, elle enfonce le plateau à 97 % et remonte à 11,4 du mur.
 
 ## 5. À regarder en premier
 
 1. **Le shake et l'onde de la BrownBall.** Ils ne partent plus qu'en zoom rouge, mais à chaque rebond, toutes les 1,2 s environ. À juger de près.
 2. **L'électricité du piston.** Elle se voit à tous les zooms. À juger en jeu, surtout avec plusieurs pistons.
 3. **La production du piston.** Une YellowBall toutes les 1,1 s par piston tant qu'il a des RedBall. Peut-être trop.
-4. **Un piston loin du mur.** Dans une zone de 20 de haut, il peut renvoyer la BrownBall de l'autre côté du milieu : elle part alors vers le mur d'en face. Pas testé.
+4. **Un piston loin du mur.** Dans une zone de 20 de haut, posé à plus de 2 du mur, il peut encore renvoyer la BrownBall assez loin pour qu'elle parte vers le mur d'en face. Pas testé.
 5. **BrownBall contre les autres machines.** Elle reste plaquée dessus sans rebondir.
 6. **Jamais regardé en jeu** : le shake de la YellowBall, de la WhiteBall et de la fin du monde, et le Bumper qu'on traverse dans un tas de boules.
 

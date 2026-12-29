@@ -40,7 +40,7 @@ public class WhiteBallBehavior : BallBehavior
             // Expel the camera at the same speed/duration to fit the new GameZone size
             if (CameraController.Instance != null)
             {
-                float targetOrtho = CameraController.Instance.MaxDezoomSize * 1.25f;
+                float targetOrtho = CameraController.Instance.ZoneViewSize * 1.25f;
                 CameraController.Instance.AnimateOrthoSize(targetOrtho, _expansionDuration, _cameraEaseType, _cameraElasticAmplitude, _cameraElasticPeriod);
             }
         }

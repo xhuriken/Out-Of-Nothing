@@ -32,8 +32,8 @@ public class PistonElectricity : MonoBehaviour
     [Header("Hit")]
     [SerializeField] private float _strikeDuration = 0.3f;
     [Tooltip("Bolts of a hit that fills the piston at once.")]
-    [SerializeField] private int _strikeBolts = 6;
-    [SerializeField] private int _strikeSparks = 70;
+    [SerializeField] private int _strikeBolts = 4;
+    [SerializeField] private int _strikeSparks = 16;
 
     [Header("Ejection")]
     [Tooltip("Time the lightning holds on to the ball that leaves.")]
@@ -115,8 +115,8 @@ public class PistonElectricity : MonoBehaviour
 
         Vector2 side = transform.right;
         int count = Mathf.CeilToInt(_strikeSparks * force * 0.5f);
-        Burst((Vector2)_plate.position + side * PlateHalfWidth, side, 60f, count, 11f);
-        Burst((Vector2)_plate.position - side * PlateHalfWidth, -side, 60f, count, 11f);
+        Burst((Vector2)_plate.position + side * PlateHalfWidth, side, 60f, count, 6f);
+        Burst((Vector2)_plate.position - side * PlateHalfWidth, -side, 60f, count, 6f);
     }
 
     /// <summary>

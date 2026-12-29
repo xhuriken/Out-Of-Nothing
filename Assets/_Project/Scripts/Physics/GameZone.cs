@@ -1,5 +1,6 @@
 using Shapes;
 using UnityEngine;
+using UnityEngine.Serialization;
 using DG.Tweening;
 
 /// <summary>
@@ -12,9 +13,14 @@ public class GameZone : MonoBehaviour
     public static GameZone Instance { get; private set; }
 
     [Header("Zone Settings")]
-    [SerializeField] private float _width = 18f;
-    [SerializeField] private float _height = 10f;
+    [Tooltip("Height of the zone. Its width follows with the ratio.")]
+    [FormerlySerializedAs("_height")]
+    [SerializeField, Range(6f, 200f)] private float _size = 20f;
+    [Tooltip("Width of the zone for a height of 1. It takes the shape of the screen by itself. A saved world keeps its own.")]
+    [SerializeField] private float _ratio = 1.775f;
     [SerializeField] private Rectangle _rendering;
+    [Tooltip("What is drawn outside of the walls.")]
+    [SerializeField] private Renderer _outside;
     [SerializeField] private float _tickness = 0.1f;
 
     [Tooltip("How much the thickness increases relative to the scale expansion multiplier (0 = no growth, 1 = proportional growth).")]
@@ -26,14 +32,17 @@ public class GameZone : MonoBehaviour
     // A thin wall pushes out a ball that is crushed past its line. This deep, it always pushes back inside.
     private const float WallDepth = 20f;
 
+    private static readonly int ZoneHalfSizeId = Shader.PropertyToID("_ZoneHalfSize");
+
     private EdgeCollider2D _edgeCollider;
+    private MaterialPropertyBlock _outsideProperties;
 
     // Size the zone is growing to: x = width, y = height, z = thickness.
     // Equal to the current size when no expansion is running.
     private Vector3 _targetSize;
 
-    public float Width => _width;
-    public float Height => _height;
+    public float Width => _size * _ratio;
+    public float Height => _size;
     public float Thickness => _tickness;
 
     /// <summary>
@@ -54,8 +63,8 @@ public class GameZone : MonoBehaviour
 
     private void ApplySize(Vector3 size)
     {
-        _width = size.x;
-        _height = size.y;
+        _size = size.y;
+        _ratio = size.x / size.y;
         _tickness = size.z;
         UpdateBoundaries();
     }
@@ -63,10 +72,10 @@ public class GameZone : MonoBehaviour
     // Limits properties for easy access
     // Left = minX, Right = maxX, Top = maxY, Bottom = minY
     // We must substract the tickness of the _renderer for better alignement
-    public float MinX => -_width / 2f + _tickness;
-    public float MaxX => _width / 2f - _tickness;
-    public float MinY => -_height / 2f + _tickness;
-    public float MaxY => _height / 2f - _tickness;
+    public float MinX => -Width / 2f + _tickness;
+    public float MaxX => Width / 2f - _tickness;
+    public float MinY => -Height / 2f + _tickness;
+    public float MaxY => Height / 2f - _tickness;
 
     /// <summary>
     /// Brings a position back between the walls, at least this far from them.
@@ -92,7 +101,8 @@ public class GameZone : MonoBehaviour
         // DontDestroyOnLoad(gameObject);
 
         _edgeCollider = GetComponent<EdgeCollider2D>();
-        _targetSize = new Vector3(_width, _height, _tickness);
+        if (Camera.main != null) _ratio = Camera.main.aspect;
+        _targetSize = new Vector3(Width, Height, _tickness);
         UpdateBoundaries();
     }
 
@@ -107,6 +117,14 @@ public class GameZone : MonoBehaviour
             _edgeCollider = GetComponent<EdgeCollider2D>();
         }
 
+#if UNITY_EDITOR
+        if (!Application.isPlaying && gameObject.scene.IsValid() && !UnityEditor.SceneManagement.EditorSceneManager.IsPreviewScene(gameObject.scene))
+        {
+            Vector2 screen = UnityEditor.Handles.GetMainGameViewSize();
+            _ratio = screen.x / screen.y;
+        }
+#endif
+        _targetSize = new Vector3(Width, Height, _tickness);
         UpdateBoundaries();
     }
 
@@ -122,9 +140,14 @@ public class GameZone : MonoBehaviour
         }
 
         // Update the rendering rectangle to match with size
-        _rendering.Width = _width;
-        _rendering.Height = _height;
+        _rendering.Width = Width;
+        _rendering.Height = Height;
         _rendering.Thickness = _tickness;
+
+        _outsideProperties ??= new MaterialPropertyBlock();
+        _outside.GetPropertyBlock(_outsideProperties);
+        _outsideProperties.SetVector(ZoneHalfSizeId, new Vector2(Width, Height) / 2f);
+        _outside.SetPropertyBlock(_outsideProperties);
 
         // Define the 5 points to create a closed rectangular loop
         Vector2[] boundaryPoints = new Vector2[5];
@@ -170,6 +193,16 @@ public class GameZone : MonoBehaviour
     }
 
     /// <summary>
+    /// Gets how far a position is from one side of the zone.
+    /// </summary>
+    /// <param name="side">Direction of that side, as GetNearestSide gives it.</param>
+    public float GetDistance(Vector3 position, Vector2 side)
+    {
+        Vector2 corner = side.x + side.y > 0f ? new Vector2(MaxX, MaxY) : new Vector2(MinX, MinY);
+        return Vector2.Dot(corner - (Vector2)transform.InverseTransformPoint(position), side);
+    }
+
+    /// <summary>
     /// Smoothly expands the scale of the playfield boundaries by a multiplier using DOTween.
     /// Expansions add up: a second call multiplies the size the first one was growing to.
     /// </summary>
@@ -179,7 +212,7 @@ public class GameZone : MonoBehaviour
         _targetSize = Vector3.Scale(_targetSize, new Vector3(multiplier, multiplier, thicknessMultiplier));
 
         DOTween.Kill(this);
-        DOTween.To(() => new Vector3(_width, _height, _tickness), ApplySize, _targetSize, duration)
+        DOTween.To(() => new Vector3(Width, Height, _tickness), ApplySize, _targetSize, duration)
             .SetEase(Ease.OutQuad)
             .SetTarget(this);
     }

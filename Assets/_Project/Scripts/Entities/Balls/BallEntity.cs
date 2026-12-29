@@ -11,6 +11,9 @@ using UnityEngine;
 [RequireComponent(typeof(Rigidbody2D), typeof(CircleCollider2D), typeof(BallJellyBounce))]
 public class BallEntity : MonoBehaviour, IDraggable
 {
+    // Part of the shockwave that is left when the ball hits something else than the wall: it must not hide the machine
+    private const float OffWallWave = 0.5f;
+
     [Required]
     [SerializeField] private BallDataSO _data;
 
@@ -263,9 +266,11 @@ public class BallEntity : MonoBehaviour, IDraggable
         ContactPoint2D contact = collision.GetContact(0);
         Vector2 impactVelocity = contact.normal * Vector2.Dot(_passport.TrueVelocity, contact.normal);
         // PLAY SOUND EFFECT (LATER)
-        if (_data.shocksEverything || collision.gameObject.TryGetComponent(out GameZone _))
+        bool isWall = collision.gameObject.TryGetComponent(out GameZone _);
+        if (isWall || _data.shocksEverything)
         {
-            Shockwaves.EmitImpact(contact.point, impactVelocity, _data.shockwavePower, _data.color);
+            float power = isWall ? _data.shockwavePower : _data.shockwavePower * OffWallWave;
+            Shockwaves.EmitImpact(contact.point, impactVelocity, power, _data.color);
         }
 
         _behavior?.OnBallCollisionEnter(this, collision);

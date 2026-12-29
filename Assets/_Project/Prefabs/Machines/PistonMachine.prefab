@@ -6611,10 +6611,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PistonHead
   _mass: 8
-  _stiffness: 3000
-  _damping: 90
+  _stiffness: 1100
+  _damping: 45
   _bounciness: 1.1
-  _maxThrowSpeed: 20
+  _maxThrowSpeed: 25
   _stroke: 0.95
   _overshoot: 0.12
   _faceHeight: 0.637
@@ -7280,8 +7280,8 @@ MonoBehaviour:
   _fullArcs: 9
   _boxExtent: 0.88
   _strikeDuration: 0.3
-  _strikeBolts: 6
-  _strikeSparks: 70
+  _strikeBolts: 4
+  _strikeSparks: 16
   _tetherDuration: 0.45
   _tetherBolts: 4
   _ejectionSparks: 90

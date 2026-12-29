@@ -66,6 +66,32 @@ public class CameraZoomTests : InputPlayModeBench
     }
 
     [UnityTest]
+    public IEnumerator ViewGoesPastTheZone()
+    {
+        yield return CreateView(10f);
+        GameZone.Instance.SetSize(35.5f, 20f, 0.1f);
+        yield return Scroll(-40f, _ => { });
+
+        CameraController controller = CameraController.Instance;
+        Assert.That(_camera.orthographicSize, Is.EqualTo(controller.MaxDezoomSize).Within(0.01f));
+        Assert.That(controller.MaxDezoomSize, Is.GreaterThan(controller.ZoneViewSize * 1.2f));
+        Assert.That(((Vector2)_camera.transform.position).magnitude, Is.LessThan(0.01f), "the zone stays in the middle");
+    }
+
+    [UnityTest]
+    public IEnumerator ZoneTakesTheShapeOfTheScreen()
+    {
+        Camera.main.aspect = 2f;
+        GameZone zone = Spawn<GameZone>("Prefabs/Main/ZONE.prefab");
+        yield return null;
+        Assert.That(zone.Width, Is.EqualTo(zone.Height * 2f).Within(0.001f));
+
+        // The size of a saved world stays as it was
+        zone.SetSize(30f, 20f, 0.1f);
+        Assert.That(new Vector2(zone.Width, zone.Height), Is.EqualTo(new Vector2(30f, 20f)));
+    }
+
+    [UnityTest]
     public IEnumerator CursorKeepsItsScreenSizeWhateverTheFirstView()
     {
         // Same start as StressFactories, far behind the 9.8 of the game

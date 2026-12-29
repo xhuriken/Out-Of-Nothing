@@ -82,15 +82,20 @@ public class PistonTests : BallPlayModeTests
         BallEntity brown = Spawn("BrownBallSO", piston.transform.position + new Vector3(0.3f, 8f));
 
         // A new red ball comes as soon as the box is empty
-        float nextRed = 0f;
+        PistonHead head = piston.GetComponentInChildren<PistonHead>();
+        float nextRed = 0f, deepest = 0f, top = 0f;
         for (float end = Time.time + 10f; Time.time < end;)
         {
             yield return null;
+            deepest = Mathf.Max(deepest, head.Depth);
+            if (hits > 0) top = Mathf.Max(top, brown.Rb.position.y - GameZone.Instance.MinY);
             if (Time.time < nextRed || box.CapturedBall != null || box.IsTransforming) continue;
             Spawn("RedBallSO", piston.transform.position + Vector3.left * 1.25f);
             nextRed = Time.time + 0.5f;
         }
 
+        Assert.Greater(deepest, 0.9f, "it pushes the plate to the end");
+        Assert.Greater(top, GameZone.Instance.Height / 2f, "it goes past the middle of the zone, and still falls back on the piston");
         Assert.Greater(hits, 6);
         Assert.AreEqual(hits, fullHits);
         Assert.That(CountBalls("YellowBall"), Is.InRange(hits - 1, hits));

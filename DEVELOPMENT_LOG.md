@@ -13,6 +13,34 @@
 
 
 
+## [2026-12-29] - Extérieur de la zone, piston plus ample, sillage de la BrownBall
+**Date** : 2026-12-29
+
+### 1. Taille de la zone
+- `GameZone` n'a plus de largeur ni de hauteur à remplir : un slider `Size` (la hauteur, de 6 à 200) et un `Ratio` qui prend tout seul la forme de l'écran, dans l'éditeur et au lancement.
+- L'ancienne hauteur des scènes devient la taille. `DevLog.0.0.7` passe donc de 100 x 60 à 60 de haut, avec la largeur de l'écran.
+- Un monde sauvegardé garde ses dimensions, sinon des machines pourraient se retrouver derrière un mur. Le ratio ne suit pas une fenêtre qu'on redimensionne en jeu.
+
+### 2. Dézoom et extérieur
+- On dézoome jusqu'à 1,6 fois la vue qui montre toute la zone (`_maxDezoomScale`). De près, 15 % de la demi-vue peut passer derrière un mur (`_outsideView`).
+- L'extérieur a son shader (`OutsideZone`) : le même relief que le fond, mais réduit à ses courbes de niveau, comme sur une carte. Elles suivent les murs, s'en éloignent lentement, puis se défont en points jusqu'au vide.
+- Dans une grande zone, les reliefs sont plus grands : ils restent lisibles au dézoom maximum.
+
+### 3. Piston
+- Étincelles du coup : 16 au lieu de 70, deux fois moins rapides. 4 éclairs au lieu de 6.
+- L'onde de la BrownBall est deux fois moins forte quand elle tape autre chose qu'un mur : elle cachait la machine.
+- Ressort plus souple (1100 / 45 au lieu de 3000 / 90) et renvoi jusqu'à 25 au lieu de 20. Mesuré : une BrownBall qui tombe de 8 enfonce le plateau à 97 % (54 % au mieux avant) et remonte à 11,4 du mur. Une RedBall à 22 l'enfonce à 16 %. L'énergie d'un coup ne change pas.
+- La BrownBall garde son mur tant qu'un autre n'est pas plus proche de 4 unités (`_wallChangeDistance`). Sinon, lancée plus loin que le milieu d'une petite zone, elle partait vers le mur d'en face.
+
+### 4. Sillage de la BrownBall
+- Elle courbe le fond autour d'elle et laisse derrière elle des rides qui se calment en 0,8 s (`HeavyWake`, matériaux `HeavyLens` et `HeavyWake`).
+- Seul le fond est déformé, jamais les boules ni les machines. Une seule copie de l'image pour toutes les BrownBall, aucune quand il n'y en a pas à l'écran.
+
+### 5. Tests
+- Nouveaux : le dézoom passe la zone, la zone prend la forme de l'écran, le plateau va au fond sous une BrownBall qui retombe quand même dessus.
+- Le rendu a été jugé sur des images de la vraie scène, pas en jouant.
+
+
 ## [2026-12-29] - Onde de choc qui casse l'image, piston réservé aux coups lourds
 **Date** : 2026-12-29
 

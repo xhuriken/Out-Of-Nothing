@@ -4,7 +4,7 @@ using DG.Tweening;
 
 /// <summary>
 /// Controls the camera's orthographic size dynamically via scroll input.
-/// Zoom out is bounded by the current dimensions of the GameZone.
+/// Zoom out stops a bit after the whole GameZone is visible, to show what is around it.
 /// Also allows panning the camera using the middle mouse click, bounded by the map.
 /// </summary>
 public class CameraController : MonoBehaviour
@@ -17,6 +17,12 @@ public class CameraController : MonoBehaviour
 
     [Tooltip("Maximum zoom (smallest orthographic size allowed).")]
     [SerializeField] private float _maxZoomSize = 3f;
+
+    [Tooltip("How far the camera can zoom out: 1 shows exactly the whole zone, 2 a space twice as large.")]
+    [SerializeField] private float _maxDezoomScale = 1.6f;
+
+    [Tooltip("Part of the view that can go past the walls of the zone.")]
+    [SerializeField, Range(0f, 1f)] private float _outsideView = 0.15f;
 
     [Tooltip("How much one notch of the wheel changes the size of the view (0.15 = 15%). It feels the same at every zoom level.")]
     [SerializeField] private float _zoomPerNotch = 0.15f;
@@ -110,7 +116,7 @@ public class CameraController : MonoBehaviour
         if (Mathf.Approximately(notches, 0f)) return;
 
         // Calculate the maximum dezoom limit based on the current GameZone size and camera aspect ratio
-        float maxDezoomSize = GetMaxDezoomSize();
+        float maxDezoomSize = MaxDezoomSize;
         float minZoomSize = _maxZoomSize;
 
         // Bounding check to avoid division/overflow issues
@@ -195,7 +201,7 @@ public class CameraController : MonoBehaviour
     }
 
     /// <summary>
-    /// Clamps the camera position so that the viewport remains completely within the GameZone boundaries.
+    /// Clamps the camera position so that the viewport remains within the GameZone boundaries, or a bit past them.
     /// </summary>
     private Vector3 ClampCameraPosition(Vector3 position)
     {
@@ -203,13 +209,14 @@ public class CameraController : MonoBehaviour
     }
 
     /// <summary>
-    /// Clamps the camera position so that the viewport remains completely within the GameZone boundaries for a given orthographic size.
+    /// Clamps the camera position so that the viewport remains within the GameZone boundaries, or a bit past them, for a given orthographic size.
     /// </summary>
     private Vector3 ClampCameraPosition(Vector3 position, float orthoSize)
     {
         if (GameZone.Instance == null || _camera == null) return position;
 
         float aspect = _camera.aspect;
+        orthoSize *= 1f - _outsideView;
 
         float minX = GameZone.Instance.MinX + orthoSize * aspect;
         float maxX = GameZone.Instance.MaxX - orthoSize * aspect;
@@ -238,9 +245,9 @@ public class CameraController : MonoBehaviour
     }
 
     /// <summary>
-    /// Calculates the maximum orthographic size required to fully show the GameZone inside the viewport.
+    /// Calculates the orthographic size that shows exactly the whole GameZone inside the viewport.
     /// </summary>
-    private float GetMaxDezoomSize()
+    private float GetZoneViewSize()
     {
         if (GameZone.Instance == null) return 10f; // Default fallback
 
@@ -276,9 +283,14 @@ public class CameraController : MonoBehaviour
     public float MaxZoomSize => _maxZoomSize;
 
     /// <summary>
+    /// Gets the orthographic size that shows exactly the whole GameZone.
+    /// </summary>
+    public float ZoneViewSize => GetZoneViewSize();
+
+    /// <summary>
     /// Gets the maximum dezoom size (largest orthographic size allowed based on GameZone).
     /// </summary>
-    public float MaxDezoomSize => GetMaxDezoomSize();
+    public float MaxDezoomSize => ZoneViewSize * _maxDezoomScale;
 
     /// <summary>
     /// Gets the current orthographic size of the camera.
