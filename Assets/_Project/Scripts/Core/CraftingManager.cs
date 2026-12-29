@@ -25,8 +25,8 @@ public class CraftingManager : MonoBehaviour
     [SerializeField] private List<CraftRecipeSO> _recipes;
 
     [Header("Camera")]
-    [Tooltip("How much closer the camera goes when the first ball is selected. 0: it does not move, 0.15: the view gets 15% smaller, like one notch of the mouse wheel.")]
-    [SerializeField, Range(0f, 0.8f)] private float _zoom = 0.15f;
+    [Tooltip("Zoom of the camera when the first ball is selected: 1 for the normal view, 1.2 for 20% closer. It does not move if it is already as close.")]
+    [SerializeField, Min(0.1f)] private float _zoom = 1.2f;
     [Tooltip("Time the camera takes to go there, in seconds.")]
     [SerializeField] private float _zoomDuration = 0.5f;
 

@@ -129,29 +129,39 @@ public class CameraZoomTests : InputPlayModeBench
     }
 
     [UnityTest]
-    public IEnumerator ZoomOnAPlaceKeepsItUnderTheMouse_AndNeverZoomsOut()
+    public IEnumerator ZoomOnAPlaceAlwaysReachesTheSameZoom_AndNeverZoomsOut()
     {
         yield return CreateView(20f);
+        CameraController controller = CameraController.Instance;
+        float target = controller.NormalViewSize / 1.2f;
         Vector2 place = new Vector2(8f, -3f);
         Vector2 screen = _camera.WorldToViewportPoint(place);
-        CameraController.Instance.ZoomOn(place, 2f, 0.25f, 0.2f);
+        controller.ZoomOn(place, 2f, 1.2f, 0.2f);
         yield return Wait(0.1f);
-        Assert.That(((Vector2)_camera.WorldToViewportPoint(place) - screen).magnitude, Is.LessThan(0.01f));
+        Assert.That(((Vector2)_camera.WorldToViewportPoint(place) - screen).magnitude, Is.LessThan(0.01f), "it stays under the mouse");
         yield return Wait(0.3f);
-        Assert.That(_camera.orthographicSize, Is.EqualTo(15f).Within(0.01f));
+        Assert.That(_camera.orthographicSize, Is.EqualTo(target).Within(0.01f));
 
-        // Too close already to show what is around the place: nothing moves
-        CameraController.Instance.ZoomOn(place, 16f, 0.25f, 0.1f);
-        yield return Wait(0.3f);
-        Assert.That(_camera.orthographicSize, Is.EqualTo(15f).Within(0.01f));
-
-        // A place on the edge of the screen comes in with what is around it
-        CameraController.Instance.AnimateOrthoSize(20f, 0.05f);
+        // From very far, a place on the edge of the screen comes in with what is around it
+        controller.AnimateOrthoSize(80f, 0.05f);
         yield return Wait(0.2f);
-        place = (Vector2)_camera.transform.position + new Vector2(0f, 19f);
-        CameraController.Instance.ZoomOn(place, 4f, 0.25f, 0.1f);
+        place = (Vector2)_camera.transform.position + new Vector2(0f, 79f);
+        controller.ZoomOn(place, 4f, 1.2f, 0.1f);
         yield return Wait(0.3f);
-        Assert.That(place.y + 4f, Is.LessThan(_camera.transform.position.y + 15.01f));
+        Assert.That(_camera.orthographicSize, Is.EqualTo(target).Within(0.01f));
+        Assert.That(place.y + 4f, Is.LessThan(_camera.transform.position.y + target + 0.01f));
+
+        // At this zoom or closer, nothing moves
+        foreach (float size in new[] { target, 4f })
+        {
+            controller.AnimateOrthoSize(size, 0.05f);
+            yield return Wait(0.2f);
+            Vector3 before = _camera.transform.position;
+            controller.ZoomOn(place + Vector2.one, 2f, 1.2f, 0.1f);
+            yield return Wait(0.3f);
+            Assert.That(_camera.orthographicSize, Is.EqualTo(size).Within(0.01f));
+            Assert.That(_camera.transform.position, Is.EqualTo(before));
+        }
     }
 
     [UnityTest]
@@ -168,24 +178,38 @@ public class CameraZoomTests : InputPlayModeBench
     }
 
     [UnityTest]
-    public IEnumerator ViewGoesFartherPastTheWallsFromClose()
+    public IEnumerator ViewStopsAtTheEdgesOfTheLargestOne_FromCloseAsFromFar()
     {
         yield return CreateView(3f);
         GameZone.Instance.SetSize(35.5f, 20f, 0.1f);
+        float edge = CameraController.Instance.MaxDezoomSize * _camera.aspect;
+        Assert.That(edge, Is.GreaterThan(GameZone.Instance.MaxX));
 
-        // Part of the screen that is behind the right wall when the camera goes as far as it can
-        float[] outside = new float[2];
-        float[] sizes = { 3f, 9.8f };
-        for (int i = 0; i < sizes.Length; i++)
+        foreach (float size in new[] { 3f, 9.8f, CameraController.Instance.MaxDezoomSize })
         {
-            _camera.orthographicSize = sizes[i];
+            _camera.orthographicSize = size;
             _camera.transform.position = new Vector3(500f, 0f, -10f);
             yield return null;
-            outside[i] = 1f - _camera.WorldToViewportPoint(new Vector3(GameZone.Instance.MaxX, 0f)).x;
+            Assert.That(_camera.ViewportToWorldPoint(Vector3.one).x, Is.EqualTo(edge).Within(0.01f));
         }
+    }
 
-        Assert.That(outside[0], Is.InRange(0.25f, 0.45f));
-        Assert.That(outside[1], Is.InRange(0.1f, outside[0]));
+    [UnityTest]
+    public IEnumerator ZoomInACornerOfTheLargestView_DoesNotSlide()
+    {
+        yield return CreateView(10f);
+        GameZone.Instance.SetSize(35.5f, 20f, 0.1f);
+        yield return Scroll(-40f, _ => { });
+
+        Vector2 screen = new Vector2(0.98f, 0.96f);
+        Vector2 corner = _camera.ViewportToWorldPoint(screen);
+        for (int i = 0; i < 4; i++)
+        {
+            CameraController.Instance.AdjustZoom(3f, corner);
+            yield return Wait(0.5f);
+            Assert.That(((Vector2)_camera.WorldToViewportPoint(corner) - screen).magnitude, Is.LessThan(0.01f), $"after {i + 1} zooms");
+        }
+        Assert.That(_camera.orthographicSize, Is.LessThan(5f));
     }
 
     [UnityTest]

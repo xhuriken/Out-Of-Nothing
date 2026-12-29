@@ -5,7 +5,7 @@ using DG.Tweening;
 /// <summary>
 /// Controls the camera's orthographic size dynamically via scroll input.
 /// Zoom out stops a bit after the whole GameZone is visible, to show what is around it.
-/// Also allows panning the camera using the middle mouse click, bounded by the map.
+/// Also allows panning the camera using the middle mouse click. The camera never shows more than the largest view, from close as from far.
 /// </summary>
 public class CameraController : MonoBehaviour
 {
@@ -26,9 +26,6 @@ public class CameraController : MonoBehaviour
 
     [Tooltip("How many times larger than the normal view the view is when the machines stop moving and the walls stop bending: they are too small to be seen.")]
     [SerializeField, Min(1.2f)] private float _stillViewScale = 6f;
-
-    [Tooltip("How far the camera can go past the walls of the zone from very close: 0 stops at the walls, 1 brings them to the middle of the screen. It goes less far when the view is larger, and stays centered at the largest one.")]
-    [SerializeField, Range(0f, 1f)] private float _closeViewPastWalls = 0.75f;
 
     [Tooltip("How much one notch of the wheel changes the size of the view (0.15 = 15%). It feels the same at every zoom level.")]
     [SerializeField] private float _zoomPerNotch = 0.15f;
@@ -104,7 +101,7 @@ public class CameraController : MonoBehaviour
 
     private void LateUpdate()
     {
-        // Keep the camera position clamped within the GameZone boundaries
+        // The view stays inside the largest one
         transform.position = ClampCameraPosition(transform.position);
         ReadView();
     }
@@ -188,13 +185,13 @@ public class CameraController : MonoBehaviour
     }
 
     /// <summary>
-    /// Zooms on a place of the world. It stays under the mouse, unless what is around it would leave the screen. Never zooms out.
+    /// Zooms on a place of the world, always to the same zoom. It stays under the mouse, unless what is around it would leave the screen. Never zooms out.
     /// </summary>
-    /// <param name="radius">Radius around the place that must fit in the view.</param>
-    /// <param name="zoom">Part of the view to lose: 0.15 for a view 15% smaller, from close as from far.</param>
+    /// <param name="radius">Radius around the place that stays in the view.</param>
+    /// <param name="zoom">Zoom to reach: 1 for the normal view, 1.2 for 20% closer.</param>
     public void ZoomOn(Vector2 place, float radius, float zoom, float duration)
     {
-        float viewSize = Mathf.Max(_targetOrthoSize * (1f - zoom), radius);
+        float viewSize = _normalViewSize / zoom;
         if (_camera == null || _targetOrthoSize <= viewSize) return;
 
         Vector2 position = place + ((Vector2)transform.position - place) * (viewSize / _camera.orthographicSize);
@@ -204,7 +201,7 @@ public class CameraController : MonoBehaviour
     }
 
     /// <summary>
-    /// Smoothly brings the view to a size and a place, within the GameZone boundaries.
+    /// Smoothly brings the view to a size and a place, inside the largest view.
     /// </summary>
     private void MoveView(float orthoSize, Vector2 position, float duration, Ease ease)
     {
@@ -260,7 +257,7 @@ public class CameraController : MonoBehaviour
     }
 
     /// <summary>
-    /// Clamps the camera position so that the viewport remains within the GameZone boundaries, or a bit past them.
+    /// Keeps the view inside the largest one. See the other version.
     /// </summary>
     private Vector3 ClampCameraPosition(Vector3 position)
     {
@@ -268,39 +265,20 @@ public class CameraController : MonoBehaviour
     }
 
     /// <summary>
-    /// Clamps the camera position so that the viewport remains within the GameZone boundaries, or a bit past them, for a given orthographic size.
+    /// Keeps a view of a given size inside the largest one. So a zoom on any place of the screen never has to slide the camera.
     /// </summary>
     private Vector3 ClampCameraPosition(Vector3 position, float orthoSize)
     {
-        if (GameZone.Instance == null || _camera == null) return position;
+        GameZone zone = GameZone.Instance;
+        if (zone == null || _camera == null) return position;
 
-        float aspect = _camera.aspect;
-        orthoSize *= 1f - _closeViewPastWalls * Mathf.Clamp01(1f - orthoSize / MaxDezoomSize);
-
-        float minX = GameZone.Instance.MinX + orthoSize * aspect;
-        float maxX = GameZone.Instance.MaxX - orthoSize * aspect;
-        float minY = GameZone.Instance.MinY + orthoSize;
-        float maxY = GameZone.Instance.MaxY - orthoSize;
-
-        // If the viewport is larger than the game zone in any dimension (safety check),
-        // clamp to the center of the zone in that dimension.
-        if (minX > maxX)
-        {
-            float centerX = (GameZone.Instance.MinX + GameZone.Instance.MaxX) / 2f;
-            minX = centerX;
-            maxX = centerX;
-        }
-        if (minY > maxY)
-        {
-            float centerY = (GameZone.Instance.MinY + GameZone.Instance.MaxY) / 2f;
-            minY = centerY;
-            maxY = centerY;
-        }
-
-        float clampedX = Mathf.Clamp(position.x, minX, maxX);
-        float clampedY = Mathf.Clamp(position.y, minY, maxY);
-
-        return new Vector3(clampedX, clampedY, position.z);
+        float room = Mathf.Max(0f, MaxDezoomSize - orthoSize);
+        float centerX = (zone.MinX + zone.MaxX) / 2f;
+        float centerY = (zone.MinY + zone.MaxY) / 2f;
+        return new Vector3(
+            Mathf.Clamp(position.x, centerX - room * _camera.aspect, centerX + room * _camera.aspect),
+            Mathf.Clamp(position.y, centerY - room, centerY + room),
+            position.z);
     }
 
     /// <summary>
