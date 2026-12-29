@@ -13,6 +13,17 @@
 
 
 
+## [2026-12-29] - TestUsines : usines à boules jaunes, flippers et tout le contenu du jeu
+**Date** : 2026-12-29
+
+- `Assets/_Project/Scenes/TestUsines.unity` : la zone passe à 266 x 200 pour faire de la place autour des 24 usines. Tout est en instances de prefabs, rangées par groupe.
+- `Top Wall` et `Bottom Wall` : 16 pistons à boules jaunes, 4 usines à boules vertes, 4 flippers, 4 presses.
+- `Sides` : 4 usines à boules orange qui alimentent chacune leur flipper, et une boule de chaque couleur posée autour d'un MultiSelector.
+- Les routes sont prolongées jusqu'au bord par les groupes `Outer Bumpers`, donc tout finit dans le trou noir.
+- Sur les routes chargées, les câbles de boules jaunes sont remplacés par des générateurs collés aux machines : un jackpot ou une boule libre coupait le courant.
+- Vu en jeu pendant 200 s. Une machine peut encore perdre son courant un court moment, et des boules jaunes en trop s'entassent près des centrifugeuses. Aucune mesure de performance.
+
+
 ## [2026-12-29] - Fusion de la branche `noyade` (OrangeBall, flipper, mode créatif)
 **Date** : 2026-12-29
 
