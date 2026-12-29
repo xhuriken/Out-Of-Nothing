@@ -520,6 +520,12 @@ MonoBehaviour:
     icon: {fileID: 2303698143195071696, guid: 1a9d01e40cec4544ae9df97655c769b3, type: 3}
     iconScale: 0
     isMachine: 1
+  - name: Accelerator
+    ball: {fileID: 0}
+    prefab: {fileID: 5471821104077837392, guid: ff09b48b71ed40f6a2dfd0c62a89e52c, type: 3}
+    icon: {fileID: 2303698143195071696, guid: fcc7f81e05ff4e79944414977bc4a4f1, type: 3}
+    iconScale: 0
+    isMachine: 1
   - name: Multi selector
     ball: {fileID: 0}
     prefab: {fileID: 746673261679251023, guid: daee87a5d1e479e4c950bf52890cc738, type: 3}

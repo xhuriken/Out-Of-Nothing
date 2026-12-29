@@ -67,6 +67,7 @@ MonoBehaviour:
   - {fileID: 5471821104077837392, guid: e1a32c43f55a4c6c88f96655badd4a99, type: 3}
   - {fileID: 7106275790715932278, guid: cc53ffd0174348a7bdd036aaa5ec1171, type: 3}
   - {fileID: 2898152504908557037, guid: 1a332331e8cc47419b7fd9448a47ee4c, type: 3}
+  - {fileID: 5471821104077837392, guid: ff09b48b71ed40f6a2dfd0c62a89e52c, type: 3}
   _blackHolePrefab: {fileID: 9221366279253860388, guid: 00cdc9da06a954145a5d01809e0a69c5, type: 3}
   _shopPrefab: {fileID: 8066355344277714226, guid: 76b2e03532ed69444944920d72b7ffd3, type: 3}
   _firstBallPrefab: {fileID: 6365762943045552501, guid: 655bced4138eb6840b5814511bb1b210, type: 3}

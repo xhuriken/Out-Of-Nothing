@@ -33,6 +33,11 @@ public class MachineSaveData
     public int storedBalls;
 
     /// <summary>
+    /// The fusions already made by the green ball of an Accelerator, 0 for the others.
+    /// </summary>
+    public int motorUses;
+
+    /// <summary>
     /// The id of the ball of a test spawner, empty for the others.
     /// </summary>
     public string testBallId;

@@ -341,7 +341,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   blendMode: 1
   scaleMode: 0
-  color: {r: 1, g: 1, b: 0.04705883, a: 1}
+  color: {r: 0.8, g: 0.66, b: 0.04, a: 1}
   detailLevel: 2
   culling: 0
   boundsPadding: 0
@@ -484,7 +484,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   blendMode: 1
   scaleMode: 0
-  color: {r: 1, g: 1, b: 0.08627451, a: 1}
+  color: {r: 0.8, g: 0.66, b: 0.04, a: 1}
   detailLevel: 2
   culling: 0
   boundsPadding: 0
@@ -667,7 +667,7 @@ Transform:
   m_GameObject: {fileID: 3569650855195858961}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.919, y: -0.28799987, z: 0}
+  m_LocalPosition: {x: -0.925, y: -0.288, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -687,7 +687,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   blendMode: 1
   scaleMode: 0
-  color: {r: 0.96470594, g: 0.9686275, b: 0.07058824, a: 1}
+  color: {r: 0.8, g: 0.66, b: 0.04, a: 1}
   detailLevel: 2
   culling: 0
   boundsPadding: 0
@@ -702,12 +702,12 @@ MonoBehaviour:
   stencilReadMask: 255
   stencilWriteMask: 255
   pivot: 1
-  width: 1
-  height: 1
-  type: 1
+  width: 0.84
+  height: 0.84
+  type: 3
   cornerRadiusMode: 0
   cornerRadii: {x: 0.16, y: 0.16, z: 0.16, w: 0.16}
-  thickness: 0.1
+  thickness: 0.08
   thicknessSpace: 0
   matchDashSpacingToSize: 1
   dashed: 0
@@ -834,7 +834,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   blendMode: 1
   scaleMode: 0
-  color: {r: 1, g: 1, b: 0.08627451, a: 1}
+  color: {r: 0.8, g: 0.66, b: 0.04, a: 1}
   detailLevel: 2
   culling: 0
   boundsPadding: 0
@@ -961,8 +961,8 @@ Transform:
   m_GameObject: {fileID: 4271392304867058712}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -2.46, y: 0.083, z: 0}
-  m_LocalScale: {x: 1.1, y: 1.1, z: 1.1}
+  m_LocalPosition: {x: -2.037, y: -0.02, z: 0}
+  m_LocalScale: {x: 0.8, y: 0.8, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 241945255504771151}
@@ -981,7 +981,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: ShapesRuntime::Shapes.Polyline
   blendMode: 1
   scaleMode: 0
-  color: {r: 0, g: 0, b: 0, a: 1}
+  color: {r: 1, g: 0.918, b: 0, a: 1}
   detailLevel: 2
   culling: 0
   boundsPadding: 0
@@ -1118,7 +1118,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   blendMode: 1
   scaleMode: 0
-  color: {r: 0.96470594, g: 0.9686275, b: 0.07058824, a: 1}
+  color: {r: 0.8, g: 0.66, b: 0.04, a: 1}
   detailLevel: 2
   culling: 0
   boundsPadding: 0
@@ -1265,7 +1265,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   blendMode: 1
   scaleMode: 0
-  color: {r: 0.96470594, g: 0.9686275, b: 0.07058824, a: 1}
+  color: {r: 1, g: 0.918, b: 0, a: 1}
   detailLevel: 2
   culling: 0
   boundsPadding: 0
@@ -1412,7 +1412,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: ShapesRuntime::Shapes.Line
   blendMode: 1
   scaleMode: 0
-  color: {r: 1, g: 1, b: 0.09019608, a: 1}
+  color: {r: 0.8, g: 0.66, b: 0.04, a: 1}
   detailLevel: 2
   culling: 0
   boundsPadding: 0
@@ -1549,7 +1549,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: ShapesRuntime::Shapes.Line
   blendMode: 1
   scaleMode: 0
-  color: {r: 1, g: 1, b: 0.09019608, a: 1}
+  color: {r: 0.8, g: 0.66, b: 0.04, a: 1}
   detailLevel: 2
   culling: 0
   boundsPadding: 0

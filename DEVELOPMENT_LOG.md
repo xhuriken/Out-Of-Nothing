@@ -13,6 +13,31 @@
 
 
 
+## [2026-12-29] - Anciennes machines dans le style des récentes
+**Date** : 2026-12-29
+
+- **Règles communes** : intérieur noir, contour foncé d'une seule couleur, jauge d'énergie en tirets jaunes, détails au trait, flèche de sortie dans la couleur de la machine.
+- **Refaites** : Bumper, BlueOscillator, Clicker, Generator, MultiSelector, RedMaterialisator. Formes, tailles, colliders et animations inchangés. Leurs aperçus de craft et de Codex suivent.
+- **EnergyGauge** : nouveau composant pour la jauge. Le Clicker et le BlueOscillator n'en avaient pas, on ne voyait donc pas leur énergie.
+- **MultiSelector** : les deux points étaient dessinés hors du boîtier, ils sont rentrés.
+- **Ordre d'affichage** : le Clicker et le BlueOscillator passent sous les boules. La main du Clicker reste au-dessus.
+- **Vérification** : rendu dessiné hors de Unity à partir des prefabs.
+
+
+## [2026-12-29] - Collisionneur : prototype
+**Date** : 2026-12-29
+
+- **AcceleratorMachine** (Collisionneur) : rouge + jaune = orange, qui sort du côté de la flèche. C'est la première machine qui fabrique des oranges.
+- **Trois boules** : une verte au centre, une rouge et une jaune, dans n'importe quel ordre. Les premières attendent dedans. La rouge et la jaune tournent en sens inverse sur l'anneau pendant 1,8 s jusqu'au choc. 40 d'énergie par fusion.
+- **Verte obligatoire** : une première version permettait de s'en passer, avec un tunnel où percuter les boules à la main. Essayée en jeu, c'était bien trop dur.
+- **Usure** : une verte fait 10 fusions, puis disparaît. L'arc au centre montre ce qu'il reste. Le compte reste dans la machine et dans la sauvegarde (`motorUses`) : retirer la verte ne la répare pas.
+- **Jaune** : comme pour la Centrifugeuse, une jaune posée à côté reste un câble. Elle entre si elle est lancée vers la machine.
+- **Visuel** : un vrai accélérateur de particules. Un tube, 11 aimants qui s'allument de la couleur de la boule qui passe, un détecteur au point d'impact et 12 traces courbes au moment du choc. Les boules rétrécissent en accélérant.
+- **Recette** : 3 rouges, 2 jaunes, 2 vertes. Dans le prefab CraftingManager et dans le mode créatif.
+- **Reste** : fiche du Codex.
+- **Vérification** : `AcceleratorTests` écrits, à lancer dans le Test Runner.
+
+
 ## [2026-12-29] - Animations coupées de loin, zoom du craft, arcs qui frappent, OrangeBall et bumpers
 **Date** : 2026-12-29
 

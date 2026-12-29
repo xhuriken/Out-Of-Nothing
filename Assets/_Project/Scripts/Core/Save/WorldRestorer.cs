@@ -175,6 +175,7 @@ public class WorldRestorer
         GameObject machine = Object.Instantiate(prefab, data.position, Quaternion.Euler(0f, 0f, data.rotationZ));
         machine.GetComponent<MachineEntity>().CurrentEnergy = data.currentEnergy;
         if (machine.TryGetComponent(out PressMachine press)) press.StoredBalls = data.storedBalls;
+        if (machine.TryGetComponent(out AcceleratorMachine accelerator)) accelerator.MotorUses = data.motorUses;
 
         BallDataSO testBall = _ballTypes.Find(ballType => ballType != null && ballType.id == data.testBallId);
         if (testBall != null && machine.TryGetComponent(out RedMaterialisatorMachine spawner)) spawner.SetTestBall(testBall);

@@ -117,6 +117,7 @@ public static class WorldCapture
                 rotationZ = machine.transform.eulerAngles.z,
                 currentEnergy = machine.CurrentEnergy,
                 storedBalls = machine is PressMachine press ? press.StoredBalls : 0,
+                motorUses = machine is AcceleratorMachine accelerator ? accelerator.MotorUses : 0,
                 testBallId = machine is RedMaterialisatorMachine spawner && spawner.TestBall != null ? spawner.TestBall.id : string.Empty
             });
         }
