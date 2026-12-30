@@ -138,9 +138,13 @@ public class PressMachine : GridMachine
     /// </summary>
     protected override void OnTickExecuted()
     {
-        long beat = PowerTickManager.Instance.CurrentTickCount / PowerTickManager.TicksPerBeat;
+        long tick = PowerTickManager.Instance.CurrentTickCount;
+        long beat = tick / PowerTickManager.TicksPerBeat;
+
+        // A ball that enters in the first half of a beat is at the center before the next one
+        bool comesInTime = _captureHandler.CapturedBall != null && tick % PowerTickManager.TicksPerBeat <= PowerTickManager.TicksPerBeat / 2;
         if (beat == _biteBeat) Bite(beat);
-        else if (_biteBeat == NoBite && _captureHandler.CapturedBall != null) _biteBeat = beat + 1;
+        else if (_biteBeat == NoBite && (comesInTime || _captureHandler.HoldsBall)) _biteBeat = beat + 1;
 
         base.OnTickExecuted();
     }
