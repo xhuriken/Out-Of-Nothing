@@ -184,7 +184,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1f73352f9e2d2a849bec46cbbf696b15, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BallCaptureHandler
-  _captureMoveDuration: 0.3
+  _captureMoveDuration: 0.2
   _captureEase: 6
   _disableCollisionDuration: 0.5
 --- !u!1 &275603526399380433
