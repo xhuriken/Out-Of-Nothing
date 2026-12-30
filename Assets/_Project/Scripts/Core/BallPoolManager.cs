@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Pool;
@@ -20,6 +21,11 @@ public class BallPoolManager : MonoBehaviour
     /// Gets the singleton instance of the pool manager.
     /// </summary>
     public static BallPoolManager Instance { get; private set; }
+
+    /// <summary>
+    /// Fired when a ball enters the game.
+    /// </summary>
+    public static event Action<BallDataSO> BallSpawned;
 
     private void Awake()
     {
@@ -87,6 +93,7 @@ public class BallPoolManager : MonoBehaviour
         
         ball.Initialize(data);
         ball.gameObject.SetActive(true);
+        BallSpawned?.Invoke(data);
 
         return ball;
     }

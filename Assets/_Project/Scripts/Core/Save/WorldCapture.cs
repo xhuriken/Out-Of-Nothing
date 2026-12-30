@@ -37,6 +37,8 @@ public static class WorldCapture
             data.triggeredMonologueEvents = MonologueManager.Instance.GetTriggeredEventNames();
         }
 
+        if (WishManager.Instance != null) WishManager.Instance.Capture(data);
+
         BlackHole blackHole = Object.FindAnyObjectByType<BlackHole>();
         if (blackHole != null)
         {

@@ -13,6 +13,21 @@
 
 
 
+## [2026-12-30] - Les envies de Nothing
+**Date** : 2026-12-30
+
+- **Envies** (`WishManager`, `WishSO`) : Nothing réclame quelque chose, et le contenu se débloque petit à petit. 11 envies dans `Scripts/Data/Wishes`, de la rouge à la boule de feu. La première vient 8 s après l'appel du Shop.
+- **Cinq sortes** : quantité, rêve (une boule jamais vue), cadence (une boule par mesure), ordre, festin (des points dans la même mesure).
+- **Jamais de punition** : une mesure ratée retire un seul cran, un festin raté se vide et se retente. Après 3 minutes sans rien, Nothing redit son envie autrement.
+- **Signe** (`WishSign`) : une petite boule sous le score. Son contour se remplit. L'ordre est une file, le rêve un anneau gris qui tremble. La souris dessus fait redire la phrase. Rien n'est ajouté sur le trou noir.
+- **Couleurs** : dans ses phrases, le nom d'une boule demandée prend sa couleur.
+- **Boules** : une boule est connue quand Nothing la donne, ou dès qu'il y en a eu une dans la partie. Sa case s'ouvre dans le Shop, avec une onde de sa couleur.
+- **Machines** : une recette pas encore ouverte ne marche pas, et le journal la cache. L'Enclos s'ouvre avec la première noire.
+- **Après la 11e** : Nothing invente des envies avec les boules connues, pour 500 points.
+- **Sauvegarde** : `wish`, `wishProgress`, `knownBalls`. Une ancienne sauvegarde garde tout ouvert.
+- **Test** : Shift+N comble l'envie en cours (éditeur et build de développement).
+- **Vérification** : `WishTests`, à lancer dans le Test Runner.
+
 ## [2026-12-30] - Boule de feu
 **Date** : 2026-12-30
 

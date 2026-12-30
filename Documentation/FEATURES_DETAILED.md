@@ -177,6 +177,15 @@ This document provides a comprehensive technical audit of the "Out-Of-Nothing" p
 | **Dependencies** | `Quasar`. |
 | **Debug Logs** | N/A |
 
+#### **WishManager.cs**
+| Feature | Details |
+| :--- | :--- |
+| **Purpose** | What Nothing wants, and what the player knows because of it. |
+| **Logic & Algorithms** | The wishes (`WishSO`) come one after the other once the shop was called. `BlackHole.BallEaten` moves them forward. A pace counts a measure when each wanted ball was eaten in it, with one ball in advance at most, and goes back by one for a missed measure. A feast starts again at each measure. A done wish teaches its balls and opens its recipes. `BallPoolManager.BallSpawned` teaches a ball as soon as one is in the game, and `_discoveries` opens a recipe with it. `BallShop`, `CraftingManager` and `JournalSlot` ask `IsKnown` and `IsOpen`. Without a `MonologueManager`, nothing is locked. |
+| **Exposed Members** | `_wishes`, `_firstBalls`, `_firstRecipes`, `_discoveries`, `_freeBalls`, `_freeReward`, `_firstDelay`, `_delay`, `_patience`. |
+| **Dependencies** | `WishSO`, `WishSign`, `MonologueManager`, `BlackHole`, `BallPoolManager`, `PowerTickManager`, `Shop`. |
+| **Debug Logs** | N/A |
+
 #### **FireBallBehavior.cs**
 | Feature | Details |
 | :--- | :--- |

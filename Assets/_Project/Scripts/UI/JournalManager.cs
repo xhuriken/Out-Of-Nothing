@@ -47,6 +47,9 @@ public class JournalManager : MonoBehaviour
     private readonly List<JournalSlot> _slots = new List<JournalSlot>();
     private ItemData _chosen;
 
+    // What the player knew when the slots were last drawn
+    private int _shownVersion;
+
     /// <summary>
     /// Every item, in the order of the grids.
     /// </summary>
@@ -67,7 +70,12 @@ public class JournalManager : MonoBehaviour
     /// </summary>
     public void SetOpen(bool isOpen)
     {
-        if (isOpen && _slots.Count == 0) Fill();
+        if (isOpen)
+        {
+            if (_slots.Count == 0) Fill();
+            else if (_shownVersion != WishManager.Version) _slots.ForEach(slot => slot.Show(slot.Item, Choose));
+            _shownVersion = WishManager.Version;
+        }
 
         _details.SetOpen(isOpen);
         _grid.SetOpen(isOpen);

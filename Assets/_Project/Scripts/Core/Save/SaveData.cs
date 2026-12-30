@@ -74,6 +74,21 @@ public class SaveData
     public List<string> triggeredMonologueEvents = new List<string>();
 
     /// <summary>
+    /// How many wishes of Nothing are done. -1 in a save from before the wishes.
+    /// </summary>
+    public int wish = -1;
+
+    /// <summary>
+    /// How far the current wish is.
+    /// </summary>
+    public int wishProgress;
+
+    /// <summary>
+    /// The ids of the balls that the player knows.
+    /// </summary>
+    public List<string> knownBalls = new List<string>();
+
+    /// <summary>
     /// Whether the player already saw the title of the Sun.
     /// </summary>
     public bool hasSeenTheSun;

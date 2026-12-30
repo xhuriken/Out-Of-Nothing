@@ -497,10 +497,12 @@ public class CraftingManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Only one Multi Selector can exist, so its recipe is closed as long as one is in the scene or being crafted.
+    /// Nothing opens the recipes little by little. And only one Multi Selector can exist, so its recipe is closed as long as one is in the scene or being crafted.
     /// </summary>
     private bool IsAvailable(CraftRecipeSO recipe)
     {
+        if (!WishManager.IsOpen(recipe)) return false;
+
         bool isUnique = recipe.resultPrefab != null && recipe.resultPrefab.TryGetComponent(out MultiSelectorMachine _);
         return !isUnique || (!MultiSelectorMachine.IsAnyActive && !_runningCrafts.Exists(craft => craft.recipe == recipe));
     }

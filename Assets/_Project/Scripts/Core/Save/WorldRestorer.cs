@@ -49,6 +49,9 @@ public class WorldRestorer
             MonologueManager.Instance.RestoreState(data.triggeredMonologueEvents, data.hasTriggered20PointsEvent);
         }
 
+        // Before the balls: they must not count as new
+        if (WishManager.Instance != null) WishManager.Instance.Restore(data);
+
         SunMachine.HasShownTitle = data.hasSeenTheSun;
         Quasar.HasShownTitle = data.hasSeenTheQuasar;
         Pulsar.HasShownTitle = data.hasSeenThePulsar;

@@ -43,7 +43,7 @@ public class BallShop : MonoBehaviour
 
     [Header("Locked State Settings")]
     [SerializeField]
-    [Tooltip("If true, this slot is locked. It displays runic symbols, appears grey, and cannot be purchased.")]
+    [Tooltip("If true, this slot is always locked: it displays runic symbols, appears grey, and cannot be purchased. The others open when the player knows their ball.")]
     private bool _isLocked = false;
 
     private Vector3 _localSpawnTargetPosition;
@@ -52,11 +52,14 @@ public class BallShop : MonoBehaviour
     private bool _isInteractive = false;
     private bool _isHiding = false;
     private float _lastFlashTime = -1f;
-    private Color _originalPriceColor = Color.white;
-    private bool _hasCachedOriginalColor = false;
+    private Color _priceColor = Color.white;
+    private bool _wasLocked;
 
     // Over the black disc of the slot
     private const int LookOrder = 2;
+
+    private const float OpenPunch = 0.4f;
+    private const float OpenDuration = 0.5f;
 
     // Bright enough to glow
     private static readonly Color FlashColor = new Color(5f, 0f, 0f);
@@ -83,7 +86,9 @@ public class BallShop : MonoBehaviour
     /// <summary>
     /// Gets whether this slot is locked.
     /// </summary>
-    public bool IsLocked => _isLocked;
+    public bool IsLocked => _isLocked || _identity != null && !WishManager.IsKnown(_identity.BallData);
+
+    private Color RestPriceColor => IsLocked ? Color.gray : _priceColor;
 
     /// <summary>
     /// Gets the identity configuration for this shop slot.
@@ -104,34 +109,37 @@ public class BallShop : MonoBehaviour
         _isInteractive = false;
         _isHiding = false;
         
-        // Synchronize visual display elements
-        if (_priceText != null)
-        {
-            if (_isLocked)
-            {
-                _priceText.text = "???";
-                if (!_hasCachedOriginalColor)
-                {
-                    _originalPriceColor = Color.gray;
-                    _hasCachedOriginalColor = true;
-                }
-                _priceText.color = Color.gray;
-            }
-            else if (_identity != null)
-            {
-                _priceText.text = ShortNumber.Format(_identity.Price);
-                if (!_hasCachedOriginalColor)
-                {
-                    _originalPriceColor = _priceText.color;
-                    _hasCachedOriginalColor = true;
-                }
-            }
-        }
+        if (_priceText != null) _priceColor = _priceText.color;
+        ShowPrice();
 
         _look = EntityLook.Create(_identity.BallData.prefab.gameObject, transform);
         _look.Sort(0, LookOrder);
 
         gameObject.SetActive(false);
+    }
+
+    /// <summary>
+    /// Shows the price, or runes as long as the slot is locked.
+    /// </summary>
+    private void ShowPrice()
+    {
+        _wasLocked = IsLocked;
+        if (_priceText == null) return;
+
+        _priceText.text = _wasLocked || _identity == null ? "???" : ShortNumber.Format(_identity.Price);
+        _priceText.color = RestPriceColor;
+    }
+
+    /// <summary>
+    /// The player just learned the ball while the shop is open: its color and its price come in place of the runes.
+    /// </summary>
+    private void Open()
+    {
+        ShowPrice();
+        string shakeId = "slot_shake_" + GetInstanceID();
+        DOTween.Kill(shakeId);
+        ResetLook();
+        _look.transform.DOPunchScale(Vector3.one * OpenPunch, OpenDuration, 6).SetId(shakeId);
     }
 
     /// <summary>
@@ -154,10 +162,11 @@ public class BallShop : MonoBehaviour
         DOTween.Kill(shakeId);
 
         // Reset price text color and position to clean defaults
+        ShowPrice();
         if (_priceText != null)
         {
             _priceText.DOKill();
-            _priceText.color = _originalPriceColor;
+            _priceText.color = RestPriceColor;
             _priceText.transform.localPosition = direction * _priceTextOffset;
         }
 
@@ -199,7 +208,7 @@ public class BallShop : MonoBehaviour
         if (_priceText != null)
         {
             _priceText.DOKill();
-            _priceText.color = _originalPriceColor;
+            _priceText.color = RestPriceColor;
         }
 
         // Reset hover scale and colors on the child visual
@@ -247,7 +256,7 @@ public class BallShop : MonoBehaviour
 
             _priceText.DOKill();
             _priceText.color = Color.red;
-            _priceText.DOColor(_originalPriceColor, 0.5f).SetDelay(0.2f);
+            _priceText.DOColor(RestPriceColor, 0.5f).SetDelay(0.2f);
         }
 
         // Red HDR glow that fades to the normal colors
@@ -298,7 +307,7 @@ public class BallShop : MonoBehaviour
     /// </summary>
     private Color GetRestColor(Color color)
     {
-        if (!_isLocked) return color;
+        if (!IsLocked) return color;
 
         float shade = color.maxColorComponent * 0.5f;
         return new Color(shade, shade, shade, color.a);
@@ -329,7 +338,8 @@ public class BallShop : MonoBehaviour
     /// </summary>
     private void Update()
     {
-        if (_isLocked && gameObject.activeInHierarchy && _priceText != null)
+        if (_wasLocked && !IsLocked) Open();
+        if (_wasLocked && gameObject.activeInHierarchy && _priceText != null)
         {
             if (Time.time >= _nextRuneChangeTime)
             {

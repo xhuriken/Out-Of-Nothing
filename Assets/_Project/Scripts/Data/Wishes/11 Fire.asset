@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1c7a5e90b3d24f6e8a21d5c0f7b6e341, type: 3}
+  m_Name: 11 Fire
+  m_EditorClassIdentifier: Assembly-CSharp::WishSO
+  kind: 1
+  balls:
+  - {fileID: 11400000, guid: ab405dbef6c28093de7fc26b850cda49, type: 2}
+  count: 1
+  points: 0
+  ask: "I dreamt of a fire that never ends. Would you make it for me?"
+  again: "Something that burns stays close to a great light, and never touches it."
+  half: 
+  last: 
+  wrong: "It goes out. The other one did not."
+  done: "Thank you. It is warm in here now."
+  newBalls:
+  - {fileID: 11400000, guid: ab405dbef6c28093de7fc26b850cda49, type: 2}
+  newRecipes: []

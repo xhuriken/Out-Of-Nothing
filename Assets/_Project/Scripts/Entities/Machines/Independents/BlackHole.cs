@@ -159,6 +159,11 @@ public class BlackHole : MonoBehaviour
     public static event Action OnEntityEaten;
 
     /// <summary>
+    /// Fired when it eats a ball, with the points this ball gave.
+    /// </summary>
+    public static event Action<BallDataSO, double> BallEaten;
+
+    /// <summary>
     /// Gets or sets the event horizon radius. Fires the OnRadiusChanged event.
     /// </summary>
     public float GRadius
@@ -267,9 +272,11 @@ public class BlackHole : MonoBehaviour
             }
 
             // Award points based on the consumed ball's SO configuration
-            if (ball.Data != null && IncrementManager.Instance != null)
+            if (ball.Data != null)
             {
-                IncrementManager.Instance.AddPoints(ball.Behavior != null ? ball.Behavior.GetPointValue(ball) : ball.Data.pointValue);
+                double points = ball.Behavior != null ? ball.Behavior.GetPointValue(ball) : ball.Data.pointValue;
+                if (IncrementManager.Instance != null) IncrementManager.Instance.AddPoints(points);
+                BallEaten?.Invoke(ball.Data, points);
             }
 
             if (BallPoolManager.Instance != null)

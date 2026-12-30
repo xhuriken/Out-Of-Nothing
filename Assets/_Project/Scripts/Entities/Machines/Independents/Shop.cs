@@ -139,6 +139,11 @@ public class Shop : MonoBehaviour, IDraggable
     public bool IsAnimating => _isOpening || _isClosing;
 
     /// <summary>
+    /// Tells if one of the slots is for this ball, even if it is still locked.
+    /// </summary>
+    public bool Sells(BallDataSO ball) => _ballShops.Exists(slot => slot.identity != null && slot.identity.BallData == ball);
+
+    /// <summary>
     /// Gets whether this object is currently being dragged.
     /// </summary>
     public bool IsBeingDragged => _isBeingDragged;

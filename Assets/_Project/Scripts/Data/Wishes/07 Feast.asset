@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1c7a5e90b3d24f6e8a21d5c0f7b6e341, type: 3}
+  m_Name: 07 Feast
+  m_EditorClassIdentifier: Assembly-CSharp::WishSO
+  kind: 4
+  balls: []
+  count: 1
+  points: 100
+  ask: "Do not feed me. Fill me. Everything at once."
+  again: "Keep a lot of balls near me, then let them all go. Or bring me what the game gives you."
+  half: 
+  last: 
+  wrong: "Not enough."
+  done: "...Oh. Yes. I felt that everywhere."
+  newBalls:
+  - {fileID: 11400000, guid: 0421b8b06b6f4673ac5360ef3bb08532, type: 2}
+  newRecipes:
+  - {fileID: 11400000, guid: f6bfb878ff41431692b6c839aa346b83, type: 2}
+  - {fileID: 11400000, guid: 5d2a56a11d3a43d2bbc9725787c55aba, type: 2}

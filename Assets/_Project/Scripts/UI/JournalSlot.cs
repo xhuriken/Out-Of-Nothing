@@ -24,6 +24,7 @@ public class JournalSlot : MenuControl
 
     private Action<ItemData> _clicked;
     private bool _isChosen;
+    private bool _isKnown;
 
     public ItemData Item { get; private set; }
 
@@ -50,8 +51,9 @@ public class JournalSlot : MenuControl
     {
         Item = item;
         _clicked = clicked;
-        _mystery.gameObject.SetActive(!item.isUnlocked);
-        if (!item.isUnlocked) return;
+        _isKnown = WishManager.IsKnown(item);
+        _mystery.gameObject.SetActive(!_isKnown);
+        if (!_isKnown) return;
 
         _icon.Show(item);
         _dot.color = _icon.Accent;
@@ -73,7 +75,7 @@ public class JournalSlot : MenuControl
 
     protected override void Press(PointerEventData click)
     {
-        if (Item.isUnlocked)
+        if (_isKnown)
         {
             _clicked(Item);
             return;
@@ -86,7 +88,7 @@ public class JournalSlot : MenuControl
 
     protected override void ShowLit(bool isLit)
     {
-        bool isBright = (isLit || _isChosen) && Item.isUnlocked;
+        bool isBright = (isLit || _isChosen) && _isKnown;
         float duration = isBright ? LitDuration : RestDuration;
         DOTween.Kill(this);
 
