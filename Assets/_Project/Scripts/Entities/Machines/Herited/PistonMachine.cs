@@ -1,16 +1,12 @@
 using UnityEngine;
 
 /// <summary>
-/// Machine that captures a Red ball and turns it into a Yellow ball once it has all its energy.
+/// Machine that captures a Red ball and turns it into a Yellow ball, on its first beat once it has all its energy.
 /// Its energy comes from the balls that hit the piston. Without a Red ball inside, a hit gives nothing.
 /// </summary>
 [RequireComponent(typeof(BallCaptureHandler))]
-public class PistonMachine : MachineEntity
+public class PistonMachine : BeatMachine
 {
-    // No energy required
-    // Stock energy
-    // Can take a ball.
-
     [Header("References")]
     /// <summary>
     /// The ball that is turned into another one.
@@ -42,7 +38,6 @@ public class PistonMachine : MachineEntity
     [SerializeField] private float _resistance = 20f;
     [Tooltip("Energy given by each unit of force above the resistance.")]
     [SerializeField] private float _energyPerForce = 1.7f;
-    [SerializeField] private float _transformationDuration = 0.6f;
     [SerializeField] private float _ejectionForce = 10f;
 
     private LayerMask _ballLayers;
@@ -51,7 +46,14 @@ public class PistonMachine : MachineEntity
     private bool _isCharging;
 
     // The ball that waits to be turned into another one. Once it changes, it takes no more energy
-    private bool HasBallToCharge => _captureHandler.CapturedBall != null && !_captureHandler.IsTransforming;
+    private bool HasBallToCharge => _captureHandler.CapturedBall != null && !IsArmed;
+
+    // The hits give the energy, and the piston uses all of it
+    protected override float EnergyCost => _maxStorage;
+    protected override bool IsReady => _captureHandler.HoldsBall;
+
+    // The hits do not follow the music: without a pearl, the piston takes the first beat after them
+    protected override bool PlaysOn(int beatInMeasure) => PearlBeat == 0 || base.PlaysOn(beatInMeasure);
 
     protected override void Awake()
     {
@@ -77,35 +79,33 @@ public class PistonMachine : MachineEntity
         if (IsOnScreen) _electricity.Spark(HasBallToCharge ? Mathf.Clamp01(energy / _maxStorage) : 0f);
     }
 
-    // I choose the fixed update because if we have a lag, i dont want the machine to be desync with other...
-    private void FixedUpdate()
+    protected override void OnDisarmed() => GiveBack(_captureHandler.CapturedBall);
+
+    /// <summary>
+    /// The new ball leaves by the side: the piston is above. It crosses the machine, like in the other ones.
+    /// </summary>
+    protected override void Strike()
     {
-        if (CurrentEnergy < _maxStorage || _captureHandler.IsTransforming) return;
+        Vector2 right = transform.right;
+        Vector2 exit = Vector2.Dot(_captureHandler.EntryDirection, right) > 0f ? -right : right;
 
-        // play SFX, animation, etc...
-        if (_captureHandler.CapturedBall != null && !_captureHandler.IsCentering)
-        {
-            // remove the actual energy
-            CurrentEnergy = 0f;
-
-            // The new ball leaves by the side: the piston is above. It crosses the machine, like in the other ones
-            Vector2 right = transform.right;
-            Vector2 exit = Vector2.Dot(_captureHandler.EntryDirection, right) > 0f ? -right : right;
-            _captureHandler.TransformCapturedBall(_ballOut, _transformationDuration, exit, _ejectionForce, _ => _electricity.Eject(exit));
-        }
+        // The handler lets the old ball go by itself
+        BallPoolManager.Instance.ReleaseBall(_captureHandler.CapturedBall);
+        _captureHandler.EjectNew(_ballOut, _TargetTransformBall.position, exit, _ejectionForce);
+        _electricity.Eject(exit);
     }
 
-    private void Update()
+    protected override void Update()
     {
+        base.Update();
+        if (IsArmed) Consume(_captureHandler.CapturedBall);
+
         _isCharging &= _head.IsPressed;
         _electricity.Show(CurrentEnergy / _maxStorage, _isCharging ? Mathf.Clamp01(_head.Depth) : 0f, _captureHandler.CapturedBall);
     }
 
     public override bool OnDragStart()
     {
-        // Prevent drag if we are performing a transformation
-        if (_captureHandler.IsTransforming) return false;
-
         SetHeadFree(false);
         return base.OnDragStart();
     }

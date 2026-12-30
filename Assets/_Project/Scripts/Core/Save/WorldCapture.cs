@@ -118,7 +118,9 @@ public static class WorldCapture
                 currentEnergy = machine.CurrentEnergy,
                 storedBalls = machine is PressMachine press ? press.StoredBalls : 0,
                 motorUses = machine is AcceleratorMachine accelerator ? accelerator.MotorUses : 0,
-                testBallId = machine is RedMaterialisatorMachine spawner && spawner.TestBall != null ? spawner.TestBall.id : string.Empty
+                testBallId = machine is RedMaterialisatorMachine spawner && spawner.TestBall != null ? spawner.TestBall.id : string.Empty,
+                pearlBeat = machine is BeatMachine player ? player.PearlBeat : 0,
+                filterBallId = machine is BumperMachine bumper && bumper.Filter != null ? bumper.Filter.id : string.Empty
             });
         }
     }

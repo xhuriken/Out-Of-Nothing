@@ -1,126 +1,81 @@
-using System.Collections;
 using UnityEngine;
 
 /// <summary>
-/// Machine that captures any ball, consumes energy to click it once,
-/// and then ejects it. If the ball duplicates, it waits for mitosis
-/// and ejects the parent ball normally and the child ball downwards.
+/// Machine that captures any ball and clicks it once, on its beat.
+/// The ball leaves on the other side. If the click makes it duplicate, it splits during one beat and its child leaves downwards.
 /// </summary>
 [RequireComponent(typeof(BallCaptureHandler))]
-public class ClickerMachine : MachineEntity, IEnergyConsumer
+public class ClickerMachine : GridMachine
 {
     [Header("Clicker Settings")]
-    [SerializeField] private Transform _targetCenterTransform;
     [SerializeField] private float _ejectionForce = 6.0f;
     [SerializeField] private Vector2 _localCenterOffset = new Vector2(0f, -0.2f);
 
-    [Header("Energy Settings")]
-    [SerializeField] private float _inputTransferSpeed = 0.5f;
-    [SerializeField] private float _consumptionPerAction = 10f;
-
-    [Header("Animation Settings")]
-    [SerializeField] private Animator _animator;
-    [SerializeField] private string _clickTriggerName = "Click";
-    [SerializeField] private float _animationSpeed = 1.0f;
+    [Header("Parts")]
+    [SerializeField]
+    [Tooltip("The hand that clicks. It goes up during the wind-up and hits on the beat.")]
+    private Transform _hand;
+    [SerializeField] private Transform _target;
+    [SerializeField]
+    [Tooltip("Arrow of the child ball.")]
+    private Transform _exitArrow;
 
     // Time for the two halves of a duplication to stop overlapping
     private const float SiblingIgnoreDuration = 0.5f;
 
-    private bool _isProcessingAction;
+    private const float HandRise = 0.18f;
+    private const float HandDrop = 0.42f;
+    private const float TargetSqueeze = 0.1f;
+    private const float TargetReturn = 0.3f;
+    private const float ArrowPush = 0.1f;
+    private const float ArrowDuration = 0.35f;
 
-    public override Vector3 CapturePosition => (_targetCenterTransform != null ? _targetCenterTransform.position : transform.position) + transform.TransformDirection(_localCenterOffset);
+    // The ball splits: it leaves once it is whole again
+    private bool _isSplitting;
+    private float _splitTime = Mathf.NegativeInfinity;
+    private Vector3 _handRest;
+    private Vector3 _arrowRest;
 
-    public float InputTransferSpeed
-    {
-        get
-        {
-            if (CurrentEnergy >= MaxStorage - 0.0001f) return 0f;
-            return _inputTransferSpeed;
-        }
-    }
-    public float ConsumptionPerAction => _consumptionPerAction;
-    public override bool IsDemanding => true;
+    public override Vector3 CapturePosition => transform.TransformPoint(_localCenterOffset);
+
+    protected override bool IsReady => _captureHandler.HoldsBall && !_isSplitting;
 
     protected override void Awake()
     {
         base.Awake();
-        if (_targetCenterTransform == null)
-        {
-            _targetCenterTransform = transform;
-        }
-        if (_animator == null)
-        {
-            _animator = GetComponent<Animator>();
-        }
-    }
-
-    protected override void OnDisable()
-    {
-        StopAction();
-        base.OnDisable();
+        _handRest = _hand.localPosition;
+        _arrowRest = _exitArrow.localPosition;
     }
 
     public override void ReleaseCapturedBall()
     {
-        StopAction();
+        _isSplitting = false;
         base.ReleaseCapturedBall();
-    }
-
-    private void StopAction()
-    {
-        StopAllCoroutines();
-        EndAction();
-    }
-
-    private void EndAction()
-    {
-        if (_animator != null)
-        {
-            _animator.speed = 1f; // Reset animator speed
-        }
-
-        _isProcessingAction = false;
     }
 
     public override bool OnDragStart()
     {
-        // Prevent drag only if we are processing the click animation/action
-        if (_isProcessingAction)
-        {
-            return false;
-        }
-        return base.OnDragStart();
+        // A ball that splits is too fragile to be let go
+        return !_isSplitting && base.OnDragStart();
     }
 
     public override void OnPartTriggerEnter(string partId, Collider2D collider)
     {
         if (IsBeingDragged || !_isRunning) return;
+        if (partId != "CENTER" || !collider.gameObject.TryGetComponent(out BallEntity ball)) return;
 
-        // Capture any BallEntity when entering the CENTER trigger
-        if (partId == "CENTER" && collider.gameObject.TryGetComponent(out BallEntity ball))
+        // The yellow balls are the cables of the machine. The green one in the hand comes to be its pearl
+        if (ball.Behavior is YellowBallBehavior || ball.IsBeingDragged && CanTakeByHand(ball)) return;
+
+        // Only allow entry from the local left/right sides (angle <= 45 degrees from local X-axis)
+        Vector2 offset = ball.transform.position - CapturePosition;
+        if (offset.magnitude > 0.1f)
         {
-            // Forbid Yellow Balls
-            if ((ball.Data != null && ball.Data.id == "YellowBall") || ball.Behavior is YellowBallBehavior)
-            {
-                return;
-            }
-
-            // Only allow entry from the local left/right sides (angle <= 45 degrees from local X-axis)
-            Vector2 offset = (Vector2)ball.transform.position - (Vector2)CapturePosition;
-            if (offset.magnitude > 0.1f)
-            {
-                Vector2 localOffset = transform.InverseTransformDirection(offset);
-                if (Mathf.Abs(localOffset.x) < Mathf.Abs(localOffset.y))
-                {
-                    return;
-                }
-            }
-
-            if (_captureHandler.CapturedBall == null && !_isProcessingAction)
-            {
-                _captureHandler.Capture(ball, CapturePosition);
-            }
+            Vector2 localOffset = transform.InverseTransformDirection(offset);
+            if (Mathf.Abs(localOffset.x) < Mathf.Abs(localOffset.y)) return;
         }
+
+        _captureHandler.Capture(ball, CapturePosition);
     }
 
     public override void OnPartTriggerStay(string partId, Collider2D collider)
@@ -128,74 +83,33 @@ public class ClickerMachine : MachineEntity, IEnergyConsumer
         OnPartTriggerEnter(partId, collider);
     }
 
-    protected override void OnTickExecuted()
-    {
-        if (IsBeingDragged || !_isRunning) return;
-
-        // Action check on global tick when a ball is captured
-        if (_captureHandler.CapturedBall != null && !_isProcessingAction && !_captureHandler.IsCentering)
-        {
-            if (CurrentEnergy >= _consumptionPerAction - 0.0001f)
-            {
-                StartAction();
-            }
-        }
-    }
-
-    private void StartAction()
-    {
-        // Deduct energy
-        CurrentEnergy = Mathf.Max(0f, CurrentEnergy - _consumptionPerAction);
-
-        _isProcessingAction = true;
-        StartCoroutine(PerformClickerSequence(_captureHandler.CapturedBall));
-    }
-
-    private IEnumerator PerformClickerSequence(BallEntity ball)
-    {
-        yield return ClickAndEject(ball);
-        EndAction();
-    }
-
     /// <summary>
-    /// Clicks the captured ball once and ejects it, with its child if it duplicates.
-    /// Stops there if the ball leaves the machine in the meantime.
+    /// Clicks the ball. It leaves at once, or after its duplication.
     /// </summary>
-    private IEnumerator ClickAndEject(BallEntity ball)
+    protected override void Strike()
     {
-        float efficiency = NetworkEfficiency;
-
-        // 1. Wait 1 second after entering and centering before the click happens, scaled by efficiency
-        yield return new WaitForSeconds(1.0f / efficiency);
-        if (_captureHandler.CapturedBall != ball) yield break;
-
-        if (_animator != null && ShowsMotion)
+        BallEntity ball = _captureHandler.CapturedBall;
+        if (!ball.CountClick())
         {
-            _animator.speed = efficiency * _animationSpeed;
-            _animator.SetTrigger(_clickTriggerName);
+            _captureHandler.EjectCapturedBall(_ejectionForce);
+            return;
         }
 
-        bool mustDuplicate = ball.CountClick();
+        // The split takes exactly one beat: the two balls leave on the next one
+        Vector2 childDirection = -transform.up;
+        float speed = ball.DuplicationDuration / PowerTickManager.Instance.BeatDuration;
+        _isSplitting = ball.DuplicateInMachine(childDirection, speed, child => EjectChild(child, childDirection));
 
-        // 2. Wait 1 second after clicking before duplicating or ejecting, scaled by efficiency
-        yield return new WaitForSeconds(1.0f / efficiency);
-        if (_captureHandler.CapturedBall != ball) yield break;
+        // The ball ended its life
+        if (!_isSplitting) _captureHandler.ClearReference();
+    }
 
-        if (mustDuplicate)
-        {
-            // Expel child ball downwards
-            Vector2 childDirection = -transform.up;
-            if (!ball.DuplicateInMachine(childDirection, efficiency, child => EjectChild(child, childDirection)))
-            {
-                _captureHandler.ClearReference();
-                yield break;
-            }
+    protected override void Update()
+    {
+        base.Update();
+        if (!_isSplitting || _captureHandler.CapturedBall != null && _captureHandler.CapturedBall.IsDuplicating) return;
 
-            while (ball.IsDuplicating) yield return null;
-            if (_captureHandler.CapturedBall != ball) yield break;
-        }
-
-        // Expel parent ball in opposite direction of entry
+        _isSplitting = false;
         _captureHandler.EjectCapturedBall(_ejectionForce);
     }
 
@@ -212,6 +126,14 @@ public class ClickerMachine : MachineEntity, IEnergyConsumer
             child.IgnoreCollisionFor(parent.Collider, SiblingIgnoreDuration);
         }
 
+        _splitTime = Time.time;
         _captureHandler.Eject(child, direction, _ejectionForce);
+    }
+
+    protected override void ShowMotion()
+    {
+        _hand.localPosition = _handRest + Vector3.up * (HandRise * WindUp - HandDrop * Hit);
+        _target.localScale = Vector3.one * (1f - TargetSqueeze * Hit + TargetSqueeze * Fall(TimeSinceStrike, TargetReturn));
+        _exitArrow.localPosition = _arrowRest + Vector3.down * (ArrowPush * Fall(Time.time - _splitTime, ArrowDuration));
     }
 }

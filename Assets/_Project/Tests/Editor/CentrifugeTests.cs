@@ -94,19 +94,23 @@ public class CentrifugeTests : BallPlayModeTests
     }
 
     [UnityTest]
-    public IEnumerator Released_DuringTheFusion_GivesTheTwoBallsBack()
+    public IEnumerator TakenByThePlayer_DuringTheFusion_GivesTheTwoBallsBack()
     {
         yield return CreateMachine();
         BallEntity blue = Spawn("BlueBallSO", Vector2.up);
         BallEntity yellow = Spawn("YellowBallSO", Vector2.left);
-        yield return Play(1.8f);
-        Assert.AreEqual(0f, _machine.CurrentEnergy, "the fusion runs");
-        Assert.IsFalse(_machine.OnDragStart());
+        yield return Play(0.5f);
+        float timeout = Time.time + 4f;
+        while (blue.Renderer.ColorOuter == blue.Data.color && Time.time < timeout) yield return null;
+        yield return Play(0.5f);
+        Assert.AreNotEqual(blue.Data.color, blue.Renderer.ColorOuter, "the fusion runs");
 
-        _machine.ReleaseCapturedBall();
+        Assert.IsTrue(_machine.OnDragStart());
         Assert.IsFalse(blue.IsProcessing || yellow.IsProcessing);
         Assert.AreEqual(blue.Data.color, blue.Renderer.ColorOuter);
+        Assert.AreEqual(yellow.Data.color, yellow.Renderer.ColorOuter);
         Assert.AreEqual(0, CountBalls("GreenBall"));
+        Assert.AreEqual(_machine.ConsumptionPerAction, _machine.CurrentEnergy, "only a strike is paid");
     }
 
     [UnityTest]

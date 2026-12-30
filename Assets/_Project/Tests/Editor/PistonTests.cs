@@ -92,7 +92,7 @@ public class PistonTests : BallPlayModeTests
             yield return null;
             deepest = Mathf.Max(deepest, head.Depth);
             if (hits > 0) top = Mathf.Max(top, brown.Rb.position.y - GameZone.Instance.MinY);
-            if (Time.time < nextRed || box.CapturedBall != null || box.IsTransforming) continue;
+            if (Time.time < nextRed || box.CapturedBall != null) continue;
             Spawn("RedBallSO", piston.transform.position + Vector3.left * 1.25f);
             nextRed = Time.time + 0.5f;
         }

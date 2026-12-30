@@ -135,6 +135,11 @@ public class BallEntity : MonoBehaviour, IDraggable
     public bool IsDuplicating => _isDuplicating;
 
     /// <summary>
+    /// Time of a whole duplication, in seconds.
+    /// </summary>
+    public float DuplicationDuration => _prepDuration + _splitDuration;
+
+    /// <summary>
     /// True for the Nightmare Ball: no hand, no machine and no black hole can take it.
     /// </summary>
     public bool IsUnmovable => _behavior is NightmareBall;

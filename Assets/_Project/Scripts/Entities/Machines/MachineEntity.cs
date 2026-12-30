@@ -60,11 +60,6 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     }
 
     /// <summary>
-    /// Speed of the machine: 1 when its network gives it all it asks for, less when energy is missing.
-    /// </summary>
-    public float NetworkEfficiency => CurrentNetwork != null ? CurrentNetwork.Efficiency : 1f;
-
-    /// <summary>
     /// Main collider of the machine.
     /// </summary>
     public Collider2D PhysicsCollider { get; private set; }
@@ -84,8 +79,13 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     /// </summary>
     protected bool ShowsMotion => CameraController.ShowsMotion && IsOnScreen;
 
-    // Only machines that take or give energy belong to the grid and act on ticks
-    private bool UsesEnergy => this is IEnergyConsumer || this is IEnergyProducer;
+    // Only machines that take or give energy belong to the grid
+    private bool UsesGrid => this is IEnergyConsumer || this is IEnergyProducer;
+
+    /// <summary>
+    /// True if the machine has something to do on each tick.
+    /// </summary>
+    protected virtual bool ActsOnTicks => UsesGrid;
 
     #region IEnergyNode Implementation
     public Vector2 Position => transform.position;
@@ -115,7 +115,7 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     }
 
     /// <summary>
-    /// Enters the energy grid and starts to act on ticks, if the machine uses energy.
+    /// Enters the energy grid and starts to act on ticks, if the machine needs them.
     /// </summary>
     protected virtual void OnEnable()
     {
@@ -124,10 +124,8 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
             CameraController.ShowsMotionChanged += RunAnimators;
             RunAnimators();
         }
-        if (!UsesEnergy) return;
-
-        EnergyManager.Instance?.RegisterNode(this);
-        if (PowerTickManager.Instance != null) PowerTickManager.Instance.OnPowerTick += HandleTick;
+        if (UsesGrid) EnergyManager.Instance?.RegisterNode(this);
+        if (ActsOnTicks && PowerTickManager.Instance != null) PowerTickManager.Instance.OnPowerTick += HandleTick;
     }
 
     /// <summary>
@@ -172,7 +170,7 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     }
 
     /// <summary>
-    /// Work done on each tick, just before the energy moves. Never called for a machine that uses no energy.
+    /// Work done on each tick, just before the energy moves. Only called for a machine that acts on ticks.
     /// </summary>
     protected virtual void OnTickExecuted() { }
 
@@ -189,6 +187,29 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     {
         if (_captureHandler != null) _captureHandler.ReleaseCapturedBall();
     }
+
+    #region Upgrade
+    /// <summary>
+    /// True if some balls can improve this machine in craft mode.
+    /// </summary>
+    public virtual bool IsUpgradable => false;
+
+    /// <summary>
+    /// Tells if a ball can improve this machine now.
+    /// </summary>
+    public virtual bool CanUpgradeWith(BallEntity ball) => false;
+
+    /// <summary>
+    /// Shows what a ball would change, as long as the player selects both.
+    /// </summary>
+    /// <param name="ball">Null when there is nothing to show anymore.</param>
+    public virtual void ShowUpgrade(BallEntity ball) { }
+
+    /// <summary>
+    /// Uses a free ball to improve the machine, which plays its own animation.
+    /// </summary>
+    public virtual void Upgrade(BallEntity ball) { }
+    #endregion
 
     #region Drag & Drop Implementation
     public virtual bool OnDragStart()

@@ -1,10 +1,12 @@
-using UnityEngine;
 using System.Collections.Generic;
 using DG.Tweening;
+using Shapes;
+using UnityEngine;
 
 /// <summary>
 /// A machine that push balls on contact.
 /// Requires no energy or storage. It also works in the hand of the player.
+/// Improved with a ball, it takes the color of this ball and pushes nothing else: the others go through it.
 /// Its solid collider only stops machines (Exclude Layers on the prefab): balls go through it and meet the "Bumper" trigger.
 /// </summary>
 public class BumperMachine : MachineEntity
@@ -19,6 +21,9 @@ public class BumperMachine : MachineEntity
     [SerializeField] private float _repulsionForce = 10f;
     [SerializeField] private BumperPushDirection _pushDirectionMode = BumperPushDirection.BumperFacingDown;
     [SerializeField] private Vector2 _localCenterOffset = new Vector2(0f, -0.4f);
+    [SerializeField]
+    [Tooltip("The only ball the bumper pushes. Empty: it pushes them all.")]
+    private BallDataSO _filter;
 
     [Header("Animation Settings")]
     [SerializeField]
@@ -27,18 +32,58 @@ public class BumperMachine : MachineEntity
     [SerializeField] private float _bumpScale = 1.15f;
     [SerializeField] private float _bumpDuration = 0.23f;
 
+    [Header("Color")]
+    [SerializeField]
+    [Tooltip("Edge of the arrow. It takes a darker shade of the color.")]
+    private ShapeRenderer _edge;
+    [SerializeField] private ShapeRenderer _heart;
+
+    private const float EdgeShade = 0.65f;
+    private const float ColorDuration = 0.3f;
+
+    // The ball that improves the bumper melts in its center
+    private const float MeltDuration = 0.25f;
+
+    // A ball that leaves the bumper goes to its back, more or less
+    private const float GiveBackSpeed = 7f;
+    private const float GiveBackSpread = 35f;
+
     // Time before the bumper can push the same ball again
     private const float PushCooldown = 0.2f;
 
     // Balls pushed a moment ago, the oldest first
     private readonly List<(BallEntity Ball, float Time)> _recentPushes = new List<(BallEntity Ball, float Time)>();
 
+    private Color _neutralEdge;
+    private Color _neutralHeart;
+
     public override bool IsDemanding => false;
+
+    /// <summary>
+    /// The only ball the bumper pushes. Null: it pushes them all.
+    /// </summary>
+    public BallDataSO Filter
+    {
+        get => _filter;
+        set
+        {
+            _filter = value;
+            ShowFilter(value, 0f);
+        }
+    }
 
     /// <summary>
     /// Direction the balls leave in.
     /// </summary>
     public Vector2 PushDirection => _pushDirectionMode == BumperPushDirection.BumperFacingUp ? transform.up : -transform.up;
+
+    protected override void Awake()
+    {
+        base.Awake();
+        _neutralEdge = _edge.Color;
+        _neutralHeart = _heart.Color;
+        ShowFilter(_filter, 0f);
+    }
 
     protected override void OnDrawGizmos()
     {
@@ -70,7 +115,7 @@ public class BumperMachine : MachineEntity
     /// <param name="isComingBack">True if the ball surely comes back from its last push: it needs no cooldown.</param>
     public void Push(BallEntity ball, bool isComingBack = false)
     {
-        if (ball.IsUnmovable) return;
+        if (ball.IsUnmovable || _filter != null && ball.Data != _filter) return;
 
         // A ball about to split or used by a craft stays on its way. Any other ball is taken over, even from the machine that ejects it.
         if (ball.IsProcessing && ball.IsDuplicating) return;
@@ -122,8 +167,85 @@ public class BumperMachine : MachineEntity
         _visual.DOScale(_bumpScale, _bumpDuration / 2f).SetEase(Ease.InOutSine).SetLoops(2, LoopType.Yoyo).SetRecyclable(true);
     }
 
+    #region Color
+
+    public override bool IsUpgradable => true;
+
+    public override bool CanUpgradeWith(BallEntity ball) => !ball.IsUnmovable;
+
+    public override void ShowUpgrade(BallEntity ball)
+    {
+        ShowFilter(ball != null ? GetNextFilter(ball.Data) : _filter, ColorDuration);
+    }
+
+    /// <summary>
+    /// A ball gives its color to the bumper. The same color again takes it away.
+    /// </summary>
+    private BallDataSO GetNextFilter(BallDataSO ball) => ball == _filter ? null : ball;
+
+    /// <summary>
+    /// The ball melts in the bumper, which takes its color and gives the ball of the old color back.
+    /// </summary>
+    public override void Upgrade(BallEntity ball)
+    {
+        BallDataSO oldFilter = _filter;
+        BallDataSO newFilter = GetNextFilter(ball.Data);
+        _filter = newFilter;
+        ShowFilter(newFilter, ColorDuration);
+
+        ball.Free();
+        ball.Lock();
+        ball.transform.DOMove(transform.position, MeltDuration).SetEase(Ease.InQuad);
+        ball.transform.DOScale(0f, MeltDuration).SetEase(Ease.InBack).OnComplete(() =>
+        {
+            // The bumper can leave the game before the end
+            if (this == null || !isActiveAndEnabled)
+            {
+                BallPoolManager.Instance.ReleaseBall(ball);
+                return;
+            }
+
+            // Nothing keeps a ball that gives no color
+            if (newFilter == null) ThrowOut(ball);
+            else BallPoolManager.Instance.ReleaseBall(ball);
+
+            if (oldFilter != null) ThrowOut(BallPoolManager.Instance.SpawnBall(oldFilter, transform.position));
+            if (ShowsMotion) PlayBump();
+        });
+    }
+
+    /// <summary>
+    /// Gives a ball back to the game, on the side the bumper does not push.
+    /// </summary>
+    private void ThrowOut(BallEntity ball)
+    {
+        ball.Free();
+        ball.Appear();
+        Vector2 side = Quaternion.Euler(0f, 0f, Random.Range(-GiveBackSpread, GiveBackSpread)) * -PushDirection;
+        _recentPushes.Add((ball, Time.time));
+        ball.Throw(side * GiveBackSpeed);
+    }
+
+    private void ShowFilter(BallDataSO filter, float duration)
+    {
+        Color heart = filter != null ? filter.color : _neutralHeart;
+        Color edge = filter != null ? new Color(heart.r * EdgeShade, heart.g * EdgeShade, heart.b * EdgeShade) : _neutralEdge;
+        Color heartStart = _heart.Color;
+        Color edgeStart = _edge.Color;
+
+        DOTween.Kill(this);
+        DOVirtual.Float(0f, 1f, duration, progress =>
+        {
+            _heart.Color = Color.Lerp(heartStart, heart, progress);
+            _edge.Color = Color.Lerp(edgeStart, edge, progress);
+        }).SetTarget(this);
+    }
+
+    #endregion
+
     protected override void OnDisable()
     {
+        DOTween.Kill(this, true);
         _visual.DOKill();
         _visual.localScale = Vector3.one;
         base.OnDisable();

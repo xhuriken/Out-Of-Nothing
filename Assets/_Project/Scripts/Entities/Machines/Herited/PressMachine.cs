@@ -1,15 +1,17 @@
+using System.Collections.Generic;
 using DG.Tweening;
 using Shapes;
-using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
 /// Machine that crushes red balls into a brown ball.
-/// It is open on its four sides. Each red ball closes the jaws by one notch. With enough of them, the jaws slam:
-/// the brown ball leaves by the side that faces its nearest wall, and a shockwave pushes the balls around.
+/// It is open on its four sides. On each beat, the jaws bite the red ball that waits between them, then stay a bit more closed.
+/// With enough balls, they slam on the beat of the machine: the brown ball leaves by the side that faces its nearest wall,
+/// and a shockwave pushes the balls around.
+/// Each jaw carries one quarter of the gauge.
 /// </summary>
 [RequireComponent(typeof(BallCaptureHandler))]
-public class PressMachine : MachineEntity, IEnergyConsumer
+public class PressMachine : GridMachine
 {
     [Header("Balls")]
     [SerializeField] private BallDataSO _redBallData;
@@ -18,10 +20,6 @@ public class PressMachine : MachineEntity, IEnergyConsumer
     [Header("Press Settings")]
     [SerializeField] private int _ballsPerCrush = 3;
     [SerializeField] private float _ejectionForce = 6f;
-
-    [Header("Energy Settings")]
-    [SerializeField] private float _inputTransferSpeed = 0.5f;
-    [SerializeField] private float _consumptionPerAction = 20f;
 
     [Header("Shockwave")]
     [SerializeField] private float _shockwaveRadius = 2.5f;
@@ -32,7 +30,6 @@ public class PressMachine : MachineEntity, IEnergyConsumer
     [SerializeField]
     [Tooltip("The four corners. They move towards the center.")]
     private Transform[] _jaws;
-    [SerializeField] private Rectangle[] _energyRenderers;
     [SerializeField]
     [Tooltip("The red balls already crushed, seen as one ball that grows and turns brown.")]
     private Disc _core;
@@ -40,58 +37,51 @@ public class PressMachine : MachineEntity, IEnergyConsumer
     [SerializeField]
     [Tooltip("Shows the side the brown ball will take.")]
     private Transform _exitArrow;
-    [SerializeField]
-    [Tooltip("How much each red ball closes the jaws.")]
-    private float _jawNotch = 0.07f;
-    [SerializeField]
-    [Tooltip("How much the jaws close when they slam.")]
-    private float _jawCrush = 0.45f;
 
-    private const float AbsorbDuration = 0.2f;
-    private const float JawSpeed = 1f;
-    private const float WindUpDuration = 0.35f;
-    private const float SlamDuration = 0.07f;
-    private const float HoldDuration = 0.12f;
-    private const float ReopenDuration = 0.3f;
-    private const float ShockwaveDuration = 0.35f;
+    // How far the jaws go to the center. Each ball leaves them a bit more closed, but another one can still enter
+    private const float JawNotch = 0.085f;
+    private const float JawWindUp = -0.12f;
+    private const float JawBite = 0.4f;
+    private const float JawSlam = 0.47f;
+
+    // A bite: the jaws open a little, snap on the beat, hold, then come back
+    private const float JawInspire = 0.08f;
+    private const float InspireDuration = 0.25f;
+    private const float SnapDuration = 0.06f;
+    private const float BiteHold = 0.08f;
+    private const float BiteReturn = 0.28f;
+
     private const float CoreShake = 0.012f;
-    private const float DashSpeed = 0.5f;
+    private const float CorePop = 0.3f;
+    private const float CorePopDuration = 0.3f;
 
-    // The capture still moves the brown ball during its first 0.4 second: it must not leave before
+    private const float ShockwaveDuration = 0.35f;
+    private const float BiteWaveRadius = 1.4f;
+
+    // The brown ball is flat first, then leaves as soon as the jaws open
     private const float RecoverDuration = 0.45f;
+    private const float ExitDelay = 0.12f;
 
-    // Without energy at all, the jaws still move a little
-    private const float MinEfficiency = 0.1f;
+    private const long NoBite = -1;
 
     private readonly List<Collider2D> _ballsInRange = new List<Collider2D>();
     private Vector3[] _jawRests;
     private Color _shockwaveColor;
-    private Color _gaugeColor;
-    private float _jawOffset;
-    private float _dashOffset;
 
-    private Tween _absorbTween;
-    private Tween _crushTween;
-
-    // The brown ball on its way out. The handler keeps it until it leaves
-    private BallEntity _output;
-
-    private bool IsCrushing => _crushTween.IsActive();
-    private bool IsEjecting => _output != null && _captureHandler.CapturedBall == _output;
+    private long _biteBeat = NoBite;
+    private long _bittenBeat = NoBite;
 
     /// <summary>
     /// Red balls already crushed, waiting for the next ones.
     /// </summary>
     public int StoredBalls { get; set; }
 
-    public float InputTransferSpeed => CurrentEnergy >= MaxStorage - 0.0001f ? 0f : _inputTransferSpeed;
-    public float ConsumptionPerAction => _consumptionPerAction;
+    protected override bool IsReady => StoredBalls >= _ballsPerCrush;
 
     protected override void Awake()
     {
         base.Awake();
         _jawRests = System.Array.ConvertAll(_jaws, jaw => jaw.localPosition);
-        _gaugeColor = _energyRenderers[0].Color;
         _shockwaveColor = _shockwave.Color;
         _shockwave.gameObject.SetActive(false);
         _core.gameObject.SetActive(false);
@@ -99,22 +89,22 @@ public class PressMachine : MachineEntity, IEnergyConsumer
 
     protected override void OnDisable()
     {
-        DOTween.Kill(this);
+        DOTween.Kill(this, true);
+        _biteBeat = NoBite;
         base.OnDisable();
     }
 
-    public override bool OnDragStart()
+    public override void ReleaseCapturedBall()
     {
-        if (IsCrushing || IsEjecting) return false;
-        return base.OnDragStart();
+        _biteBeat = NoBite;
+        base.ReleaseCapturedBall();
     }
 
-    #region Input
+    #region Bite
 
     public override void OnPartTriggerEnter(string partId, Collider2D collider)
     {
-        if (IsBeingDragged || !_isRunning) return;
-        if (StoredBalls >= _ballsPerCrush || IsCrushing) return;
+        if (IsBeingDragged || !_isRunning || StoredBalls >= _ballsPerCrush) return;
 
         if (partId == "CENTER" && collider.gameObject.TryGetComponent(out BallEntity ball) && ball.Data == _redBallData)
         {
@@ -128,54 +118,37 @@ public class PressMachine : MachineEntity, IEnergyConsumer
     }
 
     /// <summary>
-    /// Crushes the red ball between the jaws and adds it to the core.
+    /// A bite needs no energy: it falls on every beat of the measure, as long as there is a red ball to crush.
     /// </summary>
-    private void Absorb(BallEntity ball)
+    protected override void OnTickExecuted()
     {
-        _absorbTween = ball.transform.DOScale(Vector3.zero, AbsorbDuration).SetEase(Ease.InBack).SetTarget(ball).OnComplete(() =>
-        {
-            // The handler lets the ball go by itself
-            BallPoolManager.Instance.ReleaseBall(ball);
-            StoredBalls++;
-        });
+        long beat = PowerTickManager.Instance.CurrentTickCount / PowerTickManager.TicksPerBeat;
+        if (beat == _biteBeat) Bite(beat);
+        else if (_biteBeat == NoBite && _captureHandler.HoldsBall) _biteBeat = beat + 1;
+
+        base.OnTickExecuted();
+    }
+
+    private void Bite(long beat)
+    {
+        _biteBeat = NoBite;
+        if (!_captureHandler.HoldsBall) return;
+
+        // The handler lets the ball go by itself
+        BallPoolManager.Instance.ReleaseBall(_captureHandler.CapturedBall);
+        StoredBalls++;
+        _bittenBeat = beat;
+        if (IsOnScreen) ShowWave(BiteWaveRadius);
     }
 
     #endregion
 
-    #region Crush
-
-    protected override void OnTickExecuted()
-    {
-        if (StoredBalls < _ballsPerCrush || IsCrushing || IsEjecting) return;
-        if (CurrentEnergy < _consumptionPerAction - 0.001f) return;
-
-        CurrentEnergy = Mathf.Max(0f, CurrentEnergy - _consumptionPerAction);
-        StartCrush();
-    }
+    #region Slam
 
     /// <summary>
-    /// The jaws open to gain speed, slam, then open again.
+    /// Replaces the core by a brown ball, flat at first. It goes to its nearest wall: it leaves by the side that faces it.
     /// </summary>
-    private void StartCrush()
-    {
-        float efficiency = Mathf.Max(NetworkEfficiency, MinEfficiency);
-        _crushTween = DOTween.Sequence().SetTarget(this)
-            .Append(MoveJaws(0f, WindUpDuration / efficiency, Ease.OutQuad))
-            .Append(MoveJaws(_jawCrush, SlamDuration, Ease.InQuad))
-            .AppendCallback(Slam)
-            .AppendInterval(HoldDuration)
-            .Append(MoveJaws(0f, ReopenDuration, Ease.OutBack));
-    }
-
-    private Tween MoveJaws(float offset, float duration, Ease ease)
-    {
-        return DOTween.To(() => _jawOffset, x => _jawOffset = x, offset, duration).SetEase(ease);
-    }
-
-    /// <summary>
-    /// Replaces the core by a brown ball, flat at first.
-    /// </summary>
-    private void Slam()
+    protected override void Strike()
     {
         StoredBalls = 0;
         SendShockwave();
@@ -183,22 +156,14 @@ public class PressMachine : MachineEntity, IEnergyConsumer
         BallEntity brown = BallPoolManager.Instance.SpawnBall(_brownBallData, CapturePosition);
         if (brown == null) return;
 
-        _output = brown;
-        _captureHandler.Capture(brown, CapturePosition);
+        brown.Lock();
         brown.transform.rotation = transform.rotation;
         brown.transform.localScale = new Vector3(1.5f, 0.5f, 1f);
-        brown.transform.DOScale(Vector3.one, RecoverDuration).SetEase(Ease.OutElastic).SetTarget(brown).OnComplete(() =>
-        {
-            brown.transform.rotation = Quaternion.identity;
-            _captureHandler.EntryDirection = -GetExitDirection();
-            _captureHandler.EjectCapturedBall(_ejectionForce);
-            _output = null;
-        });
+        brown.transform.DOScale(Vector3.one, RecoverDuration).SetEase(Ease.OutElastic).SetTarget(brown)
+            .OnComplete(() => brown.transform.rotation = Quaternion.identity);
+        _captureHandler.Eject(brown, GetExitDirection(), _ejectionForce, ExitDelay);
     }
 
-    /// <summary>
-    /// The brown ball goes to its nearest wall: it leaves by the side that faces it.
-    /// </summary>
     private Vector2 GetExitDirection()
     {
         return GameZone.Instance != null ? (Vector2)GameZone.Instance.GetNearestSide(transform.position, out _) : (Vector2)transform.right;
@@ -223,68 +188,78 @@ public class PressMachine : MachineEntity, IEnergyConsumer
             ball.Passport.ApplyImpulse(offset.normalized * (_shockwaveForce * strength), PhysicsPriority.Behavior);
         }
 
-        if (!IsOnScreen) return;
-
-        _shockwave.gameObject.SetActive(true);
-        DOVirtual.Float(0f, 1f, ShockwaveDuration, ShowShockwave).SetEase(Ease.OutQuad).SetTarget(this)
-            .OnComplete(() => _shockwave.gameObject.SetActive(false));
+        if (IsOnScreen) ShowWave(_shockwaveRadius);
     }
 
-    private void ShowShockwave(float progress)
+    /// <summary>
+    /// Draws a circle that opens and fades.
+    /// </summary>
+    private void ShowWave(float radius)
     {
-        _shockwave.Radius = _shockwaveRadius * progress;
-        Color color = _shockwaveColor;
-        color.a *= 1f - progress;
-        _shockwave.Color = color;
+        DOTween.Kill(this);
+        _shockwave.gameObject.SetActive(true);
+        DOVirtual.Float(0f, 1f, ShockwaveDuration, progress =>
+        {
+            _shockwave.Radius = radius * progress;
+            Color color = _shockwaveColor;
+            color.a *= (1f - progress) * radius / _shockwaveRadius;
+            _shockwave.Color = color;
+        }).SetEase(Ease.OutQuad).SetTarget(this).OnComplete(() => _shockwave.gameObject.SetActive(false));
     }
 
     #endregion
 
-    private void Update()
+    #region Visuals
+
+    protected override void ShowMotion()
     {
-        BallEntity ball = _captureHandler.CapturedBall;
-        if (ball != null && !_captureHandler.IsCentering && !IsEjecting && !_absorbTween.IsActive()) Absorb(ball);
+        float beatDuration = PowerTickManager.Instance.BeatDuration;
+        double time = PowerTickManager.Instance.BeatTime;
+        float before = _biteBeat == NoBite ? Mathf.Infinity : (float)(_biteBeat - time) * beatDuration;
+        float since = _bittenBeat == NoBite ? Mathf.Infinity : (float)(time - _bittenBeat) * beatDuration;
 
-        if (!IsCrushing) _jawOffset = Mathf.MoveTowards(_jawOffset, _jawNotch * StoredBalls, JawSpeed * Time.deltaTime);
-        for (int i = 0; i < _jaws.Length; i++) _jaws[i].localPosition = _jawRests[i] - _jawRests[i].normalized * _jawOffset;
+        float offset = GetJawOffset(before, since);
+        for (int i = 0; i < _jaws.Length; i++) _jaws[i].localPosition = _jawRests[i] - _jawRests[i].normalized * offset;
 
-        if (!IsOnScreen) return;
+        // The jaws go to the center along a diagonal: the same way on each axis
+        Gauge.Shift = offset / Mathf.Sqrt(2f);
 
-        ShowCore();
-        ShowEnergy();
+        ShowCore(since);
         _exitArrow.right = GetExitDirection();
     }
 
     /// <summary>
-    /// The gaps between the dashes close as the energy goes up. The gauges are gray when energy is missing.
+    /// Finds how far the jaws are to the center. Each movement ends exactly on its beat.
     /// </summary>
-    private void ShowEnergy()
+    /// <param name="before">Time before the next bite, in seconds.</param>
+    /// <param name="since">Time since the last one.</param>
+    private float GetJawOffset(float before, float since)
     {
-        bool isReceiving = LastTransfer > EnergyNetwork.Tolerance;
-        bool isFull = CurrentEnergy >= MaxStorage - 0.001f;
-        if (isReceiving) _dashOffset += Time.deltaTime * DashSpeed;
+        float inspire = Mathf.SmoothStep(0f, 1f, 1f - before / InspireDuration);
+        float rest = Mathf.Lerp(JawNotch * StoredBalls, JawWindUp, WindUp) - JawInspire * inspire;
 
-        foreach (Rectangle gauge in _energyRenderers)
-        {
-            gauge.DashSpacing = 1f - Mathf.Clamp01(ShownEnergy / _maxStorage);
-            float dashPeriod = gauge.DashSize + gauge.DashSpacing;
-            if (dashPeriod > 0f) gauge.DashOffset = _dashOffset % dashPeriod;
-            gauge.Color = isFull || isReceiving ? _gaugeColor : Color.gray;
-        }
+        float snap = Mathf.Clamp01(1f - before / SnapDuration);
+        float comeBack = since < BiteHold + BiteReturn
+            ? 1f - DOVirtual.EasedValue(0f, 1f, Mathf.Clamp01((since - BiteHold) / BiteReturn), Ease.OutBack)
+            : 0f;
+        float bite = snap > 0f ? Mathf.Max(snap * snap, comeBack) : comeBack;
+        return Mathf.LerpUnclamped(Mathf.LerpUnclamped(rest, JawBite, bite), JawSlam, Hit);
     }
 
     /// <summary>
-    /// The core grows, turns brown and shakes more with each red ball.
+    /// The core grows, turns brown and shakes more with each red ball. It jumps on each bite.
     /// </summary>
-    private void ShowCore()
+    private void ShowCore(float since)
     {
         bool hasCore = StoredBalls > 0;
         if (_core.gameObject.activeSelf != hasCore) _core.gameObject.SetActive(hasCore);
         if (!hasCore) return;
 
         float fill = Mathf.Clamp01((float)StoredBalls / _ballsPerCrush);
-        _core.Radius = _brownBallData.radius * Mathf.Lerp(0.5f, 1f, fill);
+        _core.Radius = _brownBallData.radius * Mathf.Lerp(0.5f, 1f, fill) * (1f + CorePop * Fall(since, CorePopDuration));
         _core.Color = Color.Lerp(_redBallData.color, _brownBallData.color, fill);
         _core.transform.localPosition = (Vector3)(Random.insideUnitCircle * (CoreShake * (StoredBalls - 1)));
     }
+
+    #endregion
 }

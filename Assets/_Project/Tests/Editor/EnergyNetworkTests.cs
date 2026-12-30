@@ -82,18 +82,33 @@ public class EnergyNetworkTests
         Assert.That(new[] { near.CurrentEnergy, far.CurrentEnergy, machine.CurrentEnergy }, Is.EqualTo(new[] { 0.75f, 0f, 0.75f }));
     }
 
-    // The curve chosen for the game: 2 red machines run at full speed on one generator, 3 at half speed, 4 almost stop
-    [TestCase(2, 1f)]
-    [TestCase(3, 0.5f)]
-    [TestCase(4, 0.05f)]
-    public void MachinesSlowDownWhenEnergyIsMissing(int machineCount, float efficiency)
+    [TestCase(2)]
+    [TestCase(3)]
+    [TestCase(4)]
+    public void MachinesShareWhatIsMissing(int machineCount)
     {
         FakeNode[] machines = Enumerable.Range(0, machineCount).Select(_ => Machine(0f, 0.5f)).ToArray();
         EnergyNetwork network = Network(machines.Prepend(Generator(1f)).ToArray());
 
         network.Distribute();
-        Assert.That(network.Efficiency, Is.EqualTo(efficiency).Within(0.002f));
         Assert.That(machines.Select(machine => machine.CurrentEnergy), Is.All.EqualTo(1f / machineCount).Within(0.0001f));
+    }
+
+    /// <summary>
+    /// A line of empty cables used to feed its machine one tick out of two: its gauge flickered.
+    /// </summary>
+    [Test]
+    public void EmptyCables_FeedTheirMachineOnEveryTick()
+    {
+        FakeNode generator = Generator(0f);
+        FakeNode machine = Machine(0f, 1f);
+        EnergyNetwork network = Network(generator, Cable(0f), Cable(0f), machine);
+        for (int tick = 0; tick < 8; tick++)
+        {
+            generator.CurrentEnergy = 0.5f;
+            network.Distribute();
+            Assert.That(machine.LastTransfer, Is.EqualTo(0.5f).Within(0.0001f), $"tick {tick}");
+        }
     }
 
     [Test]

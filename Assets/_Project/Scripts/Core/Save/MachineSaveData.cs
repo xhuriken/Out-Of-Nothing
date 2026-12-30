@@ -41,4 +41,14 @@ public class MachineSaveData
     /// The id of the ball of a test spawner, empty for the others.
     /// </summary>
     public string testBallId;
+
+    /// <summary>
+    /// The beat chosen by the green pearl of a machine, from 1 to 4. 0 without a pearl.
+    /// </summary>
+    public int pearlBeat;
+
+    /// <summary>
+    /// The id of the only ball a colored bumper pushes, empty for the others.
+    /// </summary>
+    public string filterBallId;
 }

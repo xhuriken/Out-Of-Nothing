@@ -5,10 +5,10 @@ using UnityEngine;
 /// <summary>
 /// Smashes a red ball and a yellow ball into an orange one, which leaves on the side of the arrow.
 /// It needs a green ball in its center to run. The balls can come in any order: the first ones wait inside.
-/// The red and the yellow ball turn in opposite ways on the ring, faster and faster, until they crash.
-/// The green ball wears out after some fusions.
+/// The red and the yellow ball turn in opposite ways on the ring, faster and faster, until they crash on the beat.
+/// The green ball wears out after some fusions. It is the motor: the pearl of the beat is a second green ball.
 /// </summary>
-public class AcceleratorMachine : MachineEntity, IEnergyConsumer
+public class AcceleratorMachine : GridMachine
 {
     [Header("Balls")]
     [SerializeField] private BallDataSO _redBallData;
@@ -28,15 +28,11 @@ public class AcceleratorMachine : MachineEntity, IEnergyConsumer
     [SerializeField]
     [Tooltip("Speed towards the machine a yellow ball needs to enter. A slower one is a cable: it stays outside.")]
     private float _minYellowSpeed = 1.5f;
-    [SerializeField] private float _accelerationDuration = 1.8f;
-    [SerializeField] private float _inputTransferSpeed = 1f;
-    [SerializeField] private float _consumptionPerAction = 40f;
 
     [Header("Output")]
     [SerializeField] private float _ejectionForce = 14f;
 
     [Header("Visuals")]
-    [SerializeField] private Disc _energyRenderer;
     [SerializeField]
     [Tooltip("Place of the green ball. Its arc shows the fusions left.")]
     private Disc _motorGauge;
@@ -61,17 +57,10 @@ public class AcceleratorMachine : MachineEntity, IEnergyConsumer
     private const float SlotAngle = 90f;
     private const float TotalAngle = 1170f;
 
-    // The capture still moves the orange ball during its first 0.4 second: it must not leave before
-    private const float GrowDuration = 0.45f;
-
-    // Without energy at all, the balls still move a little
-    private const float MinEfficiency = 0.1f;
-
     // The green ball turns on a small circle: the machine is alive
     private const float MotorRadius = 0.05f;
     private const float MotorSpin = 240f;
 
-    private const float DashSpeed = 0.5f;
     private const float RailAlpha = 0.25f;
     private const float TrailAlpha = 0.55f;
     private const float TrailTime = 0.08f;
@@ -94,13 +83,8 @@ public class AcceleratorMachine : MachineEntity, IEnergyConsumer
     private const float DetectorPunch = 0.5f;
     private const float DetectorPunchDuration = 0.4f;
 
-    private bool _isAccelerating;
-    private float _progress;
-    private float _progressSpeed;
     private float _redSide = 1f; // 1 if the red ball waits at the top, -1 at the bottom
     private float _motorAngle;
-    private float _dashOffset;
-    private Color _gaugeColor;
     private Color _railColor;
     private Color _magnetColor;
 
@@ -109,14 +93,13 @@ public class AcceleratorMachine : MachineEntity, IEnergyConsumer
     private float[] _trackStarts;
     private float[] _trackTurns;
 
-    // The orange ball on its way out. The red holder keeps it until it leaves
-    private BallEntity _output;
-
     private bool HasMotor => _motorHolder.CapturedBall != null;
-    private bool IsEjecting => _output != null && _redHolder.CapturedBall == _output;
 
-    public float InputTransferSpeed => CurrentEnergy >= MaxStorage - 0.0001f ? 0f : _inputTransferSpeed;
-    public float ConsumptionPerAction => _consumptionPerAction;
+    protected override int WindUpBeats => 2;
+    protected override bool IsReady => _motorHolder.HoldsBall && _redHolder.HoldsBall && _yellowHolder.HoldsBall;
+
+    // Without a motor, the green ball in the hand comes to be it
+    protected override bool TakesPearlByHand => HasMotor;
 
     /// <summary>
     /// Fusions already made by the green ball. It stays in the machine when the ball leaves: taking the ball out does not repair it.
@@ -129,7 +112,6 @@ public class AcceleratorMachine : MachineEntity, IEnergyConsumer
     {
         base.Awake();
         _captureHandler = _motorHolder;
-        _gaugeColor = _energyRenderer.Color;
         _railColor = _rail.Color;
         _magnetColor = _magnets[0].Color;
         _trackStarts = new float[_tracks.Length];
@@ -141,7 +123,6 @@ public class AcceleratorMachine : MachineEntity, IEnergyConsumer
     /// </summary>
     protected override void OnDisable()
     {
-        _isAccelerating = false;
         _detector.DOKill();
         _detector.localScale = Vector3.one;
         if (BallPoolManager.Instance != null)
@@ -157,24 +138,13 @@ public class AcceleratorMachine : MachineEntity, IEnergyConsumer
     /// </summary>
     public override void ReleaseCapturedBall()
     {
-        _redHolder.ReleaseCapturedBall();
-        ReleaseYellow();
-        _isAccelerating = false;
         base.ReleaseCapturedBall();
-    }
+        _redHolder.ReleaseCapturedBall();
 
-    private void ReleaseYellow()
-    {
         // The yellow ball is a cable again
         BallEntity yellow = _yellowHolder.CapturedBall;
         if (yellow != null) EnergyManager.Instance?.RegisterNode((YellowBallBehavior)yellow.Behavior);
         _yellowHolder.ReleaseCapturedBall();
-    }
-
-    public override bool OnDragStart()
-    {
-        if (_isAccelerating || IsEjecting) return false;
-        return base.OnDragStart();
     }
 
     #region Input
@@ -235,66 +205,40 @@ public class AcceleratorMachine : MachineEntity, IEnergyConsumer
 
     #region Fusion
 
-    protected override void OnTickExecuted()
+    protected override void Update()
     {
-        if (_isAccelerating || IsEjecting || !IsReady(_motorHolder) || !IsReady(_redHolder) || !IsReady(_yellowHolder)) return;
-        if (CurrentEnergy < _consumptionPerAction - 0.001f) return;
+        base.Update();
+        if (!IsArmed) return;
 
-        // The energy is paid: the need to fill the machine again must not slow this fusion down
-        _progressSpeed = Mathf.Max(NetworkEfficiency, MinEfficiency) / _accelerationDuration;
-        CurrentEnergy = Mathf.Max(0f, CurrentEnergy - _consumptionPerAction);
-        _isAccelerating = true;
-        _progress = 0f;
-    }
-
-    private static bool IsReady(BallCaptureHandler holder) => holder.CapturedBall != null && !holder.IsCentering;
-
-    private void Accelerate(float deltaTime)
-    {
-        // One of the balls left the game: the others wait again
-        if (!HasMotor || _redHolder.CapturedBall == null || _yellowHolder.CapturedBall == null)
-        {
-            _isAccelerating = false;
-            if (_redHolder.CapturedBall != null) _redHolder.CapturedBall.transform.localScale = Vector3.one;
-            if (_yellowHolder.CapturedBall != null) _yellowHolder.CapturedBall.transform.localScale = Vector3.one;
-            return;
-        }
-
-        _progress += deltaTime * _progressSpeed;
-        Vector3 scale = Vector3.one * Mathf.Lerp(1f, ParticleScale, _progress * 2f);
+        Vector3 scale = Vector3.one * Mathf.Lerp(1f, ParticleScale, ArmProgress * 2f);
         _redHolder.CapturedBall.transform.localScale = scale;
         _yellowHolder.CapturedBall.transform.localScale = scale;
-        if (_progress < 1f) return;
-
-        _isAccelerating = false;
-        Fuse(_redHolder.CapturedBall, _yellowHolder.CapturedBall, transform.position + transform.right * RingRadius);
-        WearMotor();
     }
 
     /// <summary>
-    /// Replaces the two balls by an orange one, which is born where they met and leaves on the side of the arrow.
+    /// One of the balls left the game, or the energy did: the others wait again.
     /// </summary>
-    private void Fuse(BallEntity red, BallEntity yellow, Vector2 place)
+    protected override void OnDisarmed()
     {
+        GiveBack(_redHolder.CapturedBall);
+        GiveBack(_yellowHolder.CapturedBall);
+    }
+
+    /// <summary>
+    /// Replaces the two balls by an orange one, which is born where they meet and leaves on the side of the arrow.
+    /// </summary>
+    protected override void Strike()
+    {
+        Vector3 place = transform.position + transform.right * RingRadius;
         Shockwaves.Emit(place, CrashWave, _orangeBallData.color);
-        ElectricBursts.Emit(place, red.ColliderRadius, 1f);
+        ElectricBursts.Emit(place, _redHolder.CapturedBall.ColliderRadius, 1f);
         if (ShowsMotion) ShowCrash();
 
         // The holders let the balls go by themselves
-        BallPoolManager.Instance.ReleaseBall(red);
-        BallPoolManager.Instance.ReleaseBall(yellow);
-
-        BallEntity orange = BallPoolManager.Instance.SpawnBall(_orangeBallData, place);
-        if (orange == null) return;
-
-        _output = orange;
-        _redHolder.Capture(orange, place);
-        orange.Appear(GrowDuration).OnComplete(() =>
-        {
-            _redHolder.EntryDirection = -transform.right;
-            _redHolder.EjectCapturedBall(_ejectionForce);
-            _output = null;
-        });
+        BallPoolManager.Instance.ReleaseBall(_redHolder.CapturedBall);
+        BallPoolManager.Instance.ReleaseBall(_yellowHolder.CapturedBall);
+        _redHolder.EjectNew(_orangeBallData, place, transform.right, _ejectionForce);
+        WearMotor();
     }
 
     private void WearMotor()
@@ -311,38 +255,16 @@ public class AcceleratorMachine : MachineEntity, IEnergyConsumer
 
     #region Visuals
 
-    private void Update()
+    protected override void ShowMotion()
     {
-        if (!_isRunning || !IsOnScreen) return;
-
         bool hasMotor = HasMotor;
         float left = 1f - (float)MotorUses / _motorLifetime;
         _motorGauge.Color = hasMotor ? _greenBallData.color : new Color(0.5f, 0.5f, 0.5f, 0.5f);
         ShowArc(_motorGauge, 90f - 360f * (hasMotor ? left : 1f), 90f);
 
-        UpdateGauge();
         ShowAcceleration();
         ShowMagnets();
         ShowTracks();
-    }
-
-    /// <summary>
-    /// The gaps between the dashes close as the energy goes up. The gauge is gray when energy is missing.
-    /// </summary>
-    private void UpdateGauge()
-    {
-        _energyRenderer.DashSpacing = 1f - Mathf.Clamp01(ShownEnergy / _maxStorage);
-
-        bool isReceiving = LastTransfer > EnergyNetwork.Tolerance;
-        float dashPeriod = _energyRenderer.DashSize + _energyRenderer.DashSpacing;
-        if (isReceiving && dashPeriod > 0f)
-        {
-            _dashOffset += Time.deltaTime * DashSpeed;
-            _energyRenderer.DashOffset = _dashOffset % dashPeriod;
-        }
-
-        bool isFull = CurrentEnergy >= MaxStorage - 0.001f;
-        _energyRenderer.Color = isFull || isReceiving ? _gaugeColor : Color.gray;
     }
 
     /// <summary>
@@ -350,17 +272,17 @@ public class AcceleratorMachine : MachineEntity, IEnergyConsumer
     /// </summary>
     private void ShowAcceleration()
     {
-        float heat = _isAccelerating ? _progress * _progress : 0f;
+        float heat = ArmProgress * ArmProgress;
         Color rail = Color.Lerp(_railColor, Color.white, heat);
         rail.a = Mathf.Lerp(RailAlpha, 1f, heat);
         _rail.Color = rail;
 
-        _redTrail.gameObject.SetActive(_isAccelerating);
-        _yellowTrail.gameObject.SetActive(_isAccelerating);
-        if (!_isAccelerating) return;
+        _redTrail.gameObject.SetActive(IsArmed);
+        _yellowTrail.gameObject.SetActive(IsArmed);
+        if (!IsArmed) return;
 
         // Speed of the balls in degrees per second: how fast the angle of GetRingAngle changes
-        float speed = 3f * TotalAngle * _progress * _progress * _progressSpeed;
+        float speed = 3f * TotalAngle * ArmProgress * ArmProgress / ArmDuration;
         float length = Mathf.Min(speed * TrailTime, MaxTrailAngle);
         ShowTrail(_redTrail, _redBallData.color, _redSide, length);
         ShowTrail(_yellowTrail, _yellowBallData.color, -_redSide, length);
@@ -373,9 +295,9 @@ public class AcceleratorMachine : MachineEntity, IEnergyConsumer
         {
             float angle = (_magnets[i].AngRadiansStart + _magnets[i].AngRadiansEnd) * 0.5f * Mathf.Rad2Deg;
             Color color = _magnetColor;
-            if (_isAccelerating)
+            if (IsArmed)
             {
-                color = Color.Lerp(color, _orangeBallData.color, _progress * _progress);
+                color = Color.Lerp(color, _orangeBallData.color, ArmProgress * ArmProgress);
                 color = Color.Lerp(color, _redBallData.color, GetNearness(angle, GetRingAngle(_redSide)));
                 color = Color.Lerp(color, _yellowBallData.color, GetNearness(angle, GetRingAngle(-_redSide)));
             }
@@ -463,14 +385,12 @@ public class AcceleratorMachine : MachineEntity, IEnergyConsumer
     /// </summary>
     private void LateUpdate()
     {
-        if (_isAccelerating) Accelerate(Time.deltaTime);
-
         if (HasMotor)
         {
-            _motorAngle = (_motorAngle + MotorSpin * (_isAccelerating ? 1f + 3f * _progress : 1f) * Time.deltaTime) % 360f;
+            _motorAngle = (_motorAngle + MotorSpin * (1f + 3f * ArmProgress) * Time.deltaTime) % 360f;
             _motorHolder.CarryTo(transform.position + Quaternion.Euler(0f, 0f, _motorAngle) * Vector3.right * MotorRadius);
         }
-        if (_redHolder.CapturedBall != null && !IsEjecting) _redHolder.CarryTo(GetRingPosition(_redSide));
+        if (_redHolder.CapturedBall != null) _redHolder.CarryTo(GetRingPosition(_redSide));
         if (_yellowHolder.CapturedBall != null) _yellowHolder.CarryTo(GetRingPosition(-_redSide));
     }
 
@@ -480,7 +400,7 @@ public class AcceleratorMachine : MachineEntity, IEnergyConsumer
     /// <param name="side">1 for the ball that starts at the top, -1 for the other one.</param>
     private float GetRingAngle(float side)
     {
-        float turned = _isAccelerating ? TotalAngle * _progress * _progress * _progress : 0f;
+        float turned = TotalAngle * ArmProgress * ArmProgress * ArmProgress;
         return side * (SlotAngle - turned);
     }
 

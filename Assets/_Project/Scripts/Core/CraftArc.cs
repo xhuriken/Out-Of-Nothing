@@ -2,15 +2,15 @@ using UnityEngine;
 using DG.Tweening;
 
 /// <summary>
-/// Handles a single jittery line segment between two balls for the crafting system.
+/// Handles a single jittery line segment between two selected things for the crafting system.
 /// Features high-fidelity spawn and despawn animations where endpoints grow outward from/shrink back to the midpoint.
 /// </summary>
 [RequireComponent(typeof(LineRenderer))]
 public class CraftArc : MonoBehaviour
 {
     private LineRenderer _lineRenderer;
-    private BallEntity _startBall;
-    private BallEntity _endBall;
+    private Component _start;
+    private Component _end;
     
     private int _segments;
     private float _jitterMagnitude;
@@ -30,14 +30,14 @@ public class CraftArc : MonoBehaviour
     private float _endRadius;
 
     /// <summary>
-    /// Gets the starting ball for this line segment.
+    /// Gets the ball or the machine this line segment starts from.
     /// </summary>
-    public BallEntity StartBall => _startBall;
+    public Component From => _start;
 
     /// <summary>
-    /// Gets the ending ball for this line segment.
+    /// Gets the ball or the machine this line segment ends on.
     /// </summary>
-    public BallEntity EndBall => _endBall;
+    public Component To => _end;
 
     private void Awake()
     {
@@ -47,20 +47,20 @@ public class CraftArc : MonoBehaviour
     }
 
     /// <summary>
-    /// Sets up the line segment between two selected balls and initiates its spawn animation.
+    /// Sets up the line segment between two selected things and initiates its spawn animation.
     /// </summary>
-    public void Setup(BallEntity start, BallEntity end, int segments, float jitter, float frequency)
+    public void Setup(Component start, Component end, int segments, float jitter, float frequency)
     {
-        _startBall = start;
-        _endBall = end;
+        _start = start;
+        _end = end;
         _segments = segments;
         _jitterMagnitude = jitter;
         _updateFrequency = frequency;
 
         _isAnchoredOnStart = CraftingManager.Instance.DetermineAnchorOnStart(start, end);
 
-        _startRadius = start != null && start.Data != null ? start.Data.radius : 0.5f;
-        _endRadius = end != null && end.Data != null ? end.Data.radius : 0.5f;
+        _startRadius = GetRadius(start);
+        _endRadius = GetRadius(end);
 
         if (_lineRenderer.positionCount != segments)
         {
@@ -84,7 +84,7 @@ public class CraftArc : MonoBehaviour
     {
         if (_isDestroying) return;
         _isDestroying = true;
-        _isAnchoredOnStart = CraftingManager.Instance.DetermineAnchorOnStart(_startBall, _endBall);
+        _isAnchoredOnStart = CraftingManager.Instance.DetermineAnchorOnStart(_start, _end);
 
         DOTween.Kill(this);
         DOTween.To(() => _animProgress, x => _animProgress = x, 0f, 0.2f)
@@ -117,14 +117,14 @@ public class CraftArc : MonoBehaviour
 
     private void UpdateGeometry()
     {
-        // An end whose ball left the game stays where that ball was last seen
-        if (IsInGame(_startBall)) _lastStartPos = _startBall.transform.position;
-        if (IsInGame(_endBall)) _lastEndPos = _endBall.transform.position;
+        // An end that left the game stays where it was last seen
+        if (IsInGame(_start)) _lastStartPos = _start.transform.position;
+        if (IsInGame(_end)) _lastEndPos = _end.transform.position;
 
         Vector3 pos1 = _lastStartPos;
         Vector3 pos2 = _lastEndPos;
 
-        // Hide if balls overlap too much (only if not already destroying)
+        // Hide if the two ends overlap too much (only if not already destroying)
         if (!_isDestroying && Vector2.Distance(pos1, pos2) < (_startRadius + _endRadius) * 0.8f)
         {
             _lineRenderer.enabled = false;
@@ -143,16 +143,16 @@ public class CraftArc : MonoBehaviour
         Vector3 currentStart;
         Vector3 currentEnd;
 
-        // The anchor is the ball that the line grows from, and shrinks back to
+        // The anchor is the end that the line grows from, and shrinks back to
         if (_isAnchoredOnStart)
         {
-            // Start ball is the anchor. Grow/shrink from startPos to endPos.
+            // Start is the anchor. Grow/shrink from startPos to endPos.
             currentStart = startPos;
             currentEnd = Vector3.Lerp(startPos, endPos, _animProgress);
         }
         else
         {
-            // End ball is the anchor. Grow/shrink from endPos to startPos.
+            // End is the anchor. Grow/shrink from endPos to startPos.
             currentStart = Vector3.Lerp(endPos, startPos, _animProgress);
             currentEnd = endPos;
         }
@@ -175,10 +175,18 @@ public class CraftArc : MonoBehaviour
     }
 
     /// <summary>
-    /// Tells if a ball is still in the scene. A ball sent back to its pool still exists, but far away and disabled.
+    /// Tells if an end is still in the scene. A ball sent back to its pool still exists, but far away and disabled.
     /// </summary>
-    private static bool IsInGame(BallEntity ball)
+    private static bool IsInGame(Component end)
     {
-        return ball != null && ball.gameObject.activeInHierarchy;
+        return end != null && end.gameObject.activeInHierarchy;
+    }
+
+    /// <summary>
+    /// The line stops at the edge of what it links.
+    /// </summary>
+    private static float GetRadius(Component end)
+    {
+        return end is MachineEntity machine ? machine.PhysicalRadius : ((BallEntity)end).Data.radius;
     }
 }

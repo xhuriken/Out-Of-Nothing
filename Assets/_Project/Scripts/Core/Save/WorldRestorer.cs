@@ -138,7 +138,7 @@ public class WorldRestorer
 
     private void RestoreBall(BallSaveData data)
     {
-        BallDataSO type = _ballTypes.Find(ballType => ballType != null && ballType.id == data.ballDataId);
+        BallDataSO type = FindBallType(data.ballDataId);
         if (type == null)
         {
             Debug.LogWarning($"[WorldRestorer] A ball of the save is lost: no ball type has the id '{data.ballDataId}'.");
@@ -176,13 +176,21 @@ public class WorldRestorer
         }
 
         GameObject machine = Object.Instantiate(prefab, data.position, Quaternion.Euler(0f, 0f, data.rotationZ));
-        machine.GetComponent<MachineEntity>().CurrentEnergy = data.currentEnergy;
+        MachineEntity entity = machine.GetComponent<MachineEntity>();
+
+        // The storages were larger in the old saves
+        entity.CurrentEnergy = Mathf.Min(data.currentEnergy, entity.MaxStorage);
         if (machine.TryGetComponent(out PressMachine press)) press.StoredBalls = data.storedBalls;
         if (machine.TryGetComponent(out AcceleratorMachine accelerator)) accelerator.MotorUses = data.motorUses;
 
-        BallDataSO testBall = _ballTypes.Find(ballType => ballType != null && ballType.id == data.testBallId);
+        if (entity is BeatMachine player) player.PearlBeat = data.pearlBeat;
+        if (entity is BumperMachine bumper) bumper.Filter = FindBallType(data.filterBallId);
+
+        BallDataSO testBall = FindBallType(data.testBallId);
         if (testBall != null && machine.TryGetComponent(out RedMaterialisatorMachine spawner)) spawner.SetTestBall(testBall);
     }
+
+    private BallDataSO FindBallType(string id) => _ballTypes.Find(ballType => ballType != null && ballType.id == id);
 
     // Destroy waits for the end of the frame: switched off, the object leaves the game at once
     private static void Remove(GameObject target)

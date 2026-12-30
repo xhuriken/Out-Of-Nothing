@@ -95,7 +95,8 @@ public class PressTests : BallPlayModeTests
         BallEntity cable = Spawn("YellowBallSO", _press.CapturePosition + Vector3.right * 1.9f + Vector3.up * 1.2f);
         Vector3 redStart = red.transform.position;
         Vector3 cableStart = cable.transform.position;
-        yield return Play(0.85f);
+        while (_press.StoredBalls > 0) yield return null;
+        yield return Play(0.15f);
 
         Assert.Less(red.transform.position.x, redStart.x - 0.1f);
         Assert.AreEqual(0f, Vector3.Distance(cableStart, cable.transform.position), 0.01f);
@@ -132,7 +133,7 @@ public class PressTests : BallPlayModeTests
     /// </summary>
     private IEnumerator WaitForBrownBall()
     {
-        float timeout = Time.time + 4f;
+        float timeout = Time.time + 6f;
         while (Time.time < timeout)
         {
             if (CountBalls("BrownBall") == 1)

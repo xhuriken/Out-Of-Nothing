@@ -1,12 +1,10 @@
-using DG.Tweening;
-using Shapes;
 using UnityEngine;
 
 /// <summary>
 /// Machine that takes a blue ball and a yellow ball, spins them until they merge, and ejects a green ball.
-/// The first ball waits inside, turning slowly. The green ball always leaves on the side of the arrow.
+/// The first ball waits inside, turning slowly. The green ball leaves on the beat, always on the side of the arrow.
 /// </summary>
-public class CentrifugeMachine : MachineEntity, IEnergyConsumer
+public class CentrifugeMachine : GridMachine
 {
     [Header("Balls")]
     [SerializeField] private BallDataSO _blueBallData;
@@ -21,18 +19,12 @@ public class CentrifugeMachine : MachineEntity, IEnergyConsumer
     [SerializeField]
     [Tooltip("Speed towards the machine a yellow ball needs to enter. A slower one is a cable: it stays outside.")]
     private float _minYellowSpeed = 1.5f;
-    [SerializeField] private float _fusionDuration = 2.2f;
     [SerializeField]
     [Tooltip("Strong enough for the green ball to open its circle clear of the machine.")]
     private float _ejectionForce = 14f;
 
-    [Header("Energy Settings")]
-    [SerializeField] private float _inputTransferSpeed = 0.5f;
-    [SerializeField] private float _consumptionPerAction = 40f;
-
     [Header("Visuals")]
     [SerializeField] private Transform _rotor;
-    [SerializeField] private Disc _energyRenderer;
     [SerializeField] private float _orbitRadius = 0.8f;
     [SerializeField]
     [Tooltip("Speed of the rotor while a ball waits for the other one, in degrees per second.")]
@@ -46,37 +38,21 @@ public class CentrifugeMachine : MachineEntity, IEnergyConsumer
     private const float BlueSlot = 0f;
     private const float YellowSlot = 180f;
 
-    // The capture still moves the green ball during its first 0.4 second: it must not leave before
-    private const float GrowDuration = 0.45f;
-
-    // Without energy at all, the fusion still moves a little
-    private const float MinEfficiency = 0.1f;
-
-    private const float DashSpeed = 0.5f;
-
     private float _angle;
     private float _spin;
-    private float _dashOffset;
-    private Color _gaugeColor;
 
-    private bool _isFusing;
-    private float _fusionProgress;
-    private float _fusionSpeed;
+    private bool HasInput => _blueHolder.CapturedBall != null || _yellowHolder.CapturedBall != null;
 
-    // The green ball on its way out. The blue holder keeps it until it leaves
-    private BallEntity _output;
+    // The two balls merge more and more, slowly at first
+    private float Fusion => ArmProgress * ArmProgress;
 
-    private bool IsEjecting => _output != null && _blueHolder.CapturedBall == _output;
-    private bool HasInput => (_blueHolder.CapturedBall != null && !IsEjecting) || _yellowHolder.CapturedBall != null;
-
-    public float InputTransferSpeed => CurrentEnergy >= MaxStorage - 0.0001f ? 0f : _inputTransferSpeed;
-    public float ConsumptionPerAction => _consumptionPerAction;
+    protected override int WindUpBeats => 2;
+    protected override bool IsReady => _blueHolder.HoldsBall && _yellowHolder.HoldsBall;
 
     protected override void Awake()
     {
         base.Awake();
         _captureHandler = _blueHolder;
-        _gaugeColor = _energyRenderer.Color;
     }
 
     /// <summary>
@@ -84,7 +60,6 @@ public class CentrifugeMachine : MachineEntity, IEnergyConsumer
     /// </summary>
     protected override void OnDisable()
     {
-        _isFusing = false;
         BallEntity yellow = _yellowHolder.CapturedBall;
         if (yellow != null && BallPoolManager.Instance != null) BallPoolManager.Instance.ReleaseBall(yellow);
         base.OnDisable();
@@ -95,19 +70,12 @@ public class CentrifugeMachine : MachineEntity, IEnergyConsumer
     /// </summary>
     public override void ReleaseCapturedBall()
     {
-        StopFusion();
+        base.ReleaseCapturedBall();
 
         // The yellow ball is a cable again
         BallEntity yellow = _yellowHolder.CapturedBall;
         if (yellow != null) EnergyManager.Instance?.RegisterNode((YellowBallBehavior)yellow.Behavior);
         _yellowHolder.ReleaseCapturedBall();
-        base.ReleaseCapturedBall();
-    }
-
-    public override bool OnDragStart()
-    {
-        if (_isFusing || IsEjecting) return false;
-        return base.OnDragStart();
     }
 
     #region Input
@@ -151,45 +119,11 @@ public class CentrifugeMachine : MachineEntity, IEnergyConsumer
 
     #region Fusion
 
-    protected override void OnTickExecuted()
+    /// <summary>
+    /// One of the balls left the game, or the energy did: the balls wait again with their own color.
+    /// </summary>
+    protected override void OnDisarmed()
     {
-        if (_isFusing || IsEjecting || !IsReady(_blueHolder) || !IsReady(_yellowHolder)) return;
-        if (CurrentEnergy < _consumptionPerAction - 0.001f) return;
-
-        // The energy is paid: the need to fill the machine again must not slow this fusion down
-        _fusionSpeed = Mathf.Max(NetworkEfficiency, MinEfficiency) / _fusionDuration;
-        CurrentEnergy = Mathf.Max(0f, CurrentEnergy - _consumptionPerAction);
-        _isFusing = true;
-        _fusionProgress = 0f;
-    }
-
-    private static bool IsReady(BallCaptureHandler holder) => holder.CapturedBall != null && !holder.IsCentering;
-
-    private void AdvanceFusion(float deltaTime)
-    {
-        // One of the balls left the game: the other one waits again
-        if (_blueHolder.CapturedBall == null || _yellowHolder.CapturedBall == null)
-        {
-            StopFusion();
-            return;
-        }
-
-        _fusionProgress += deltaTime * _fusionSpeed;
-        if (_fusionProgress >= 1f)
-        {
-            Merge();
-            return;
-        }
-
-        Tint(_blueHolder.CapturedBall, _fusionProgress * _fusionProgress);
-        Tint(_yellowHolder.CapturedBall, _fusionProgress * _fusionProgress);
-    }
-
-    private void StopFusion()
-    {
-        if (!_isFusing) return;
-
-        _isFusing = false;
         if (_blueHolder.CapturedBall != null) Tint(_blueHolder.CapturedBall, 0f);
         if (_yellowHolder.CapturedBall != null) Tint(_yellowHolder.CapturedBall, 0f);
     }
@@ -205,55 +139,23 @@ public class CentrifugeMachine : MachineEntity, IEnergyConsumer
     }
 
     /// <summary>
-    /// Replaces the two balls by a green one, which grows in the center and leaves on the side of the arrow.
+    /// Replaces the two balls by a green one, which is born in the center and leaves on the side of the arrow.
     /// </summary>
-    private void Merge()
+    protected override void Strike()
     {
-        _isFusing = false;
-
         // The holders let the balls go by themselves
         BallPoolManager.Instance.ReleaseBall(_blueHolder.CapturedBall);
         BallPoolManager.Instance.ReleaseBall(_yellowHolder.CapturedBall);
-
-        BallEntity green = BallPoolManager.Instance.SpawnBall(_greenBallData, transform.position);
-        if (green == null) return;
-
-        _output = green;
-        _blueHolder.Capture(green, transform.position);
-        green.Appear(GrowDuration).OnComplete(() =>
-        {
-            _blueHolder.EntryDirection = -transform.right;
-            _blueHolder.EjectCapturedBall(_ejectionForce);
-            _output = null;
-        });
+        _blueHolder.EjectNew(_greenBallData, transform.position, transform.right, _ejectionForce);
     }
 
     #endregion
 
     #region Visuals
 
-    private void Update()
+    protected override void ShowMotion()
     {
-        if (_isRunning && IsOnScreen) UpdateGauge();
-    }
-
-    /// <summary>
-    /// The gaps between the dashes close as the energy goes up. The gauge is gray when energy is missing.
-    /// </summary>
-    private void UpdateGauge()
-    {
-        _energyRenderer.DashSpacing = 1f - Mathf.Clamp01(ShownEnergy / _maxStorage);
-
-        bool isReceiving = LastTransfer > EnergyNetwork.Tolerance;
-        float dashPeriod = _energyRenderer.DashSize + _energyRenderer.DashSpacing;
-        if (isReceiving && dashPeriod > 0f)
-        {
-            _dashOffset += Time.deltaTime * DashSpeed;
-            _energyRenderer.DashOffset = _dashOffset % dashPeriod;
-        }
-
-        bool isFull = CurrentEnergy >= MaxStorage - 0.001f;
-        _energyRenderer.Color = isFull || isReceiving ? _gaugeColor : Color.gray;
+        _rotor.localScale = Vector3.one * Pop;
     }
 
     /// <summary>
@@ -261,22 +163,23 @@ public class CentrifugeMachine : MachineEntity, IEnergyConsumer
     /// </summary>
     private void LateUpdate()
     {
-        if (_isFusing) AdvanceFusion(Time.deltaTime);
+        if (IsArmed)
+        {
+            Tint(_blueHolder.CapturedBall, Fusion);
+            Tint(_yellowHolder.CapturedBall, Fusion);
+        }
 
-        float targetSpin = 0f;
-        if (_isFusing) targetSpin = Mathf.Lerp(_waitingSpin, _fusionSpin, _fusionProgress * _fusionProgress);
-        else if (HasInput) targetSpin = _waitingSpin;
+        float targetSpin = HasInput ? Mathf.Lerp(_waitingSpin, _fusionSpin, Fusion) : 0f;
         _spin = Mathf.MoveTowards(_spin, targetSpin, _spinAcceleration * Time.deltaTime);
 
         // The rotor waits for a ball on its way to its slot
-        bool isCentering = _yellowHolder.IsCentering || (_blueHolder.IsCentering && !IsEjecting);
-        if (!isCentering && _spin > 0f)
+        if (!_yellowHolder.IsCentering && !_blueHolder.IsCentering && _spin > 0f)
         {
             _angle = (_angle + _spin * Time.deltaTime) % 360f;
             _rotor.localRotation = Quaternion.Euler(0f, 0f, _angle);
         }
 
-        if (_blueHolder.CapturedBall != null && !IsEjecting) _blueHolder.CarryTo(GetSlotPosition(BlueSlot));
+        if (_blueHolder.CapturedBall != null) _blueHolder.CarryTo(GetSlotPosition(BlueSlot));
         if (_yellowHolder.CapturedBall != null) _yellowHolder.CarryTo(GetSlotPosition(YellowSlot));
     }
 
@@ -285,7 +188,7 @@ public class CentrifugeMachine : MachineEntity, IEnergyConsumer
     /// </summary>
     private Vector3 GetSlotPosition(float slotAngle)
     {
-        float radius = _isFusing ? _orbitRadius * (1f - _fusionProgress * _fusionProgress) : _orbitRadius;
+        float radius = _orbitRadius * (1f - Fusion);
         return transform.position + transform.rotation * Quaternion.Euler(0f, 0f, _angle + slotAngle) * Vector3.right * radius;
     }
 

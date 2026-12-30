@@ -2,8 +2,8 @@ using System;
 using UnityEngine;
 
 /// <summary>
-/// Orchestrates the global timing for energy processing.
-/// Separates logic from frame rate to ensure synchronized machine behavior.
+/// The clock of the factory. Everything that must stay in time with the music counts from here.
+/// The energy moves on each tick. Four ticks make a beat, on which the machines strike, and four beats make a measure.
 /// </summary>
 [DefaultExecutionOrder(-200)]
 public class PowerTickManager : MonoBehaviour
@@ -11,10 +11,18 @@ public class PowerTickManager : MonoBehaviour
     public static PowerTickManager Instance { get; private set; }
 
     [Header("Settings")]
-    [SerializeField] private float _tickRate = 0.1666f; // 6 ticks per second
+    [SerializeField] private float _tickRate = 0.1666f; // 6 ticks per second: 90 beats per minute
     [SerializeField] private bool _autoStart = true;
 
+    public const int TicksPerBeat = 4;
+    public const int BeatsPerMeasure = 4;
+
     public float TickRate => _tickRate;
+
+    /// <summary>
+    /// Time between two beats, in seconds.
+    /// </summary>
+    public float BeatDuration => _tickRate * TicksPerBeat;
 
     private float _timer;
     private bool _isTicking;
@@ -24,8 +32,14 @@ public class PowerTickManager : MonoBehaviour
 
     /// <summary>
     /// Part of the current cycle already done, from 0 (tick) to 1 (next tick).
+    /// The ticks follow the physics: the time since its last step makes the frames between two steps smooth.
     /// </summary>
-    public float TickProgress => Mathf.Clamp01(_timer / _tickRate);
+    public float TickProgress => Mathf.Clamp01((_timer + Time.time - Time.fixedTime) / _tickRate);
+
+    /// <summary>
+    /// Beats since the start, with the part of the current one already done. A double keeps its precision in a long game.
+    /// </summary>
+    public double BeatTime => (_currentTickCount + (double)TickProgress) / TicksPerBeat;
 
     /// <summary>
     /// Event fired when a new energy cycle begins. (Machines execute their logic)
@@ -80,6 +94,11 @@ public class PowerTickManager : MonoBehaviour
         // Trigger the network recalculation AFTER machines consumed energy
         OnPostPowerTick?.Invoke();
     }
+
+    /// <summary>
+    /// Gives the place of a beat in its measure, from 1 to 4.
+    /// </summary>
+    public static int GetBeatInMeasure(long beat) => (int)(beat % BeatsPerMeasure) + 1;
 
     /// <summary>
     /// Returns an energy as the player must see it. The real value changes at once on each tick:

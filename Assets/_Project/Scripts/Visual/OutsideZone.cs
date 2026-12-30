@@ -60,8 +60,6 @@ public class OutsideZone : MonoBehaviour
         PowerTickManager ticks = PowerTickManager.Instance;
         if (ticks == null) return Vector2.zero;
 
-        // The ticks follow the physics: the time since its last step makes the rings smooth
-        float progress = ticks.TickProgress + (Time.time - Time.fixedTime) / ticks.TickRate;
-        return new Vector2((ticks.CurrentTickCount % _ticksPerRing + progress) / _ticksPerRing, ticks.CurrentTickCount / _ticksPerRing);
+        return new Vector2((ticks.CurrentTickCount % _ticksPerRing + ticks.TickProgress) / _ticksPerRing, ticks.CurrentTickCount / _ticksPerRing);
     }
 }

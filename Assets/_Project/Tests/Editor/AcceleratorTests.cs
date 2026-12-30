@@ -14,7 +14,7 @@ public class AcceleratorTests : BallPlayModeTests
     [UnityTest]
     public IEnumerator WithoutAGreenBall_TheBallsWait_ThenItCompletesThem()
     {
-        yield return CreateMachine(40f);
+        yield return CreateMachine(1f);
         BallEntity red = Spawn("RedBallSO", new Vector2(0f, 1.8f));
         BallEntity yellow = Throw("YellowBallSO", new Vector2(0f, -3f), 8f);
         yield return Play(4f);
@@ -22,19 +22,19 @@ public class AcceleratorTests : BallPlayModeTests
         Assert.AreEqual(0, CountBalls("OrangeBall"));
 
         Spawn("GreenBallSO", new Vector2(0f, 1.8f));
-        yield return Play(4f);
+        yield return Play(6.5f);
         Assert.AreEqual(1, CountBalls("OrangeBall"));
     }
 
     [UnityTest]
     public IEnumerator GreenBall_FusesSlowBalls_AndStays()
     {
-        yield return CreateMachine(40f);
+        yield return CreateMachine(1f);
         BallEntity green = Spawn("GreenBallSO", new Vector2(0f, 1.8f));
         yield return Play(0.6f);
         Spawn("RedBallSO", new Vector2(0f, 1.8f));
         Throw("YellowBallSO", new Vector2(0f, -3f), 8f);
-        yield return Play(5f);
+        yield return Play(6.5f);
 
         Assert.AreEqual(0, CountBalls("RedBall"));
         Assert.AreEqual(0, CountBalls("YellowBall"));
@@ -63,7 +63,7 @@ public class AcceleratorTests : BallPlayModeTests
     [UnityTest]
     public IEnumerator GreenBall_IsUsedUp_AndTheUseIsSaved()
     {
-        yield return CreateMachine(40f);
+        yield return CreateMachine(1f);
         _machine.MotorUses = _machine.MotorLifetime - 1;
         Assert.AreEqual(_machine.MotorUses, WorldCapture.Capture().machines[0].motorUses);
 
@@ -71,7 +71,7 @@ public class AcceleratorTests : BallPlayModeTests
         yield return Play(0.6f);
         Spawn("RedBallSO", new Vector2(0f, 1.8f));
         Throw("YellowBallSO", new Vector2(0f, -3f), 8f);
-        yield return Play(5f);
+        yield return Play(6.5f);
 
         Assert.AreEqual(1, CountBalls("OrangeBall"));
         Assert.AreEqual(0, CountBalls("GreenBall"));
@@ -104,11 +104,11 @@ public class AcceleratorTests : BallPlayModeTests
         Assert.AreEqual(3, recipe.requirements.Count);
     }
 
-    private IEnumerator CreateMachine(float energy)
+    private IEnumerator CreateMachine(float charge)
     {
         Create("Managers/Energy&Tick");
         _machine = Create("Machines/AcceleratorMachine").GetComponent<AcceleratorMachine>();
-        _machine.CurrentEnergy = energy;
+        _machine.CurrentEnergy = charge * _machine.MaxStorage;
         yield return null;
     }
 

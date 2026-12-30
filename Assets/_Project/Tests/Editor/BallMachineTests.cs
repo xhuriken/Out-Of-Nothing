@@ -225,10 +225,10 @@ public class BallMachineTests : BallPlayModeTests
         BallEntity ball = Spawn("RedBallSO", oscillator.CapturePosition);
         yield return Play(0.1f);
 
-        // The energy is taken at the start of the conversion
-        float timeout = Time.time + 2f;
-        while (oscillator.CurrentEnergy > 0f && Time.time < timeout) yield return null;
-        Assert.AreEqual(0f, oscillator.CurrentEnergy);
+        // The ball gets smaller during the wind-up
+        float timeout = Time.time + 4f;
+        while (ball.transform.localScale.x > 0.8f && Time.time < timeout) yield return null;
+        Assert.Less(ball.transform.localScale.x, 0.8f);
 
         // The pool gives the same ball back at once, for something else
         BallPoolManager.Instance.ReleaseBall(ball);
@@ -238,10 +238,10 @@ public class BallMachineTests : BallPlayModeTests
         Assert.AreEqual(1, CountBalls("RedBall"));
         Assert.AreEqual(0, CountBalls("BlueBall"));
         AssertFree(reused);
+        Assert.AreEqual(oscillator.ConsumptionPerAction, oscillator.CurrentEnergy, "only a strike is paid");
 
-        oscillator.CurrentEnergy = oscillator.ConsumptionPerAction;
         Spawn("RedBallSO", oscillator.CapturePosition);
-        yield return Play(3f);
+        yield return Play(4f);
         Assert.AreEqual(1, CountBalls("BlueBall"));
     }
 

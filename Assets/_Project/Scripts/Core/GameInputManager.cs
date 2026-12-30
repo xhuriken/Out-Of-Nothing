@@ -37,6 +37,11 @@ public class GameInputManager : MonoBehaviour
 
     private Camera _mainCamera;
     private Vector2 _lastMouseScreenPosition;
+
+    // What the player looks at, for the machines: the place of the mouse in this frame, and everything with Alt
+    private Vector2 _examinedPlace;
+    private bool _canExamine;
+    private bool _examinesAll;
     private BallShop _hoveredBallShop;
 
     private bool _isSelecting;
@@ -97,7 +102,12 @@ public class GameInputManager : MonoBehaviour
 
     private void Update()
     {
-        if (MenuController.Instance != null && MenuController.Instance.IsOpen)
+        bool isMenuOpen = MenuController.Instance != null && MenuController.Instance.IsOpen;
+        _canExamine = !isMenuOpen && !CreativeMode.IsPointerOnPanel;
+        _examinesAll = !isMenuOpen && Keyboard.current != null && Keyboard.current.altKey.isPressed;
+        _examinedPlace = GetCursorWorldPosition();
+
+        if (isMenuOpen)
         {
             ReleaseEverything();
             return;
@@ -267,7 +277,10 @@ public class GameInputManager : MonoBehaviour
             }
         }
 
-        // 2. Check for BallEntity click
+        // 2. Check for a place of a green pearl: it slides there
+        if (BeatPearl.MoveTo(cursorPos)) return;
+
+        // 3. Check for BallEntity click
         BallEntity ball = FindClosestTarget<BallEntity>(cursorPos, _cursorActionRadius, _ballLayerMask);
         if (ball != null)
         {
@@ -275,7 +288,7 @@ public class GameInputManager : MonoBehaviour
             return;
         }
 
-        // 3. Check for Shop click to toggle its interface
+        // 4. Check for Shop click to toggle its interface
         Shop shop = FindClosestTarget<Shop>(cursorPos, _cursorActionRadius, ~0);
         if (shop != null)
         {
@@ -285,6 +298,14 @@ public class GameInputManager : MonoBehaviour
     }
 
     #region Helpers
+    /// <summary>
+    /// Tells if the player looks at a place: the mouse is near it, or Alt is held.
+    /// </summary>
+    public bool IsExamining(Vector2 place, float radius)
+    {
+        return _examinesAll || _canExamine && (_examinedPlace - place).sqrMagnitude < radius * radius;
+    }
+
     /// <summary>
     /// Returns the world position of the real mouse, where the player points.
     /// The drawn cursor follows it with a small delay, so its own position is only good for visuals.
@@ -394,7 +415,10 @@ public class GameInputManager : MonoBehaviour
     private void StartDragUnderCursor()
     {
         Vector2 cursorPos = GetCursorWorldPosition();
-        IDraggable target = FindClosestTarget<IDraggable>(cursorPos, _cursorActionRadius, ~0);
+
+        // A pearl is a part of its machine, without collider
+        IDraggable target = BeatPearl.FindAt(cursorPos, _cursorActionRadius);
+        target ??= FindClosestTarget<IDraggable>(cursorPos, _cursorActionRadius, ~0);
 
         if (target != null && _selectedObjects.ContainsKey(target))
         {
