@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using DG.Tweening;
 using UnityEngine;
 #if UNITY_EDITOR
 using UnityEngine.InputSystem;
@@ -9,6 +10,7 @@ using UnityEngine.InputSystem;
 /// THE SUN, the first mega structure. The fusion machine makes its cold body, which the player can still move.
 /// The lasers heat it, with any colors. The power depends on the balls they burn and on their distance.
 /// Lit, it does not move anymore. With too little power it dies slowly, and is a cold body again. With too much, it turns blue, then blows up everything around.
+/// Lit, it burns the balls that touch it, for no points, and slowly pulls the ones right next to it.
 /// Lit and too close to the black hole, it is eaten: see Quasar. Too close to another lit Sun, they melt together: see Pulsar.
 /// The game never shows the right power: the player reads it on the Sun. It is a little different for each Sun.
 /// </summary>
@@ -48,6 +50,14 @@ public class SunMachine : MachineEntity
     [Tooltip("Everything in this radius is destroyed when it blows up, except the First Ball, the black hole and the shop.")]
     private float _blastRadius = 14f;
 
+    [Header("Balls")]
+    [SerializeField]
+    [Tooltip("How far from its edge a lit Sun pulls the balls.")]
+    private float _pullReach = 3f;
+    [SerializeField]
+    [Tooltip("Strength of the pull at its edge. A ball gets about a third of it as speed: keep it slow.")]
+    private float _pullStrength = 3f;
+
     [Header("Fusion")]
     [SerializeField]
     [Tooltip("Two lit Suns melt together when their edges are closer than that.")]
@@ -67,6 +77,11 @@ public class SunMachine : MachineEntity
     private const float MaxHeat = 100f;
     private const float HoleSearchInterval = 1f;
 
+    // A ball this close touches it
+    private const float TouchMargin = 0.08f;
+    private const float BurnDuration = 0.18f;
+    private const float BurnPulse = 0.2f;
+
     // A cold body looks this hot just before its ignition: the player sees how close he is
     private const float ColdLook = 0.36f;
 
@@ -79,6 +94,10 @@ public class SunMachine : MachineEntity
     private const float IgnitionDuration = 5f;
     private const float TitleDelay = 1.5f;
     private const float CollapseDuration = 0.9f;
+
+    // Time before the blast of another Sun sets this one off: right next to it, then what the distance adds
+    private const float ChainDelay = 0.25f;
+    private const float ChainTravel = 0.55f;
     private const float EmergeDuration = 1.1f;
 
     // Parts of the radius: the quad leaves room for the black band, and the rays go farther with the heat
@@ -108,6 +127,7 @@ public class SunMachine : MachineEntity
     private BlackHole _hole;
     private float _nextHoleSearch;
     private bool _isEaten;
+    private bool _isDoomed; // Nothing can stop its explosion
 
     /// <summary>
     /// Every Sun of the game.
@@ -234,6 +254,50 @@ public class SunMachine : MachineEntity
         }
         return first;
     }
+
+    #region Balls
+
+    private void FixedUpdate()
+    {
+        if (!_isLit || _isEaten) return;
+
+        Vector2 center = transform.position;
+        float radius = _collider.radius;
+        foreach (BallEntity ball in BallSystem.Balls)
+        {
+            Vector2 offset = center - (Vector2)ball.transform.position;
+            float distance = offset.magnitude - radius - ball.ColliderRadius;
+            if (distance > _pullReach || !CanBurn(ball)) continue;
+
+            if (distance <= TouchMargin) Burn(ball);
+            else if (!ball.IsBeingDragged) ball.Rb.AddForce(offset.normalized * (_pullStrength * (1f - distance / _pullReach) * ball.Rb.mass));
+        }
+    }
+
+    private static bool CanBurn(BallEntity ball)
+    {
+        return !ball.IsProcessing && !ball.IsUnmovable && ball.Pinball == null && !(ball.Behavior is FirstBallBehavior);
+    }
+
+    /// <summary>
+    /// The ball turns white and falls in. It gives nothing: only the black hole gives points.
+    /// </summary>
+    private void Burn(BallEntity ball)
+    {
+        if (ball.IsBeingDragged) GameInputManager.Instance?.ForceDrop(ball);
+        DOTween.Kill(ball);
+        ball.Lock();
+        ball.Renderer.ColorInner = Color.white;
+        ball.Renderer.ColorOuter = Color.white;
+        _pulse = Mathf.Max(_pulse, BurnPulse);
+
+        // The tweens belong to the ball: they stop if something else takes it back
+        ball.transform.DOMove(transform.position, BurnDuration * 2f).SetTarget(ball);
+        ball.transform.DOScale(Vector3.zero, BurnDuration).SetEase(Ease.InQuad).SetTarget(ball)
+            .OnComplete(() => BallPoolManager.Instance?.ReleaseBall(ball));
+    }
+
+    #endregion
 
     #region Heat
 
@@ -420,6 +484,7 @@ public class SunMachine : MachineEntity
     /// </summary>
     private IEnumerator Explode()
     {
+        _isDoomed = true;
         _isInSequence = true;
         for (float time = 0f; time < CollapseDuration; time += Time.deltaTime)
         {
@@ -437,6 +502,41 @@ public class SunMachine : MachineEntity
         gameObject.SetActive(false);
         screen.Burst(center, _blastRadius);
         Destroy(gameObject);
+    }
+
+    /// <summary>
+    /// The blast of another Sun reaches it: lit or cold, it turns blue and blows up too.
+    /// </summary>
+    /// <param name="distance">Part of the way to the end of the blast, from 0 to 1.</param>
+    public void SetOff(float distance)
+    {
+        // The quasar and the pulsar keep theirs
+        if (_isEaten || _isDoomed) return;
+
+        _isDoomed = true;
+        if (IsBeingDragged) GameInputManager.Instance?.ForceDrop(this);
+
+        // It could be in the middle of its ignition or of its birth
+        StopAllCoroutines();
+        _charge = 0f;
+        _dark = 0f;
+        _ignitionTime = -1f;
+        transform.localScale = Vector3.one;
+        _isLit = true;
+        _isInSequence = true;
+        StartCoroutine(ExplodeAfter(ChainDelay + ChainTravel * distance));
+    }
+
+    private IEnumerator ExplodeAfter(float delay)
+    {
+        float heat = Heat;
+        for (float time = 0f; time < delay; time += Time.deltaTime)
+        {
+            Heat = Mathf.Lerp(heat, MaxHeat, time / delay);
+            yield return null;
+        }
+        Heat = MaxHeat;
+        yield return Explode();
     }
 
     /// <summary>

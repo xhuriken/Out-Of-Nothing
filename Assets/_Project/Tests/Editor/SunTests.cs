@@ -150,6 +150,57 @@ public class SunTests : BallPlayModeTests
         foreach (string color in Colors) Assert.AreEqual(15, CountBalls(color.Replace("SO", "")), color);
     }
 
+    [UnityTest]
+    public IEnumerator LitSun_BurnsTheBallsThatTouchIt_AndPullsTheCloseOnes()
+    {
+        yield return CreateWorld();
+        SunMachine sun = CreateSun(60f);
+        sun.IsLit = true;
+        yield return Play(0.1f);
+        BallEntity close = Spawn("RedBallSO", new Vector2(sun.Radius + 1.5f, 0f));
+        BallEntity far = Spawn("BlueBallSO", new Vector2(0f, 12f));
+        BallEntity first = Create("Balls/FirstBall", new Vector2(-sun.Radius - 0.4f, 0f)).GetComponent<BallEntity>();
+        yield return Play(0.5f);
+        Assert.IsTrue(close.isActiveAndEnabled, "the pull is slow");
+        yield return Play(6f);
+        Assert.AreEqual(0, CountBalls("RedBall"));
+        Assert.IsTrue(far.isActiveAndEnabled);
+        Assert.IsTrue(first != null && first.isActiveAndEnabled);
+    }
+
+    [UnityTest]
+    public IEnumerator ColdSun_IsOnlyAStone()
+    {
+        yield return CreateWorld();
+        SunMachine sun = CreateSun(0f);
+        BallEntity ball = Spawn("RedBallSO", new Vector2(2f, 0f));
+        ball.Rb.linearVelocity = Vector2.left * 5f;
+        yield return Play(2f);
+        Assert.IsTrue(ball.isActiveAndEnabled);
+        Assert.IsTrue(sun.IsCold);
+    }
+
+    [UnityTest]
+    public IEnumerator Explosion_SetsOffTheOtherSuns_OneAfterTheOther()
+    {
+        yield return CreateWorld();
+        SunMachine[] suns = new SunMachine[4];
+        for (int i = 0; i < 4; i++)
+        {
+            suns[i] = CreateSun(i == 0 ? 99.9f : 0f);
+            suns[i].transform.position = new Vector3(i == 3 ? -30f : i * 11f, 0f);
+        }
+        suns[0].IsLit = true;
+        LaserMachine[] lasers = CreateLasers(8f);
+        yield return Play(2f, lasers);
+        Assert.IsTrue(suns[0] == null);
+        Assert.IsTrue(suns[2] != null, "too far from the first one");
+        yield return Play(4f);
+        Assert.IsTrue(suns[1] == null);
+        Assert.IsTrue(suns[2] == null, "the second one reached it");
+        Assert.IsTrue(suns[3] != null && suns[3].IsCold);
+    }
+
     private static IEnumerator CreateWorld()
     {
         SunMachine.HasShownTitle = true;

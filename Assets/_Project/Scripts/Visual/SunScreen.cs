@@ -117,13 +117,20 @@ public class SunScreen : MonoBehaviour
     }
 
     /// <summary>
-    /// Destroys the machines and the balls in a circle. The First Ball and the balls that nothing can move stay.
+    /// Destroys the machines and the balls in a circle, and sets off the other Suns. The First Ball and the balls that nothing can move stay.
     /// </summary>
     private static void Pulverize(Vector2 center, float radius)
     {
         foreach (MachineEntity machine in FindObjectsByType<MachineEntity>(FindObjectsSortMode.None))
         {
-            if (Vector2.Distance(machine.transform.position, center) > radius) continue;
+            float distance = Vector2.Distance(machine.transform.position, center);
+            if (machine is SunMachine sun)
+            {
+                // Its edge is enough, and it goes off in its turn
+                if (distance - sun.Radius <= radius) sun.SetOff(Mathf.Clamp01(distance / radius));
+                continue;
+            }
+            if (distance > radius) continue;
 
             Crush(machine);
         }

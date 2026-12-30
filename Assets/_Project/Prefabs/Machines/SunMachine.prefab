@@ -96,6 +96,8 @@ MonoBehaviour:
   _renderer: {fileID: 2606037417016194628}
   _rays: {fileID: 8087364251030975451}
   _screenPrefab: {fileID: 7157656581612564349, guid: bd9d98c851486a2f57b5ae5b9a2588d9, type: 3}
+  _pullReach: 3
+  _pullStrength: 3
   _fusionReach: 3.5
   _pulsarPrefab: {fileID: 8771686797932470486, guid: 7044c195dfe629d19bd176245ecb2846, type: 3}
 --- !u!58 &4503401074038063980

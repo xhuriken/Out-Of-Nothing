@@ -51,8 +51,10 @@
 - **LaserMachine** (Laser) : il brûle une boule toutes les 5 s et garde la couleur de sa première boule jusqu'à être vide. Sa force dépend de la couleur (rouge 1, bleue 2, verte et marron 3, orange et violette 5) et baisse avec la distance. Les miroirs le plient. Le courant se branche sur le réservoir (`Position`), dont les contacts deviennent jaunes.
 - **SunMachine** (Soleil) : les couleurs sont libres, il lui faut assez de force (16 environ, un peu différent à chaque Soleil). Quatre violets suffisent. Trop peu, il meurt et redevient un corps froid. Trop, il bleuit et explose.
 - **Avant l'allumage**, le corps froid se remplit de lumière selon la force reçue : on voit si on est loin ou tout près.
+- **Boules** : un Soleil allumé détruit celles qui le touchent, sans points, et attire lentement celles à moins de 3 de son bord (`_pullReach`, `_pullStrength`). La First Ball ne craint rien. Froid, il ne fait rien.
 - **Allumage** : charge de 2 s, noir d'une demi-seconde, choc, puis le titre « THE SUN » la première fois seulement (`MegaStructureTitle`, gardé dans la sauvegarde).
 - **Explosion** : rayon 14 (`_blastRadius`). Tout y est détruit sauf la First Ball, le trou noir et le shop. 90 vraies boules, 15 par couleur, toujours. Elles passent la limite de vitesse pendant 1,2 s (`BallEntity.Throw(velocity, boostDuration)`).
+- **Réaction en chaîne** : un autre Soleil dans le rayon, allumé ou froid, bleuit et explose à son tour, avec un délai selon la distance (`SunMachine.SetOff`).
 - **Rayons** : le sol est étiré par un `GroundWeight`, comme autour du trou noir.
 - **Recettes** : Fusion 6 jaunes, 2 orange, 2 violettes, 2 vertes. Laser 3 jaunes, 2 bleues, 1 orange.
 - **Mode créatif** : les trois machines, et un bouton « Reset board » qui vide tout sauf le trou noir et la First Ball.
