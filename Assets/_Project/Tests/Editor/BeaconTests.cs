@@ -173,7 +173,6 @@ public class BeaconTests : BallPlayModeTests
         yield return null;
         CraftRecipeSO recipe = AssetDatabase.LoadAssetAtPath<CraftRecipeSO>("Assets/_Project/Scripts/Data/CraftData/Beacon.asset");
         Assert.IsNotNull(recipe.resultPrefab.GetComponent<BeaconMachine>());
-        Assert.IsNotNull(recipe.shadowPrefab);
         Assert.AreEqual(3, recipe.requirements.Count);
     }
 

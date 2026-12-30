@@ -17,11 +17,6 @@ public class EnergyNetwork
     private readonly List<IEnergyConsumer> _machines = new List<IEnergyConsumer>();
 
     /// <summary>
-    /// Speed of the machines of this network: 1 when they get all they ask for, less when energy is missing.
-    /// </summary>
-    public float Efficiency { get; private set; } = 1f;
-
-    /// <summary>
     /// True when energy flows to a machine or keeps one full. The arcs are lit.
     /// </summary>
     public bool IsActive { get; private set; }
@@ -81,10 +76,12 @@ public class EnergyNetwork
         source -= sourceToMachines;
         float missing = demand - sourceToMachines;
 
-        // 4. Phase C: Draw from Cables for Machines (Far -> Near)
+        // 4. Phase C: Draw from Cables for Machines (Far -> Near). A cable passes on what it just received:
+        // without that, a line short of energy would feed its machines one tick out of two
         for (int i = _cables.Count - 1; i >= 0 && missing > 0f; i--)
         {
-            float take = Mathf.Min(GetOffer(_cables[i]), missing);
+            float held = _cables[i].CurrentEnergy + _cables[i].LastTransfer;
+            float take = Mathf.Min(_cables[i].OutputTransferSpeed, held, missing);
             _cables[i].LastTransfer -= take;
             missing -= take;
         }
@@ -96,7 +93,6 @@ public class EnergyNetwork
         float generatorShare = supply > 0f ? (supply - source) / supply : 0f;
         foreach (IEnergyProducer generator in _generators) generator.LastTransfer = -GetOffer(generator) * generatorShare;
 
-        Efficiency = missing > Tolerance ? GetEfficiency(machineShare) : 1f;
         IsActive = HasProducers && IsServingMachine();
         LogDeficit(demand, missing);
 
@@ -141,31 +137,9 @@ public class EnergyNetwork
         return false;
     }
 
-    /// <summary>
-    /// Custom Curve matching user's exact specifications:
-    /// - S = 1.0 -> E = 1.0 (Full speed)
-    /// - S = 0.666 (3 machines) -> E = 0.5 (50% speed)
-    /// - S = 0.5 (4 machines) -> E = 0.05 (5% speed / extremely slow)
-    /// - S less than 0.5 -> decays exponentially, down to 0.01
-    /// </summary>
-    private static float GetEfficiency(float satisfactionRatio)
-    {
-        if (satisfactionRatio >= 0.666f)
-        {
-            return Mathf.Lerp(0.5f, 1f, (satisfactionRatio - 0.666f) / (1f - 0.666f));
-        }
-        if (satisfactionRatio >= 0.5f)
-        {
-            return Mathf.Lerp(0.05f, 0.5f, (satisfactionRatio - 0.5f) / (0.666f - 0.5f));
-        }
-
-        float ratioOfHalf = satisfactionRatio / 0.5f;
-        return Mathf.Max(0.01f, 0.05f * ratioOfHalf * ratioOfHalf * ratioOfHalf);
-    }
-
     private void LogDeficit(float demand, float missing)
     {
         if (missing <= Tolerance || !EnergyManager.LogsEnabled || PowerTickManager.Instance.CurrentTickCount % 10 != 0) return;
-        Debug.Log($"[EnergyNetwork Deficit] Efficiency: {Efficiency:F2} | Supply: {demand - missing:F2} / {demand:F2} | Machines: {_machines.Count}");
+        Debug.Log($"[EnergyNetwork Deficit] Supply: {demand - missing:F2} / {demand:F2} | Machines: {_machines.Count}");
     }
 }

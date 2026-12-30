@@ -7,6 +7,7 @@ using UnityEngine;
 /// Manages the crafting system, centralizing the crafting state and visuals.
 /// The player selects balls in craft mode. When the mode ends, a selection that matches a recipe becomes a running craft,
 /// which owns its balls until the result appears. Any other selection flashes red, then its balls are free again.
+/// The player can also select one machine and one ball: when the mode ends, the ball improves the machine.
 /// </summary>
 public class CraftingManager : MonoBehaviour
 {
@@ -65,6 +66,8 @@ public class CraftingManager : MonoBehaviour
     }
 
     private readonly List<BallEntity> _selectedBalls = new List<BallEntity>();
+    private MachineEntity _selectedMachine;
+    private HeldObjectWatcher _machineWatcher;
     private readonly List<RunningCraft> _runningCrafts = new List<RunningCraft>();
     private readonly Dictionary<BallEntity, HeldObjectWatcher> _lockedBalls = new Dictionary<BallEntity, HeldObjectWatcher>();
     private List<CraftArc> _activeLines = new List<CraftArc>();
@@ -76,7 +79,7 @@ public class CraftingManager : MonoBehaviour
     private Color _initialDiscColor;
     private Tween _discRadiusTween;
     private GameObject _additionalPreviewInstance;
-    private readonly Dictionary<BallEntity, GameObject> _selectionFeedbacks = new Dictionary<BallEntity, GameObject>();
+    private readonly Dictionary<Component, GameObject> _selectionFeedbacks = new Dictionary<Component, GameObject>();
 
     [Header("Orbit Preview Settings")]
     [SerializeField] private float _previewOrbitRadius = 1.2f;
@@ -98,6 +101,11 @@ public class CraftingManager : MonoBehaviour
     /// Gets whether the craft mode is on, where the player selects balls.
     /// </summary>
     public bool IsCrafting => _isCrafting;
+
+    private bool HasSelection => _selectedBalls.Count > 0 || _selectedMachine != null;
+
+    // The ball that would improve the selected machine if the mode ended now
+    private BallEntity UpgradeBall => _selectedMachine != null && _selectedBalls.Count == 1 && _selectedMachine.CanUpgradeWith(_selectedBalls[0]) ? _selectedBalls[0] : null;
 
     /// <summary>
     /// Tells if a ball is in the current selection. A ball already taken by a running craft is not.
@@ -135,7 +143,7 @@ public class CraftingManager : MonoBehaviour
         {
             CancelCraft(_runningCrafts[0]);
         }
-        if (_selectedBalls.Count > 0) ClearSelection();
+        if (HasSelection) ClearSelection();
         _isCrafting = false;
     }
 
@@ -154,7 +162,7 @@ public class CraftingManager : MonoBehaviour
         _isCrafting = true;
 
         // A failed selection may still flash red: free its balls now
-        if (_selectedBalls.Count > 0) ClearSelection();
+        if (HasSelection) ClearSelection();
 
         GameCursor.Instance?.SetMode(CursorMode.Craft);
     }
@@ -168,7 +176,11 @@ public class CraftingManager : MonoBehaviour
         {
             ExecuteCraft();
         }
-        else if (_selectedBalls.Count > 0)
+        else if (UpgradeBall != null)
+        {
+            ExecuteUpgrade();
+        }
+        else if (HasSelection)
         {
             FailCraft();
         }
@@ -198,14 +210,22 @@ public class CraftingManager : MonoBehaviour
 
     private void UpdateDynamicCenter()
     {
-        if (_selectedBalls.Count == 0) return;
+        if (!HasSelection) return;
 
+        // A selected machine stays in the center of the circle
         Vector2 centroid = Vector2.zero;
-        foreach (var ball in _selectedBalls)
+        if (_selectedMachine != null)
         {
-            centroid += (Vector2)ball.transform.position;
+            centroid = _selectedMachine.transform.position;
         }
-        centroid /= _selectedBalls.Count;
+        else
+        {
+            foreach (var ball in _selectedBalls)
+            {
+                centroid += (Vector2)ball.transform.position;
+            }
+            centroid /= _selectedBalls.Count;
+        }
 
         // Smoothly move the disc to the centroid
         _selectionDisc.transform.position = Vector3.Lerp(_selectionDisc.transform.position, (Vector3)centroid, Time.deltaTime * 10f);
@@ -246,7 +266,7 @@ public class CraftingManager : MonoBehaviour
         _areLinesDirty = true;
         CheckRecipes();
 
-        if (_selectedBalls.Count == 0)
+        if (!HasSelection)
         {
             ClearSelection();
         }
@@ -289,15 +309,17 @@ public class CraftingManager : MonoBehaviour
 
     /// <summary>
     /// Called from GameInputManager when a click occurs during crafting.
-    /// Handles toggling balls in/out of the crafting pool.
+    /// Handles toggling balls in/out of the crafting pool, and the machine to improve.
     /// </summary>
     public void OnClickSelection()
     {
         GameInputManager input = GameInputManager.Instance;
         BallEntity ball = input.FindClosestTarget<BallEntity>(input.GetCursorWorldPosition(), input.CursorActionRadius, _ballLayerMask);
-        if (ball == null) return;
-
-        if (_selectedBalls.Contains(ball))
+        if (ball == null)
+        {
+            ToggleMachine(input.FindClosestTarget<MachineEntity>(input.GetCursorWorldPosition(), input.CursorActionRadius, ~0));
+        }
+        else if (_selectedBalls.Contains(ball))
         {
             DeselectBall(ball);
         }
@@ -305,6 +327,69 @@ public class CraftingManager : MonoBehaviour
         {
             SelectBall(ball);
         }
+    }
+
+    /// <summary>
+    /// Puts a machine in the center of the selection, in place of another one, or takes it out.
+    /// </summary>
+    private void ToggleMachine(MachineEntity machine)
+    {
+        if (machine == null || !machine.IsUpgradable) return;
+
+        if (machine == _selectedMachine)
+        {
+            DeselectMachine();
+            return;
+        }
+
+        // Only one ball improves a machine
+        if (_selectedBalls.Count > 1 || !ReachesCircle(machine))
+        {
+            FlashRedAndShake();
+            return;
+        }
+
+        if (_selectedMachine != null) LeaveMachine();
+        _selectedMachine = machine;
+        _machineWatcher = HeldObjectWatcher.Watch(machine, DeselectMachine);
+        SpawnFeedback(machine);
+        _areLinesDirty = true;
+        CheckRecipes();
+    }
+
+    private void DeselectMachine()
+    {
+        LeaveMachine();
+        _areLinesDirty = true;
+        CheckRecipes();
+        if (!HasSelection) ClearSelection();
+    }
+
+    private void LeaveMachine()
+    {
+        _selectedMachine.ShowUpgrade(null);
+        _machineWatcher.StopWatching();
+        DespawnFeedback(_selectedMachine);
+        _selectedMachine = null;
+    }
+
+    /// <summary>
+    /// Opens the circle on the first thing the player selects. The next ones must be inside.
+    /// </summary>
+    /// <returns>False if the thing is too far.</returns>
+    private bool ReachesCircle(Component target)
+    {
+        Vector2 place = target.transform.position;
+        if (HasSelection) return Vector2.Distance(_selectionDisc.transform.position, place) <= _maxRadius;
+
+        StopDiscEffects();
+        _selectionDisc.transform.position = place;
+        _selectionDisc.gameObject.SetActive(true);
+        _selectionDisc.Radius = 0;
+
+        AnimateDiscRadius(_maxRadius, _radiusGrowthDuration, Ease.OutBack);
+        CameraController.Instance?.ZoomOn(place, _maxRadius, _zoom, _zoomDuration);
+        return true;
     }
 
     private void SelectBall(BallEntity ball)
@@ -315,27 +400,14 @@ public class CraftingManager : MonoBehaviour
         if (ball.Behavior is BlackBallBehavior black && black.EatenPoints > 0) return;
         if (ball.Behavior is BallShitBehavior shit && shit.Level > 0) return;
 
-        if (_selectedBalls.Count == 0)
+        if (!ReachesCircle(ball))
         {
-            // First ball: anchor the crafting circle
-            StopDiscEffects();
-            _selectionDisc.transform.position = ball.transform.position;
-            _selectionDisc.gameObject.SetActive(true);
-            _selectionDisc.Radius = 0;
+            FlashRedAndShake();
+            return;
+        }
 
-            AnimateDiscRadius(_maxRadius, _radiusGrowthDuration, Ease.OutBack);
-            CameraController.Instance?.ZoomOn(ball.transform.position, _maxRadius, _zoom, _zoomDuration);
-        }
-        else
-        {
-            // Check if within current dynamic radius
-            float dist = Vector2.Distance(_selectionDisc.transform.position, ball.transform.position);
-            if (dist > _maxRadius)
-            {
-                FlashRedAndShake();
-                return;
-            }
-        }
+        // Only one ball improves a machine: the new one takes the place of the other
+        if (_selectedMachine != null && _selectedBalls.Count > 0) DeselectBall(_selectedBalls[0]);
 
         ClearOrbitPreview();
         _selectedBalls.Add(ball);
@@ -346,16 +418,19 @@ public class CraftingManager : MonoBehaviour
         ball.transform.localScale = Vector3.one;
         ball.transform.DOPunchScale(Vector3.one * 0.2f, 0.2f);
 
-        // Instantiate selection feedback prefab at ball position with scale animation
-        if (_ballSelectionFeedbackPrefab != null)
-        {
-            GameObject feedback = Instantiate(_ballSelectionFeedbackPrefab, ball.transform.position, Quaternion.identity, transform);
-            feedback.transform.localScale = Vector3.zero;
-            feedback.transform.DOScale(Vector3.one, _selectionFeedbackAnimationDuration).SetEase(Ease.OutBack).SetLink(feedback);
-            _selectionFeedbacks.Add(ball, feedback);
-        }
-
+        SpawnFeedback(ball);
         CheckRecipes();
+    }
+
+    /// <summary>
+    /// Marks a selected ball or machine.
+    /// </summary>
+    private void SpawnFeedback(Component target)
+    {
+        GameObject feedback = Instantiate(_ballSelectionFeedbackPrefab, target.transform.position, Quaternion.identity, transform);
+        feedback.transform.localScale = Vector3.zero;
+        feedback.transform.DOScale(Vector3.one, _selectionFeedbackAnimationDuration).SetEase(Ease.OutBack).SetLink(feedback);
+        _selectionFeedbacks.Add(target, feedback);
     }
 
     private void FlashRedAndShake()
@@ -400,7 +475,11 @@ public class CraftingManager : MonoBehaviour
 
     private void CheckRecipes()
     {
-        _currentMatchingRecipe = _recipes.Find(recipe => recipe != null && recipe.Matches(_selectedBalls) && IsAvailable(recipe));
+        _currentMatchingRecipe = _selectedMachine != null ? null
+            : _recipes.Find(recipe => recipe != null && recipe.Matches(_selectedBalls) && IsAvailable(recipe));
+
+        // The machine itself shows what the ball would change
+        if (_selectedMachine != null) _selectedMachine.ShowUpgrade(UpgradeBall);
     }
 
     /// <summary>
@@ -483,9 +562,9 @@ public class CraftingManager : MonoBehaviour
         }
     }
 
-    private void DespawnFeedback(BallEntity ball)
+    private void DespawnFeedback(Component target)
     {
-        if (!_selectionFeedbacks.Remove(ball, out GameObject feedback)) return;
+        if (!_selectionFeedbacks.Remove(target, out GameObject feedback)) return;
 
         feedback.transform.DOKill();
         feedback.transform.DOScale(Vector3.zero, _selectionFeedbackAnimationDuration).SetEase(Ease.InBack).SetLink(feedback)
@@ -497,14 +576,17 @@ public class CraftingManager : MonoBehaviour
         if (!_areLinesDirty) return;
         _areLinesDirty = false;
 
-        // The lines make a closed ring: by selection order, or around the circle in orbit preview to prevent diagonals/crossings
+        // One line links a machine and its ball
+        List<(Component, Component)> desiredPairs = new List<(Component, Component)>();
+        if (_selectedMachine != null && _selectedBalls.Count > 0) desiredPairs.Add((_selectedMachine, _selectedBalls[0]));
+
+        // Balls alone make a closed ring: by selection order, or around the circle in orbit preview to prevent diagonals/crossings
         List<BallEntity> ring = new List<BallEntity>(_selectedBalls);
         if (_orbitBallStates.Count > 0)
         {
             ring.Sort((a, b) => _orbitBallStates[a].assignedSlotIndex.CompareTo(_orbitBallStates[b].assignedSlotIndex));
         }
 
-        List<(BallEntity, BallEntity)> desiredPairs = new List<(BallEntity, BallEntity)>();
         if (ring.Count >= 2)
         {
             for (int i = 0; i < ring.Count; i++)
@@ -523,8 +605,8 @@ public class CraftingManager : MonoBehaviour
             {
                 var pair = desiredPairs[i];
                 // Match symmetrically (interchangeable start/end) to keep line visual stability
-                if ((arc.StartBall == pair.Item1 && arc.EndBall == pair.Item2) ||
-                    (arc.StartBall == pair.Item2 && arc.EndBall == pair.Item1))
+                if ((arc.From == pair.Item1 && arc.To == pair.Item2) ||
+                    (arc.From == pair.Item2 && arc.To == pair.Item1))
                 {
                     stillDesired = true;
                     linesToKeep.Add(arc);
@@ -599,6 +681,18 @@ public class CraftingManager : MonoBehaviour
     }
 
     /// <summary>
+    /// Gives the selected ball to the selected machine, which plays its own animation.
+    /// </summary>
+    private void ExecuteUpgrade()
+    {
+        MachineEntity machine = _selectedMachine;
+        BallEntity ball = UpgradeBall;
+        GameInputManager.Instance?.ForceDrop(ball);
+        ClearSelection();
+        machine.Upgrade(ball);
+    }
+
+    /// <summary>
     /// Consumes the balls of a craft and spawns its result.
     /// </summary>
     private void CompleteCraft(RunningCraft craft)
@@ -653,6 +747,7 @@ public class CraftingManager : MonoBehaviour
         ClearOrbitPreview();
         ClearLines();
         DestroyPreview();
+        if (_selectedMachine != null) LeaveMachine();
 
         foreach (var ball in _selectedBalls)
         {
@@ -667,12 +762,14 @@ public class CraftingManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Determines if the start ball should be treated as the anchor for the craft line animation.
+    /// Determines if the start of a craft line should be treated as the anchor of its animation. The machine of an upgrade always is.
     /// </summary>
-    public bool DetermineAnchorOnStart(BallEntity startBall, BallEntity endBall)
+    public bool DetermineAnchorOnStart(Component start, Component end)
     {
-        int startIndex = _selectedBalls.IndexOf(startBall);
-        int endIndex = _selectedBalls.IndexOf(endBall);
+        if (start is MachineEntity) return true;
+
+        int startIndex = _selectedBalls.IndexOf((BallEntity)start);
+        int endIndex = _selectedBalls.IndexOf(end as BallEntity);
 
         // The ball that stays selected holds the line. When both do, it is the one selected first.
         return endIndex < 0 || (startIndex >= 0 && startIndex < endIndex);

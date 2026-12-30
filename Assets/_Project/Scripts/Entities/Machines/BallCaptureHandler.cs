@@ -6,6 +6,9 @@ using UnityEngine;
 /// </summary>
 public class BallCaptureHandler : MonoBehaviour
 {
+    // The new ball opens on its way out, just after its slide
+    private const float BirthDuration = 0.3f;
+
     // Way out of the machine
     private const float EjectionDistance = 1.2f;
     private const float EjectionDuration = 0.15f;
@@ -22,9 +25,6 @@ public class BallCaptureHandler : MonoBehaviour
     private BallEntity _capturedBall;
     private Vector3 _localHoldPosition; // In the space of the machine: something can push it while it holds a ball
     private Collider2D[] _machineColliders;
-
-    // Animation of the ball being turned into another one. It belongs to that ball and ends with it
-    private Tween _transformTween;
 
     /// <summary>
     /// The ball held by the machine. Becomes null by itself if the ball leaves the scene.
@@ -43,9 +43,9 @@ public class BallCaptureHandler : MonoBehaviour
     public bool IsCentering { get; private set; }
 
     /// <summary>
-    /// True while the captured ball is being turned into another one.
+    /// True if a ball is in its place, ready for the machine.
     /// </summary>
-    public bool IsTransforming => _transformTween.IsActive();
+    public bool HoldsBall => CapturedBall != null && !IsCentering;
 
     /// <summary>
     /// Side the ball came from, seen from the place where the machine holds it. The ball leaves on the other side.
@@ -63,6 +63,7 @@ public class BallCaptureHandler : MonoBehaviour
     /// Attempts to capture a ball. Locks its physics and tweens its position to the target.
     /// Refuses a ball that something else already moves (craft, bumper, other machine), and any ball while this component is off.
     /// </summary>
+    /// <param name="onComplete">Called once the ball is in its place.</param>
     public bool Capture(BallEntity ball, Vector3 targetPosition, System.Action onComplete = null)
     {
         if (!enabled || CapturedBall != null || ball == null || ball.IsProcessing || ball.IsUnmovable) return false;
@@ -122,7 +123,7 @@ public class BallCaptureHandler : MonoBehaviour
     }
 
     /// <summary>
-    /// Releases the captured ball without transforming it (resets it to original state).
+    /// Gives the captured ball back to the game, in its original state.
     /// </summary>
     public void ReleaseCapturedBall()
     {
@@ -144,7 +145,7 @@ public class BallCaptureHandler : MonoBehaviour
     }
 
     /// <summary>
-    /// Ejects the currently captured ball in the opposite direction without transforming it.
+    /// Ejects the captured ball on the other side of its entry.
     /// </summary>
     public void EjectCapturedBall(float ejectionForce)
     {
@@ -156,41 +157,19 @@ public class BallCaptureHandler : MonoBehaviour
     }
 
     /// <summary>
-    /// Turns the captured ball into another one: it shrinks, the new ball is born in its place and leaves the machine.
+    /// Makes a new ball, which is born on its way out of the machine.
     /// </summary>
-    /// <param name="newData">Type of the new ball.</param>
-    /// <param name="duration">Time before the new ball leaves.</param>
-    /// <param name="exitDirection">Where the new ball goes.</param>
-    /// <param name="ejectionForce">Speed of the new ball once it is out.</param>
-    /// <param name="onEjected">Called at the end, with the new ball.</param>
-    public void TransformCapturedBall(BallDataSO newData, float duration, Vector2 exitDirection, float ejectionForce, System.Action<BallEntity> onEjected = null)
+    /// <param name="place">Where the ball starts.</param>
+    /// <param name="direction">Where it goes.</param>
+    /// <param name="ejectionForce">Its speed once it is out.</param>
+    public void EjectNew(BallDataSO data, Vector3 place, Vector2 direction, float ejectionForce)
     {
-        BallEntity oldBall = CapturedBall;
+        BallEntity ball = BallPoolManager.Instance.SpawnBall(data, place);
+        if (ball == null) return;
 
-        // Sequence: Scale down the old ball, swap it with the new ball, let it appear, then eject it!
-        Sequence shrinkSeq = DOTween.Sequence().SetTarget(oldBall);
-        _transformTween = shrinkSeq;
-
-        // Squeeze/squash slightly, then shrink to 0
-        shrinkSeq.Append(oldBall.transform.DOScale(new Vector3(1.2f, 0.8f, 1f), duration * 0.2f).SetEase(Ease.OutQuad));
-        shrinkSeq.Append(oldBall.transform.DOScale(Vector3.zero, duration * 0.3f).SetEase(Ease.InBack));
-
-        shrinkSeq.OnComplete(() =>
-        {
-            // Release the old ball to the pool: the handler lets it go and can capture again
-            BallPoolManager.Instance.ReleaseBall(oldBall);
-
-            // Capture the new ball instantly (which locks it and disables collider)
-            BallEntity newBall = BallPoolManager.Instance.SpawnBall(newData, HoldPosition);
-            Capture(newBall, HoldPosition);
-
-            _transformTween = newBall.Appear(duration * 0.5f).OnComplete(() =>
-            {
-                ClearReference();
-                Eject(newBall, exitDirection, ejectionForce);
-                onEjected?.Invoke(newBall);
-            });
-        });
+        ball.Lock();
+        ball.Appear(BirthDuration);
+        Eject(ball, direction, ejectionForce);
     }
 
     /// <summary>
@@ -198,26 +177,30 @@ public class BallCaptureHandler : MonoBehaviour
     /// The ball carries the whole ejection: it goes on if the machine disappears.
     /// It leaves on the other side if a wall of the zone is in the way.
     /// </summary>
-    public void Eject(BallEntity ball, Vector2 direction, float ejectionForce)
+    /// <param name="delay">Time the ball still waits in the machine, in seconds.</param>
+    public void Eject(BallEntity ball, Vector2 direction, float ejectionForce, float delay = 0f)
     {
+        Vector3 start = ball.transform.position;
+
         // The ball goes through the walls of the machine
         ball.Collider.enabled = true;
         foreach (Collider2D machineCollider in _machineColliders)
         {
-            ball.IgnoreCollisionFor(machineCollider, EjectionDuration + _disableCollisionDuration);
+            ball.IgnoreCollisionFor(machineCollider, delay + EjectionDuration + _disableCollisionDuration);
         }
 
-        Vector3 exit = HoldPosition + (Vector3)direction * EjectionDistance;
+        Vector3 exit = start + (Vector3)direction * EjectionDistance;
         GameZone zone = GameZone.Instance;
         if (zone != null && zone.Clamp(exit, ball.ColliderRadius) != exit)
         {
             direction = -direction;
-            exit = zone.Clamp(HoldPosition + (Vector3)direction * EjectionDistance, ball.ColliderRadius);
+            exit = zone.Clamp(start + (Vector3)direction * EjectionDistance, ball.ColliderRadius);
         }
 
         // Tween to exit position smoothly
         ball.transform.DOMove(exit, EjectionDuration)
             .SetEase(Ease.OutQuad)
+            .SetDelay(delay)
             .OnComplete(() =>
             {
                 ball.Throw(direction * ejectionForce);

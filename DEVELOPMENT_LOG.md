@@ -13,6 +13,40 @@
 
 
 
+## [2026-12-30] - Le temps, la perle verte et les Bumpers de couleur
+**Date** : 2026-12-30
+
+### 1. Une seule horloge (`PowerTickManager`)
+- 4 ticks font un temps, 4 temps font une mesure (90 BPM). Une machine chargée frappe une fois par mesure, sur le temps 1.
+- `BeatMachine` porte tout ce qui est commun : elle s'arme avant le temps, frappe et paie pile dessus. Le point fort de l'animation tombe donc toujours sur le temps. `GridMachine` y ajoute le courant.
+- Les animations viennent de l'horloge, plus des Animators : ceux de la rouge, de la bleue et du Clicker sont retirés.
+- S'il manque de l'énergie, la machine saute des mesures. Elle ne ralentit plus (`Efficiency` est retiré).
+- Équilibrage : une charge pleine paie une frappe, et se remplit en une mesure. Coûts : rouge et Clicker 8, bleue et Presse 16, centrifugeuse et accélérateur 32.
+
+### 2. La perle verte (`BeatPearl`)
+- Une boule verte approchée d'une machine y tombe et devient une perle sur sa jauge. Sa place dit le temps de la frappe : 1 en haut, 2 à droite, 3 en bas, 4 à gauche. Elle décale la frappe, elle ne l'accélère pas.
+- Au repos on ne voit qu'un petit point. La souris sur la machine montre les quatre places, Alt les montre partout. On clique une place, on glisse la perle, ou on l'arrache pour reprendre la boule.
+- Sans objet pour le générateur, le MultiSelector, le flipper et le Shop. Dans l'accélérateur, la première verte approchée à la main reste le moteur, la deuxième devient la perle.
+
+### 3. La jauge en quatre quarts (`BeatGauge`)
+- Un shader dessine un quart par temps. L'ancienne charge est balayée pendant que la nouvelle la suit : plus de retour en arrière.
+- Le clignotement des lignes à court d'énergie venait des câbles : ils donnent maintenant ce qu'ils viennent de recevoir.
+- La Presse n'a plus quatre petites boîtes, mais une seule jauge répartie sur les quatre mâchoires.
+
+### 4. La Presse mord
+- Elle écrase une boule rouge par temps, puis claque sur son temps à elle.
+
+### 5. Améliorer une machine en mode craft (`CraftingManager`)
+- Une machine et une boule : Bumper + n'importe quelle boule donne sa couleur au Bumper, qui ne pousse plus que cette boule. Machine + verte donne la perle.
+- La même couleur une deuxième fois rend les deux boules. Une autre couleur rend l'ancienne.
+- La FirstBall ne colore pas : il n'y en a qu'une.
+- La sauvegarde garde la perle et la couleur.
+
+### 6. Scène d'essai (`Scenes/TestTempo.unity`)
+- Petites chaînes prêtes à regarder (avant et après les perles, la file, le rendez-vous, le tri, la recette, les Bumpers) et un coin libre avec des machines et des boules. Pas de SaveManager : la sauvegarde du joueur n'est pas touchée.
+
+---
+
 ## [2026-12-30] - Shop : boules violette et noire
 **Date** : 2026-12-30
 

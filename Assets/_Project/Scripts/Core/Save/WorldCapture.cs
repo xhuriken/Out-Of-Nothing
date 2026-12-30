@@ -129,7 +129,9 @@ public static class WorldCapture
                 motorUses = machine is AcceleratorMachine accelerator ? accelerator.MotorUses : 0,
                 testBallId = machine is RedMaterialisatorMachine spawner && spawner.TestBall != null ? spawner.TestBall.id : laser != null && laser.StoredData != null ? laser.StoredData.id : string.Empty,
                 isLit = sun != null && sun.IsLit,
-                powerOffset = sun != null ? sun.PowerOffset : 0f
+                powerOffset = sun != null ? sun.PowerOffset : 0f,
+                pearlBeat = machine is BeatMachine player ? player.PearlBeat : 0,
+                filterBallId = machine is BumperMachine bumper && bumper.Filter != null ? bumper.Filter.id : string.Empty
             });
         }
     }

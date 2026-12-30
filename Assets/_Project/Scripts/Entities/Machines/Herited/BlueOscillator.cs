@@ -1,11 +1,11 @@
 using UnityEngine;
 
 /// <summary>
-/// Machine that captures a Red ball and converts it into a Blue ball, then ejects it.
+/// Machine that captures a Red ball and turns it into a Blue ball on its beat.
 /// Any other ball comes out as a BallShit.
 /// </summary>
 [RequireComponent(typeof(BallCaptureHandler))]
-public class BlueOscillator : MachineEntity, IEnergyConsumer
+public class BlueOscillator : GridMachine
 {
     [Header("Oscillator Settings")]
     [SerializeField] private BallDataSO _redBallData;
@@ -13,117 +13,65 @@ public class BlueOscillator : MachineEntity, IEnergyConsumer
     [SerializeField]
     [Tooltip("What comes out when a ball is not the right one.")]
     private BallDataSO _ballShitData;
-    [SerializeField] private Transform _targetCenterTransform;
     [SerializeField] private float _ejectionForce = 6.0f;
-    [SerializeField] private float _transformationDuration = 1.0f;
 
-    [Header("Animation Settings")]
-    [SerializeField] private Animator _animator;
-    [SerializeField] private string _convertTriggerName = "Convert";
-    [SerializeField] private float _animationSpeed = 1.0f;
+    [Header("Parts")]
+    [SerializeField]
+    [Tooltip("The electric points. They turn and tighten during the wind-up, and jump on the beat.")]
+    private Transform _points;
+    [SerializeField] private Transform _core;
 
-    [Header("Energy Settings")]
-    [SerializeField] private float _inputTransferSpeed = 1.0f;
-    [SerializeField] private float _consumptionPerAction = 20f;
+    // The eight points look the same after this turn
+    private const float PointsTurn = 45f;
+    private const float PointsSqueeze = 0.09f;
 
-    public override Vector3 CapturePosition => _targetCenterTransform != null ? _targetCenterTransform.position : transform.position;
-
-    public float InputTransferSpeed
-    {
-        get
-        {
-            if (CurrentEnergy >= MaxStorage - 0.0001f) return 0f;
-            return _inputTransferSpeed;
-        }
-    }
-    public float ConsumptionPerAction => _consumptionPerAction;
-    public override bool IsDemanding => true;
-
-    protected override void Awake()
-    {
-        base.Awake();
-        if (_animator == null)
-        {
-            _animator = GetComponent<Animator>();
-        }
-        if (_targetCenterTransform == null)
-        {
-            _targetCenterTransform = transform;
-        }
-    }
-
-    public override void ReleaseCapturedBall()
-    {
-        ResetAnimatorSpeed();
-        base.ReleaseCapturedBall();
-    }
-
-    private void ResetAnimatorSpeed()
-    {
-        if (_animator != null)
-        {
-            _animator.speed = 1f;
-        }
-    }
-
-    public override bool OnDragStart()
-    {
-        // Prevent drag if we are performing a transformation
-        if (_captureHandler.IsTransforming)
-        {
-            return false;
-        }
-        return base.OnDragStart();
-    }
-
-    private void StartTransformation()
-    {
-        // Deduct energy
-        CurrentEnergy = Mathf.Max(0f, CurrentEnergy - _consumptionPerAction);
-
-        if (_animator != null && ShowsMotion)
-        {
-            _animator.speed = _animationSpeed * NetworkEfficiency;
-            _animator.SetTrigger(_convertTriggerName);
-        }
-
-        BallDataSO result = _captureHandler.CapturedBall.Data == _redBallData ? _blueBallData : _ballShitData;
-        _captureHandler.TransformCapturedBall(result, _transformationDuration / NetworkEfficiency,
-            -_captureHandler.EntryDirection, _ejectionForce, _ => ResetAnimatorSpeed());
-    }
+    protected override bool IsReady => _captureHandler.HoldsBall;
 
     public override void OnPartTriggerEnter(string partId, Collider2D collider)
     {
         if (IsBeingDragged || !_isRunning) return;
 
         // Capture only when entering the CENTER trigger
-        if (partId == "CENTER" && collider.gameObject.TryGetComponent(out BallEntity ball))
+        if (partId == "CENTER" && collider.gameObject.TryGetComponent(out BallEntity ball) && CanTake(ball))
         {
-            // It does not take its own blue balls back
-            bool isTaken = ball.Data == _redBallData || (ball.Data != _blueBallData && CanSpoil(ball));
-            if (isTaken && _captureHandler.CapturedBall == null && !_captureHandler.IsTransforming)
-            {
-                _captureHandler.Capture(ball, _targetCenterTransform.position);
-            }
+            _captureHandler.Capture(ball, CapturePosition);
         }
     }
+
+    /// <summary>
+    /// It does not take its own blue balls back.
+    /// </summary>
+    private bool CanTake(BallEntity ball) => ball.Data == _redBallData || ball.Data != _blueBallData && CanSpoil(ball);
 
     public override void OnPartTriggerStay(string partId, Collider2D collider)
     {
         OnPartTriggerEnter(partId, collider);
     }
 
-    protected override void OnTickExecuted()
+    protected override void Update()
     {
-        if (IsBeingDragged || !_isRunning) return;
+        base.Update();
+        if (IsArmed) Consume(_captureHandler.CapturedBall);
+    }
 
-        // Synchronized action check on global tick
-        if (_captureHandler.CapturedBall != null && !_captureHandler.IsTransforming && !_captureHandler.IsCentering)
-        {
-            if (CurrentEnergy >= _consumptionPerAction - 0.001f)
-            {
-                StartTransformation();
-            }
-        }
+    protected override void OnDisarmed() => GiveBack(_captureHandler.CapturedBall);
+
+    /// <summary>
+    /// The new ball takes the place of the old one, and goes on the same way.
+    /// </summary>
+    protected override void Strike()
+    {
+        BallDataSO result = _captureHandler.CapturedBall.Data == _redBallData ? _blueBallData : _ballShitData;
+
+        // The handler lets the old ball go by itself
+        BallPoolManager.Instance.ReleaseBall(_captureHandler.CapturedBall);
+        _captureHandler.EjectNew(result, CapturePosition, -_captureHandler.EntryDirection, _ejectionForce);
+    }
+
+    protected override void ShowMotion()
+    {
+        _points.localRotation = Quaternion.Euler(0f, 0f, PointsTurn * WindUp);
+        _points.localScale = Vector3.one * (1f - PointsSqueeze * (WindUp - Hit));
+        _core.localScale = Vector3.one * Pop;
     }
 }

@@ -56,7 +56,8 @@ public class GeneratorMachine : MachineEntity, IEnergyProducer
     private void ShowEnergy(float energy)
     {
         _energyRenderer.DashSpacing = 1f - Mathf.Clamp01(energy / _maxStorage);
-        float dashPeriod = _energyRenderer.DashSize + _energyRenderer.DashSpacing;
-        if (dashPeriod > 0) _energyRenderer.DashOffset = _currentDashOffset % dashPeriod;
+
+        // The offset counts in dashes, whatever their size: one whole dash later, the line looks the same
+        _energyRenderer.DashOffset = _currentDashOffset % 1f;
     }
 }

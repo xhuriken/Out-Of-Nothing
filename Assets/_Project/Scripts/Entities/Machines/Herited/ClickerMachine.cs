@@ -1,25 +1,18 @@
-using System.Collections;
 using System.Collections.Generic;
 using Shapes;
 using UnityEngine;
 
 /// <summary>
-/// Machine that captures any ball, consumes energy to click it once,
-/// and then ejects it. If the ball duplicates, it waits for mitosis
-/// and ejects the parent ball normally and the child ball downwards.
+/// Machine that captures any ball and clicks it once, on its beat.
+/// The ball leaves on the other side. If the click makes it duplicate, it splits during one beat and its child leaves downwards.
 /// A purple ball does not leave: the machine turns purple, then the ball vanishes with every ball in the circle.
 /// </summary>
 [RequireComponent(typeof(BallCaptureHandler))]
-public class ClickerMachine : MachineEntity, IEnergyConsumer
+public class ClickerMachine : GridMachine
 {
     [Header("Clicker Settings")]
-    [SerializeField] private Transform _targetCenterTransform;
     [SerializeField] private float _ejectionForce = 6.0f;
     [SerializeField] private Vector2 _localCenterOffset = new Vector2(0f, -0.2f);
-
-    [Header("Energy Settings")]
-    [SerializeField] private float _inputTransferSpeed = 0.5f;
-    [SerializeField] private float _consumptionPerAction = 10f;
 
     [Header("Teleportation")]
     [SerializeField]
@@ -29,147 +22,90 @@ public class ClickerMachine : MachineEntity, IEnergyConsumer
     [Tooltip("Grows up to the radius above before the teleportation.")]
     private Disc _teleportCircle;
 
-    [Header("Animation Settings")]
-    [SerializeField] private Animator _animator;
-    [SerializeField] private string _clickTriggerName = "Click";
-    [SerializeField] private float _animationSpeed = 1.0f;
+    [Header("Parts")]
+    [SerializeField]
+    [Tooltip("The hand that clicks. It goes up during the wind-up and hits on the beat.")]
+    private Transform _hand;
+    [SerializeField] private Transform _target;
+    [SerializeField]
+    [Tooltip("Arrow of the child ball.")]
+    private Transform _exitArrow;
 
     // Time for the two halves of a duplication to stop overlapping
     private const float SiblingIgnoreDuration = 0.5f;
 
+    private const float HandRise = 0.18f;
+    private const float HandDrop = 0.42f;
+    private const float TargetSqueeze = 0.1f;
+    private const float TargetReturn = 0.3f;
+    private const float ArrowPush = 0.1f;
+    private const float ArrowDuration = 0.35f;
+
+    // The player needs time to see the circle grow
+    private const int TeleportWindUpBeats = 2;
     private const float CircleAlpha = 0.8f;
     private const float ColorFading = 4f;
 
     // Colors of the machine, which turns purple before a teleportation
-    private readonly List<(ShapeRenderer shape, Color color)> _shapes = new List<(ShapeRenderer, Color)>();
+    private readonly List<(ShapeRenderer Shape, Color Color)> _shapes = new List<(ShapeRenderer Shape, Color Color)>();
     private Color _teleportColor;
     private float _teleportCharge;
-    private float _teleportChargeSpeed;
 
-    private bool _isProcessingAction;
+    // The ball splits: it leaves once it is whole again
+    private bool _isSplitting;
+    private float _splitTime = Mathf.NegativeInfinity;
+    private Vector3 _handRest;
+    private Vector3 _arrowRest;
 
-    public override Vector3 CapturePosition => (_targetCenterTransform != null ? _targetCenterTransform.position : transform.position) + transform.TransformDirection(_localCenterOffset);
+    public override Vector3 CapturePosition => transform.TransformPoint(_localCenterOffset);
 
-    public float InputTransferSpeed
-    {
-        get
-        {
-            if (CurrentEnergy >= MaxStorage - 0.0001f) return 0f;
-            return _inputTransferSpeed;
-        }
-    }
-    public float ConsumptionPerAction => _consumptionPerAction;
-    public override bool IsDemanding => true;
+    protected override bool IsReady => _captureHandler.HoldsBall && !_isSplitting;
+    protected override int WindUpBeats => HoldsPurple ? TeleportWindUpBeats : base.WindUpBeats;
+
+    private bool HoldsPurple => _captureHandler.CapturedBall != null && _captureHandler.CapturedBall.Behavior is PurpleBallBehavior;
 
     protected override void Awake()
     {
         base.Awake();
-        if (_targetCenterTransform == null)
-        {
-            _targetCenterTransform = transform;
-        }
-        if (_animator == null)
-        {
-            _animator = GetComponent<Animator>();
-        }
+        _handRest = _hand.localPosition;
+        _arrowRest = _exitArrow.localPosition;
 
-        // Its black parts stay black, and the gauge has its own colors
+        // Its black parts stay black
         foreach (ShapeRenderer shape in GetComponentsInChildren<ShapeRenderer>())
         {
-            if (shape == _teleportCircle || shape.Color.maxColorComponent < 0.05f || shape.TryGetComponent(out EnergyGauge _)) continue;
-            _shapes.Add((shape, shape.Color));
+            if (shape != _teleportCircle && shape.Color.maxColorComponent >= 0.05f) _shapes.Add((shape, shape.Color));
         }
-    }
-
-    private void Update()
-    {
-        // Back to normal when nothing is about to leave
-        float speed = _teleportChargeSpeed > 0f ? _teleportChargeSpeed : -ColorFading;
-        float charge = Mathf.Clamp01(_teleportCharge + speed * Time.deltaTime);
-        if (charge == _teleportCharge) return;
-
-        _teleportCharge = charge;
-        foreach ((ShapeRenderer shape, Color color) in _shapes)
-        {
-            shape.Color = Color.Lerp(color, _teleportColor * color.maxColorComponent, charge);
-        }
-
-        // The circle grows with the charge, and fades at full size once the balls are gone
-        _teleportCircle.gameObject.SetActive(charge > 0f);
-        _teleportCircle.Radius = speed > 0f ? _teleportRadius * Mathf.Sqrt(charge) : _teleportRadius;
-        Color circleColor = _teleportColor;
-        circleColor.a = CircleAlpha * charge;
-        _teleportCircle.Color = circleColor;
-    }
-
-    protected override void OnDisable()
-    {
-        StopAction();
-        base.OnDisable();
     }
 
     public override void ReleaseCapturedBall()
     {
-        StopAction();
+        _isSplitting = false;
         base.ReleaseCapturedBall();
-    }
-
-    private void StopAction()
-    {
-        StopAllCoroutines();
-        EndAction();
-    }
-
-    private void EndAction()
-    {
-        if (_animator != null)
-        {
-            _animator.speed = 1f; // Reset animator speed
-        }
-
-        _isProcessingAction = false;
-        _teleportChargeSpeed = 0f;
     }
 
     public override bool OnDragStart()
     {
-        // Prevent drag only if we are processing the click animation/action
-        if (_isProcessingAction)
-        {
-            return false;
-        }
-        return base.OnDragStart();
+        // A ball that splits is too fragile to be let go
+        return !_isSplitting && base.OnDragStart();
     }
 
     public override void OnPartTriggerEnter(string partId, Collider2D collider)
     {
         if (IsBeingDragged || !_isRunning) return;
+        if (partId != "CENTER" || !collider.gameObject.TryGetComponent(out BallEntity ball)) return;
 
-        // Capture any BallEntity when entering the CENTER trigger
-        if (partId == "CENTER" && collider.gameObject.TryGetComponent(out BallEntity ball))
+        // The yellow balls are the cables of the machine. The green one in the hand comes to be its pearl
+        if (ball.Behavior is YellowBallBehavior || ball.IsBeingDragged && CanTakeByHand(ball)) return;
+
+        // Only allow entry from the local left/right sides (angle <= 45 degrees from local X-axis)
+        Vector2 offset = ball.transform.position - CapturePosition;
+        if (offset.magnitude > 0.1f)
         {
-            // Forbid Yellow Balls
-            if ((ball.Data != null && ball.Data.id == "YellowBall") || ball.Behavior is YellowBallBehavior)
-            {
-                return;
-            }
-
-            // Only allow entry from the local left/right sides (angle <= 45 degrees from local X-axis)
-            Vector2 offset = (Vector2)ball.transform.position - (Vector2)CapturePosition;
-            if (offset.magnitude > 0.1f)
-            {
-                Vector2 localOffset = transform.InverseTransformDirection(offset);
-                if (Mathf.Abs(localOffset.x) < Mathf.Abs(localOffset.y))
-                {
-                    return;
-                }
-            }
-
-            if (_captureHandler.CapturedBall == null && !_isProcessingAction)
-            {
-                _captureHandler.Capture(ball, CapturePosition);
-            }
+            Vector2 localOffset = transform.InverseTransformDirection(offset);
+            if (Mathf.Abs(localOffset.x) < Mathf.Abs(localOffset.y)) return;
         }
+
+        _captureHandler.Capture(ball, CapturePosition);
     }
 
     public override void OnPartTriggerStay(string partId, Collider2D collider)
@@ -177,90 +113,74 @@ public class ClickerMachine : MachineEntity, IEnergyConsumer
         OnPartTriggerEnter(partId, collider);
     }
 
-    protected override void OnTickExecuted()
+    /// <summary>
+    /// Clicks the ball. It leaves at once, or after its duplication.
+    /// </summary>
+    protected override void Strike()
     {
-        if (IsBeingDragged || !_isRunning) return;
-
-        // Action check on global tick when a ball is captured
-        if (_captureHandler.CapturedBall != null && !_isProcessingAction && !_captureHandler.IsCentering)
+        BallEntity ball = _captureHandler.CapturedBall;
+        if (!ball.CountClick())
         {
-            if (CurrentEnergy >= _consumptionPerAction - 0.0001f)
-            {
-                StartAction();
-            }
+            SendBall();
+            return;
         }
+
+        // The split takes exactly one beat: the two balls leave on the next one
+        Vector2 childDirection = -transform.up;
+        float speed = ball.DuplicationDuration / PowerTickManager.Instance.BeatDuration;
+        _isSplitting = ball.DuplicateInMachine(childDirection, speed, child => EjectChild(child, childDirection));
+
+        // The ball ended its life
+        if (!_isSplitting) _captureHandler.ClearReference();
     }
 
-    private void StartAction()
+    protected override void Update()
     {
-        // Deduct energy
-        CurrentEnergy = Mathf.Max(0f, CurrentEnergy - _consumptionPerAction);
+        base.Update();
+        ShowTeleportation();
+        if (!_isSplitting || _captureHandler.CapturedBall != null && _captureHandler.CapturedBall.IsDuplicating) return;
 
-        _isProcessingAction = true;
-        StartCoroutine(PerformClickerSequence(_captureHandler.CapturedBall));
-    }
-
-    private IEnumerator PerformClickerSequence(BallEntity ball)
-    {
-        yield return ClickAndEject(ball);
-        EndAction();
+        _isSplitting = false;
+        SendBall();
     }
 
     /// <summary>
-    /// Clicks the captured ball once and ejects it, with its child if it duplicates.
-    /// Stops there if the ball leaves the machine in the meantime.
+    /// The ball leaves on the other side of its entry. A purple one vanishes with the balls around.
     /// </summary>
-    private IEnumerator ClickAndEject(BallEntity ball)
+    private void SendBall()
     {
-        float efficiency = NetworkEfficiency;
-
-        var purple = ball.Behavior as PurpleBallBehavior;
-
-        // 1. Wait 1 second after entering and centering before the click happens, scaled by efficiency.
-        // Not for a purple ball: its teleportation has a second of its own
-        if (purple == null) yield return new WaitForSeconds(1.0f / efficiency);
-        if (_captureHandler.CapturedBall != ball) yield break;
-
-        if (_animator != null && ShowsMotion)
-        {
-            _animator.speed = efficiency * _animationSpeed;
-            _animator.SetTrigger(_clickTriggerName);
-        }
-
-        bool mustDuplicate = ball.CountClick();
-        if (purple != null)
-        {
-            _teleportColor = ball.Data.color;
-            _teleportChargeSpeed = efficiency;
-        }
-
-        // 2. Wait 1 second after clicking before duplicating or ejecting, scaled by efficiency
-        yield return new WaitForSeconds(1.0f / efficiency);
-        if (_captureHandler.CapturedBall != ball) yield break;
-
-        if (mustDuplicate)
-        {
-            // Expel child ball downwards
-            Vector2 childDirection = -transform.up;
-            if (!ball.DuplicateInMachine(childDirection, efficiency, child => EjectChild(child, childDirection)))
-            {
-                _captureHandler.ClearReference();
-                yield break;
-            }
-
-            while (ball.IsDuplicating) yield return null;
-            if (_captureHandler.CapturedBall != ball) yield break;
-        }
-
-        if (purple != null)
+        BallEntity ball = _captureHandler.CapturedBall;
+        if (ball != null && ball.Behavior is PurpleBallBehavior purple)
         {
             _captureHandler.ClearReference();
             purple.Travel(ball, CapturePosition, _teleportRadius);
-            yield break;
+            return;
+        }
+        _captureHandler.EjectCapturedBall(_ejectionForce);
+    }
+
+    /// <summary>
+    /// The machine turns purple during the wind-up of a teleportation, then takes its colors back.
+    /// </summary>
+    private void ShowTeleportation()
+    {
+        bool isCharging = IsArmed && HoldsPurple;
+        float charge = isCharging ? ArmProgress : Mathf.MoveTowards(_teleportCharge, 0f, ColorFading * Time.deltaTime);
+        if (charge == _teleportCharge) return;
+
+        _teleportCharge = charge;
+        if (isCharging) _teleportColor = _captureHandler.CapturedBall.Data.color;
+        foreach ((ShapeRenderer shape, Color color) in _shapes)
+        {
+            shape.Color = Color.Lerp(color, _teleportColor * color.maxColorComponent, charge);
         }
 
-        // Expel parent ball in opposite direction of entry
-        _captureHandler.EjectCapturedBall(_ejectionForce);
+        // The circle grows with the charge, and fades at full size once the balls are gone
+        _teleportCircle.gameObject.SetActive(charge > 0f);
+        _teleportCircle.Radius = isCharging ? _teleportRadius * Mathf.Sqrt(charge) : _teleportRadius;
+        Color circleColor = _teleportColor;
+        circleColor.a = CircleAlpha * charge;
+        _teleportCircle.Color = circleColor;
     }
 
     /// <summary>
@@ -276,6 +196,14 @@ public class ClickerMachine : MachineEntity, IEnergyConsumer
             child.IgnoreCollisionFor(parent.Collider, SiblingIgnoreDuration);
         }
 
+        _splitTime = Time.time;
         _captureHandler.Eject(child, direction, _ejectionForce);
+    }
+
+    protected override void ShowMotion()
+    {
+        _hand.localPosition = _handRest + Vector3.up * (HandRise * WindUp - HandDrop * Hit);
+        _target.localScale = Vector3.one * (1f - TargetSqueeze * Hit + TargetSqueeze * Fall(TimeSinceStrike, TargetReturn));
+        _exitArrow.localPosition = _arrowRest + Vector3.down * (ArrowPush * Fall(Time.time - _splitTime, ArrowDuration));
     }
 }

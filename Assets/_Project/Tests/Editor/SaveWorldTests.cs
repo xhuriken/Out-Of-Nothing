@@ -159,7 +159,7 @@ public class SaveWorldTests
         return BallPoolManager.Instance.SpawnBall(SaveManagerPrefabTests.ReadList<BallDataSO>("_ballDataList").Find(type => type.id == id), position);
     }
 
-    private static WorldRestorer NewRestorer()
+    public static WorldRestorer NewRestorer()
     {
         return new WorldRestorer(
             SaveManagerPrefabTests.ReadList<BallDataSO>("_ballDataList"),

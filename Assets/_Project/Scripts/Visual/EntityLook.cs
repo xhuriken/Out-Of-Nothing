@@ -41,6 +41,7 @@ public class EntityLook : MonoBehaviour
     [SerializeField, HideInInspector] private Renderer _ground;
     [SerializeField, HideInInspector] private Bounds _bounds;
     [SerializeField, HideInInspector] private ShapeRenderer[] _shapes;
+    [SerializeField, HideInInspector] private BeatGauge[] _gauges;
     [SerializeField, HideInInspector] private TMP_Text[] _texts;
     [SerializeField, HideInInspector] private List<GameObject> _farParts = new List<GameObject>();
     [SerializeField, HideInInspector] private List<Glow> _glows = new List<Glow>();
@@ -94,7 +95,7 @@ public class EntityLook : MonoBehaviour
     }
 
     /// <summary>
-    /// Changes every color of the shapes and of the texts. It always starts from the colors of the prefab.
+    /// Changes every color of the shapes, of the gauges and of the texts. It always starts from the colors of the prefab.
     /// </summary>
     public void Paint(Func<Color, Color> change)
     {
@@ -107,6 +108,7 @@ public class EntityLook : MonoBehaviour
             if (_shapes[i] is Disc { ColorMode: Disc.DiscColorMode.Radial } ball) ball.ColorOuter = change(((Disc)source).ColorOuter);
         }
 
+        for (int i = 0; i < _gauges.Length; i++) _gauges[i].Color = change(_template._gauges[i].Color);
         for (int i = 0; i < _texts.Length; i++) _texts[i].color = change(_template._texts[i].color);
     }
 
@@ -173,6 +175,7 @@ public class EntityLook : MonoBehaviour
         }
 
         _shapes = body.GetComponentsInChildren<ShapeRenderer>(true);
+        _gauges = body.GetComponentsInChildren<BeatGauge>(true);
         _texts = body.GetComponentsInChildren<TMP_Text>(true);
         Measure();
         foreach (SpriteRenderer sprite in body.GetComponentsInChildren<SpriteRenderer>(true)) AddGlow(sprite);
@@ -270,7 +273,7 @@ public class EntityLook : MonoBehaviour
 
     private static bool IsVisual(Component component)
     {
-        return component is Transform or MeshFilter or MeshRenderer or SpriteRenderer or ShapeRenderer or RainbowColorCycle
+        return component is Transform or MeshFilter or MeshRenderer or SpriteRenderer or ShapeRenderer or RainbowColorCycle or BeatGauge
             or Canvas or CanvasRenderer or TMP_Text;
     }
 
