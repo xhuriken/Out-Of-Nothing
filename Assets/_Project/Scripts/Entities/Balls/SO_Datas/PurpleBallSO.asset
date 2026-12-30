@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: PurpleBallSO
   m_EditorClassIdentifier: Assembly-CSharp::BallDataSO
   id: PurpleBall
-  clicksRequiredForDuplication: 5
+  clicksRequiredForDuplication: 7
   clickCooldown: 0.1
   color: {r: 0.62, g: 0.2, b: 1, a: 1}
   radius: 0.3
-  pointValue: 6
+  pointValue: 12
   prefab: {fileID: 6514994737505783898, guid: f251aee5955f45e29ab86a896815252a, type: 3}

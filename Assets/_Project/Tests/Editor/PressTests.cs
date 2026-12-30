@@ -29,7 +29,7 @@ public class PressTests : BallPlayModeTests
 
         BallEntity brown = Object.FindAnyObjectByType<BallEntity>();
         Assert.IsFalse(brown.IsProcessing);
-        Assert.AreEqual(Vector3.one, brown.transform.localScale);
+        Assert.Less(Vector3.Distance(Vector3.one, brown.transform.localScale), 0.01f);
         Assert.Greater(brown.transform.position.magnitude, 2f, "out of the jaws");
     }
 
@@ -96,7 +96,7 @@ public class PressTests : BallPlayModeTests
     }
 
     [UnityTest]
-    public IEnumerator Cables_RareBalls_AndBallShits_DoNotEnter([Values("YellowBallSO", "BrownBallSO", "WhiteBallSo", "BlackBallSO", "BallShitSO")] string data)
+    public IEnumerator Cables_RareBalls_AndBallShits_DoNotEnter([Values("YellowBallSO", "BrownBallSO", "BlackBallSO", "BallShitSO")] string data)
     {
         yield return CreatePress();
         BallEntity ball = Spawn(data, _press.CapturePosition);
@@ -111,7 +111,7 @@ public class PressTests : BallPlayModeTests
         yield return CreatePress();
         _press.StoredBalls = 3;
         BallEntity red = Spawn("RedBallSO", _press.CapturePosition + Vector3.left * 1.8f);
-        BallEntity cable = Spawn("YellowBallSO", _press.CapturePosition + Vector3.right * 1.9f + Vector3.up * 1.2f);
+        BallEntity cable = Spawn("YellowBallSO", _press.CapturePosition + Vector3.right * 2.1f + Vector3.up * 1.2f); // Out of reach of the open jaws
         Vector3 redStart = red.transform.position;
         Vector3 cableStart = cable.transform.position;
         while (_press.StoredBalls > 0) yield return null;

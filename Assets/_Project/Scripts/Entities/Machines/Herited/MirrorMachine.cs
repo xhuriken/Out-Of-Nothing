@@ -40,8 +40,6 @@ public class MirrorMachine : MachineEntity
     private float _litTime = float.NegativeInfinity;
     private float _aim; // Angle asked by the player
 
-    public override bool IsDemanding => false;
-
     /// <summary>
     /// Every mirror of the game.
     /// </summary>

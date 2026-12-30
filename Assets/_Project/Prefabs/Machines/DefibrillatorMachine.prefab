@@ -211,7 +211,7 @@ MonoBehaviour:
   _freeRotationSpeed: 2
   _connectionRadius: 3.3
   _physicalRadius: 2.7
-  _maxStorage: 30
+  _maxStorage: 24
   _isRunning: 1
   _isBeingDragged: 0
   _currentEnergy: 0
@@ -228,13 +228,11 @@ MonoBehaviour:
   - {fileID: 8592524002643497133}
   _shockCount: 3
   _shockInterval: 1.4
-  _flatlineDelay: 2
   _fusionDuration: 3.4
   _birthDuration: 1.2
   _ejectionForce: 16
   _sleepDuration: 2
-  _inputTransferSpeed: 2
-  _consumptionPerAction: 10
+  _consumptionPerAction: 8
   _screen: {fileID: 1412906571782764221}
 --- !u!1 &5899803365728803339
 GameObject:

@@ -1,40 +1,77 @@
 using System.Collections.Generic;
-using UnityEngine;
 
 /// <summary>
-/// Represents a group of connected energy nodes.
-/// Handles synchronized energy distribution between producers and consumers using proportional load balancing.
+/// Represents a group of connected energy nodes, and decides where each spark goes.
+/// A spark goes to the machine that is the nearest to a generator and still has room. At the same distance, each one has its turn.
+/// The sparks no machine wants fill the cables, which give them back when the generators are not enough.
 /// </summary>
 public class EnergyNetwork
 {
     /// <summary>
-    /// Smaller amounts of energy are rounding errors, not a real flow.
+    /// Energy of one spark. The storages and the prices are multiples of it.
+    /// </summary>
+    public const float SparkEnergy = 4f;
+
+    /// <summary>
+    /// Ticks a spark takes to arrive.
+    /// </summary>
+    public const int FlightTicks = 2;
+
+    /// <summary>
+    /// Smaller amounts of energy are rounding errors.
     /// </summary>
     public const float Tolerance = 0.0001f;
 
+    /// <summary>
+    /// A node that takes sparks, and its number of links to the nearest generator.
+    /// </summary>
+    private readonly struct Taker
+    {
+        public readonly IEnergyConsumer Node;
+        public readonly int Distance;
+
+        public Taker(IEnergyConsumer node, int distance)
+        {
+            Node = node;
+            Distance = distance;
+        }
+    }
+
     private readonly List<IEnergyProducer> _generators = new List<IEnergyProducer>();
     private readonly List<IEnergyStorage> _cables = new List<IEnergyStorage>();
-    private readonly List<IEnergyConsumer> _machines = new List<IEnergyConsumer>();
+    private readonly List<Taker> _storages = new List<Taker>(); // The same nodes as the cables, as takers
+    private readonly List<Taker> _machines = new List<Taker>();
 
     /// <summary>
-    /// True when energy flows to a machine or keeps one full. The arcs are lit.
+    /// True if the network has a generator or a cable with a spark: a machine linked to it can receive energy.
     /// </summary>
-    public bool IsActive { get; private set; }
+    public bool HasProducers
+    {
+        get
+        {
+            if (_generators.Count > 0) return true;
+            foreach (IEnergyStorage cable in _cables)
+            {
+                if (cable.HasSpark) return true;
+            }
+            return false;
+        }
+    }
 
     /// <summary>
-    /// True if the network had at least one generator or a cable with energy on the last tick.
+    /// Adds a node to the network. Nodes must come in order, from the nearest to a generator to the farthest.
     /// </summary>
-    public bool HasProducers { get; private set; }
-
-    /// <summary>
-    /// Adds a node to the network. Cables must come in order, from the nearest to a generator to the farthest.
-    /// </summary>
-    public void AddNode(IEnergyNode node)
+    /// <param name="distance">Number of links to the nearest generator.</param>
+    public void AddNode(IEnergyNode node, int distance)
     {
         node.CurrentNetwork = this;
-        if (node is IEnergyStorage cable) _cables.Add(cable);
+        if (node is IEnergyStorage cable)
+        {
+            _cables.Add(cable);
+            _storages.Add(new Taker(cable, distance));
+        }
         else if (node is IEnergyProducer generator) _generators.Add(generator);
-        else if (node is IEnergyConsumer machine) _machines.Add(machine);
+        else if (node is IEnergyConsumer machine) _machines.Add(new Taker(machine, distance));
     }
 
     /// <summary>
@@ -44,102 +81,65 @@ public class EnergyNetwork
     {
         _generators.Clear();
         _cables.Clear();
+        _storages.Clear();
         _machines.Clear();
     }
 
     /// <summary>
-    /// Moves the energy of one tick. What leaves generators and cables is what enters cables and machines.
-    /// Executed synchronously by the EnergyManager when a PowerTick occurs.
+    /// Sends the sparks of this beat: first the generators, then the batteries, then one yellow ball.
+    /// They all leave on the beat, so that a strong generator feeds a machine in time like several small ones.
     /// </summary>
-    public void Distribute()
+    public void Launch(long tick, SparkFlights flights)
     {
-        HasProducers = _generators.Count > 0 || HasChargedCable();
+        if (tick % PowerTickManager.TicksPerBeat != 0) return;
 
-        // 1. What generators can give and what machines ask for
-        float supply = 0f;
-        foreach (IEnergyProducer generator in _generators) supply += GetOffer(generator);
-
-        float demand = 0f;
-        foreach (IEnergyConsumer machine in _machines) demand += GetDemand(machine);
-
-        // 2. Phase A: Fill Cables from Source (Near -> Far)
-        float source = supply;
-        foreach (IEnergyStorage cable in _cables)
+        foreach (IEnergyProducer generator in _generators)
         {
-            float pull = Mathf.Min(GetDemand(cable), source);
-            cable.LastTransfer = pull;
-            source -= pull;
+            for (int i = 0; i < generator.SparksPerBeat && generator.HasSpark; i++)
+            {
+                // When nobody wants its spark, the generator keeps it
+                IEnergyConsumer target = FindTarget(_machines) ?? FindTarget(_storages);
+                if (target == null) return;
+
+                flights.Send(generator, target, tick);
+            }
         }
 
-        // 3. Phase B: Supply Machines from remaining Source
-        float sourceToMachines = Mathf.Min(demand, source);
-        source -= sourceToMachines;
-        float missing = demand - sourceToMachines;
-
-        // 4. Phase C: Draw from Cables for Machines (Far -> Near). A cable passes on what it just received:
-        // without that, a line short of energy would feed its machines one tick out of two
-        for (int i = _cables.Count - 1; i >= 0 && missing > 0f; i--)
+        // The farthest cables empty first: the energy comes back to them last
+        bool hasSharedSpark = true;
+        for (int i = _cables.Count - 1; i >= 0; i--)
         {
-            float held = _cables[i].CurrentEnergy + _cables[i].LastTransfer;
-            float take = Mathf.Min(_cables[i].OutputTransferSpeed, held, missing);
-            _cables[i].LastTransfer -= take;
-            missing -= take;
+            IEnergyStorage cable = _cables[i];
+            if (!cable.GivesAlone && !hasSharedSpark || !cable.HasSpark) continue;
+
+            IEnergyConsumer machine = FindTarget(_machines);
+            if (machine == null) return;
+
+            flights.Send(cable, machine, tick);
+            if (!cable.GivesAlone) hasSharedSpark = false;
         }
-
-        // 5. Share between machines, then between generators (Pro-rata)
-        float machineShare = demand > 0f ? (demand - missing) / demand : 0f;
-        foreach (IEnergyConsumer machine in _machines) machine.LastTransfer = GetDemand(machine) * machineShare;
-
-        float generatorShare = supply > 0f ? (supply - source) / supply : 0f;
-        foreach (IEnergyProducer generator in _generators) generator.LastTransfer = -GetOffer(generator) * generatorShare;
-
-        IsActive = HasProducers && IsServingMachine();
-        LogDeficit(demand, missing);
-
-        // 6. Offers and demands are settled, the energy can move
-        foreach (IEnergyProducer generator in _generators) ApplyTransfer(generator);
-        foreach (IEnergyStorage cable in _cables) ApplyTransfer(cable);
-        foreach (IEnergyConsumer machine in _machines) ApplyTransfer(machine);
     }
 
-    private static float GetOffer(IEnergyProducer producer)
+    private static bool HasRoom(IEnergyConsumer node)
     {
-        return Mathf.Min(producer.OutputTransferSpeed, producer.CurrentEnergy);
+        return node.AcceptsSparks && node.CurrentEnergy + node.Port.Pending + SparkEnergy <= node.MaxStorage + Tolerance;
     }
 
-    private static float GetDemand(IEnergyConsumer consumer)
+    /// <summary>
+    /// Finds the nearest node with room for a spark. At the same distance, it is the one that has waited the longest. Null if there is none.
+    /// </summary>
+    private static IEnergyConsumer FindTarget(List<Taker> takers)
     {
-        return Mathf.Clamp(consumer.MaxStorage - consumer.CurrentEnergy, 0f, consumer.InputTransferSpeed);
-    }
-
-    private static void ApplyTransfer(IEnergyNode node)
-    {
-        if (node.LastTransfer == 0f) return;
-        node.CurrentEnergy = Mathf.Clamp(node.CurrentEnergy + node.LastTransfer, 0f, node.MaxStorage);
-    }
-
-    private bool HasChargedCable()
-    {
-        foreach (IEnergyStorage cable in _cables)
+        IEnergyConsumer target = null;
+        int distance = 0;
+        foreach (Taker taker in takers)
         {
-            if (cable.CurrentEnergy > 0.001f) return true;
-        }
-        return false;
-    }
+            if (target != null && taker.Distance > distance) break;
+            if (!HasRoom(taker.Node) || target != null && taker.Node.Port.LastTurn >= target.Port.LastTurn) continue;
 
-    private bool IsServingMachine()
-    {
-        foreach (IEnergyConsumer machine in _machines)
-        {
-            if (!machine.IsDemanding) continue;
-            if (machine.LastTransfer > Tolerance || machine.CurrentEnergy >= machine.MaxStorage - 0.001f) return true;
+            target = taker.Node;
+            distance = taker.Distance;
         }
-        return false;
-    }
-
-    private void LogDeficit(float demand, float missing)
-    {
-        if (missing <= Tolerance || !EnergyManager.LogsEnabled || PowerTickManager.Instance.CurrentTickCount % 10 != 0) return;
-        Debug.Log($"[EnergyNetwork Deficit] Supply: {demand - missing:F2} / {demand:F2} | Machines: {_machines.Count}");
+        return target;
     }
 }

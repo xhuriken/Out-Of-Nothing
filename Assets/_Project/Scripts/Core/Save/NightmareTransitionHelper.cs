@@ -128,7 +128,8 @@ public class NightmareTransitionHelper : MonoBehaviour
 
         bgImg.DOColor(Color.clear, 1.5f)
             .SetEase(Ease.OutCubic)
-            .SetUpdate(true);
+            .SetUpdate(true)
+            .SetLink(bgObj);
 
         yield return new WaitForSecondsRealtime(1.5f);
 

@@ -143,7 +143,8 @@ public class MonologueManager : MonoBehaviour
     /// </summary>
     /// <param name="text">The raw text to display.</param>
     /// <param name="exposureTime">The duration to keep the text on screen after typing finishes.</param>
-    public void TriggerMonologueDirect(string text, float exposureTime)
+    /// <param name="topic">What the line is about. See Forget.</param>
+    public void TriggerMonologueDirect(string text, float exposureTime, object topic = null)
     {
         if (monologueUI == null)
         {
@@ -151,16 +152,29 @@ public class MonologueManager : MonoBehaviour
             return;
         }
 
-        monologueUI.ShowLine(text, exposureTime);
+        monologueUI.ShowLine(text, exposureTime, topic);
     }
 
     /// <summary>
     /// Makes Nothing say a short word at once, for what cannot wait. See MonologueUI.Say.
     /// </summary>
-    public void Say(string text, float exposureTime)
+    public void Say(string text, float exposureTime, object topic = null)
     {
-        if (monologueUI != null) monologueUI.Say(text, exposureTime);
+        if (monologueUI != null) monologueUI.Say(text, exposureTime, topic);
     }
+
+    /// <summary>
+    /// Drops the lines about something that is over.
+    /// </summary>
+    public void Forget(object topic)
+    {
+        if (monologueUI != null) monologueUI.Forget(topic);
+    }
+
+    /// <summary>
+    /// Whether Nothing is writing a line, or has others to write.
+    /// </summary>
+    public bool IsSpeaking => monologueUI != null && monologueUI.IsSpeaking;
 
     // --- EVALUATION UTILITIES ---
 

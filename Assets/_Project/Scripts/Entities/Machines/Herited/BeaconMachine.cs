@@ -26,10 +26,9 @@ public class BeaconMachine : MachineEntity, IEnergyConsumer
     [SerializeField]
     [Tooltip("Weaker than the one of the purple ball: the others stop before it.")]
     private float _passengerForce = 12f;
-    [SerializeField] private float _inputTransferSpeed = 1f;
     [SerializeField]
     [Tooltip("Energy taken by each trip, whatever the distance and the number of balls.")]
-    private float _consumptionPerAction = 10f;
+    private float _consumptionPerAction = 8f;
 
     [Header("Visuals")]
     [SerializeField]
@@ -104,7 +103,6 @@ public class BeaconMachine : MachineEntity, IEnergyConsumer
     private float _waveTime = float.NegativeInfinity;
     private float _aim; // Angle asked by the player
 
-    public float InputTransferSpeed => CurrentEnergy >= MaxStorage - 0.0001f ? 0f : _inputTransferSpeed;
     public float ConsumptionPerAction => _consumptionPerAction;
 
     private bool IsReady => _isRunning && !IsBeingDragged && !IsAttracted && CurrentEnergy >= _consumptionPerAction - 0.001f;

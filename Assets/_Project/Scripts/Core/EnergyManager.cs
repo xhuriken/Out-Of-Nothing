@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Runs the electricity: on each PowerTick it updates the networks and moves the energy, on each frame it draws the arcs.
+/// Runs the electricity: on each PowerTick it updates the networks and moves the sparks, on each frame it draws the arcs.
 /// Nodes only register and unregister. Their moves are read here, and EnergyTopology says who is linked to whom.
 /// </summary>
 [DefaultExecutionOrder(-100)]
@@ -16,7 +16,7 @@ public class EnergyManager : MonoBehaviour
     [Header("Arc Settings")]
     [SerializeField] private ElectricArcs _arcPrefab;
 
-    // Time between two looks at what no node tells: the view of the camera and the state of the networks
+    // Time between two looks at what no node tells: the view of the camera and the age of the last sparks
     private const float ArcRefreshPeriod = 0.04f;
 
     // _nodes[i] is the node i of the topology
@@ -25,6 +25,7 @@ public class EnergyManager : MonoBehaviour
 
     // _networks[i] is the network i of the topology. The list only grows: networks are filled again, not replaced.
     private readonly List<EnergyNetwork> _networks = new List<EnergyNetwork>();
+    private readonly SparkFlights _flights = new SparkFlights();
 
     private ElectricLinks _links;
     private int _shownLinksVersion;
@@ -33,6 +34,9 @@ public class EnergyManager : MonoBehaviour
     // What ReadNodes() saw. The moves add up until the arcs are drawn again.
     private bool _isDragging;
     private bool _haveNodesMoved;
+
+    // Sparks left since the arcs were drawn
+    private bool _haveSparksLeft;
 
     /// <summary>
     /// True if the electricity writes its debug logs. One switch for all of its scripts.
@@ -61,12 +65,16 @@ public class EnergyManager : MonoBehaviour
 
     private void OnEnable()
     {
-        PowerTickManager.Instance.OnPostPowerTick += HandlePowerTick;
+        PowerTickManager.Instance.OnPrePowerTick += LandSparks;
+        PowerTickManager.Instance.OnPostPowerTick += LaunchSparks;
     }
 
     private void OnDisable()
     {
-        if (PowerTickManager.Instance != null) PowerTickManager.Instance.OnPostPowerTick -= HandlePowerTick;
+        if (PowerTickManager.Instance == null) return;
+
+        PowerTickManager.Instance.OnPrePowerTick -= LandSparks;
+        PowerTickManager.Instance.OnPostPowerTick -= LaunchSparks;
     }
 
     /// <summary>
@@ -74,38 +82,32 @@ public class EnergyManager : MonoBehaviour
     /// </summary>
     public void RegisterNode(IEnergyNode node)
     {
-        if (IndexOf(node) >= 0) return;
+        if (node.Port.Index >= 0) return;
 
+        node.Port.Index = _nodes.Count;
         _nodes.Add(node);
         _topology.Add(GetKind(node), node.Position, node.ConnectionRadius, node.PhysicalRadius);
         if (_enableLogs) Debug.Log($"[EnergyManager] Registered new node. Total nodes: {_nodes.Count}");
     }
 
     /// <summary>
-    /// Unregisters a node. Its arcs break at once, the networks follow on the next PowerTick.
+    /// Unregisters a node. Its arcs break at once and the sparks on their way to it are lost, the networks follow on the next PowerTick.
     /// </summary>
     public void UnregisterNode(IEnergyNode node)
     {
-        int index = IndexOf(node);
+        int index = node.Port.Index;
         if (index < 0) return;
 
         // The last node takes the free place, like in the topology
         _nodes[index] = _nodes[_nodes.Count - 1];
+        _nodes[index].Port.Index = index;
         _nodes.RemoveAt(_nodes.Count - 1);
         _topology.RemoveAt(index);
 
+        node.Port.Index = -1;
         node.CurrentNetwork = null;
-        node.LastTransfer = 0f;
+        _flights.Forget(node);
         if (_enableLogs) Debug.Log($"[EnergyManager] Unregistered node. Total nodes: {_nodes.Count}");
-    }
-
-    private int IndexOf(IEnergyNode node)
-    {
-        for (int i = 0; i < _nodes.Count; i++)
-        {
-            if (ReferenceEquals(_nodes[i], node)) return i;
-        }
-        return -1;
     }
 
     private static EnergyTopology.Kind GetKind(IEnergyNode node)
@@ -133,12 +135,21 @@ public class EnergyManager : MonoBehaviour
     }
 
     #region Networks
-    private void HandlePowerTick()
+    private void LandSparks()
+    {
+        _flights.Land(PowerTickManager.Instance.CurrentTickCount);
+    }
+
+    private void LaunchSparks()
     {
         ReadNodes();
         if (_topology.Step()) FillNetworks();
 
-        for (int i = 0; i < _topology.NetworkCount; i++) _networks[i].Distribute();
+        int first = _flights.Count;
+        for (int i = 0; i < _topology.NetworkCount; i++) _networks[i].Launch(PowerTickManager.Instance.CurrentTickCount, _flights);
+        for (int i = first; i < _flights.Count; i++) ShowSpark(_flights[i]);
+
+        if (_enableLogs && _flights.Count > first) Debug.Log($"[EnergyManager] Sparks sent: {_flights.Count - first}, on their way: {_flights.Count}");
     }
 
     private void FillNetworks()
@@ -149,7 +160,8 @@ public class EnergyManager : MonoBehaviour
         for (int rank = 0; rank < _nodes.Count; rank++)
         {
             int index = _topology.GetNodeByDistance(rank);
-            _networks[_topology.GetNode(index).Network].AddNode(_nodes[index]);
+            ref readonly EnergyTopology.Node node = ref _topology.GetNode(index);
+            _networks[node.Network].AddNode(_nodes[index], node.DistanceToSource);
         }
 
         if (_enableLogs) Debug.Log($"[EnergyManager] Networks changed. Nodes: {_nodes.Count}, networks: {_topology.NetworkCount}, links: {_topology.LinkCount}");
@@ -157,6 +169,26 @@ public class EnergyManager : MonoBehaviour
     #endregion
 
     #region Arcs
+    /// <summary>
+    /// Shows a spark that just left, from node to node. The arcs then move it by themselves.
+    /// </summary>
+    private void ShowSpark(in SparkFlights.Spark spark)
+    {
+        System.ReadOnlySpan<int> path = _topology.FindPath(spark.Source.Port.Index, spark.Target.Port.Index);
+        double start = (double)PowerTickManager.Instance.CurrentTickCount / PowerTickManager.TicksPerBeat;
+        float beatsPerLink = (float)EnergyNetwork.FlightTicks / PowerTickManager.TicksPerBeat / (path.Length - 1);
+        for (int i = 1; i < path.Length; i++)
+        {
+            double beat = start + beatsPerLink * i;
+            IEnergyNode node = _nodes[path[i]];
+            _links.Pulse(_nodes[path[i - 1]], node, beat - beatsPerLink, beatsPerLink);
+
+            // The last node receives the spark. In the others, a spark that is not there yet must still show
+            if (i < path.Length - 1 && node.Port.PassBeat <= start) node.Port.PassBeat = beat;
+        }
+        _haveSparksLeft = true;
+    }
+
     private void LateUpdate()
     {
         ReadNodes();
@@ -165,9 +197,10 @@ public class EnergyManager : MonoBehaviour
         if (refresh) _nextArcRefresh = Time.time + ArcRefreshPeriod;
 
         // In the meantime, the arcs only follow what changes. The graphics card moves them by itself
-        if (!refresh && !_isDragging && !_haveNodesMoved && !_links.IsAnimating && _shownLinksVersion == _topology.LinksVersion) return;
+        if (!refresh && !_isDragging && !_haveNodesMoved && !_haveSparksLeft && !_links.IsAnimating && _shownLinksVersion == _topology.LinksVersion) return;
 
         _haveNodesMoved = false;
+        _haveSparksLeft = false;
         _shownLinksVersion = _topology.LinksVersion;
 
         _links.Begin();
@@ -187,7 +220,10 @@ public class EnergyManager : MonoBehaviour
             // The preview draws the arcs of the nodes in the player's hand
             if (first.IsDragged || second.IsDragged) continue;
 
-            DrawLink(link, _networks[first.Network].IsActive);
+            bool isReversed = IsReversed(first, second);
+            int from = isReversed ? link.B : link.A;
+            int to = isReversed ? link.A : link.B;
+            _links.Add(_nodes[from], _topology.GetNode(from), _nodes[to], _topology.GetNode(to), GetSeed(link));
         }
     }
 
@@ -200,23 +236,25 @@ public class EnergyManager : MonoBehaviour
         for (int i = 0; i < count; i++)
         {
             EnergyTopology.Link link = _topology.GetPreviewLink(i);
-            DrawLink(link, IsPowered(link.A) && IsPowered(link.B));
+            bool isReversed = IsReversed(_topology.GetNode(link.A), _topology.GetNode(link.B));
+            int from = isReversed ? link.B : link.A;
+            int to = isReversed ? link.A : link.B;
+            _links.AddPreview(_nodes[from], _topology.GetNode(from), _nodes[to], _topology.GetNode(to), IsPowered(from) && IsPowered(to), GetSeed(link));
         }
     }
 
-    private void DrawLink(in EnergyTopology.Link link, bool isActive)
+    /// <summary>
+    /// The arc starts on the side the energy comes from: the nearest to a generator, and never a machine that takes it.
+    /// </summary>
+    private static bool IsReversed(in EnergyTopology.Node first, in EnergyTopology.Node second)
     {
-        ref readonly EnergyTopology.Node first = ref _topology.GetNode(link.A);
-        ref readonly EnergyTopology.Node second = ref _topology.GetNode(link.B);
-
-        // Two arcs next to each other must not move together
-        int seed = link.A * 31 + link.B * 7;
-
-        // The arc starts on the side the energy comes from: the nearest to a generator, and never a machine that takes it
-        bool isReversed = first.Kind == EnergyTopology.Kind.Consumer || first.DistanceToSource > second.DistanceToSource;
-        if (isReversed) _links.Add(_nodes[link.B], second, _nodes[link.A], first, isActive, seed);
-        else _links.Add(_nodes[link.A], first, _nodes[link.B], second, isActive, seed);
+        return first.Kind == EnergyTopology.Kind.Consumer || first.DistanceToSource > second.DistanceToSource;
     }
+
+    /// <summary>
+    /// Two arcs next to each other must not move together.
+    /// </summary>
+    private static int GetSeed(in EnergyTopology.Link link) => link.A * 31 + link.B * 7;
 
     private bool IsPowered(int index)
     {

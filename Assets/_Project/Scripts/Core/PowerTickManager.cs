@@ -3,7 +3,8 @@ using UnityEngine;
 
 /// <summary>
 /// The clock of the factory. Everything that must stay in time with the music counts from here.
-/// The energy moves on each tick. Four ticks make a beat, on which the machines strike, and four beats make a measure.
+/// Four ticks make a beat, on which the machines strike and the generators send their sparks, and four beats make a measure.
+/// A tick always goes in the same order: the sparks land, the machines strike, new sparks leave, then the machines get ready for their next strike.
 /// </summary>
 [DefaultExecutionOrder(-200)]
 public class PowerTickManager : MonoBehaviour
@@ -42,14 +43,24 @@ public class PowerTickManager : MonoBehaviour
     public double BeatTime => (_currentTickCount + (double)TickProgress) / TicksPerBeat;
 
     /// <summary>
-    /// Event fired when a new energy cycle begins. (Machines execute their logic)
+    /// Event fired when a new energy cycle begins. (EnergyManager gives the sparks that arrive to their machines)
+    /// </summary>
+    public event Action OnPrePowerTick;
+
+    /// <summary>
+    /// Event fired once the energy is there. (Machines execute their logic)
     /// </summary>
     public event Action OnPowerTick;
 
     /// <summary>
-    /// Event fired immediately after OnPowerTick. (EnergyManager moves the energy based on the new states)
+    /// Event fired immediately after OnPowerTick. (EnergyManager sends new sparks based on the new states)
     /// </summary>
     public event Action OnPostPowerTick;
+
+    /// <summary>
+    /// Event fired at the end of the cycle. (Machines that will have enough energy for their next strike get ready)
+    /// </summary>
+    public event Action OnTickEnd;
 
     private void Awake()
     {
@@ -88,25 +99,20 @@ public class PowerTickManager : MonoBehaviour
 
         if (EnergyManager.LogsEnabled) Debug.Log($"[PowerTick] --- Cycle Start at {Time.time:F2} (Tick: {_currentTickCount}) ---");
 
+        OnPrePowerTick?.Invoke();
+
         // Trigger the synchronized update across all machines
         OnPowerTick?.Invoke();
 
         // Trigger the network recalculation AFTER machines consumed energy
         OnPostPowerTick?.Invoke();
+
+        // A machine counts on the sparks that just left: before them, it would miss its beat
+        OnTickEnd?.Invoke();
     }
 
     /// <summary>
     /// Gives the place of a beat in its measure, from 1 to 4.
     /// </summary>
     public static int GetBeatInMeasure(long beat) => (int)(beat % BeatsPerMeasure) + 1;
-
-    /// <summary>
-    /// Returns an energy as the player must see it. The real value changes at once on each tick:
-    /// the last change is shown little by little until the next one, like a flow.
-    /// </summary>
-    public static float Smooth(float energy, float lastTransfer)
-    {
-        if (Instance == null) return energy;
-        return energy - lastTransfer * (1f - Instance.TickProgress);
-    }
 }

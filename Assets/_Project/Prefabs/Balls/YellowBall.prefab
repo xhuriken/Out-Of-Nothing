@@ -74,10 +74,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4fecb6e7e8919824e8e7dd1f30b69537, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::YellowBallBehavior
-  _maxStorage: 1
-  _inputTransferSpeed: 5
-  _outputTransferSpeed: 5
-  _colorFull: {r: 1, g: 0.92, b: 0.016, a: 1}
+  _maxStorage: 4
   _colorEmpty: {r: 0.5, g: 0.5, b: 0.5, a: 1}
   _clickBurst: 0.6
   _clickKick: 9

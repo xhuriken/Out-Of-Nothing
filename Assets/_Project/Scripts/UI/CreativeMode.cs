@@ -69,11 +69,11 @@ public class CreativeMode : MonoBehaviour
 
     // Layout, for a screen 1080 high
     private const float ScreenHeight = 1080f;
-    private const float PanelWidth = 470f;
+    private const float PanelWidth = 536f;
     private const float Margin = 30f;
     private const float CellSize = 68f;
     private const float IconSize = 54f;
-    private const int Columns = 6;
+    private const int Columns = 7;
     private const float RowHeight = 78f;
     private const float ButtonRadius = 22f;
 

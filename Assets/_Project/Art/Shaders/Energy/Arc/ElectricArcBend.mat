@@ -26,6 +26,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _Bend: 0.3
+    - _Calm: 0.35
     - _Drift: 1
     - _Gain: 2.5
     - _StrikeRate: 0.9

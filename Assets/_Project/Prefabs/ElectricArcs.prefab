@@ -53,8 +53,7 @@ MonoBehaviour:
   _strikeDuration: 0.07
   _breakDuration: 0.1
   _strikeWidth: 1
-  _activeColor: {r: 1, g: 0.6360139, b: 0.014159355, a: 1}
-  _waitingColor: {r: 0.23696679, g: 0.23696679, b: 0.23696679, a: 0.25}
+  _activeColor: {r: 1, g: 0.92, b: 0, a: 1}
 --- !u!33 &3390614875520941738
 MeshFilter:
   m_ObjectHideFlags: 0

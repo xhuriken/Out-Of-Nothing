@@ -220,8 +220,6 @@ public class SunMachine : MachineEntity
     /// </summary>
     public float ShownHeat => _isLit ? Heat / MaxHeat : Heat / _ignitionHeat * ColdLook;
 
-    public override bool IsDemanding => false;
-
     /// <summary>
     /// The radius that the player sees.
     /// </summary>

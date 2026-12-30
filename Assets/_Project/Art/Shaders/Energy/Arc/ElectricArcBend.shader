@@ -3,9 +3,10 @@ Shader "OutOfNothing/ElectricArcBend"
 {
     Properties
     {
-        // The path is the one of the arc: these two are the same as in its material
+        // The path is the one of the arc: these three are the same as in its material
         _Drift ("How fast the path moves", Range(0, 4)) = 1
         _StrikeRate ("New paths per second", Range(0, 6)) = 0.9
+        _Calm ("How much an arc moves while it waits for a spark, compared to a lit one", Range(0, 1)) = 0.35
         _Width ("Width, compared to the ribbon of the arc", Range(0.2, 4)) = 2.4
         _Bend ("How far it moves what is behind", Range(0, 0.5)) = 0.3
         _Gain ("Light it gives to what is behind", Range(0, 8)) = 2.5
@@ -48,7 +49,7 @@ Shader "OutOfNothing/ElectricArcBend"
 
                 v2f o;
                 o.pos = mul(UNITY_MATRIX_VP, float4(p.world, 0.0, 1.0));
-                o.light = float2(side, v.color.a * (1.0 - _Simplicity));
+                o.light = float2(side, v.color.a * p.lit * (1.0 - _Simplicity));
 
                 // What is behind an edge of the ribbon comes from the other side of the arc
                 o.grab = ComputeGrabScreenPos(mul(UNITY_MATRIX_VP, float4(p.world - p.normal * (side * _Bend * o.light.y), 0.0, 1.0)));

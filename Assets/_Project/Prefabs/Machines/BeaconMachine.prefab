@@ -909,6 +909,7 @@ MonoBehaviour:
   _thickness: 0.09
   _gap: 0.18
   _color: {r: 1, g: 0.92, b: 0, a: 1}
+  _bars: 4
 --- !u!33 &7333326346133196775
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -2700,8 +2701,7 @@ MonoBehaviour:
   _turnStep: 5
   _purpleForce: 25
   _passengerForce: 12
-  _inputTransferSpeed: 1
-  _consumptionPerAction: 10
+  _consumptionPerAction: 8
   _core: {fileID: 1206204069152649985}
   _antenna: {fileID: 3948053592549530012}
   _eye: {fileID: 1047326195118293194}

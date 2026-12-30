@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1c7a5e90b3d24f6e8a21d5c0f7b6e341, type: 3}
+  m_Name: 08 Brown pace
+  m_EditorClassIdentifier: Assembly-CSharp::WishSO
+  kind: 2
+  balls:
+  - {fileID: 11400000, guid: d7cdc62acaecd73468aaebc623cf8888, type: 2}
+  count: 8
+  points: 0
+  ask: "One brown. Every measure. Like steps."
+  again: "One brown in every measure. Let a machine count for you."
+  half: "Four. Keep walking."
+  last: "Almost."
+  wrong: "You stopped."
+  done: "You can choose when things happen. Take this one, it is made for that."
+  newBalls:
+  - {fileID: 11400000, guid: b87d463b792347048e114244ef356e71, type: 2}
+  newRecipes:
+  - {fileID: 11400000, guid: 39c7bfaa191b06a41be932a069daf871, type: 2}
+  - {fileID: 11400000, guid: 3d0252e6d4b2447ea0d2493e27314f9a, type: 2}

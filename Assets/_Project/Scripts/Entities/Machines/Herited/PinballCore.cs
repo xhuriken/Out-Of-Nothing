@@ -39,16 +39,18 @@ public class PinballCore : MachineEntity, IEnergyConsumer
     [SerializeField]
     [Tooltip("Time between two jackpots, in seconds.")]
     private float _jackpotInterval = 10f;
+    [SerializeField, Min(1)]
+    [Tooltip("The points are multiplied by the number of balls in the circle, up to this.")]
+    private int _maxMultiplier = 20;
 
     [SerializeField]
     [Tooltip("Ball that takes the score away.")]
     private BallDataSO _ballData;
 
     [Header("Energy Settings")]
-    [SerializeField] private float _inputTransferSpeed = 5f;
     [SerializeField]
     [Tooltip("Energy taken by each ball that enters.")]
-    private float _consumptionPerAction = 5f;
+    private float _consumptionPerAction = 4f;
     [SerializeField]
     [Tooltip("Energy the force field takes on each tick while balls play.")]
     private float _fieldConsumption = 0.5f;
@@ -194,8 +196,10 @@ public class PinballCore : MachineEntity, IEnergyConsumer
     private float _jackpotTime;
     private double _shownScore = -1d;
 
-    public float InputTransferSpeed => CurrentEnergy >= MaxStorage - 0.0001f ? 0f : _inputTransferSpeed;
     public float ConsumptionPerAction => _consumptionPerAction;
+
+    // A ball only enters if the field can still hold until the next spark
+    private float EntryEnergy => _consumptionPerAction + _fieldConsumption * PowerTickManager.TicksPerBeat;
 
     /// <summary>
     /// Place of the machine for the energy grid: the socket, not the center.
@@ -216,6 +220,8 @@ public class PinballCore : MachineEntity, IEnergyConsumer
     /// Balls in play. It multiplies the points of the targets.
     /// </summary>
     public int BallsInPlay => _players.Count;
+
+    private int Multiplier => Mathf.Min(_players.Count, _maxMultiplier);
 
     /// <summary>
     /// Points of the next jackpot.
@@ -414,7 +420,7 @@ public class PinballCore : MachineEntity, IEnergyConsumer
     /// </summary>
     private void TakeNewBalls()
     {
-        if (CurrentEnergy < _consumptionPerAction) return;
+        if (CurrentEnergy < EntryEnergy) return;
 
         Physics2D.OverlapCircle(transform.position, _fieldRadius + EntryMargin, new ContactFilter2D(), _ballsInField);
         foreach (Collider2D collider in _ballsInField)
@@ -427,7 +433,7 @@ public class PinballCore : MachineEntity, IEnergyConsumer
             CurrentEnergy -= _consumptionPerAction;
             if (_players.Count == 0) _jackpotTime = Time.time + _jackpotInterval;
             AddPlayer(ball, rule, GetEntryDirection(ball, rule), Time.time + _ballLifetime);
-            if (CurrentEnergy < _consumptionPerAction) return;
+            if (CurrentEnergy < EntryEnergy) return;
         }
     }
 
@@ -713,7 +719,7 @@ public class PinballCore : MachineEntity, IEnergyConsumer
             return;
         }
 
-        Score += target.Points * _players.Count * player.Rule.pointsFactor;
+        Score += target.Points * Multiplier * player.Rule.pointsFactor;
         target.TurnOff();
         target.Flash(color);
         target.SendSpark(target.transform.position, transform.position, color, player.Rule.pointsFactor);
@@ -837,7 +843,7 @@ public class PinballCore : MachineEntity, IEnergyConsumer
         _socket.Color = energyColor;
         _cable.Color = energyColor;
 
-        _multiplierText.SetText("x{0}", _players.Count);
+        _multiplierText.SetText("x{0}", Multiplier);
         ShowScore();
     }
 

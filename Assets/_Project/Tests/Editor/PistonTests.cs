@@ -69,6 +69,7 @@ public class PistonTests : BallPlayModeTests
     [UnityTest]
     public IEnumerator BrownBall_MakesOneYellowBallPerBounce()
     {
+        Create("Managers/Energy&Tick");
         Create("Main/ZONE");
         yield return null;
         PistonMachine piston = CreatePiston(0f);
@@ -121,6 +122,7 @@ public class PistonTests : BallPlayModeTests
     [UnityTest]
     public IEnumerator FullPiston_TurnsItsRedBallIntoAYellowOne()
     {
+        Create("Managers/Energy&Tick");
         PistonMachine piston = CreatePiston(0f);
         Spawn("RedBallSO", new Vector2(1.2f, 0f));
         yield return Play(1f);

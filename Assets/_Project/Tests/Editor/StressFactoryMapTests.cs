@@ -58,7 +58,7 @@ public class StressFactoryMapTests
         var networks = new HashSet<EnergyNetwork>(consumers.Select(machine => machine.CurrentNetwork));
         Assert.AreEqual(generators.Length / 2, networks.Count);
         Assert.IsTrue(networks.All(network => network.HasProducers), "A line has no generator");
-        Assert.IsTrue(consumers.All(machine => machine.LastTransfer > EnergyNetwork.Tolerance || machine.CurrentEnergy >= machine.MaxStorage - 0.001f), "A machine lacks energy");
+        Assert.IsTrue(consumers.All(machine => machine.IsPowered), "A machine lacks energy");
         Assert.Greater(swallowed, networks.Count);
     }
 }

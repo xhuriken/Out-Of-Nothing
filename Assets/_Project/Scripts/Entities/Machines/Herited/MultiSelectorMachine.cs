@@ -14,8 +14,6 @@ public class MultiSelectorMachine : MachineEntity
     /// </summary>
     public static bool IsAnyActive => _activeCount > 0;
 
-    public override bool IsDemanding => false;
-
     /// <summary>
     /// Static values survive between two plays when domain reload is disabled.
     /// </summary>

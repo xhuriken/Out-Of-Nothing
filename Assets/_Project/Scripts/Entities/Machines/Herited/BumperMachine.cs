@@ -57,8 +57,6 @@ public class BumperMachine : MachineEntity
     private Color _neutralEdge;
     private Color _neutralHeart;
 
-    public override bool IsDemanding => false;
-
     /// <summary>
     /// The only ball the bumper pushes. Null: it pushes them all.
     /// </summary>

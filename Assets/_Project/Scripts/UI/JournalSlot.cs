@@ -51,11 +51,20 @@ public class JournalSlot : MenuControl
     {
         Item = item;
         _clicked = clicked;
-        _isKnown = WishManager.IsKnown(item);
-        _mystery.gameObject.SetActive(!_isKnown);
-        if (!_isKnown) return;
+        _mystery.gameObject.SetActive(true);
+        Refresh();
+    }
 
-        _icon.Show(item);
+    /// <summary>
+    /// Shows the item in place of the mystery, as soon as the player knows it.
+    /// </summary>
+    public void Refresh()
+    {
+        if (_isKnown || !WishManager.IsKnown(Item)) return;
+
+        _isKnown = true;
+        _mystery.gameObject.SetActive(false);
+        _icon.Show(Item);
         _dot.color = _icon.Accent;
     }
 

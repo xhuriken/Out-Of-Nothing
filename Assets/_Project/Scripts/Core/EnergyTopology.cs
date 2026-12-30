@@ -114,6 +114,12 @@ public sealed class EnergyTopology
     private int[] _neighbours = new int[512];
     private int[] _queue = new int[64];
 
+    // Last search of a path: the nodes with its number were reached, and know the next one on the way to its end
+    private int[] _search = new int[64];
+    private int[] _next = new int[64];
+    private int[] _path = new int[64];
+    private int _searchCount;
+
     private bool _nodesChanged;
 
     /// <summary>Number of nodes. Their indices go from 0 to Count - 1.</summary>
@@ -507,6 +513,38 @@ public sealed class EnergyTopology
             if (_nodes[i].DistanceToSource == NoSource) _queue[written++] = i;
         }
     }
+
+    /// <summary>
+    /// Finds the shortest way between two nodes, with both of them. Empty if they are not in the same network.
+    /// Only valid between a Step() and the next change of the nodes. The next call writes over it.
+    /// </summary>
+    public ReadOnlySpan<int> FindPath(int from, int to)
+    {
+        // The search starts from the end, so each node it reaches knows the next one
+        _searchCount++;
+        int read = 0;
+        int written = 0;
+        _search[to] = _searchCount;
+        _queue[written++] = to;
+        while (read < written && _search[from] != _searchCount)
+        {
+            int node = _queue[read++];
+            for (int i = _firstNeighbour[node]; i < _firstNeighbour[node + 1]; i++)
+            {
+                int neighbour = _neighbours[i];
+                if (_search[neighbour] == _searchCount) continue;
+                _search[neighbour] = _searchCount;
+                _next[neighbour] = node;
+                _queue[written++] = neighbour;
+            }
+        }
+        if (_search[from] != _searchCount) return ReadOnlySpan<int>.Empty;
+
+        int length = 0;
+        for (int node = from; node != to; node = _next[node]) _path[length++] = node;
+        _path[length++] = to;
+        return new ReadOnlySpan<int>(_path, 0, length);
+    }
     #endregion
 
     private void Grow()
@@ -519,6 +557,9 @@ public sealed class EnergyTopology
         Array.Resize(ref _around, size);
         Array.Resize(ref _relays, size);
         Array.Resize(ref _queue, size);
+        Array.Resize(ref _search, size);
+        Array.Resize(ref _next, size);
+        Array.Resize(ref _path, size);
         Array.Resize(ref _firstNeighbour, size + 1);
         _buckets = new int[size * 2];
     }

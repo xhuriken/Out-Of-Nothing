@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Linq;
 using DG.Tweening;
 using TMPro;
 using UnityEngine;
@@ -47,9 +46,6 @@ public class JournalManager : MonoBehaviour
     private readonly List<JournalSlot> _slots = new List<JournalSlot>();
     private ItemData _chosen;
 
-    // What the player knew when the slots were last drawn
-    private int _shownVersion;
-
     /// <summary>
     /// Every item, in the order of the grids.
     /// </summary>
@@ -73,8 +69,10 @@ public class JournalManager : MonoBehaviour
         if (isOpen)
         {
             if (_slots.Count == 0) Fill();
-            else if (_shownVersion != WishManager.Version) _slots.ForEach(slot => slot.Show(slot.Item, Choose));
-            _shownVersion = WishManager.Version;
+
+            // The player can know more than the last time
+            foreach (JournalSlot slot in _slots) slot.Refresh();
+            if (_chosen != null) ShowUses(_chosen);
         }
 
         _details.SetOpen(isOpen);
@@ -153,8 +151,7 @@ public class JournalManager : MonoBehaviour
             return;
         }
 
-        CraftRecipeSO recipe = CraftingManager.Instance == null ? null : CraftingManager.Instance.Recipes.FirstOrDefault(other => other.resultPrefab == item.previewPrefab);
-        _viewer.Show(item, recipe);
+        _viewer.Show(item, CraftingManager.FindRecipe(item.previewPrefab));
     }
 
     /// <summary>
@@ -195,10 +192,20 @@ public class JournalManager : MonoBehaviour
 
         return item.previewPrefab.GetComponentInChildren<IEnergyNode>(true) switch
         {
-            IEnergyProducer producer => $"Gives {producer.ProductionPerTick:0.#} energy per tick",
-            IEnergyConsumer { ConsumptionPerAction: > 0f } consumer => $"Uses {consumer.ConsumptionPerAction:0.#} energy",
+            BatteryMachine battery => $"Holds {CountSparks(battery.MaxStorage)}",
+            GeneratorMachine generator => $"Gives {generator.Bars} sparks per measure",
+            IEnergyConsumer { ConsumptionPerAction: >= EnergyNetwork.SparkEnergy } consumer => $"Uses {CountSparks(consumer.ConsumptionPerAction)}",
+
+            // Less than a spark is the price of one tick: the machine works without a stop
+            IEnergyConsumer { ConsumptionPerAction: > 0f } consumer => $"Uses {CountSparks(consumer.ConsumptionPerAction * PowerTickManager.TicksPerBeat * PowerTickManager.BeatsPerMeasure)} per measure",
             _ => string.Empty
         };
+    }
+
+    private static string CountSparks(float energy)
+    {
+        float count = energy / EnergyNetwork.SparkEnergy;
+        return count == 1f ? "1 spark" : $"{count:0.#} sparks";
     }
 
     private void SetJaw(float height)

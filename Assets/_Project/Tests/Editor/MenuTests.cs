@@ -54,7 +54,8 @@ public class MenuTests : InputPlayModeBench
 
         JournalViewer craft = menu.GetComponentInChildren<JournalViewer>();
         Transform table = craft.transform.Find("Table");
-        Transform[] balls = table.Cast<Transform>().Where(part => part.TryGetComponent(out EntityLook _)).Take(recipe.requirements.Sum(need => need.count)).ToArray();
+        Transform[] balls = table.Cast<Transform>().Where(part => part.TryGetComponent(out EntityLook _) && part.localPosition != Vector3.zero).ToArray(); // The machine is in the middle
+        Assert.AreEqual(recipe.requirements.Sum(need => need.count), balls.Length);
         float radius = ((RectTransform)craft.transform).rect.width * 0.5f;
         foreach (Transform ball in balls) Assert.That(ball.localPosition.magnitude, Is.EqualTo(crafting.OrbitRadius).Within(0.05f), "the balls turn around the machine");
 

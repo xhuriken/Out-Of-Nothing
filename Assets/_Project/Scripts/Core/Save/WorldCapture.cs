@@ -103,13 +103,18 @@ public static class WorldCapture
                 position = ball.transform.position,
                 velocity = isHeld ? -holder.EntryDirection * HeldBallSpeed : ball.Rb.linearVelocity,
                 currentClickCount = ball.CurrentClickCount,
-                currentEnergy = ball.Behavior is YellowBallBehavior battery ? battery.CurrentEnergy : 0f,
+                currentEnergy = ball.Behavior is YellowBallBehavior battery ? GetEnergy(battery) : 0f,
                 circleCenter = green != null ? green.Center : Vector2.zero,
                 circleTurn = green != null ? green.Turn : 0f,
                 bonusPoints = ball.Behavior is OrangeBallBehavior orange ? orange.BonusPoints : ball.Behavior is BlackBallBehavior black ? black.EatenPoints : ball.Behavior is BallShitBehavior shit ? shit.Level : 0
             });
         }
     }
+
+    /// <summary>
+    /// The sparks on their way are not saved: their target already has them.
+    /// </summary>
+    private static float GetEnergy(IEnergyNode node) => node.CurrentEnergy + node.Port.Pending;
 
     private static void CaptureMachines(List<MachineSaveData> machines)
     {
@@ -126,7 +131,7 @@ public static class WorldCapture
                 prefabName = GetPrefabName(machine.name),
                 position = machine.transform.position,
                 rotationZ = machine.transform.eulerAngles.z,
-                currentEnergy = machine.CurrentEnergy,
+                currentEnergy = GetEnergy(machine),
                 storedBalls = machine is PressMachine press ? press.StoredBalls : laser != null ? laser.StoredBalls : 0,
                 isSpoiled = machine is PressMachine { IsSpoiled: true },
                 motorUses = machine is AcceleratorMachine accelerator ? accelerator.MotorUses : 0,

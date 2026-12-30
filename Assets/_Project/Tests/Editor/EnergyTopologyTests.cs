@@ -214,6 +214,26 @@ public class EnergyTopologyTests
     }
 
     [Test]
+    public void PathGoesFromNodeToNode_ByTheShortestWay()
+    {
+        Add(Kind.Cable, 9f);
+        Add(Kind.Cable, 3f);
+        Add(Kind.Generator, 0f);
+        Add(Kind.Cable, 6f);
+        Add(Kind.Consumer, 12.5f);
+        Add(Kind.Cable, 50f);
+
+        // A longer way around, to the third cable
+        Add(Kind.Cable, new Vector2(3f, 2.9f));
+        Add(Kind.Cable, new Vector2(3f, 5.8f));
+
+        _topology.Step();
+        Assert.That(_topology.FindPath(2, 4).ToArray(), Is.EqualTo(new[] { 2, 1, 3, 0, 4 }));
+        Assert.That(_topology.FindPath(0, 1).ToArray(), Is.EqualTo(new[] { 0, 3, 1 }));
+        Assert.That(_topology.FindPath(2, 5).Length, Is.EqualTo(0), "another network");
+    }
+
+    [Test]
     public void LinkBreaksABitFurtherThanItForms()
     {
         Add(Kind.Cable, 0f);
@@ -289,6 +309,7 @@ public class EnergyTopologyTests
         _topology.Move(0, new Vector2(20f, 20f), true);
         _topology.Step();
         _topology.FindPreviewLinks();
+        _topology.FindPath(1, 2);
     }
 
     private void Add(Kind kind, float x) => Add(kind, new Vector2(x, 0f));

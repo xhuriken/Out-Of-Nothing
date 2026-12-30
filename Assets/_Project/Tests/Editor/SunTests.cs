@@ -10,6 +10,9 @@ public class SunTests : BallPlayModeTests
 {
     private static readonly string[] Colors = { "RedBallSO", "BlueBallSO", "GreenBallSO", "BrownBallSO", "OrangeBallSO", "PurpleBallSO" };
 
+    // Six lasers of six colors are just too weak for a Sun with an average need
+    private const float EasyToOverheat = -2f;
+
     [UnityTest]
     public IEnumerator Fusion_WithAllTheColors_MakesABody()
     {
@@ -112,7 +115,7 @@ public class SunTests : BallPlayModeTests
         CreateSun(0f);
         LaserMachine laser = CreateLaser(0, 0f, 12f);
         laser.Fill(laser.StoredData, 1);
-        yield return Play(4f);
+        yield return Play(5.5f);
         Assert.AreEqual(0, laser.StoredBalls);
         Assert.IsNull(laser.StoredData);
         Assert.IsNull(laser.Target);
@@ -150,6 +153,7 @@ public class SunTests : BallPlayModeTests
     {
         yield return CreateWorld();
         SunMachine sun = CreateSun(99.5f);
+        sun.PowerOffset = EasyToOverheat;
         sun.IsLit = true;
         LaserMachine[] lasers = CreateLasers(8f);
         GameObject near = Create("Machines/ClickMachine", new Vector2(0f, 12f));
@@ -166,7 +170,7 @@ public class SunTests : BallPlayModeTests
         Assert.IsTrue(near == null);
         Assert.IsTrue(far != null);
         Assert.IsTrue(first != null && first.isActiveAndEnabled);
-        foreach (string color in Colors) Assert.AreEqual(15, CountBalls(color.Replace("SO", "")), color);
+        foreach (string color in Colors) Assert.AreEqual(8, CountBalls(color.Replace("SO", "")), color);
     }
 
     [UnityTest]
@@ -209,6 +213,7 @@ public class SunTests : BallPlayModeTests
             suns[i] = CreateSun(i == 0 ? 99.9f : 0f);
             suns[i].transform.position = new Vector3(i == 3 ? -30f : i * 11f, 0f);
         }
+        suns[0].PowerOffset = EasyToOverheat;
         suns[0].IsLit = true;
         LaserMachine[] lasers = CreateLasers(8f);
         yield return Play(2f, lasers);

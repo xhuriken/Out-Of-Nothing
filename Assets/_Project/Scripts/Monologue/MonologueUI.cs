@@ -1,253 +1,154 @@
-using UnityEngine;
-using TMPro;
-using System.Collections;
 using System.Collections.Generic;
-
-
 using Febucci.UI;
+using UnityEngine;
 
 /// <summary>
-/// Shows the monologue lines one after the other in their panel.
+/// The lines of Nothing, at the bottom of the screen. A line never cuts another one, and is never written twice:
+/// the one before goes up, smaller and darker, and leaves from there. What Nothing wants now stays under them, see WishWords.
 /// </summary>
 public class MonologueUI : MonoBehaviour
 {
     [Header("UI References")]
     [SerializeField] private GameObject monologuePanel;
-    [SerializeField] private TextMeshProUGUI textMeshPro;
-
-    [Header("Text Animator Reference (Optional)")]
+    [Tooltip("The text of the panel. Each line is a copy of it.")]
     [SerializeField] private TypewriterByCharacter typewriter;
 
     [Header("Mysterious Styling")]
-    [SerializeField] private TMP_FontAsset mysteriousFont;
     [SerializeField] private bool applyMysteriousTags = true;
-    [SerializeField] [Range(0.01f, 3f)] private float typewriterSpeedMultiplier = 0.6f;
 
-    private bool _isTypingFinished = false;
+    // The letters come up from under the line
+    private const string Birth = "{fade d=0.5}{offset a=-2 d=2.5}";
 
-    /// <summary>
-    /// A line waiting for its turn.
-    /// </summary>
-    private struct QueueItem
-    {
-        public string text;
-        public float exposureTime;
-    }
+    // The stack: the newest line is at the bottom
+    private const int MaxLines = 3;
+    private const float LineGap = 6f;
+    private const float OldSize = 0.72f;
+    private static readonly float[] _lights = { 1f, 0.5f, 0.25f };
 
-    private Queue<QueueItem> _dialogueQueue = new Queue<QueueItem>();
-    private bool _isDisplaying = false;
+    // Time to read a line once it is written, whatever its own time says
+    private const float ReadingTime = 0.9f;
+    private const float ReadingTimePerLetter = 0.03f;
 
-    // The line on the screen, null when there is none
-    private QueueItem? _current;
-
-    private const float HideDuration = 0.4f;
+    // Between two lines. When others wait, Nothing speaks faster
+    private const float Breath = 0.5f;
+    private const float Hurry = 2.5f;
 
     /// <summary>
-    /// Drops the waiting lines: a disabled panel stops its coroutines.
+    /// A line that waits for the end of the one before.
     /// </summary>
-    private void OnDisable()
+    private struct Waiting
     {
-        if (_dialogueQueue != null)
-        {
-            _dialogueQueue.Clear();
-        }
-        _isDisplaying = false;
-        _current = null;
+        public string Text;
+        public float Time;
+        public object Topic;
     }
 
     /// <summary>
-    /// Hides the panel and finds the text components that are not assigned.
+    /// A line on the screen.
     /// </summary>
-    private void Start()
+    private class Line
     {
-        // Hide panel at start
-        if (monologuePanel != null)
-        {
-            monologuePanel.SetActive(false);
-        }
+        public VoiceText Text;
+        public float Time;
+        public float Typed; // Time since its last letter
+        public object Topic;
+        public bool IsWord;
+    }
 
-        // Auto-detect components if not assigned
-        if (textMeshPro == null)
-        {
-            textMeshPro = GetComponentInChildren<TextMeshProUGUI>();
-        }
+    private readonly List<Waiting> _waiting = new List<Waiting>();
+    private readonly List<Line> _lines = new List<Line>(); // From the oldest to the newest
 
-        // Apply mysterious font if provided
-        if (textMeshPro != null && mysteriousFont != null)
-        {
-            textMeshPro.font = mysteriousFont;
-        }
+    /// <summary>
+    /// Whether a line is being written, or waits to be.
+    /// </summary>
+    public bool IsSpeaking => _waiting.Count > 0 || _lines.Exists(line => !line.IsWord && line.Text.IsTyping);
 
+    private void Awake()
+    {
+        if (typewriter != null) typewriter.gameObject.SetActive(false);
+    }
 
+    /// <summary>
+    /// Writes a line as soon as the one before is written.
+    /// </summary>
+    /// <param name="exposureTime">Seconds on the screen once it is written. A long line stays longer.</param>
+    /// <param name="topic">What the line is about. See Forget.</param>
+    public void ShowLine(string text, float exposureTime, object topic = null)
+    {
         if (typewriter == null)
         {
-            typewriter = GetComponentInChildren<TypewriterByCharacter>();
-        }
-
-        if (typewriter != null)
-        {
-            typewriter.onTextShowed.AddListener(OnTypingFinished);
-        }
-        
-    }
-
-    /// <summary>
-    /// Stops listening to the typewriter.
-    /// </summary>
-    private void OnDestroy()
-    {
-
-        if (typewriter != null)
-        {
-            typewriter.onTextShowed.RemoveListener(OnTypingFinished);
-        }
-        
-    }
-
-    /// <summary>
-    /// Enqueues a monologue line to be displayed in sequence.
-    /// </summary>
-    public void ShowLine(string text, float exposureTime)
-    {
-        if (monologuePanel == null)
-        {
-            Debug.LogWarning("MonologueUI: Monologue Panel reference is missing!");
+            Debug.LogWarning("MonologueUI: the text of the panel is missing!");
             return;
         }
 
-        _dialogueQueue.Enqueue(new QueueItem { text = text, exposureTime = exposureTime });
-
-        if (!_isDisplaying)
-        {
-            StartCoroutine(Co_ProcessQueue());
-        }
+        _waiting.Add(new Waiting { Text = text, Time = Mathf.Max(exposureTime, ReadingTime + ReadingTimePerLetter * text.Length), Topic = topic });
     }
 
     /// <summary>
-    /// Says a short word at once, without typing it. It takes the place of what is on the screen.
-    /// A line that it cuts is told again after it.
+    /// Says a short word at once, without typing it. It takes the place of the word before, and cuts no line.
     /// </summary>
     /// <param name="exposureTime">Time before the word leaves, if no other one comes.</param>
-    public void Say(string text, float exposureTime)
+    public void Say(string text, float exposureTime, object topic = null)
     {
-        if (monologuePanel == null) return;
+        if (typewriter == null) return;
 
-        StopAllCoroutines();
-        if (_current.HasValue)
-        {
-            Queue<QueueItem> waiting = _dialogueQueue;
-            _dialogueQueue = new Queue<QueueItem>();
-            _dialogueQueue.Enqueue(_current.Value);
-            foreach (QueueItem item in waiting) _dialogueQueue.Enqueue(item);
-            _current = null;
-        }
-        _isDisplaying = true;
-        StartCoroutine(Co_Say(text, exposureTime));
-    }
-
-    private IEnumerator Co_Say(string text, float exposureTime)
-    {
-        monologuePanel.SetActive(true);
-        string formattedText = AddMysteriousTags(text);
-        if (typewriter != null)
-        {
-            typewriter.StopDisappearingText();
-            typewriter.ShowText(formattedText);
-            typewriter.SkipTypewriter();
-        }
-        else if (textMeshPro != null)
-        {
-            textMeshPro.text = formattedText;
-        }
-        yield return new WaitForSeconds(exposureTime);
-
-        if (typewriter != null)
-        {
-            typewriter.StartDisappearingText();
-            yield return new WaitForSeconds(HideDuration);
-        }
-        monologuePanel.SetActive(false);
-        StartCoroutine(Co_ProcessQueue());
+        foreach (Line line in _lines.FindAll(line => line.IsWord)) Remove(line);
+        Push(text, exposureTime, topic, true);
     }
 
     /// <summary>
-    /// Processes the monologue queue sequentially.
+    /// Drops every line about something that is over: those that wait are never written, those on the screen leave.
     /// </summary>
-    private IEnumerator Co_ProcessQueue()
+    public void Forget(object topic)
     {
-        _isDisplaying = true;
-
-        while (_dialogueQueue.Count > 0)
-        {
-            QueueItem nextItem = _dialogueQueue.Dequeue();
-            _current = nextItem;
-            yield return StartCoroutine(Co_ShowLine(nextItem.text, nextItem.exposureTime));
-            _current = null;
-        }
-
-        _isDisplaying = false;
+        _waiting.RemoveAll(line => line.Topic == topic);
+        foreach (Line line in _lines.FindAll(line => line.Topic == topic)) Remove(line);
     }
 
-    /// <summary>
-    /// Types one line, keeps it on screen, then makes it disappear.
-    /// </summary>
-    private IEnumerator Co_ShowLine(string text, float exposureTime)
+    private void Push(string text, float time, object topic, bool isWord)
     {
-        monologuePanel.SetActive(true);
-        _isTypingFinished = false;
+        VoiceText voice = VoiceText.Take(typewriter, monologuePanel.transform);
+        voice.Write(AddMysteriousTags(text), Vector2.zero, 1f, 1f, !isWord);
+        _lines.Add(new Line { Text = voice, Time = time, Topic = topic, IsWord = isWord });
+        if (_lines.Count > MaxLines) Remove(_lines[0]);
+    }
 
-        string formattedText = AddMysteriousTags(text);
+    private void Remove(Line line)
+    {
+        line.Text.Leave();
+        _lines.Remove(line);
+    }
 
-        if (typewriter != null)
+    private void Update()
+    {
+        Line last = _lines.FindLast(line => !line.IsWord);
+        if (_waiting.Count > 0 && (last == null || last.Typed > Breath))
         {
-            // Use Text Animator typewriter
-            typewriter.ShowText(formattedText);
-            typewriter.SetTypewriterSpeed(typewriterSpeedMultiplier);
-
-            // Wait until the typewriter finishes typing
-            while (!_isTypingFinished)
-            {
-                yield return null;
-            }
-        }
-        else
-        {
-            // Fallback: Show text immediately using standard TextMeshPro
-            if (textMeshPro != null)
-            {
-                textMeshPro.text = formattedText;
-            }
-            _isTypingFinished = true;
+            Waiting next = _waiting[0];
+            _waiting.RemoveAt(0);
+            Push(next.Text, next.Time, next.Topic, false);
         }
 
-        // Wait for the exposure time after typing is complete
-        yield return new WaitForSeconds(exposureTime);
-
-        // Disappearance phase
-        
-        if (typewriter != null)
+        // From the newest to the oldest, one above the other
+        float height = 0f;
+        for (int i = _lines.Count - 1; i >= 0; i--)
         {
-            typewriter.StartDisappearingText();
+            Line line = _lines[i];
+            if (line.Text.IsTyping) line.Text.SetSpeed(_waiting.Count > 0 ? Hurry : 1f);
+            else line.Typed += Time.deltaTime;
 
-            bool isDisappearingFinished = false;
-            UnityEngine.Events.UnityAction onDisappearedAction = null;
-            onDisappearedAction = () => { isDisappearingFinished = true; };
-            
-            typewriter.onTextDisappeared.AddListener(onDisappearedAction);
-
-            while (!isDisappearingFinished)
+            if (line.Typed > line.Time)
             {
-                yield return null;
+                Remove(line);
+                continue;
             }
 
-            typewriter.onTextDisappeared.RemoveListener(onDisappearedAction);
-        }
-        
-
-        // Hide panel
-        if (monologuePanel != null)
-        {
-            monologuePanel.SetActive(false);
+            int place = _lines.Count - 1 - i;
+            float size = place == 0 ? 1f : OldSize;
+            line.Text.Size = size;
+            line.Text.Light = line.Text.IsTyping ? 1f : _lights[place];
+            line.Text.Place = new Vector2(0f, height);
+            height += line.Text.Extent.y * (place == 0 ? 0.5f + OldSize * 0.5f : OldSize) + LineGap;
         }
     }
 
@@ -260,14 +161,6 @@ public class MonologueUI : MonoBehaviour
 
         // Only wrap if it doesn't already contain formatting tags for movement/effects
         bool hasEffects = text.Contains("<wiggle") || text.Contains("<glitch") || text.Contains("<shake") || text.Contains("<wave") || text.Contains("<bounce") || text.Contains("<rain");
-        return hasEffects ? text : $"<wiggle a=0.08 b=12><i>{text}</i></wiggle>";
-    }
-
-    /// <summary>
-    /// Called by the typewriter when the whole line is visible.
-    /// </summary>
-    private void OnTypingFinished()
-    {
-        _isTypingFinished = true;
+        return hasEffects ? text : $"{Birth}<wiggle a=0.08 b=12><i>{text}</i></wiggle>";
     }
 }

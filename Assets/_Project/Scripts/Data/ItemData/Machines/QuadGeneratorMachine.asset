@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a7222241c763c8b4683da70fe5681bc3, type: 3}
+  m_Name: QuadGeneratorMachine
+  m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  itemName: Quadruple Generator
+  description: Sends four sparks on every beat, as much as four generators.
+  previewPrefab: {fileID: 8525619203351886666, guid: 1f98bf505d7cda4429dc2f022834f12c, type: 3}
+  isUnlocked: 1
+  type: 1

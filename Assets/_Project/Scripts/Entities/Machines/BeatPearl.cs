@@ -47,6 +47,11 @@ public class BeatPearl : MonoBehaviour
     private const float StrikeDuration = 0.6f;
     private const float StrikeHeat = 0.3f;
 
+    // Without current there is no strike: the pearl shakes on its beat and turns gray, then comes back before the next one
+    private const float ShakeWidth = 0.03f;
+    private const float ShakeTurns = 5f;
+    private const float ShakeStart = 0.12f;
+
     // The halo is a bit larger than the ball, whatever its size
     private const float BallRadius = 0.36f;
     private const float HaloWidth = 0.06f;
@@ -97,6 +102,12 @@ public class BeatPearl : MonoBehaviour
     private readonly PlaceLook[] _looks = new PlaceLook[PowerTickManager.BeatsPerMeasure];
     private BeatMachine _machine;
     private BeatGauge _gauge;
+
+    // Ring of the green ball. The fire ball has none: it only shakes
+    private Disc _ring;
+    private Color _ringInner;
+    private Color _ringOuter;
+
     private MaterialPropertyBlock _faceProperties;
     private bool _isRevealed;
     private float _reveal;
@@ -122,6 +133,15 @@ public class BeatPearl : MonoBehaviour
     private int Beat => _machine.GetBeat(Module);
 
     private bool HasEntered => Time.time - _enterTime > ShownBeatsAfterEnter * PowerTickManager.Instance.BeatDuration;
+
+    private void Awake()
+    {
+        _ring = System.Array.Find(_body.GetComponentsInChildren<Disc>(true), disc => disc != _halo);
+        if (_ring == null) return;
+
+        _ringInner = _ring.ColorInner;
+        _ringOuter = _ring.ColorOuter;
+    }
 
     private void OnEnable()
     {
@@ -176,12 +196,12 @@ public class BeatPearl : MonoBehaviour
     {
         double time = PowerTickManager.Instance.BeatTime;
         int playing = PowerTickManager.GetBeatInMeasure((long)time);
-        float jump = 1f - (float)(time % 1d);
-        jump *= jump;
+        float part = (float)(time % 1d);
+        float jump = (1f - part) * (1f - part);
 
         bool hasPearl = Beat > 0;
         _body.gameObject.SetActive(hasPearl);
-        if (hasPearl) ShowBody(playing == Beat ? jump : 0f);
+        if (hasPearl) ShowBody(playing == Beat ? jump : 0f, part);
 
         int target = FindTarget();
         bool areOpen = _isRevealed && (!HasEntered || _machine.ShowsPlacesOf(Module));
@@ -228,9 +248,14 @@ public class BeatPearl : MonoBehaviour
     }
 
     /// <param name="jump">1 on the beat of the pearl, then 0 before the next one.</param>
-    private void ShowBody(float jump)
+    /// <param name="part">Part of the beat already done.</param>
+    private void ShowBody(float jump, float part)
     {
         Vector3 place = _gauge.GetPlace(_shownBeat);
+        float miss = _machine.IsPowered || !CameraController.ShowsMotion ? 0f : jump * Mathf.Clamp01(part / ShakeStart);
+        place.x += ShakeWidth * miss * Mathf.Sin(2f * Mathf.PI * ShakeTurns * part);
+        if (_ring != null) TurnGray(miss);
+
         float entered = Mathf.SmoothStep(0f, 1f, (Time.time - _enterTime) / EnterDuration);
         _body.position = Vector3.Lerp(_enterStart, place, entered);
 
@@ -244,6 +269,17 @@ public class BeatPearl : MonoBehaviour
         _halo.Radius = BallRadius + HaloWidth / size;
         _body.rotation = Quaternion.identity;
         _body.localScale = new Vector3(size, size, 1f);
+    }
+
+    private void TurnGray(float amount)
+    {
+        Color inner = Color.Lerp(_ringInner, Color.gray * _ringInner.maxColorComponent, amount);
+        Color outer = Color.Lerp(_ringOuter, Color.gray * _ringOuter.maxColorComponent, amount);
+        inner.a = outer.a = 1f;
+        if (outer == _ring.ColorOuter) return;
+
+        _ring.ColorInner = inner;
+        _ring.ColorOuter = outer;
     }
 
     /// <summary>

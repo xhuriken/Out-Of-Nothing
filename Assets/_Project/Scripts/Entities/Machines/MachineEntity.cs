@@ -45,6 +45,9 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     // A slower yellow ball next to the machine is a cable
     private const float MinCableSpeed = 1.5f;
 
+    // A machine at the end of the line gets a spark from time to time. After two measures without one, it has no current
+    private const float PoweredBeats = 2f * PowerTickManager.BeatsPerMeasure;
+
     // Holds the ball that is inside the machine. Null for a machine that never takes one
     protected BallCaptureHandler _captureHandler;
 
@@ -75,12 +78,17 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     /// <summary>
     /// Stored energy as the player must see it, for the gauges.
     /// </summary>
-    protected virtual float ShownEnergy => PowerTickManager.Smooth(_currentEnergy, LastTransfer);
+    protected virtual float ShownEnergy => _currentEnergy;
 
     /// <summary>
-    /// Part of the gauge that is full, from 0 to 1.
+    /// Bars of the gauge. A spark lights one of them. Works on a prefab too.
     /// </summary>
-    public float Charge => Mathf.Clamp01(ShownEnergy / _maxStorage);
+    public virtual int Bars => PowerTickManager.BeatsPerMeasure;
+
+    /// <summary>
+    /// Part of the gauge that is full, from 0 to 1. With a fire ball, the gauge still shows one strike: the storage without the factor.
+    /// </summary>
+    public virtual float Charge => Mathf.Clamp01(ShownEnergy / _maxStorage);
 
     /// <summary>
     /// Quarter of the gauge the charge starts from, from 1 to 4.
@@ -93,9 +101,24 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     public virtual float BeatsSinceStrike => Mathf.Infinity;
 
     /// <summary>
-    /// True if the machine receives energy, or needs no more of it.
+    /// Beats before the strike the machine gets ready for. Infinite if there is none.
     /// </summary>
-    public virtual bool IsPowered => LastTransfer > EnergyNetwork.Tolerance || CurrentEnergy >= MaxStorage - 0.001f;
+    public virtual float BeatsBeforeStrike => Mathf.Infinity;
+
+    /// <summary>
+    /// Beats since the last spark arrived. Infinite if there was none.
+    /// </summary>
+    public float BeatsSinceSpark => double.IsNegativeInfinity(Port.ArrivalBeat) ? Mathf.Infinity : (float)(PowerTickManager.Instance.BeatTime - Port.ArrivalBeat);
+
+    /// <summary>
+    /// True if the machine has energy, or got some not long ago.
+    /// </summary>
+    public virtual bool IsPowered => CurrentEnergy > EnergyNetwork.Tolerance || BeatsSinceSpark < PoweredBeats;
+
+    /// <summary>
+    /// True if the machine has enough energy, but not the balls it needs.
+    /// </summary>
+    public virtual bool IsWaitingForBalls => false;
 
     /// <summary>
     /// How many times its normal storage the machine has now.
@@ -120,19 +143,24 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     /// </summary>
     protected virtual bool ActsOnTicks => UsesGrid;
 
+    /// <summary>
+    /// False in the hand of the player: the machine does nothing there.
+    /// </summary>
+    protected bool IsWorking => _isRunning && !_isBeingDragged;
+
     #region IEnergyNode Implementation
     public virtual Vector2 Position => transform.position;
     public float ConnectionRadius => _connectionRadius;
     public float PhysicalRadius => _physicalRadius;
     public EnergyNetwork CurrentNetwork { get; set; }
+    public SparkPort Port { get; } = new SparkPort();
+    public virtual bool AcceptsSparks => true;
     public float MaxStorage => _maxStorage * StorageFactor;
     public float CurrentEnergy
     {
         get => _currentEnergy;
         set => _currentEnergy = value;
     }
-    public float LastTransfer { get; set; }
-    public virtual bool IsDemanding => true;
     public virtual Vector3 CapturePosition => transform.position;
     #endregion
 
@@ -235,13 +263,11 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
 
     private void HandleTick()
     {
-        if (!_isRunning || _isBeingDragged) return;
-
-        OnTickExecuted();
+        if (IsWorking) OnTickExecuted();
     }
 
     /// <summary>
-    /// Work done on each tick, just before the energy moves. Only called for a machine that acts on ticks.
+    /// Work done on each tick, once the sparks have arrived and just before new ones leave. Only called for a machine that acts on ticks.
     /// </summary>
     protected virtual void OnTickExecuted() { }
 

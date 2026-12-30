@@ -1,36 +1,55 @@
 using UnityEngine;
 
 /// <summary>
-/// Machine that produces energy over time and stores it in an internal buffer.
-/// Currently produces a fixed amount as the liquid system is not yet implemented.
+/// Machine that sends sparks in time with the music. It always has the next one ready, and keeps it as long as nobody wants it.
+/// Its gauge lights one bar for each spark of the measure. When it has nobody to feed, the gauge stays full.
+/// No ball improves it: a stronger generator is another machine.
 /// </summary>
 public class GeneratorMachine : MachineEntity, IEnergyProducer
 {
     [Header("Generator Settings")]
-    [SerializeField] private float _productionPerTick = 1.0f; // Can sustain 2 Reds (0.50 each) but not 3 (1.50)
-    [SerializeField] private float _outputTransferSpeed = 5.0f;
+    [SerializeField, Min(1)]
+    [Tooltip("Sparks that leave on each beat. 1: 4 per measure. 2: 8 per measure. 4: 16 per measure.")]
+    private int _sparksPerBeat = 1;
 
-    public float ProductionPerTick => _productionPerTick;
-    public float OutputTransferSpeed => _outputTransferSpeed;
+    private const int TicksPerMeasure = PowerTickManager.TicksPerBeat * PowerTickManager.BeatsPerMeasure;
 
-    // Production that still fits in the buffer
-    private float NextProduction => _isRunning ? Mathf.Min(_productionPerTick, _maxStorage - CurrentEnergy) : 0f;
+    private long _sparkTick = long.MinValue; // Tick of the last spark that left
+
+    public int SparksPerBeat => _sparksPerBeat;
+    public bool HasSpark => _isRunning;
 
     /// <summary>
-    /// The energy of the next tick is already being produced: it shows little by little.
+    /// One bar for each spark of a measure.
     /// </summary>
-    protected override float ShownEnergy => base.ShownEnergy + NextProduction * PowerTickManager.Instance.TickProgress;
+    public override int Bars => _sparksPerBeat * PowerTickManager.BeatsPerMeasure;
+
+    /// <summary>
+    /// On each beat, the bars of its sparks light up. They start again with the measure.
+    /// </summary>
+    public override float Charge
+    {
+        get
+        {
+            long tick = PowerTickManager.Instance.CurrentTickCount;
+            long tickInMeasure = tick % TicksPerMeasure;
+
+            // Nobody wanted a spark for a whole measure. The gauge was full at the end of it, and stays so
+            if (_sparkTick < tick - tickInMeasure - TicksPerMeasure) return 1f;
+
+            return PowerTickManager.GetBeatInMeasure(tick / PowerTickManager.TicksPerBeat) / (float)PowerTickManager.BeatsPerMeasure;
+        }
+    }
+
+    /// <summary>
+    /// The bars of the last measure are swept away when a new one starts, like the charge of a machine that strikes.
+    /// </summary>
+    public override float BeatsSinceStrike => Charge < 1f ? (float)(PowerTickManager.Instance.BeatTime % PowerTickManager.BeatsPerMeasure) : Mathf.Infinity;
 
     /// <summary>
     /// It makes its own energy: it always has some, except in the hand of the player.
     /// </summary>
     public override bool IsPowered => _isRunning;
 
-    /// <summary>
-    /// Stores the energy produced since the last tick.
-    /// </summary>
-    protected override void OnTickExecuted()
-    {
-        CurrentEnergy += NextProduction;
-    }
+    public void GiveSpark() => _sparkTick = PowerTickManager.Instance.CurrentTickCount;
 }

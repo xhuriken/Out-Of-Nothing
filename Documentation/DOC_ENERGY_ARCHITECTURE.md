@@ -4,36 +4,39 @@ Comment l'électricité circule entre les générateurs, les boules jaunes et le
 
 ## 1. Vue d'ensemble
 
-Tout se passe sur un tick, toutes les 0,1666 s (6 ticks par seconde, réglé dans les prefabs `Energy&Tick`). Sur un tick, dans cet ordre :
+L'énergie voyage par **éclairs** entiers de 4 unités (`EnergyNetwork.SparkEnergy`). Un éclair met 2 ticks à arriver, quelle que soit la longueur de la ligne. Les réserves et les prix des machines sont des multiples de 4 : une barre jaune sur une machine vaut un éclair.
 
-1. `PowerTickManager` lance `OnPowerTick` : les générateurs stockent leur production, les machines agissent si elles ont assez d'énergie.
-2. `PowerTickManager` lance `OnPostPowerTick` : `EnergyManager` lit la position de tous les nœuds et appelle `EnergyTopology.Step()`.
-3. Si un lien ou un nœud a changé, `EnergyManager` remplit à nouveau les `EnergyNetwork`.
-4. Chaque `EnergyNetwork` déplace l'énergie du tick, en une fois (`Distribute()`).
+Tout se passe sur un tick, toutes les 0,1666 s (6 ticks par seconde, réglé dans les prefabs `Energy&Tick`). 4 ticks font un temps, 4 temps font une mesure. Sur un tick, toujours dans cet ordre :
 
-Entre deux ticks, l'énergie ne bouge plus. Seul l'affichage continue : le dernier transfert est montré petit à petit, donc le joueur voit un flux continu.
+1. `OnPrePowerTick`, **arrivées** : les éclairs partis 2 ticks plus tôt remplissent leur cible (`SparkFlights.Land`).
+2. `OnPowerTick`, **frappes** : les machines qui ont fini leur élan paient et frappent, les machines hors tempo paient leur coût.
+3. `OnPostPowerTick`, **départs** : `EnergyManager` lit la position de tous les nœuds, appelle `EnergyTopology.Step()`, remplit à nouveau les `EnergyNetwork` si un lien ou un nœud a changé, puis chaque réseau lance ses éclairs (`Launch`).
+4. `OnTickEnd`, **élans** : les machines qui auront assez d'énergie pour leur prochaine frappe commencent leur élan. Elles comptent les éclairs déjà en route.
+
+L'ordre compte : la centrifugeuse a un élan de 2 temps et ses derniers éclairs partent un temps avant sa frappe. Si l'élan était décidé avant les départs, elle les verrait un tick trop tard et raterait une mesure sur deux.
 
 | Script | Rôle |
 |---|---|
-| `PowerTickManager` | Le métronome. Garde le temps en trop d'un tick à l'autre (60 ticks en 10 s), avec au plus un tick de retard après un gel. |
-| `EnergyManager` | La liste des nœuds, le déroulé du tick, le dessin des arcs. |
-| `EnergyTopology` | Qui est relié à qui, dans quel réseau, à quelle distance d'un générateur. |
-| `EnergyNetwork` | Le partage de l'énergie dans un groupe de nœuds reliés. |
-| `ElectricArcs` | L'apparence des arcs, tous dans un seul maillage. |
+| `PowerTickManager` | Le métronome et l'ordre du tick. Garde le temps en trop d'un tick à l'autre (60 ticks en 10 s), avec au plus un tick de retard après un gel. |
+| `EnergyManager` | La liste des nœuds, le déroulé du tick, le trajet des éclairs, le dessin des arcs. |
+| `EnergyTopology` | Qui est relié à qui, dans quel réseau, à quelle distance d'un générateur, et par où passe un éclair. |
+| `EnergyNetwork` | À qui va chaque éclair dans un groupe de nœuds reliés. |
+| `SparkFlights` | Les éclairs en route. |
+| `ElectricLinks`, `ElectricArcs` | L'apparence des liens, tous dans un seul maillage. |
 
 ## 2. Les nœuds
 
-`IEnergyNode` est le contrat commun : position, rayons, `MaxStorage`, `CurrentEnergy` (la vraie réserve) et `LastTransfer` (énergie reçue ou donnée au dernier tick, pour l'affichage). Trois familles :
+`IEnergyNode` est le contrat commun : position, rayons, `MaxStorage`, `CurrentEnergy` (la vraie réserve) et `Port`, un `SparkPort` qui reste sur le nœud toute sa vie : énergie en route, tour de service, moment du dernier éclair reçu ou de passage. Trois familles :
 
 | Contrat | Exemple | Rôle dans la grille |
 |---|---|---|
-| `IEnergyProducer` | `GeneratorMachine` | Générateur : donne au plus `OutputTransferSpeed` par tick. |
-| `IEnergyConsumer` | Red Materialisator, Clicker, Blue Oscillator | Consommateur : prend au plus `InputTransferSpeed` par tick. |
-| `IEnergyStorage` (les deux à la fois) | `YellowBallBehavior` | Câble : prend, garde et rend l'énergie. |
+| `IEnergyProducer` | `GeneratorMachine` | Lance `SparksPerBeat` éclairs sur chaque temps : 1, 2 ou 4, donc 4, 8 ou 16 par mesure. |
+| `IEnergyConsumer` | Red Materialisator, Clicker, Blue Oscillator | Prend un éclair si `AcceptsSparks` et s'il a la place, en comptant ceux en route. |
+| `IEnergyStorage` (les deux à la fois) | `YellowBallBehavior`, `BatteryMachine` | Câble : garde les éclairs dont aucune machine ne veut et les rend. |
 
 Un nœud appelle `RegisterNode()` quand il s'active et `UnregisterNode()` quand il se désactive (détruit, ou rendu à la pool). C'est tout : il ne prévient pas quand il bouge ou quand le joueur le prend, l'`EnergyManager` le voit au tick suivant. Les rayons sont lus à l'enregistrement.
 
-`UnregisterNode()` enlève tout de suite les liens et les arcs du nœud. Les réseaux suivent au tick, avant tout transfert, donc un nœud mort n'est jamais utilisé.
+`UnregisterNode()` enlève tout de suite les liens et les arcs du nœud, et perd les éclairs en route vers lui. Les réseaux suivent au tick, avant tout transfert, donc un nœud mort n'est jamais utilisé.
 
 ## 3. Les liens (`EnergyTopology`)
 
@@ -46,48 +49,53 @@ Seules les distances comptent : ni physique, ni collider. La règle est à un se
 - Un lien ne se fait pas si un générateur ou une boule jaune se trouve entre les deux nœuds, dans le cercle qui a le lien pour diamètre, et peut se relier aux deux (`HasRelay()`). L'énergie passe par ce nœud, donc les réseaux sont les mêmes qu'avec tous les liens, et aucun arc ne traverse une boule.
 - Un lien casse 0,1 unité plus loin qu'il ne se forme, pour ne pas clignoter à la limite.
 
-`Step()` ne fait presque rien si aucun nœud n'a bougé de plus de 0,02. Sinon il range les nœuds dans une grille de cases, cherche les voisins dans les cases qui se touchent, puis parcourt les liens pour numéroter les réseaux et compter la distance au générateur le plus proche. Il ne renvoie `true` que si les réseaux sont à remplir.
+`Step()` ne fait presque rien si aucun nœud n'a bougé de plus de 0,02. Sinon il range les nœuds dans une grille de cases, cherche les voisins dans les cases qui se touchent, puis parcourt les liens pour numéroter les réseaux et compter la distance au générateur le plus proche. Il ne renvoie `true` que si les réseaux sont à remplir. `FindPath()` donne la suite des nœuds entre la source et la cible d'un éclair, par le chemin le plus court.
 
 L'aperçu pendant un déplacement (`FindPreviewLinks()`) utilise la même recherche, en faisant comme si le joueur lâchait maintenant. Il montre donc exactement les liens du prochain dépôt.
 
-## 4. Le partage (`EnergyNetwork.Distribute`)
+## 4. À qui va un éclair (`EnergyNetwork.Launch`)
 
-1. **Offre et demande.** Chaque générateur offre `min(OutputTransferSpeed, réserve)`. Chaque machine demande `min(InputTransferSpeed, place libre)`.
-2. **Phase A.** Les générateurs remplissent les câbles, du plus proche au plus loin.
-3. **Phase B.** Ce qui reste va aux machines.
-4. **Phase C.** S'il manque de l'énergie, les câbles la donnent, du plus loin au plus proche.
-5. **Prorata.** S'il en manque encore, chaque machine reçoit la même part de sa demande. Les générateurs paient aussi au prorata.
+1. **Les générateurs** lancent sur chaque temps, chacun 1, 2 ou 4 éclairs. Un générateur 16 fait exactement comme quatre petits côte à côte. Avec des départs entre les temps, les derniers éclairs de la mesure arriveraient après la frappe. L'éclair va à la machine la plus proche d'un générateur (`DistanceToSource`, en nombre de liens) qui a encore de la place.
+2. **À la même distance, chacune son tour** : celle qui attend depuis le plus longtemps (`SparkPort.LastTurn`). S'il n'y en a pas assez, elles frappent toutes moins souvent et aucune ne s'éteint.
+3. **Aucune machine preneuse** : l'éclair va dans le câble le plus proche qui a de la place, boule jaune ou batterie. Sinon le générateur garde son éclair, rien ne s'accumule.
+4. **Les câbles**, du plus loin au plus proche, et seulement vers une machine : chaque batterie rend un éclair par temps (`GivesAlone`), les boules jaunes d'un réseau en rendent un par temps à elles toutes.
 
-Ce qui sort des générateurs et des câbles est égal à ce qui entre dans les câbles et les machines.
+Une machine garde ce qu'elle a reçu. Pas pleine à son temps, elle rate sa frappe et continue de se remplir. Avec un générateur (4 éclairs par mesure) :
 
-Le manque d'énergie ralentit aussi les machines (`Efficiency`, lu par `MachineEntity.NetworkEfficiency`). Avec un générateur qui produit 1 par tick et des Red Materialisators qui demandent 0,5 :
+| Montage | Frappes par mesure |
+|---|---|
+| 2 rouges en ligne | 1 et 1 |
+| 3 rouges en ligne | 1, 1 et 0 |
+| rouge puis bleue | 1 et 0,5 |
+| 2 bleues à la même distance | 0,5 et 0,5 |
+| centrifugeuse | 0,5 |
 
-| Machines | Part reçue | Vitesse |
-|---|---|---|
-| 2 | 100 % | 100 % |
-| 3 | 66,6 % | 50 % |
-| 4 | 50 % | 5 % |
-| plus | moins de 50 % | chute jusqu'à 1 % |
+Le tableau complet est dans `EnergyNetworkTests`.
 
 ## 5. L'affichage
 
-`PowerTickManager.Smooth(énergie, dernierTransfert)` donne la valeur à montrer. Les jauges des machines (`MachineEntity.ShownEnergy`) et la couleur des boules jaunes passent par là. Le gameplay et la sauvegarde lisent toujours `CurrentEnergy`.
+Tout ce qui se voit se compte en temps (`PowerTickManager.BeatTime`), donc tout reste calé sur la musique.
 
-Les arcs n'ont pas d'`Update` : `EnergyManager.LateUpdate` vide le maillage d'`ElectricArcs`, y ajoute les arcs à montrer, puis l'envoie à la carte graphique. Il le refait toutes les 0,04 s, et entre-temps seulement si un nœud ou un lien a changé. Le maillage ne contient que les deux bouts de chaque arc : `ElectricArc.shader` lui donne sa forme et la fait bouger à chaque image. Les liens hors de la caméra n'y sont pas.
+- **Jauges** (`BeatGauge`) : une barre par éclair du prix (`MachineEntity.Bars`), ou de la réserve pour une batterie, ou de la mesure pour un générateur. Les 4 places des boules verte et de feu ne bougent pas.
+- **Arcs** : `EnergyManager.LateUpdate` vide le maillage d'`ElectricArcs`, y ajoute les arcs à montrer, puis l'envoie à la carte graphique. Il le refait toutes les 0,04 s, et entre-temps seulement si un nœud, un lien ou un éclair a changé. Le maillage ne contient que les deux bouts de chaque arc et l'heure de départ de ses trois derniers éclairs : `ElectricArc.shader` fait le reste à chaque image. Les liens hors de la caméra n'y sont pas.
 
-- **Doré et tremblant** : le réseau a de l'énergie et sert une machine (elle se remplit ou elle est pleine).
-- **Gris et droit** : le lien existe, mais rien ne circule. Il suit ses nœuds à chaque image.
-- **Aperçu** : les arcs d'un nœud tenu par le joueur. Dorés si les deux côtés ont de l'énergie.
+L'état est propre à chaque lien :
 
-L'arc va d'un bord à l'autre des deux nœuds. Il part du côté d'où vient l'énergie : ses anneaux montrent le sens. De loin il perd ses détails, voir `CameraController.Simplicity`. Il devient transparent puis fin avec la distance. La couleur est dans les sommets du maillage, donc mille arcs coûtent un seul dessin.
+- **Sombre** : le lien sert, un éclair y est passé depuis moins de deux mesures.
+- **Impulsion claire** : un éclair passe. Chaque boule jaune s'éclaire à son passage.
+- **Gris** : aucun éclair depuis deux mesures.
+- **Aperçu** : les arcs d'un nœud tenu par le joueur. Jaune sombre si les deux côtés auraient du courant, gris sinon.
+
+L'arc va d'un bord à l'autre des deux nœuds. De loin il perd ses détails, voir `CameraController.Simplicity`. Il devient transparent puis fin avec la distance. La couleur est dans les sommets du maillage, donc mille arcs coûtent un seul dessin.
 
 ## 6. Les machines (`MachineEntity`)
 
 - `Awake` : cherche les composants. La physique peut appeler la machine entre `OnEnable` et `Start`.
 - `OnEnable` / `OnDisable` : le seul endroit où la machine entre dans la grille et s'abonne aux ticks, ou en sort. Une machine sans `IEnergyConsumer` ni `IEnergyProducer` (Bumper, Multi Selector) ne fait ni l'un ni l'autre.
+- `IsPowered` : vrai avec de l'énergie en réserve ou un éclair reçu depuis moins de deux mesures. Une machine lente ne s'éteint pas.
 - `OnTickExecuted` : l'action de la machine, seulement si elle n'est pas tenue par le joueur.
 
-**Ajouter une machine électrique :** hériter de `MachineEntity`, implémenter `IEnergyConsumer` ou `IEnergyProducer`, écrire l'action dans `OnTickExecuted`. Rien d'autre à brancher.
+**Ajouter une machine électrique :** hériter de `MachineEntity`, implémenter `IEnergyConsumer` ou `IEnergyProducer`, écrire l'action dans `OnTickExecuted`. Les réserves et les prix sont des multiples de 4, sinon la machine peut rester bloquée : pas assez pour agir, et pas la place pour un éclair. Une machine qui frappe sur le temps hérite plutôt de `GridMachine`.
 
 ## 7. Déboguer
 

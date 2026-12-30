@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: GreenBallSO
   m_EditorClassIdentifier: Assembly-CSharp::BallDataSO
   id: GreenBall
-  clicksRequiredForDuplication: 6
+  clicksRequiredForDuplication: 7
   clickCooldown: 0.1
   color: {r: 0.12, g: 0.9, b: 0.3, a: 1}
   radius: 0.3
-  pointValue: 4
+  pointValue: 11
   prefab: {fileID: 6514994737505783898, guid: eb8acfed56964b1680bed48a8fd29704, type: 3}

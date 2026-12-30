@@ -12,10 +12,10 @@ public enum WishKind
     /// <summary>A ball the player has never seen. The sign does not show its color.</summary>
     Dream,
 
-    /// <summary>One of each ball in each measure, for a number of measures.</summary>
+    /// <summary>One ball in each measure, for a number of measures.</summary>
     Pace,
 
-    /// <summary>The balls one after the other, again and again.</summary>
+    /// <summary>The balls one after the other.</summary>
     Order,
 
     /// <summary>A number of points in the same measure, with any ball.</summary>
@@ -31,9 +31,9 @@ public class WishSO : ScriptableObject
 {
     [Header("Wish")]
     public WishKind kind;
-    [Tooltip("The wanted balls. Empty for a feast.")]
+    [Tooltip("The wanted ball. All of them for an order, none for a feast.")]
     public List<BallDataSO> balls = new List<BallDataSO>();
-    [Tooltip("Balls for a quantity or an order, measures for a pace, 1 for a dream.")]
+    [Tooltip("Balls for a quantity or an order, measures for a pace, 1 for a dream. An order longer than its list starts it again.")]
     public int count = 1;
     [Tooltip("Only for a feast: the points to give in one measure.")]
     public double points;
@@ -46,12 +46,23 @@ public class WishSO : ScriptableObject
     [TextArea] public string half;
     [Tooltip("Said before the last one. Can be empty.")]
     [TextArea] public string last;
-    [Tooltip("Said when the player gives something else, or misses a measure. An order says the right ball by itself.")]
+    [Tooltip("Said when a measure is missed or a feast is too small. An order says the right ball by itself.")]
     [TextArea] public string wrong;
     [TextArea] public string done;
 
     [Header("Reward")]
     [Tooltip("Their slots open in the shop.")]
     public List<BallDataSO> newBalls = new List<BallDataSO>();
+    [Tooltip("Their machines show in the journal, as soon as the player had all their balls.")]
     public List<CraftRecipeSO> newRecipes = new List<CraftRecipeSO>();
+
+    /// <summary>
+    /// Whether the wish is a number of balls that have a name. The others only have their sentence.
+    /// </summary>
+    public bool HasWords => kind == WishKind.Quantity || kind == WishKind.Order || kind == WishKind.Pace;
+
+    /// <summary>
+    /// Gets the ball that is wanted at a step of the wish.
+    /// </summary>
+    public BallDataSO GetBall(int step) => balls[step % balls.Count];
 }

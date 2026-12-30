@@ -259,12 +259,13 @@ public class PurpleBallBehavior : BallBehavior
         if (ball.Behavior == this) Shockwaves.Emit(ball.transform.position, _vanishWave, ball.Data.color);
         ThrowSquares(ball.transform.position, true, GetSquareCount(ball));
 
-        // The ball owns this tween: it ends with it
-        Sequence sequence = DOTween.Sequence().SetTarget(ball);
-        sequence.Append(ball.transform.DOScale(ThinScale, VanishDuration).SetEase(Ease.InQuad));
-        sequence.AppendCallback(() => ball.transform.localScale = Vector3.zero);
-        sequence.AppendInterval(absence);
-        sequence.OnComplete(onAbsent);
+        // The ball owns these tweens: they end with it.
+        // Not a sequence: it applies its first tween again at each frame, and the ball would stay thin instead of leaving
+        ball.transform.DOScale(ThinScale, VanishDuration).SetEase(Ease.InQuad).SetTarget(ball).OnComplete(() =>
+        {
+            ball.transform.localScale = Vector3.zero;
+            DOVirtual.DelayedCall(absence, onAbsent, false).SetTarget(ball);
+        });
     }
 
     /// <summary>

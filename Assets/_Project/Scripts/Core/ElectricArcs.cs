@@ -6,7 +6,8 @@ using UnityEngine.Rendering;
 /// Draws electric arcs, between the energy nodes or inside a machine. Their alpha fades with the distance.
 /// All the arcs are in one mesh, so a thousand of them cost one draw. The mesh only holds their two ends:
 /// the shader (ElectricArc.shader) bends them and moves them at each frame, so an arc that stays in place costs nothing here.
-/// It has no update of its own: its owner (the EnergyManager, a piston) clears it, adds the arcs to draw, then shows them.
+/// The sparks too: the mesh holds the beat on which they leave, and the shader only needs the time.
+/// Its owner (the EnergyManager, a piston) clears it, adds the arcs to draw, then shows them.
 /// </summary>
 [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
 public class ElectricArcs : MonoBehaviour
@@ -26,12 +27,12 @@ public class ElectricArcs : MonoBehaviour
     [SerializeField, Min(0.01f)] private float _strikeDuration = 0.07f;
     [Tooltip("Time a lost arc takes to break in its middle and go back to its two nodes, in seconds.")]
     [SerializeField, Min(0.01f)] private float _breakDuration = 0.1f;
-    [Tooltip("Width a new arc adds when it strikes. It is white too, and both go away before its end.")]
+    [Tooltip("Width a new arc adds when it strikes. It is lit too, and both go away before its end.")]
     [SerializeField, Min(0f)] private float _strikeWidth = 1f;
 
     [Header("Colors")]
-    [SerializeField] private Color _activeColor = new Color(1f, 0.9f, 0f, 1f); // Golden Yellow
-    [SerializeField] private Color _waitingColor = new Color(0.5f, 0.5f, 0.5f, 0.6f); // Neutral Gray
+    [Tooltip("Color of the energy, the same as on the gauges. The material makes it dark or gray when there is none.")]
+    [SerializeField] private Color _activeColor = new Color(1f, 0.92f, 0f, 1f);
 
     /// <summary>
     /// What changes with the arc. All the points of an arc hold the same.
@@ -40,16 +41,20 @@ public class ElectricArcs : MonoBehaviour
     {
         public Vector3 Start; // z: seed
         public Color32 Color;
-        public Vector4 End; // z: part of the width, w: 1 if energy flows
+        public Vector3 End; // z: part of the width
+        public Vector4 Sparks; // xz: beats on which its last two sparks leave, yw: beats they take, negative from the second end to the first
+        public Vector2 Energy; // The energy before them, like a spark. y is 0 if it came everywhere at once, and x is ahead of the clock for a lit arc
     }
 
     private static readonly VertexAttributeDescriptor[] VertexLayout =
     {
         new VertexAttributeDescriptor(VertexAttribute.Position),
         new VertexAttributeDescriptor(VertexAttribute.Color, VertexAttributeFormat.UNorm8, 4),
-        new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 4),
+        new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 3),
         // The place of a point in its arc never changes: it has its own buffer, written once
-        new VertexAttributeDescriptor(VertexAttribute.TexCoord1, VertexAttributeFormat.Float32, 4, 1)
+        new VertexAttributeDescriptor(VertexAttribute.TexCoord1, VertexAttributeFormat.Float32, 4, 1),
+        new VertexAttributeDescriptor(VertexAttribute.TexCoord2, VertexAttributeFormat.Float32, 4),
+        new VertexAttributeDescriptor(VertexAttribute.TexCoord3, VertexAttributeFormat.Float32, 2)
     };
 
     // Its owner only adds arcs that are on the screen, so Unity has nothing to measure
@@ -63,12 +68,32 @@ public class ElectricArcs : MonoBehaviour
     // Seeds stay small, so the shader keeps its precision
     private const int SeedCount = 1024;
 
+    /// <summary>
+    /// Beats without any spark after which an arc turns gray: two measures. ElectricArc.cginc has the same.
+    /// </summary>
+    public const float GrayBeats = 8f;
+
+    /// <summary>
+    /// A beat so old that nothing is left of it.
+    /// </summary>
+    public const float LongAgo = -1000f;
+
+    // The energy of a lit arc never ends
+    private static readonly Vector2 AlwaysLit = new Vector2(1000000f, 0f);
+
+    private static readonly Vector4 NoSparks = new Vector4(LongAgo, 0f, LongAgo, 0f);
+
+    // The shader reads it under this name
+    private static readonly int ArcClockId = Shader.PropertyToID("_ArcClock");
+
     private Mesh _mesh;
     private MeshRenderer _renderer;
     private Material[] _materials;
     private Material[] _farMaterials;
     private bool _isFar;
     private ArcVertex[] _vertices = new ArcVertex[0];
+    private MaterialPropertyBlock _properties;
+    private double _shownBeat;
 
     /// <summary>
     /// Number of arcs added since the last Clear().
@@ -100,7 +125,15 @@ public class ElectricArcs : MonoBehaviour
 
         // The colors of a mesh go to the shader as they are, and the project works in linear space
         _activeColor = _activeColor.linear;
-        _waitingColor = _waitingColor.linear;
+
+        // Only sparks need the time
+        _properties = new MaterialPropertyBlock();
+        enabled = false;
+    }
+
+    private void LateUpdate()
+    {
+        SetClock(PowerTickManager.Instance.BeatTime);
     }
 
     private void OnDestroy()
@@ -119,18 +152,16 @@ public class ElectricArcs : MonoBehaviour
     /// <summary>
     /// Adds the arc between two bodies. It goes a bit under them, so it touches even a round corner: the arcs are drawn behind the bodies, which hide the rest.
     /// </summary>
-    /// <param name="start">Edge of the first body: the rings of energy come from it.</param>
+    /// <param name="start">Edge of the first body.</param>
     /// <param name="end">Edge of the second body.</param>
     /// <param name="strength">From 0 to 1: a weak arc is transparent, then thin.</param>
-    /// <param name="isActive">True if energy flows: the arc is golden and moves. Else it is gray and straight.</param>
+    /// <param name="sparks">Its last two sparks. xz: beats on which they leave, counted from the one given to Show(), yw: beats they take, negative from the second body to the first.</param>
+    /// <param name="energy">The energy before them, like a spark, or with 0 for y if it came everywhere at once. After GrayBeats without any, the arc is gray and straight.</param>
     /// <param name="seed">Gives the arc its own path. It must be the same at each frame.</param>
     /// <param name="growth">Part of the arc that is there, from 0 to 1.</param>
     /// <param name="isBreaking">True if the arc is lost: it leaves from its middle. Else it strikes from the first node.</param>
-    public void Add(Vector2 start, Vector2 end, float strength, bool isActive, int seed, float growth, bool isBreaking)
+    public void Add(Vector2 start, Vector2 end, float strength, Vector4 sparks, Vector2 energy, int seed, float growth, bool isBreaking)
     {
-        Color color = isActive ? _activeColor : _waitingColor;
-        color.a *= isActive ? strength : strength * strength;
-
         Vector2 overlap = (end - start).normalized * Overlap;
         start -= overlap;
         end += overlap;
@@ -140,19 +171,20 @@ public class ElectricArcs : MonoBehaviour
         {
             float half = growth * 0.5f;
             width *= growth;
-            Add(start, Vector2.Lerp(start, end, half), color, width, isActive, seed);
+            Add(start, Vector2.Lerp(start, end, half), strength, width, NoSparks, energy, seed);
             FadeTip(isSecondEnd: true);
-            Add(Vector2.Lerp(end, start, half), end, color, width, isActive, seed + 1);
+            Add(Vector2.Lerp(end, start, half), end, strength, width, NoSparks, energy, seed + 1);
             FadeTip(isSecondEnd: false);
             return;
         }
 
-        if (isActive)
+        // The lightning is lit, then goes dark while it settles
+        if (growth < 1f && energy.x > -GrayBeats)
         {
-            color = Color.Lerp(Color.white, color, growth);
+            energy = new Vector2(1f - growth, 0f);
             width *= 1f + _strikeWidth * (1f - growth);
         }
-        Add(start, Vector2.Lerp(start, end, growth), color, width, isActive, seed);
+        Add(start, Vector2.Lerp(start, end, growth), strength, width, sparks, energy, seed);
         if (growth < 1f) FadeTip(isSecondEnd: true);
     }
 
@@ -173,19 +205,20 @@ public class ElectricArcs : MonoBehaviour
     }
 
     /// <summary>
-    /// Adds an active arc between two places.
+    /// Adds a lit arc between two places.
     /// </summary>
     /// <param name="strength">From 0 to 1: a weak arc is thin and transparent.</param>
     /// <param name="seed">Gives the arc its own path. It must be the same at each frame.</param>
     public void Add(Vector2 start, Vector2 end, float strength, int seed)
     {
-        Color color = _activeColor;
-        color.a *= strength;
-        Add(start, end, color, strength, true, seed);
+        Add(start, end, strength, strength, NoSparks, AlwaysLit, seed);
     }
 
-    private void Add(Vector2 start, Vector2 end, Color color, float widthFactor, bool isActive, int seed)
+    private void Add(Vector2 start, Vector2 end, float strength, float widthFactor, Vector4 sparks, Vector2 energy, int seed)
     {
+        Color color = _activeColor;
+        color.a *= strength;
+
         int first = Count * VerticesPerArc;
         if (first + VerticesPerArc > _vertices.Length) Grow();
 
@@ -193,7 +226,9 @@ public class ElectricArcs : MonoBehaviour
         {
             Start = new Vector3(start.x, start.y, seed & (SeedCount - 1)),
             Color = color,
-            End = new Vector4(end.x, end.y, widthFactor, isActive ? 1f : 0f)
+            End = new Vector3(end.x, end.y, widthFactor),
+            Sparks = sparks,
+            Energy = energy
         });
         Count++;
     }
@@ -217,6 +252,24 @@ public class ElectricArcs : MonoBehaviour
         int vertexCount = Count * VerticesPerArc;
         _mesh.SetVertexBufferData(_vertices, 0, 0, vertexCount, 0, NoCheck);
         _mesh.SetSubMesh(0, new SubMeshDescriptor(0, Count * IndicesPerArc) { bounds = AlwaysVisible, vertexCount = vertexCount }, NoCheck);
+    }
+
+    /// <summary>
+    /// Sends arcs with sparks to the graphics card. The sparks then move by themselves.
+    /// </summary>
+    /// <param name="beat">Beat of this frame, see PowerTickManager.BeatTime. Those of the arcs count from it, so they keep their precision in a long game.</param>
+    public void Show(double beat)
+    {
+        Show();
+        _shownBeat = beat;
+        SetClock(beat);
+        enabled = Count > 0;
+    }
+
+    private void SetClock(double beat)
+    {
+        _properties.SetFloat(ArcClockId, (float)(beat - _shownBeat));
+        _renderer.SetPropertyBlock(_properties);
     }
 
     /// <summary>

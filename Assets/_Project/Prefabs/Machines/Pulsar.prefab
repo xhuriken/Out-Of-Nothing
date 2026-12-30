@@ -269,7 +269,7 @@ MonoBehaviour:
   _acceleration: 0.968
   _tolerance: {x: 0.07, y: 0.15}
   _reach: {x: 7, y: 1.1}
-  _pointFactor: 1
+  _pointFactor: 0.5
   _splitChance: 0.32
   _maxSplits: {x: 20, y: 260}
   _screen: {fileID: 6023581838884094300}

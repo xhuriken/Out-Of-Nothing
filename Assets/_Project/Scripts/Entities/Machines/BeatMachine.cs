@@ -22,7 +22,7 @@ public enum BeatModule
 /// <summary>
 /// A machine that strikes in time with the music: once per measure, as soon as it has its energy and its balls.
 /// It strikes on the first beat, or on the one its green pearl points at: the pearl moves the strike, it never makes it faster.
-/// A fire ball on another place adds one strike in each measure, at the same price: the machine stores and takes twice as much energy.
+/// A fire ball on another place adds one strike in each measure, at the same price: the machine stores twice as much energy.
 /// A blue ball in place of the green one is a timer: the machine works for one measure, then waits for 1, 3 or 7 others.
 /// The machine arms before the strike. It pays and acts exactly on the beat, where its movement is at its strongest.
 /// </summary>
@@ -55,9 +55,6 @@ public abstract class BeatMachine : MachineEntity
     private const float PopSize = 0.16f;
     private const float WindUpSqueeze = 0.14f;
     private const float BreathSize = 0.03f;
-
-    // Part of the price that is enough. A charge takes 16 ticks: one of them that comes late must not cost a whole measure
-    private const float EnergyTolerance = 0.93f;
 
     // The strikes in a measure with a fire ball
     private const float FireStrikes = 2f;
@@ -194,6 +191,10 @@ public abstract class BeatMachine : MachineEntity
 
     public override float BeatsSinceStrike => _struckBeat == NoBeat ? Mathf.Infinity : (float)(PowerTickManager.Instance.BeatTime - _struckBeat);
 
+    public override float BeatsBeforeStrike => IsArmed ? (float)(_strikeBeat - PowerTickManager.Instance.BeatTime) : Mathf.Infinity;
+
+    public override bool IsWaitingForBalls => !IsReady && CanPay(CurrentEnergy);
+
     /// <summary>
     /// Beat of the place the green or fire ball of the player would take if it stopped here: the ball in the hand, or the one selected with the machine. 0 if there is none.
     /// </summary>
@@ -273,7 +274,7 @@ public abstract class BeatMachine : MachineEntity
 
     protected BeatGauge Gauge => _gauge;
 
-    private float TimeBeforeStrike => (float)(_strikeBeat - PowerTickManager.Instance.BeatTime) * PowerTickManager.Instance.BeatDuration;
+    private float TimeBeforeStrike => BeatsBeforeStrike * PowerTickManager.Instance.BeatDuration;
 
     protected override bool ActsOnTicks => true;
 
@@ -287,10 +288,12 @@ public abstract class BeatMachine : MachineEntity
     {
         base.OnEnable();
         _machines.Add(this);
+        if (PowerTickManager.Instance != null) PowerTickManager.Instance.OnTickEnd += HandleTickEnd;
     }
 
     protected override void OnDisable()
     {
+        if (PowerTickManager.Instance != null) PowerTickManager.Instance.OnTickEnd -= HandleTickEnd;
         _machines.Remove(this);
         SetGuest(null);
         _strikeBeat = NoBeat;
@@ -301,17 +304,26 @@ public abstract class BeatMachine : MachineEntity
 
     protected override void OnTickExecuted()
     {
-        long tick = PowerTickManager.Instance.CurrentTickCount;
-        long beat = tick / PowerTickManager.TicksPerBeat;
+        long beat = PowerTickManager.Instance.CurrentTickCount / PowerTickManager.TicksPerBeat;
         if (beat == _strikeBeat) EndWindUp(beat);
-        if (!IsArmed && IsReady) TryArm(tick, beat + 1);
+    }
+
+    /// <summary>
+    /// The wind-up starts at the end of a tick, when the new sparks are on their way: decided before, a machine would see its last ones too late and miss its beat.
+    /// </summary>
+    private void HandleTickEnd()
+    {
+        if (IsWorking && !IsArmed && IsReady) TryArm();
     }
 
     /// <summary>
     /// Starts the wind-up if the machine can strike on its next beat.
     /// </summary>
-    private void TryArm(long tick, long nextBeat)
+    private void TryArm()
     {
+        long tick = PowerTickManager.Instance.CurrentTickCount;
+        long nextBeat = tick / PowerTickManager.TicksPerBeat + 1;
+
         // With a timer, the next strike can be far away: there is nothing to do before the wind-up
         int windUpTicks = WindUpBeats * PowerTickManager.TicksPerBeat;
         long lastBeat = (tick + windUpTicks) / PowerTickManager.TicksPerBeat;
@@ -323,8 +335,8 @@ public abstract class BeatMachine : MachineEntity
         long ticksLeft = nextBeat * PowerTickManager.TicksPerBeat - tick;
         if (ticksLeft > windUpTicks || ticksLeft < windUpTicks / 2) return;
 
-        // What still comes in counts: the last quarter of the gauge fills during the wind-up
-        if (CurrentEnergy + LastTransfer * ticksLeft < EnergyCost * EnergyTolerance) return;
+        // The sparks on their way count: half a wind-up is long enough for them to arrive
+        if (!CanPay(CurrentEnergy + Port.Pending)) return;
 
         _strikeBeat = nextBeat;
         _armedTick = tick;
@@ -334,7 +346,7 @@ public abstract class BeatMachine : MachineEntity
     private void EndWindUp(long beat)
     {
         // The current or a ball can leave during the wind-up
-        if (!IsReady || CurrentEnergy < EnergyCost * EnergyTolerance)
+        if (!IsReady || !CanPay(CurrentEnergy))
         {
             Disarm();
             return;
@@ -347,6 +359,8 @@ public abstract class BeatMachine : MachineEntity
         CurrentEnergy = Mathf.Max(0f, CurrentEnergy - EnergyCost);
         Strike();
     }
+
+    private bool CanPay(float energy) => energy >= EnergyCost - EnergyNetwork.Tolerance;
 
     /// <summary>
     /// Gives the wind-up up. Nothing was paid yet.

@@ -185,7 +185,6 @@ MonoBehaviour:
   _distanceLoss: 0.035
   _powerLimits: {x: 0.3, y: 1.25}
   _turnStep: 5
-  _inputTransferSpeed: 1
   _consumptionPerAction: 0.2
   _screen: {fileID: 1412906571782764221}
   _beamParts:

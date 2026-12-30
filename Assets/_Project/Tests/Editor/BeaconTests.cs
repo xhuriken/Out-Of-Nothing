@@ -20,7 +20,7 @@ public class BeaconTests : BallPlayModeTests
         ball.ReceiveClick();
         yield return Play(3f);
 
-        Assert.AreEqual(30f, beacon.CurrentEnergy);
+        Assert.AreEqual(32f, beacon.CurrentEnergy);
         Assert.IsFalse(ball.IsProcessing);
         Assert.AreEqual(0f, ball.Rb.position.y, 0.3f);
         Assert.Greater(ball.Rb.position.x, 2.5f);

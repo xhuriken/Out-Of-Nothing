@@ -10,22 +10,21 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1c7a5e90b3d24f6e8a21d5c0f7b6e341, type: 3}
-  m_Name: 05 Order
+  m_Name: 02 Red blue red
   m_EditorClassIdentifier: Assembly-CSharp::WishSO
   kind: 3
   balls:
   - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
   - {fileID: 11400000, guid: 8d01071631ac25e4fa82dc5636359ba7, type: 2}
-  count: 8
+  - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+  count: 3
   points: 0
   ask: "Red, then blue, then red. I like when it alternates."
-  again: "Red, then blue. One at a time, and in turns."
+  again: "Red, then blue, then red. One at a time."
   half: 
   last: 
   wrong: 
-  done: "You can choose when things happen. Take this one, it is made for that."
+  done: "I know blue now. Look for something heavier."
   newBalls:
-  - {fileID: 11400000, guid: b87d463b792347048e114244ef356e71, type: 2}
-  newRecipes:
-  - {fileID: 11400000, guid: 3d0252e6d4b2447ea0d2493e27314f9a, type: 2}
-  - {fileID: 11400000, guid: e3503e22d8414cc3baacca468f8d4aea, type: 2}
+  - {fileID: 11400000, guid: d7cdc62acaecd73468aaebc623cf8888, type: 2}
+  newRecipes: []

@@ -1,0 +1,115 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &1299184118373902555
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 1143467508274356944, guid: e31e7c747495bd54f9fc0b674bbb0fe9, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 2.01
+      objectReference: {fileID: 0}
+    - target: {fileID: 1886165896804873925, guid: e31e7c747495bd54f9fc0b674bbb0fe9, type: 3}
+      propertyPath: height
+      value: 1.125
+      objectReference: {fileID: 0}
+    - target: {fileID: 2442558786861632459, guid: e31e7c747495bd54f9fc0b674bbb0fe9, type: 3}
+      propertyPath: m_Size.x
+      value: 4.1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2442558786861632459, guid: e31e7c747495bd54f9fc0b674bbb0fe9, type: 3}
+      propertyPath: m_Size.y
+      value: 4.1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2729040799529983413, guid: e31e7c747495bd54f9fc0b674bbb0fe9, type: 3}
+      propertyPath: _maxStorage
+      value: 128
+      objectReference: {fileID: 0}
+    - target: {fileID: 2729040799529983413, guid: e31e7c747495bd54f9fc0b674bbb0fe9, type: 3}
+      propertyPath: _physicalRadius
+      value: 2.05
+      objectReference: {fileID: 0}
+    - target: {fileID: 3478259963477151828, guid: e31e7c747495bd54f9fc0b674bbb0fe9, type: 3}
+      propertyPath: width
+      value: 1.2
+      objectReference: {fileID: 0}
+    - target: {fileID: 4763673163702267867, guid: e31e7c747495bd54f9fc0b674bbb0fe9, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4763673163702267867, guid: e31e7c747495bd54f9fc0b674bbb0fe9, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4763673163702267867, guid: e31e7c747495bd54f9fc0b674bbb0fe9, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4763673163702267867, guid: e31e7c747495bd54f9fc0b674bbb0fe9, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4763673163702267867, guid: e31e7c747495bd54f9fc0b674bbb0fe9, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4763673163702267867, guid: e31e7c747495bd54f9fc0b674bbb0fe9, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4763673163702267867, guid: e31e7c747495bd54f9fc0b674bbb0fe9, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4763673163702267867, guid: e31e7c747495bd54f9fc0b674bbb0fe9, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4763673163702267867, guid: e31e7c747495bd54f9fc0b674bbb0fe9, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4763673163702267867, guid: e31e7c747495bd54f9fc0b674bbb0fe9, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4840516099841835241, guid: e31e7c747495bd54f9fc0b674bbb0fe9, type: 3}
+      propertyPath: width
+      value: 4.0499997
+      objectReference: {fileID: 0}
+    - target: {fileID: 4840516099841835241, guid: e31e7c747495bd54f9fc0b674bbb0fe9, type: 3}
+      propertyPath: height
+      value: 4.0499997
+      objectReference: {fileID: 0}
+    - target: {fileID: 7252503113352230418, guid: e31e7c747495bd54f9fc0b674bbb0fe9, type: 3}
+      propertyPath: width
+      value: 1.125
+      objectReference: {fileID: 0}
+    - target: {fileID: 7824752892914289298, guid: e31e7c747495bd54f9fc0b674bbb0fe9, type: 3}
+      propertyPath: width
+      value: 4.1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7824752892914289298, guid: e31e7c747495bd54f9fc0b674bbb0fe9, type: 3}
+      propertyPath: height
+      value: 4.1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8229291140636833109, guid: e31e7c747495bd54f9fc0b674bbb0fe9, type: 3}
+      propertyPath: _halfSize.x
+      value: 1.8349999
+      objectReference: {fileID: 0}
+    - target: {fileID: 8229291140636833109, guid: e31e7c747495bd54f9fc0b674bbb0fe9, type: 3}
+      propertyPath: _halfSize.y
+      value: 1.8349999
+      objectReference: {fileID: 0}
+    - target: {fileID: 8371822324308488878, guid: e31e7c747495bd54f9fc0b674bbb0fe9, type: 3}
+      propertyPath: m_Name
+      value: LargeBatteryMachine
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: e31e7c747495bd54f9fc0b674bbb0fe9, type: 3}

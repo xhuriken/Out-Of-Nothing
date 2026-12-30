@@ -15,6 +15,9 @@ public class EnergyManagerTests
 {
     private const string Prefabs = "Assets/_Project/Prefabs/";
 
+    // At 60 frames per second, a bit more than a beat
+    private const int FramesPerBeat = 42;
+
     [UnityTest]
     public IEnumerator TicksKeepTheirRhythm()
     {
@@ -68,38 +71,35 @@ public class EnergyManagerTests
         BallEntity nearCable = CreateCable(3.5f);
         BallEntity farCable = CreateCable(6.5f);
         MachineEntity machine = CreateMachine("RedMaterialisorMachine", 10f);
-        for (int i = 0; i < 60; i++) yield return null;
+        for (int i = 0; i < FramesPerBeat && machine.Port.Pending == 0f; i++) yield return null;
         Assert.That(ShownArcs(), Is.EqualTo(3));
-        Assert.That(machine.CurrentEnergy, Is.GreaterThan(1f));
+        Assert.That(machine.CurrentEnergy, Is.EqualTo(0f), "the spark is on its way");
+        Assert.That((nearCable.Behavior as YellowBallBehavior).Port.PassBeat, Is.LessThan((farCable.Behavior as YellowBallBehavior).Port.PassBeat), "from ball to ball");
+        for (int i = 0; i < FramesPerBeat; i++) yield return null;
+        Assert.That(machine.Port.ArrivalBeat, Is.GreaterThan(0d));
 
-        // The machine receives 0.5 at once on each tick, but its gauge moves by small steps
-        float shown = ShownEnergy(machine);
-        for (int i = 0; i < 30; i++)
-        {
-            yield return null;
-            Assert.That(ShownEnergy(machine) - shown, Is.InRange(0f, 0.15f));
-            shown = ShownEnergy(machine);
-        }
-
-        // In the player's hand the machine gets nothing, and only its gray preview arc is left on it
+        // In the player's hand the machine gets nothing more than the spark on its way, and only its gray preview arc is left on it
         machine.OnDragStart();
-        float energy = machine.CurrentEnergy;
-        for (int i = 0; i < 30; i++) yield return null;
-        Assert.That(machine.CurrentEnergy, Is.EqualTo(energy));
+        for (int i = 0; i < FramesPerBeat; i++) yield return null;
+        double lastSpark = machine.Port.ArrivalBeat;
+        for (int i = 0; i < 2 * FramesPerBeat; i++) yield return null;
+        Assert.That(machine.Port.ArrivalBeat, Is.EqualTo(lastSpark));
         Assert.That(ShownArcs(), Is.EqualTo(3));
 
         machine.OnDragEnd();
-        for (int i = 0; i < 30; i++) yield return null;
-        Assert.That(machine.CurrentEnergy, Is.GreaterThan(energy));
+        machine.CurrentEnergy = 0f;
+        for (int i = 0; i < 2 * FramesPerBeat; i++) yield return null;
+        Assert.That(machine.Port.ArrivalBeat, Is.GreaterThan(lastSpark));
 
         // Out of the screen the arcs are not drawn, but the energy still flows
         GameObject camera = new GameObject("Camera", typeof(Camera), typeof(CameraController));
         camera.GetComponent<Camera>().orthographic = true;
         camera.transform.position = new Vector3(500f, 0f);
-        energy = machine.CurrentEnergy;
-        for (int i = 0; i < 30; i++) yield return null;
+        machine.CurrentEnergy = 0f;
+        lastSpark = machine.Port.ArrivalBeat;
+        for (int i = 0; i < 2 * FramesPerBeat; i++) yield return null;
         Assert.That(ShownArcs(), Is.EqualTo(0));
-        Assert.That(machine.CurrentEnergy, Is.GreaterThan(energy));
+        Assert.That(machine.Port.ArrivalBeat, Is.GreaterThan(lastSpark));
         camera.transform.position = Vector3.zero;
         for (int i = 0; i < 10; i++) yield return null;
         Assert.That(ShownArcs(), Is.EqualTo(3));
@@ -113,15 +113,57 @@ public class EnergyManagerTests
         Assert.That((nearCable.Behavior as YellowBallBehavior).CurrentNetwork, Is.Null);
 
         // The machine takes what is left in the far cable, then stops
-        for (int i = 0; i < 60; i++) yield return null;
-        energy = machine.CurrentEnergy;
-        Assert.That((farCable.Behavior as YellowBallBehavior).CurrentEnergy, Is.EqualTo(0f).Within(0.001f));
-        for (int i = 0; i < 30; i++) yield return null;
-        Assert.That(machine.CurrentEnergy, Is.EqualTo(energy));
+        machine.CurrentEnergy = 0f;
+        for (int i = 0; i < 3 * FramesPerBeat; i++) yield return null;
+        lastSpark = machine.Port.ArrivalBeat;
+        Assert.That((farCable.Behavior as YellowBallBehavior).CurrentEnergy, Is.EqualTo(0f));
+        for (int i = 0; i < 2 * FramesPerBeat; i++) yield return null;
+        Assert.That(machine.Port.ArrivalBeat, Is.EqualTo(lastSpark));
 
         Object.Destroy(machine.gameObject);
         for (int i = 0; i < 15; i++) yield return null;
         Assert.That(ShownArcs(), Is.EqualTo(0));
+
+        Time.captureDeltaTime = 0f;
+        yield return new ExitPlayMode();
+    }
+
+    /// <summary>
+    /// With the real machines, the nearest ones strike once per measure and the third one, without any spark left, never does.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator TheNearestMachinesAreServedFirst()
+    {
+        EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
+        yield return new EnterPlayMode();
+        Time.captureDeltaTime = 1f / 60f;
+        CreateManagers();
+        yield return null;
+
+        // Generator, ball, red, ball, red, ball, red: each machine is one ball farther than the last one
+        CreateMachine("GeneratorMachine", 0f);
+        MachineEntity[] machines = new MachineEntity[3];
+        for (int i = 0; i < machines.Length; i++)
+        {
+            CreateCable(3f * (i + 1)).Rb.constraints = RigidbodyConstraints2D.FreezeAll;
+            machines[i] = Object.Instantiate(Load<GameObject>("Machines/RedMaterialisorMachine.prefab"), new Vector3(3f * (i + 1), -2.5f), Quaternion.Euler(0f, 0f, -90f)).GetComponent<MachineEntity>();
+        }
+
+        // The yellow balls come full: their three sparks go first
+        for (int i = 0; i < 8 * 4 * FramesPerBeat; i++) yield return null;
+        int[] strikes = new int[machines.Length];
+        float[] sinceStrike = new float[machines.Length];
+        for (int frame = 0; frame < 4 * 4 * FramesPerBeat; frame++)
+        {
+            yield return null;
+            for (int i = 0; i < machines.Length; i++)
+            {
+                if (machines[i].BeatsSinceStrike < sinceStrike[i]) strikes[i]++;
+                sinceStrike[i] = machines[i].BeatsSinceStrike;
+            }
+        }
+        Assert.That(strikes, Is.EqualTo(new[] { 4, 4, 0 }));
+        Assert.That(machines[2].IsPowered, Is.EqualTo(machines[2].CurrentEnergy > 0f));
 
         Time.captureDeltaTime = 0f;
         yield return new ExitPlayMode();
@@ -167,8 +209,6 @@ public class EnergyManagerTests
         var data = AssetDatabase.LoadAssetAtPath<BallDataSO>("Assets/_Project/Scripts/Entities/Balls/SO_Datas/YellowBallSO.asset");
         return BallPoolManager.Instance.SpawnBall(data, new Vector2(x, 0f));
     }
-
-    private static float ShownEnergy(IEnergyNode node) => PowerTickManager.Smooth(node.CurrentEnergy, node.LastTransfer);
 
     private static int ShownArcs()
     {

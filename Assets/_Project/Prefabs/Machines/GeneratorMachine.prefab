@@ -62,12 +62,11 @@ MonoBehaviour:
   _freeRotationSpeed: 0.5
   _connectionRadius: 3.5
   _physicalRadius: 1
-  _maxStorage: 16
+  _maxStorage: 0
   _isRunning: 1
   _isBeingDragged: 0
   _currentEnergy: 0
-  _productionPerTick: 1
-  _outputTransferSpeed: 5
+  _sparksPerBeat: 1
 --- !u!50 &9150112361051098576
 Rigidbody2D:
   serializedVersion: 5
@@ -1325,6 +1324,7 @@ MonoBehaviour:
   _thickness: 0.1
   _gap: 0.18
   _color: {r: 1, g: 0.92, b: 0, a: 1}
+  _bars: 4
 --- !u!1 &7314266780396647799
 GameObject:
   m_ObjectHideFlags: 0
@@ -1353,7 +1353,7 @@ Transform:
   m_GameObject: {fileID: 7314266780396647799}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0.7071068, z: 0, w: 0.7071068}
-  m_LocalPosition: {x: -1.35, y: 0.7, z: -0}
+  m_LocalPosition: {x: -1.2825, y: 0.5915, z: -0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1490,7 +1490,7 @@ Transform:
   m_GameObject: {fileID: 8731299025875710507}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0.7071068, z: 0, w: 0.7071068}
-  m_LocalPosition: {x: -1.35, y: 0.45, z: -0}
+  m_LocalPosition: {x: -1.2825, y: 0.3305, z: -0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

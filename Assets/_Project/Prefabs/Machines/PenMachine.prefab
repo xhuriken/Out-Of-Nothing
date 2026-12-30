@@ -3019,10 +3019,9 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 256
   _bounce: 0.7
-  _inputTransferSpeed: 3
   _upkeep: 0.1
   _upkeepPerBall: 0.02
-  _upkeepPerPoint: 0.0005
+  _upkeepPerPoint: 0.00025
   _rageFactor: 2
   _restartEnergy: 15
   _sides:
@@ -4368,6 +4367,7 @@ MonoBehaviour:
   _thickness: 0.08
   _gap: 0.16
   _color: {r: 1, g: 0.92, b: 0, a: 1}
+  _bars: 4
 --- !u!33 &2769148265569539235
 MeshFilter:
   m_ObjectHideFlags: 0

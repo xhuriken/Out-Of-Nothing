@@ -22,18 +22,15 @@ public interface IEnergyNode
     /// <summary>Network of the node since the last tick, or null.</summary>
     EnergyNetwork CurrentNetwork { get; set; }
 
+    /// <summary>What the node remembers of the sparks. One object for its whole life.</summary>
+    SparkPort Port { get; }
+
     /// <summary>Largest amount of energy the node can hold.</summary>
     float MaxStorage { get; }
 
     /// <summary>Energy the node holds. It only changes on a tick.</summary>
     float CurrentEnergy { get; set; }
 
-    /// <summary>Energy received (positive) or given (negative) on the last tick.</summary>
-    float LastTransfer { get; set; }
-
     /// <summary>True while the player holds the node.</summary>
     bool IsBeingDragged { get; }
-
-    /// <summary>False if the node never asks for energy.</summary>
-    bool IsDemanding { get; }
 }

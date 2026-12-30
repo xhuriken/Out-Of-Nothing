@@ -36,7 +36,6 @@ public class FusionMachine : MachineEntity, IEnergyConsumer
     private float _lossSpeed = 0.5f;
 
     [Header("Energy Settings")]
-    [SerializeField] private float _inputTransferSpeed = 2f;
     [SerializeField]
     [Tooltip("Energy taken by each tick of the fusion.")]
     private float _consumptionPerAction = 1f;
@@ -137,7 +136,6 @@ public class FusionMachine : MachineEntity, IEnergyConsumer
     private SunMachine _newborn; // On its way
     private SunMachine _body; // The last one, while it is in the dock
 
-    public float InputTransferSpeed => CurrentEnergy >= MaxStorage - 0.0001f ? 0f : _inputTransferSpeed;
     public float ConsumptionPerAction => _consumptionPerAction;
 
     /// <summary>
@@ -503,7 +501,7 @@ public class FusionMachine : MachineEntity, IEnergyConsumer
         _properties.SetVector(GaugesAId, new Vector4(_shownGauges[0], _shownGauges[1], _shownGauges[2], _shownGauges[3]));
         _properties.SetVector(GaugesBId, new Vector4(_shownGauges[4], _shownGauges[5], 0f, 0f));
         _properties.SetFloat(EnergyId, Mathf.Clamp01(ShownEnergy / _maxStorage));
-        _properties.SetFloat(IsFedId, LastTransfer > EnergyNetwork.Tolerance || CurrentEnergy >= MaxStorage - 0.001f ? 1f : 0f);
+        _properties.SetFloat(IsFedId, IsPowered ? 1f : 0f);
         _properties.SetFloat(FusionId, _shownFusion);
         _properties.SetVector(PetalsAId, new Vector4(_petals[0], _petals[1], _petals[2], _petals[3]));
         _properties.SetVector(PetalsBId, new Vector4(_petals[4], _petals[5], 0f, 0f));

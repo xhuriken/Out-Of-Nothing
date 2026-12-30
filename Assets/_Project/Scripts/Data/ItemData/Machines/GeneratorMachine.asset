@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: GeneratorMachine
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: Generator
-  description: Makes energy on its own. Link it with yellow balls to feed the other
-    machines.
+  description: Sends a spark on every beat. Link it with yellow balls to feed the
+    other machines.
   previewPrefab: {fileID: 746673261679251023, guid: 6b9c71f39c00ffa489e7dff47f05b902, type: 3}
   isUnlocked: 1
   type: 1

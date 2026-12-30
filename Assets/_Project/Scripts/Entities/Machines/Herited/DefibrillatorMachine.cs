@@ -30,9 +30,6 @@ public class DefibrillatorMachine : MachineEntity, IEnergyConsumer
     [Tooltip("Shortest time between two shocks, in seconds.")]
     private float _shockInterval = 1.4f;
     [SerializeField]
-    [Tooltip("Time without energy before the heart stops, in seconds.")]
-    private float _flatlineDelay = 2f;
-    [SerializeField]
     [Tooltip("Time the heart beats before the ball wakes up, in seconds.")]
     private float _fusionDuration = 3.4f;
     [SerializeField]
@@ -44,10 +41,9 @@ public class DefibrillatorMachine : MachineEntity, IEnergyConsumer
     private float _sleepDuration = 2f;
 
     [Header("Energy Settings")]
-    [SerializeField] private float _inputTransferSpeed = 2f;
     [SerializeField]
     [Tooltip("Energy of one shock.")]
-    private float _consumptionPerAction = 10f;
+    private float _consumptionPerAction = 8f;
 
     [Header("Visuals")]
     [SerializeField]
@@ -72,6 +68,9 @@ public class DefibrillatorMachine : MachineEntity, IEnergyConsumer
     private const float JoltDuration = 0.4f;
     private const float Tremble = 0.05f;
     private const float FadeSpeed = 5f;
+
+    // Without enough for a shock, the heart stops after more than two measures without a spark
+    private const float FlatlineBeats = 2f * PowerTickManager.BeatsPerMeasure;
     private static readonly Color ShockColor = new Color(0.7f, 0.85f, 1f);
     private static readonly Color LifeColor = new Color(0.86f, 0.86f, 0.92f);
     private static readonly Color LivingColor = new Color(0.08f, 0.04f, 0.08f);
@@ -88,7 +87,6 @@ public class DefibrillatorMachine : MachineEntity, IEnergyConsumer
     private MaterialPropertyBlock _properties;
     private int _shocks;
     private float _nextShock;
-    private float _lastFedTime;
     private float _shockTime = float.NegativeInfinity;
     private bool _isFusing;
     private float _fusion; // From 0 to 1
@@ -105,7 +103,6 @@ public class DefibrillatorMachine : MachineEntity, IEnergyConsumer
 
     private bool IsGivingBirth => _newborn != null && _bodyHolder.CapturedBall == _newborn;
 
-    public float InputTransferSpeed => CurrentEnergy >= MaxStorage - 0.0001f ? 0f : _inputTransferSpeed;
     public float ConsumptionPerAction => _consumptionPerAction;
 
     /// <summary>
@@ -216,8 +213,7 @@ public class DefibrillatorMachine : MachineEntity, IEnergyConsumer
         }
 
         bool canShock = CurrentEnergy >= _consumptionPerAction - 0.001f;
-        if (canShock || LastTransfer > EnergyNetwork.Tolerance) _lastFedTime = Time.time;
-        else if (Time.time > _lastFedTime + _flatlineDelay) StopHeart();
+        if (!canShock && BeatsSinceSpark > FlatlineBeats) StopHeart();
 
         if (Time.time < _nextShock) return;
         if (_shocks >= _shockCount)
@@ -358,7 +354,7 @@ public class DefibrillatorMachine : MachineEntity, IEnergyConsumer
         _properties.SetVector(LinesId, new Vector4(_melted[0], _melted[1], _melted[2], 0f));
         _properties.SetVector(SinceId, new Vector4(GetSince(_shockTimes[0]), GetSince(_shockTimes[1]), GetSince(_shockTimes[2]), GetSince(_heartTime)));
         _properties.SetFloat(EnergyId, Mathf.Clamp01(ShownEnergy / _maxStorage));
-        _properties.SetFloat(IsFedId, LastTransfer > EnergyNetwork.Tolerance || CurrentEnergy >= MaxStorage - 0.001f ? 1f : 0f);
+        _properties.SetFloat(IsFedId, IsPowered ? 1f : 0f);
         _properties.SetFloat(LifeId, _life);
         _properties.SetFloat(ShockId, shock * shock);
         _properties.SetFloat(MergeId, Mathf.SmoothStep(0f, 1f, _merge));

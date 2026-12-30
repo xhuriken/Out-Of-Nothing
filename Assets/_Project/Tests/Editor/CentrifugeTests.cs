@@ -48,6 +48,33 @@ public class CentrifugeTests : BallPlayModeTests
         Assert.AreEqual(0, CountBalls("GreenBall"));
     }
 
+    /// <summary>
+    /// Two generators give just enough for one strike per measure. The last two sparks leave one beat before it, when the balls must already turn.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator LastSparksStillOnTheirWay_AreEnoughToStart()
+    {
+        yield return CreateMachine();
+        Create("Machines/GeneratorMachine", new Vector2(-3.5f, 4f));
+        Create("Machines/GeneratorMachine", new Vector2(0f, 7.5f));
+        Spawn("YellowBallSO", new Vector2(0f, 4f)).Rb.constraints = RigidbodyConstraints2D.FreezeAll;
+
+        // The first measures use what the machine and the cable had
+        PowerTickManager clock = PowerTickManager.Instance;
+        double start = clock.BeatTime;
+        float sinceStrike = 0f;
+        int strikes = 0;
+        while (clock.BeatTime < start + 26d)
+        {
+            if (CountBalls("BlueBall") == 0) Spawn("BlueBallSO", Vector2.up);
+            if (CountBalls("YellowBall") == 1) ((YellowBallBehavior)Spawn("YellowBallSO", Vector2.left).Behavior).CurrentEnergy = 0f;
+            yield return null;
+            if (_machine.BeatsSinceStrike < sinceStrike && clock.BeatTime > start + 10d) strikes++;
+            sinceStrike = _machine.BeatsSinceStrike;
+        }
+        Assert.AreEqual(4, strikes);
+    }
+
     [UnityTest]
     public IEnumerator YellowBall_EntersOnlyWhenItIsThrown()
     {

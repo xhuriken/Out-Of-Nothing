@@ -275,7 +275,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 0421b8b06b6f4673ac5360ef3bb08532, type: 2}
   _rate: {x: 8, y: 18}
   _ballSpeed: {x: 8, y: 12}
-  _bonus: 5
+  _bonus: 3
   _screen: {fileID: 7501737836824883996}
   _sparks: {fileID: 8741754804750748885}
   _shieldPrefab: {fileID: 3449952808115475155, guid: 9632f0b939d867127b5f99d641eb3a95, type: 3}

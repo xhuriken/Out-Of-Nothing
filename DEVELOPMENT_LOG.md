@@ -13,6 +13,68 @@
 
 
 
+## [2026-12-30] - La voix de Nothing
+**Date** : 2026-12-30
+
+- **Bug corrigé** : une phrase coupée repartait dans la file et se réécrivait en entier, et les phrases d'une envie finie restaient à dire. D'où les « Red. Red. Red. » en boucle. Rien ne coupe plus une phrase, et une phrase est écrite une seule fois.
+- **Phrases** (`MonologueUI`, `VoiceText`) : elles s'empilent. La nouvelle arrive en bas, les autres montent, plus petites et plus sombres, trois au plus. L'écriture est environ quatre fois plus rapide, et encore plus quand d'autres phrases attendent. Une envie comblée emporte les phrases qui parlaient d'elle.
+- **Mots de l'envie** (`WishWords`) : sous les phrases, ce que Nothing veut maintenant, tant qu'il le veut. Un mot par boule, cinq au plus, le premier est la prochaine boule. Mangée, son mot s'en va et les autres avancent. Une mesure ratée ramène un mot. Un refus fait trembler le bon mot. Un rêve et un festin gardent leur phrase, et les lettres du festin s'allument avec les points.
+- **Signe sous le score** (`WishSign`) : il était invisible en jeu. Il perdait son matériau tant qu'il n'y avait pas d'envie, et ne le retrouvait jamais.
+- **Score** : directement en forme courte (1.25K). Le nombre entier n'est plus affiché.
+- **Boule violette** : elle restait affichée comme un trait fin pendant son voyage. Elle disparaît vraiment.
+- **Vérification** : `VoiceTests` et `WishTests`, lancés dans un Unity à part.
+
+## [2026-12-30] - L'électricité au rythme des éclairs
+**Date** : 2026-12-30
+
+### 1. Le courant (`EnergyNetwork`, `SparkFlights`, `SparkPort`)
+- L'énergie voyage par éclairs entiers de 4, qui partent sur le temps et arrivent 2 ticks plus tard. Une barre sur une machine vaut un éclair.
+- Chaque éclair va à la machine la plus proche d'un générateur qui a encore de la place. À la même distance, chacune son tour. Plus de partage au prorata ni de ralentissement : une machine frappe ou attend la mesure suivante.
+- Le surplus remplit les câbles, du plus proche au plus loin. Une boule jaune par temps et par réseau rend son éclair, la plus loin d'abord.
+- `PowerTickManager` a quatre moments : arrivées, frappes, départs, élans.
+- Le tableau des 19 usines de référence est dans `EnergyNetworkTests`. Le détail des règles est dans `Documentation/DOC_ENERGY_ARCHITECTURE.md`.
+
+### 2. Générateurs et batteries
+- Trois générateurs : 4, 8 et 16 éclairs par mesure (`_sparksPerBeat` 1, 2 ou 4). Un gros fait exactement comme plusieurs petits côte à côte. Aucun ne prend la boule verte ni la boule de feu.
+- Trois batteries (`BatteryMachine`) : 8, 16 et 32 éclairs. Elles se relient comme une boule jaune, arrivent vides, et chacune rend un éclair par temps à elle seule.
+- Recettes, fiches du journal, mode créatif et sauvegarde.
+- Chaque modèle a son moment, donné par la dernière couleur de sa recette : générateur et petites batteries avec la jaune, double avec la verte, quadruple avec l'orange, grande batterie avec la violette (elle prenait une verte et tombait en même temps que le double). L'envie de Nothing qui fait apparaître chacun est dans la section 8 de `Documentation/BALANCE.md`. Le système d'envies n'est pas encore fait.
+
+### 3. Prix en éclairs
+- Rouge et Clicker 2, Bleue et Press 4, Centrifugeuse et Accélérateur 8. Beacon 2 par appel, Défibrillateur 2 par choc, Pinball 1 par boule.
+- Une boule n'entre dans le Pinball que si le terrain tient jusqu'au prochain éclair. Le Défibrillateur ne s'arrête qu'après deux mesures sans éclair. Le Piston frappe à 100 % d'énergie.
+- Le coût réel de chaque boule et de chaque machine est dans `Documentation/BALANCE.md`.
+
+### 4. Ce qui se voit
+- **Jauge** (`BeatGauge`) : une barre par éclair, un seul signe à la fois. Un point blanc suit la mesure, les barres vides s'éclairent quand un éclair arrive, l'anneau se ferme sur un cœur jaune à la frappe, le cœur respire quand il ne manque que les boules. Sans courant, toute la machine s'assombrit.
+- **Arcs** (`ElectricLinks`, `ElectricArc.shader`) : sombres quand ils servent, un point clair passe avec chaque éclair, gris après deux mesures sans éclair. Les anneaux ont disparu. Même jaune que la jauge.
+- **Boule jaune** : grise quand elle est vide, elle s'éclaire au passage d'un éclair.
+- Jaune pour l'énergie, blanc pour le tempo, gris sans courant. De loin, il ne reste que les états.
+
+### 5. Équilibrage
+- Points d'une boule = points des boules qui entrent + 3 pour 4 éclairs : bleue 4, brune 6, orange 9, verte 11, violette 12, feu 20. Verte et violette passent à 7 clics.
+- Générateur de base : 4 jaunes et 1 bleue. Press : 3 brunes. Multi Selector : 1 blanche. Shop : orange 200, violette 250, noire 400.
+- L'explosion du Soleil donne 8 boules par couleur, le bonus du Quasar passe à 3 et le Pulsar paie la moitié des points.
+- Boule noire : rage à 2000 points, croissance et coût dans l'Enclos divisés par deux. Le multiplicateur du Pinball s'arrête à 20.
+- Les raisons sont dans la section 7 de `Documentation/BALANCE.md`. Tout est calculé, rien n'est mesuré en jeu.
+
+### 6. Sauvegardes
+- Les éclairs en route sont ajoutés à leur cible. Dans une ancienne sauvegarde, l'énergie des machines est arrondie à des éclairs entiers.
+
+## [2026-12-30] - Une seule version des envies
+**Date** : 2026-12-30
+
+- **Base** : le code des envies déjà en place (`WishManager`, `WishSO`, `WishSign`), réglé sur le parcours validé. Cette entrée remplace les règles de « Les envies de Nothing » plus bas quand elles sont différentes.
+- **Parcours** : 17 envies au lieu de 11, dès la naissance du trou noir. La première (20 rouges) finit quand le Shop arrive. Chaque boule du Shop et chaque machine du journal a sa place. Après la 17e, Nothing est repu et la partie continue librement : plus d'envies inventées.
+- **Shop** : seule une envie comblée ouvre une case (`WishManager.IsSold`). Voir une boule la fait seulement entrer dans le journal (`IsKnown`).
+- **Machines** : fabriquer n'est jamais interdit. Le journal montre une machine quand son envie est comblée et que toutes ses boules sont connues, ou dès qu'elle a été fabriquée.
+- **Non de Nothing** : l'ordre refuse toute mauvaise boule, sans rien perdre. Un rêve ne refuse rien. Pendant un quasar ou un pulsar, Nothing se tait et aucune mesure n'est ratée.
+- **Festin** : les points du quasar comptent. `BlackHole.ConsumeEntity` donne tous les points, bonus compris, à un seul endroit.
+- **Source unique** : les envies comblées sont un seul nombre, et ce qu'elles ont donné s'en déduit. `CraftingManager.FindRecipe` remplace les recherches de recette en double.
+- **Sauvegarde** : `wish`, `wishProgress`, `knownItems` (remplace `knownBalls`), `knowsEverything`. Une partie d'avant les envies garde tout ouvert et commence la première.
+- **À lancer une fois** : `Tools > Out Of Nothing > Apply The Wish Journey` met les 17 envies dans `Canvas.prefab`, range les cases de `Shop.prefab` dans l'ordre du parcours et enlève la rouge en double.
+- **Vérification** : compilé hors de l'éditeur. `WishTests` à lancer dans le Test Runner après l'étape.
+
 ## [2026-12-30] - Le module timer
 **Date** : 2026-12-30
 

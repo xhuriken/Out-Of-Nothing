@@ -110,6 +110,6 @@ MonoBehaviour:
   - {fileID: 11400000, guid: d7cdc62acaecd73468aaebc623cf8888, type: 2}
   - {fileID: 11400000, guid: c7adedeceed543628b29fbb467e28896, type: 2}
   - {fileID: 11400000, guid: 0421b8b06b6f4673ac5360ef3bb08532, type: 2}
-  _count: 15
+  _count: 8
   _speed: {x: 30, y: 110}
   _flash: 1

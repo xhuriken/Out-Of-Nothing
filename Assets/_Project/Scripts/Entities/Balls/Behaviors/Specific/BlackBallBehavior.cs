@@ -52,7 +52,7 @@ public class BlackBallBehavior : BallBehavior
     [Header("Growth")]
     [SerializeField]
     [Tooltip("The surface grows by this part of the first one for each point eaten.")]
-    private float _growth = 0.025f;
+    private float _growth = 0.0125f;
     [SerializeField]
     [Tooltip("It never gets bigger than this many times its first size.")]
     private float _maxSize = 7f;
@@ -68,10 +68,10 @@ public class BlackBallBehavior : BallBehavior
     [Header("Rage")]
     [SerializeField]
     [Tooltip("With this many points, it gets out of control.")]
-    private int _ragePoints = 1000;
+    private int _ragePoints = 2000;
     [SerializeField]
     [Tooltip("It starts to turn red with this many points.")]
-    private int _warningPoints = 700;
+    private int _warningPoints = 1400;
     [SerializeField] private float _rageSpeed = 5f;
     [SerializeField]
     [Tooltip("Time it needs to eat a machine, in seconds. Taken away before the ball pulls it, the machine is safe.")]

@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 
@@ -42,15 +43,38 @@ public class BeatTests : BallPlayModeTests
         }
     }
 
-    [UnityTest]
-    public IEnumerator FullCharge_TakesOneMeasure(
-        [Values("RedMaterialisorMachine", "ClickMachine", "BlueMachine", "PressMachine", "CentrifugeMachine", "AcceleratorMachine")] string prefab)
+    /// <summary>
+    /// The journal shows the gauge of a prefab: nothing wakes the machine up here.
+    /// </summary>
+    [Test]
+    public void Gauge_HasOneBarPerSparkOfThePrice()
     {
-        GridMachine machine = Create("Machines/" + prefab).GetComponent<GridMachine>();
-        yield return null;
+        (string Prefab, int Bars)[] machines =
+        {
+            ("RedMaterialisorMachine", 2), ("ClickMachine", 2), ("BlueMachine", 4), ("PressMachine", 4), ("CentrifugeMachine", 8), ("AcceleratorMachine", 8)
+        };
+        foreach ((string prefab, int bars) in machines)
+        {
+            GridMachine machine = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "Machines/" + prefab + ".prefab").GetComponent<GridMachine>();
+            Assert.AreEqual(bars, machine.Bars, prefab);
+            Assert.AreEqual(bars * EnergyNetwork.SparkEnergy, machine.ConsumptionPerAction, prefab);
+            Assert.AreEqual(machine.ConsumptionPerAction, machine.MaxStorage, prefab);
+        }
+    }
 
-        Assert.AreEqual(machine.MaxStorage, machine.ConsumptionPerAction);
-        Assert.AreEqual(PowerTickManager.TicksPerBeat * PowerTickManager.BeatsPerMeasure, machine.ConsumptionPerAction / machine.InputTransferSpeed, 0.001f);
+    [UnityTest]
+    public IEnumerator TestSpawner_TakesNoSpark_AndKeepsItsGauge()
+    {
+        Create("Managers/Energy&Tick");
+        RedMaterialisatorMachine machine = Create("Machines/RedMaterialisorMachine").GetComponent<RedMaterialisatorMachine>();
+        Assert.IsTrue(machine.AcceptsSparks);
+
+        BallEntity blue = Spawn("BlueBallSO", new Vector2(8f, 0f));
+        machine.SetTestBall(blue.Data);
+        yield return null;
+        Assert.IsFalse(machine.AcceptsSparks);
+        Assert.AreEqual(2, machine.Bars);
+        Assert.AreEqual(1f, machine.Charge);
     }
 
     [UnityTest]
@@ -74,12 +98,43 @@ public class BeatTests : BallPlayModeTests
     }
 
     [UnityTest]
-    public IEnumerator Generator_FillsInOneMeasure()
+    public IEnumerator Generator_LightsOneBarPerSpark_AndStaysFullWithNobodyToFeed()
     {
+        Create("Managers/Energy&Tick");
         GeneratorMachine generator = Create("Machines/GeneratorMachine").GetComponent<GeneratorMachine>();
-        yield return null;
+        Assert.AreEqual(4, generator.Bars);
+        yield return PlayBeats(5f, () => Assert.AreEqual(1f, generator.Charge, "nobody to feed"));
 
-        Assert.AreEqual(PowerTickManager.TicksPerBeat * PowerTickManager.BeatsPerMeasure, generator.MaxStorage / generator.ProductionPerTick, 0.001f);
+        // Always empty, the machine takes every spark
+        MachineEntity machine = Create("Machines/BlueMachine", Vector2.right * 4.5f).GetComponent<MachineEntity>();
+        yield return PlayBeats(5f, () => machine.CurrentEnergy = 0f);
+        yield return PlayBeats(8f, () =>
+        {
+            machine.CurrentEnergy = 0f;
+            long beat = PowerTickManager.Instance.CurrentTickCount / PowerTickManager.TicksPerBeat;
+            Assert.AreEqual(PowerTickManager.GetBeatInMeasure(beat) / 4f, generator.Charge);
+        });
+
+        Object.Destroy(machine.gameObject);
+        yield return PlayBeats(8.5f, () => { });
+        yield return PlayBeats(5f, () => Assert.AreEqual(1f, generator.Charge, "nobody wants its sparks anymore"));
+    }
+
+    [UnityTest]
+    public IEnumerator YellowBall_IsGrayWithoutItsSpark_ThenTakesItsOwnColorBack()
+    {
+        BallEntity ball = Spawn("YellowBallSO");
+        YellowBallBehavior battery = (YellowBallBehavior)ball.Behavior;
+        Color full = ball.Renderer.ColorOuter;
+        Assert.AreEqual(EnergyNetwork.SparkEnergy, battery.CurrentEnergy, "a new ball is full");
+
+        battery.CurrentEnergy = 0f;
+        yield return Play(0.5f);
+        Assert.IsTrue(ball.Renderer.ColorOuter == Color.gray);
+
+        battery.CurrentEnergy = battery.MaxStorage;
+        yield return Play(0.5f);
+        Assert.IsTrue(ball.Renderer.ColorOuter == full);
     }
 
     [UnityTest]

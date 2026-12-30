@@ -20,5 +20,5 @@ MonoBehaviour:
   - ballData: {fileID: 11400000, guid: d7cdc62acaecd73468aaebc623cf8888, type: 2}
     count: 2
   - ballData: {fileID: 11400000, guid: e518297afdf885341ab9e007c1f8491b, type: 2}
-    count: 2
+    count: 1
   resultPrefab: {fileID: 746673261679251023, guid: daee87a5d1e479e4c950bf52890cc738, type: 3}

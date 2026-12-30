@@ -5140,12 +5140,12 @@ MonoBehaviour:
   _factoryDistance: 3
   _stuckDuration: 25
   _patience: 20
-  _growth: 0.025
+  _growth: 0.0125
   _maxSize: 7
   _mealDuration: 0.55
   _maxMeals: 8
-  _ragePoints: 1000
-  _warningPoints: 700
+  _ragePoints: 2000
+  _warningPoints: 1400
   _rageSpeed: 5
   _machineMealDuration: 2.4
   _digestionDuration: 3

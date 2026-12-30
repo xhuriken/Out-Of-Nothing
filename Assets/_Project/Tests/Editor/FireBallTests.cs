@@ -9,11 +9,14 @@ using UnityEngine.TestTools;
 /// </summary>
 public class FireBallTests : BallPlayModeTests
 {
+    // A ball born on the Sun burns at once
+    private static readonly Vector2 OutOfReach = new Vector2(20f, 0f);
+
     [UnityTest]
     public IEnumerator CloseBall_BecomesAFireBall()
     {
         SunMachine sun = CreateSun();
-        BallEntity ball = Spawn("RedBallSO");
+        BallEntity ball = Spawn("RedBallSO", OutOfReach);
         yield return Hold(ball, sun, 1f, 10f);
         Assert.AreEqual(0, CountBalls("FireBall"), "too early");
         yield return Hold(ball, sun, 1f, 6f);
@@ -25,7 +28,7 @@ public class FireBallTests : BallPlayModeTests
     public IEnumerator FarBall_StaysTheSame()
     {
         SunMachine sun = CreateSun();
-        yield return Hold(Spawn("RedBallSO"), sun, 2.5f, 17f);
+        yield return Hold(Spawn("RedBallSO", OutOfReach), sun, 2.5f, 17f);
         Assert.AreEqual(0, CountBalls("FireBall"));
         Assert.AreEqual(1, CountBalls("RedBall"));
     }
@@ -46,11 +49,13 @@ public class FireBallTests : BallPlayModeTests
         GridMachine machine = Create("Machines/RedMaterialisorMachine").GetComponent<GridMachine>();
         yield return null;
         float storage = machine.MaxStorage;
-        float speed = machine.InputTransferSpeed;
+        int bars = machine.Bars;
         machine.PearlBeat = 3;
         machine.FireBeat = 1;
         Assert.AreEqual(2f * storage, machine.MaxStorage, 0.001f);
-        Assert.AreEqual(2f * speed, machine.InputTransferSpeed, 0.001f);
+        Assert.AreEqual(bars, machine.Bars, "the gauge shows one strike");
+        machine.CurrentEnergy = storage;
+        Assert.AreEqual(1f, machine.Charge);
 
         var beats = new List<int>();
         int count = 0;
@@ -106,6 +111,17 @@ public class FireBallTests : BallPlayModeTests
         machine.Upgrade(green);
         Assert.AreNotEqual(2, machine.PearlBeat, "this place is taken");
         yield return Play(1f);
+    }
+
+    [UnityTest]
+    public IEnumerator Generator_TakesNeitherFireNorGreen()
+    {
+        Create("Managers/Energy&Tick");
+        MachineEntity generator = Create("Machines/GeneratorMachine").GetComponent<MachineEntity>();
+        yield return null;
+        Assert.IsFalse(generator.IsUpgradable);
+        Assert.IsFalse(generator.CanUpgradeWith(Spawn("FireBallSO", new Vector2(4f, 0f))));
+        Assert.IsFalse(generator.CanUpgradeWith(Spawn("GreenBallSO", new Vector2(4f, 3f))));
     }
 
     [UnityTest]

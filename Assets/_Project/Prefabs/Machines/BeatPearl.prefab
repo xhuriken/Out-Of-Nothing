@@ -840,7 +840,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BeatPearl
   _ball: {fileID: 11400000, guid: b87d463b792347048e114244ef356e71, type: 2}
+  _fire: {fileID: 0}
   _fireVersion: {fileID: 8125853452649026776, guid: de738ae129f5b3c6a1a2f59eb83fad7c, type: 3}
+  _face: {fileID: 0}
   _timerVersion: {fileID: 8125853452649026776, guid: 1f7a63d8be0542c9a8d43e95b07cf216, type: 3}
   _body: {fileID: 6690431475292946768}
   _halo: {fileID: 6192243515839259062}

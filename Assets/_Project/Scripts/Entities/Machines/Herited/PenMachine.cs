@@ -24,7 +24,6 @@ public class PenMachine : MachineEntity, IEnergyConsumer
     private float _bounce = 0.7f;
 
     [Header("Energy, for each tick")]
-    [SerializeField] private float _inputTransferSpeed = 3f;
     [SerializeField]
     [Tooltip("Used by the empty fence.")]
     private float _upkeep = 0.1f;
@@ -53,6 +52,9 @@ public class PenMachine : MachineEntity, IEnergyConsumer
     private ShapeRenderer[] _lights;
 
     private const int SideCount = 8;
+
+    // Cost over the empty fence that turns it all red, for each tick
+    private const float MaxStrain = 3f;
 
     // A ball farther than this out of the fence did not cross it: it was teleported
     private const float LostDistance = 2f;
@@ -86,11 +88,10 @@ public class PenMachine : MachineEntity, IEnergyConsumer
     private bool _isOn;
     private bool _wasPlaced;
     private int _step;
-    private float _strain; // Part of the most energy it can receive
+    private float _strain; // From 0 to 1, how heavy the balls are to hold
     private Vector2 _lastPosition;
     private float _lastAngle;
 
-    public float InputTransferSpeed => CurrentEnergy >= MaxStorage - 0.0001f ? 0f : _inputTransferSpeed;
     public float ConsumptionPerAction => _upkeep;
 
     /// <summary>
@@ -132,7 +133,7 @@ public class PenMachine : MachineEntity, IEnergyConsumer
             cost += _upkeepPerBall;
             if (ball.Behavior is BlackBallBehavior black) cost += black.EatenPoints * _upkeepPerPoint * (black.IsRaging ? _rageFactor : 1f);
         }
-        _strain = Mathf.Clamp01((cost - _upkeep) / _inputTransferSpeed);
+        _strain = Mathf.Clamp01((cost - _upkeep) / MaxStrain);
 
         if (_isOn) CurrentEnergy = Mathf.Max(0f, CurrentEnergy - cost);
         else if (CurrentEnergy >= Mathf.Min(_restartEnergy, MaxStorage)) _isOn = true;

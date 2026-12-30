@@ -396,6 +396,7 @@ MonoBehaviour:
   _thickness: 0.08
   _gap: 0.18
   _color: {r: 1, g: 0.92, b: 0, a: 1}
+  _bars: 4
 --- !u!1 &6088270947493762170
 GameObject:
   m_ObjectHideFlags: 0
@@ -1446,9 +1447,9 @@ MonoBehaviour:
   _maxBallLifetime: 10
   _bonusLifetime: 2
   _jackpotInterval: 10
+  _maxMultiplier: 20
   _ballData: {fileID: 11400000, guid: c7adedeceed543628b29fbb467e28896, type: 2}
-  _inputTransferSpeed: 5
-  _consumptionPerAction: 5
+  _consumptionPerAction: 4
   _fieldConsumption: 0.5
   _colors:
   - {r: 0.5, g: 0.47, b: 0.87, a: 1}

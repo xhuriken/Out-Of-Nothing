@@ -40,7 +40,7 @@ public class Pulsar : MonoBehaviour
     private Vector2 _reach = new Vector2(7f, 1.1f);
     [SerializeField]
     [Tooltip("How many times its normal points a ball gives each time a ring touches it. The black hole still gives its points after that.")]
-    private int _pointFactor = 1;
+    private float _pointFactor = 0.5f;
     [SerializeField, Range(0f, 1f)]
     [Tooltip("Chance for a ball to split when a ring touches it.")]
     private float _splitChance = 0.32f;

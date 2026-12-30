@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Yellow Ball
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: Yellow Ball
-  description: A battery and a cable. It stores energy and carries it from machine
-    to machine. Too many clicks make it explode.
+  description: A cable. It carries the sparks from machine to machine, and keeps
+    one for later. Too many clicks make it explode.
   previewPrefab: {fileID: 5276091440895640841, guid: 3ac2e378087851d4faabdaaef02c86a7, type: 3}
   isUnlocked: 1
   type: 0

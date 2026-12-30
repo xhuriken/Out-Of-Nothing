@@ -3,8 +3,8 @@
 /// </summary>
 public interface IEnergyConsumer : IEnergyNode
 {
-    /// <summary>Largest amount of energy the node can take on one tick.</summary>
-    float InputTransferSpeed { get; }
+    /// <summary>False if the node wants no spark now, even with room for one.</summary>
+    bool AcceptsSparks { get; }
 
     /// <summary>Energy spent on each action.</summary>
     float ConsumptionPerAction { get; }

@@ -236,6 +236,15 @@ public class PinballTests : BallPlayModeTests
 
         Assert.AreEqual(0, _core.BallsInPlay);
         Assert.AreEqual(1, CountBalls("OrangeBall"));
+
+        // One spark pays the ball but not the field until the next one: it would stop at once
+        _core.CurrentEnergy = _core.ConsumptionPerAction;
+        yield return Play(0.5f);
+        Assert.AreEqual(0, _core.BallsInPlay);
+
+        _core.CurrentEnergy = 2f * EnergyNetwork.SparkEnergy;
+        yield return Play(0.5f);
+        Assert.AreEqual(1, _core.BallsInPlay);
     }
 
     [UnityTest]
@@ -335,7 +344,7 @@ public class PinballTests : BallPlayModeTests
 
         BallSaveData saved = JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(WorldCapture.Capture())).balls[0];
         Assert.AreEqual(16, saved.bonusPoints);
-        Assert.AreEqual(21, ball.Behavior.GetPointValue(ball));
+        Assert.AreEqual(25, ball.Behavior.GetPointValue(ball));
     }
 
     [UnityTest]

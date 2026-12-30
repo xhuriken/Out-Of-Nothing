@@ -976,6 +976,7 @@ MonoBehaviour:
   _thickness: 0.1
   _gap: 0.18
   _color: {r: 1, g: 0.92, b: 0, a: 1}
+  _bars: 4
 --- !u!33 &3753415402276513940
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -1374,7 +1375,8 @@ MonoBehaviour:
   _gauge: {fileID: 7190887293274708571}
   _pearlPrefab: {fileID: 8125853452649026776, guid: 963eadc72c4b3e145b345ba9e849a390, type: 3}
   _pearlBeat: 0
-  _inputTransferSpeed: 2
+  _fireBeat: 0
+  _timerBeat: 0
   _consumptionPerAction: 32
   _blueBallData: {fileID: 11400000, guid: 8d01071631ac25e4fa82dc5636359ba7, type: 2}
   _yellowBallData: {fileID: 11400000, guid: 4cec66ca4a186e640ab24beb347eeb1b, type: 2}

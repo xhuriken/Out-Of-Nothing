@@ -165,7 +165,6 @@ MonoBehaviour:
   _ballDuration: 5
   _gaugeSize: 2
   _lossSpeed: 0.5
-  _inputTransferSpeed: 2
   _consumptionPerAction: 1
   _screen: {fileID: 1412906571782764221}
 --- !u!1 &5899803365728803339

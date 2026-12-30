@@ -102,6 +102,15 @@ public class CraftingManager : MonoBehaviour
     public IReadOnlyList<CraftRecipeSO> Recipes => _recipes;
 
     /// <summary>
+    /// Finds the recipe of a machine. Null when it cannot be crafted.
+    /// </summary>
+    /// <param name="machine">The prefab of the machine.</param>
+    public static CraftRecipeSO FindRecipe(GameObject machine)
+    {
+        return Instance == null ? null : Instance._recipes.Find(recipe => recipe != null && recipe.resultPrefab == machine);
+    }
+
+    /// <summary>
     /// Gets how far from the center the balls of a right recipe turn. The journal shows them the same way.
     /// </summary>
     public float OrbitRadius => _previewOrbitRadius;
@@ -497,12 +506,10 @@ public class CraftingManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Nothing opens the recipes little by little. And only one Multi Selector can exist, so its recipe is closed as long as one is in the scene or being crafted.
+    /// Only one Multi Selector can exist, so its recipe is closed as long as one is in the scene or being crafted.
     /// </summary>
     private bool IsAvailable(CraftRecipeSO recipe)
     {
-        if (!WishManager.IsOpen(recipe)) return false;
-
         bool isUnique = recipe.resultPrefab != null && recipe.resultPrefab.TryGetComponent(out MultiSelectorMachine _);
         return !isUnique || (!MultiSelectorMachine.IsAnyActive && !_runningCrafts.Exists(craft => craft.recipe == recipe));
     }

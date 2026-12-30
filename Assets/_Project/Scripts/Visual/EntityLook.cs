@@ -316,6 +316,7 @@ public class EntityLook : MonoBehaviour
 
         _shapes = body.GetComponentsInChildren<ShapeRenderer>(true);
         _gauges = body.GetComponentsInChildren<BeatGauge>(true);
+        foreach (BeatGauge gauge in _gauges) gauge.LeaveMachine();
         _texts = body.GetComponentsInChildren<TMP_Text>(true);
         foreach (MeshRenderer screen in body.GetComponentsInChildren<MeshRenderer>())
         {

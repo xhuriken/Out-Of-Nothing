@@ -805,13 +805,9 @@ public class Quasar : MonoBehaviour
 
     private void EatBall(BallEntity ball)
     {
-        double points = ball.Behavior != null ? ball.Behavior.GetPointValue(ball) : ball.Data.pointValue;
-        Score += points * _bonus;
-        IncrementManager.Instance?.AddPoints(points * (_bonus - 1));
-
         // So many balls would make the hole huge: it only grows at the end
         float radius = _hole.GRadius;
-        _hole.ConsumeEntity(ball.gameObject);
+        Score += _hole.ConsumeEntity(ball.gameObject, _bonus);
         _hole.GRadius = radius;
     }
 

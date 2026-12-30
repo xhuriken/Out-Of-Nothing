@@ -11,7 +11,7 @@ This document provides a comprehensive technical audit of the "Out-Of-Nothing" p
     - `BallPoolManager`: Handles object pooling for all ball entities.
     - `EnergyManager`: Orchestrates the energy grid topology and recalculations.
     - `GameInputManager`: Routes unified input to world entities.
-    - `IncrementManager`: Holds the points and shows them once per frame at most: the full number, and under it the short form written by `ShortNumber` (1.25K, 3.40M, 1.20Qa, 7.00UDc, up to 1.8e308). In the editor, `Preview Numbers` runs a slider through every suffix.
+    - `IncrementManager`: Holds the points and shows them once per frame at most, in the short form written by `ShortNumber` (1.25K, 3.40M, 1.20Qa, 7.00UDc, up to 1.8e308). In the editor, `Preview Numbers` runs a slider through every suffix.
 - **Strategy & Prototype Pattern**: Used for Ball logic. `BallDataSO` holds a `BallBehavior` template which is cloned by each instance of `BallEntity`. This ensures logic is separate from physical representation and avoids shared state issues.
 - **Graph-Based Distribution**: The energy system uses a Flood Fill (BFS) algorithm to detect isolated clusters of connected machines/balls, forming independent `EnergyNetwork` instances.
 - **Proxy Pattern**: Machines (e.g., `PressMachine`, `BumperMachine`) use `MachineColliderProxy` to forward physics events from child objects to the main machine logic.
@@ -19,7 +19,7 @@ This document provides a comprehensive technical audit of the "Out-Of-Nothing" p
 ### Data Flow & Interactions
 1. **Input Flow**: `GameInputManager` (Input System) -> `IDraggable` or `BallEntity`.
 2. **Physics Flow**: Unity Physics2D -> `BallEntity` / `MachineEntity` -> `EnergyManager` (Dirty Flag).
-3. **Energy Flow**: `EnergyManager` Ticks `EnergyNetwork` -> `IEnergyProducer` (Gather) -> `IEnergyConsumer` (Distribute) -> `IEnergyStorage` (Buffer).
+3. **Energy Flow**: on each tick, sparks land (`SparkFlights`) -> machines strike -> `EnergyNetwork` sends new sparks from the `IEnergyProducer` and the `IEnergyStorage` to the `IEnergyConsumer` -> machines start their next move.
 4. **Lifecycle**: `BallPoolManager` -> `BallEntity` -> `BallBehavior` (Clone).
 
 ---
@@ -91,7 +91,7 @@ This document provides a comprehensive technical audit of the "Out-Of-Nothing" p
 | :--- | :--- |
 | **Purpose** | Turns a flow of balls into a growing score, paid by a jackpot ball. |
 | **Logic & Algorithms** | At each physics step, every ball of `_rules` that touches the circle starts to play if there is energy. A yellow ball must be thrown at the core. A ball that comes from outside goes through the targets (`IgnoreCollisionFor`) until it is past them. The core then moves the ball instead of its behavior (`BallEntity.Pinball`), with the motion of its rule: straight, back and forth, orbit or heavy. A lit target gives its points x balls in play x factor of the ball. A yellow ball lights up the normal targets it touches, and all of them when it explodes, but its hits give no points. A ball explodes after `_ballLifetime`, or later with the time targets, up to `_maxBallLifetime`. A ball gives one copy at most, and a copy gives none. Every `_jackpotInterval`, the score leaves by the exit in a ball whose `BonusPoints` hold it. Without any ball in play, the score is lost. Each rule has its own trail (`trailWidth`, `trailDuration`), and the trails are used again once faded. The energy comes in by a socket on the circle, opposite the exit. |
-| **Exposed Members** | `_fieldRadius`, `_rules`, `_ballLifetime`, `_maxBallLifetime`, `_bonusLifetime`, `_jackpotInterval`, `_consumptionPerAction`, `_fieldConsumption`, `_colors`. |
+| **Exposed Members** | `_fieldRadius`, `_rules`, `_ballLifetime`, `_maxBallLifetime`, `_bonusLifetime`, `_jackpotInterval`, `_maxMultiplier`, `_consumptionPerAction`, `_fieldConsumption`, `_colors`. |
 | **Dependencies** | `BallEntity`, `BallBehavior`, `OrangeBallBehavior` (jackpot), `PinballTarget`. |
 | **Debug Logs** | N/A |
 
@@ -107,19 +107,28 @@ This document provides a comprehensive technical audit of the "Out-Of-Nothing" p
 #### **GeneratorMachine.cs** (Energy Source)
 | Feature | Details |
 | :--- | :--- |
-| **Purpose** | Constant energy production and buffering. |
-| **Logic & Algorithms** | Linear accumulation: `_currentEnergy += _productionRate * deltaTime`. |
-| **Exposed Members** | `_productionRate`, `_maxCapacity`, `_energyRenderer` (Shapes.Rectangle). |
-| **Dependencies** | `IEnergyProducer`, `IEnergyStorage`. |
+| **Purpose** | Sends sparks of 4 energy into the grid. |
+| **Logic & Algorithms** | On each beat, `_sparksPerBeat` sparks leave: 1, 2 or 4, so 4, 8 or 16 per measure. It has as many bars as sparks per measure. When nobody wants its spark, it keeps it: nothing adds up. It takes neither the green ball nor the fire ball. |
+| **Variants** | `GeneratorMachine` (4), and two prefab variants for 8 and 16. |
+| **Dependencies** | `IEnergyProducer`, `EnergyNetwork`. |
+| **Debug Logs** | N/A |
+
+#### **BatteryMachine.cs** (Energy Storage)
+| Feature | Details |
+| :--- | :--- |
+| **Purpose** | Keeps the sparks no machine wants, and gives them back when the generators are not enough. |
+| **Logic & Algorithms** | A cable of the grid like a yellow ball: it links to everything around it, also in the hand of the player. It gives one spark per beat on its own. One bar is one spark in store. |
+| **Variants** | Three sizes: 8, 16 and 32 sparks. |
+| **Dependencies** | `IEnergyStorage`, `EnergyNetwork`. |
 | **Debug Logs** | N/A |
 
 #### **PressMachine.cs** (Consumer)
 | Feature | Details |
 | :--- | :--- |
 | **Purpose** | Crushes three red balls into a brown ball. |
-| **Logic & Algorithms** | Each red ball that enters by one of the four sides goes back to the pool and adds one to `StoredBalls`, which is saved. The jaws close by one notch. With three balls and 20 energy, the jaws slam: a brown ball leaves by the side that faces its nearest wall (`_exitArrow` shows it), and a shockwave pushes the free balls around, except the yellow ones. The machine cannot be dragged while it slams. |
+| **Logic & Algorithms** | Each red ball that enters by one of the four sides goes back to the pool and adds one to `StoredBalls`, which is saved. The jaws close by one notch. With three balls and 4 sparks, the jaws slam: a brown ball leaves by the side that faces its nearest wall (`_exitArrow` shows it), and a shockwave pushes the free balls around, except the yellow ones. The machine cannot be dragged while it slams. |
 | **Mix** | `MachineEntity.CanSpoil()` tells which wrong balls enter, in every machine that makes balls. Here one sets `IsSpoiled` (saved): the press gives `_ballShitData` instead of a brown ball. |
-| **Exposed Members** | `_ballsPerCrush`, `_ejectionForce`, `_inputTransferSpeed`, `_consumptionPerAction`, `_shockwaveRadius`, `_shockwaveForce`, `_jawNotch`, `_jawCrush`. |
+| **Exposed Members** | `_ballsPerCrush`, `_ejectionForce`, `_consumptionPerAction`, `_shockwaveRadius`, `_shockwaveForce`, `_jawNotch`, `_jawCrush`. |
 | **Dependencies** | `IEnergyConsumer`, `BallCaptureHandler`, `BallPoolManager`, `Shapes`, `DOTween`. |
 | **Debug Logs** | N/A |
 
@@ -146,7 +155,7 @@ This document provides a comprehensive technical audit of the "Out-Of-Nothing" p
 | :--- | :--- |
 | **Purpose** | Turns a BallShit and six balls of different colors into a black ball. |
 | **Logic & Algorithms** | Holds a BallShit and a red, a blue and a green ball. `Shock()` runs three times and melts one ball each time, `Fuse()` lets the heart beat, `GiveBirth()` makes the black ball. A power cut stops the heart and gives the balls back. |
-| **Exposed Members** | `_shockCount`, `_shockInterval`, `_flatlineDelay`, `_fusionDuration`, `_birthDuration`, `_ejectionForce`, `_sleepDuration`, `_inputTransferSpeed`, `_consumptionPerAction`. |
+| **Exposed Members** | `_shockCount`, `_shockInterval`, `_flatlineDelay`, `_fusionDuration`, `_birthDuration`, `_ejectionForce`, `_sleepDuration`, `_consumptionPerAction`. |
 | **Dependencies** | `BallCaptureHandler`, `BlackBallBehavior`, `Defibrillator.shader`, `ElectricBursts`, `Shockwaves`. |
 | **Debug Logs** | N/A |
 
@@ -190,9 +199,27 @@ This document provides a comprehensive technical audit of the "Out-Of-Nothing" p
 | Feature | Details |
 | :--- | :--- |
 | **Purpose** | What Nothing wants, and what the player knows because of it. |
-| **Logic & Algorithms** | The wishes (`WishSO`) come one after the other once the shop was called. `BlackHole.BallEaten` moves them forward. A pace counts a measure when each wanted ball was eaten in it, with one ball in advance at most, and goes back by one for a missed measure. A feast starts again at each measure. A done wish teaches its balls and opens its recipes. `BallPoolManager.BallSpawned` teaches a ball as soon as one is in the game, and `_discoveries` opens a recipe with it. `BallShop`, `CraftingManager` and `JournalSlot` ask `IsKnown` and `IsOpen`. Without a `MonologueManager`, nothing is locked. |
-| **Exposed Members** | `_wishes`, `_firstBalls`, `_firstRecipes`, `_discoveries`, `_freeBalls`, `_freeReward`, `_firstDelay`, `_delay`, `_patience`. |
-| **Dependencies** | `WishSO`, `WishSign`, `MonologueManager`, `BlackHole`, `BallPoolManager`, `PowerTickManager`, `Shop`. |
+| **Logic & Algorithms** | The wishes (`WishSO`) come one after the other from the birth of the black hole, and stop after the last one. `BlackHole.BallEaten` moves them forward. A pace counts one ball per measure, with one ball in advance at most, and goes back by one for a missed measure. A feast starts again at each measure. The number of done wishes says which slots of the shop are open (`IsSold`, asked by `BallShop`) and which machines the journal can show (`IsKnown`, asked by `JournalSlot`): a machine also needs all its balls to be known, or to be crafted once. `BallPoolManager.BallSpawned` and `CraftingManager.OnCraftExecuted` say what the player met. Crafting is never locked. A quasar or a pulsar makes Nothing silent. Without a `MonologueManager`, nothing is hidden. `Tools > Out Of Nothing > Apply The Wish Journey` (`WishJourneyTool`) puts the wishes in the canvas and orders the slots of the shop. |
+| **Exposed Members** | `_wishes`, `_firstBalls`, `_firstRecipes`, `_delay`, `_patience`. |
+| **Dependencies** | `WishSO`, `WishSign`, `WishWords`, `MonologueManager`, `BlackHole`, `BallPoolManager`, `CraftingManager`, `PowerTickManager`, `Shop`. |
+| **Debug Logs** | N/A |
+
+#### **WishWords.cs**
+| Feature | Details |
+| :--- | :--- |
+| **Purpose** | What Nothing wants now, written under its lines for as long as it wants it. |
+| **Logic & Algorithms** | It reads `WishManager` at each frame, so nothing can make it late. A quantity, an order and a pace show the names of the next balls, five at most. When `Progress` goes up the first word leaves and the others move up, when it goes down a word comes back: nothing is written again. A refusal shakes the first word. A dream and a feast show their sentence, and the letters of a feast light up with `Fill`. It waits until Nothing has ended its lines, and hides during a quasar, a pulsar and in the menu. |
+| **Exposed Members** | `_manager`, `_model`. |
+| **Dependencies** | `WishManager`, `VoiceText`, `MonologueManager`. |
+| **Debug Logs** | N/A |
+
+#### **MonologueUI.cs**
+| Feature | Details |
+| :--- | :--- |
+| **Purpose** | Writes the lines of Nothing, one after the other, in a stack. |
+| **Logic & Algorithms** | The new line is at the bottom. The others go up, smaller and darker, three at most. A line is written once and is never cut. The more lines wait, the faster it writes. `Say` shows a short word at once, above the lines that wait. `Forget(topic)` drops the lines about something that is over. `VoiceText` is one text of the pool: it glides to its `Place`, `Size` and `Light`. |
+| **Exposed Members** | `monologuePanel`, `typewriter`, `applyMysteriousTags`. |
+| **Dependencies** | `VoiceText`, Text Animator. |
 | **Debug Logs** | N/A |
 
 #### **FireBallBehavior.cs**
@@ -245,7 +272,7 @@ This document provides a comprehensive technical audit of the "Out-Of-Nothing" p
 | :--- | :--- |
 | **Purpose** | An electric fence that keeps the balls inside. |
 | **Logic & Algorithms** | `TakeBalls()` finds the free balls that are inside and sets `BallEntity.Pen`. At each physics step, `Hold()` sends them back from the nearest of the eight sides and calls `BallBehavior.OnFenceImpact()`. A ball that is dragged, attracted by a black hole or teleported leaves. `CarryBalls()` moves them with the machine. `OnTickExecuted()` pays for the balls, and more for a big black ball. |
-| **Exposed Members** | `_size`, `_centerOffset`, `_bounce`, `_inputTransferSpeed`, `_upkeep`, `_upkeepPerBall`, `_upkeepPerPoint`, `_rageFactor`, `_restartEnergy`. |
+| **Exposed Members** | `_size`, `_centerOffset`, `_bounce`, `_upkeep`, `_upkeepPerBall`, `_upkeepPerPoint`, `_rageFactor`, `_restartEnergy`. |
 | **Dependencies** | `BallEntity`, `BlackBallBehavior`, `EnergyGauge`, `IEnergyConsumer`. |
 | **Debug Logs** | N/A |
 
@@ -254,7 +281,7 @@ This document provides a comprehensive technical audit of the "Out-Of-Nothing" p
 | :--- | :--- |
 | **Purpose** | Calls the purple balls that vanish in front of it, with the balls they take. |
 | **Logic & Algorithms** | `Watches(position)`: in a beam `_range` long and `_width` wide in front of the antenna. The beam is on with enough energy for one trip, off without. The machine turns by `_turnStep` and stops on the Clickers, but its core stays still. `FindCaller(position)` gives the nearest beacon with enough energy that watches a place. When its ball vanishes, `PurpleBallBehavior` asks for it, pays with `Call()`, then `Eject(ball)` throws each ball out at the back. It holds no ball, so it is never full. |
-| **Exposed Members** | `_range`, `_width`, `_turnStep`, `_purpleForce`, `_passengerForce`, `_inputTransferSpeed`, `_consumptionPerAction`. |
+| **Exposed Members** | `_range`, `_width`, `_turnStep`, `_purpleForce`, `_passengerForce`, `_consumptionPerAction`. |
 | **Dependencies** | `PurpleBallBehavior`, `EnergyGauge`, `IEnergyConsumer`. |
 | **Debug Logs** | N/A |
 
@@ -263,7 +290,7 @@ This document provides a comprehensive technical audit of the "Out-Of-Nothing" p
 | :--- | :--- |
 | **Purpose** | Turns a red ball and a yellow one into an orange ball, or a red ball and a blue one into a purple ball. |
 | **Logic & Algorithms** | Three `BallCaptureHandler` hold a green ball in the center, a red one and its partner (yellow or blue), in any order. `OnTickExecuted` pays `_consumptionPerAction`. The two balls turn in opposite ways on the ring until they meet in front of the arrow. The green ball is used up after `_motorLifetime` fusions (`MotorUses`, saved). |
-| **Exposed Members** | `_motorLifetime`, `_accelerationDuration`, `_inputTransferSpeed`, `_consumptionPerAction`, `_ejectionForce`. |
+| **Exposed Members** | `_motorLifetime`, `_accelerationDuration`, `_consumptionPerAction`, `_ejectionForce`. |
 | **Dependencies** | `BallCaptureHandler`, `IEnergyConsumer`, `EnergyManager`, `ElectricBursts`, `Shockwaves`. |
 | **Debug Logs** | N/A |
 
@@ -272,7 +299,7 @@ This document provides a comprehensive technical audit of the "Out-Of-Nothing" p
 | :--- | :--- |
 | **Purpose** | Merges a blue ball and a yellow ball into a green ball. |
 | **Logic & Algorithms** | Two `BallCaptureHandler` hold one ball of each color on a rotor (`CarryTo`). A second ball of the same color bounces. A yellow ball enters only if it moves towards the machine (`_minYellowSpeed`): one at rest is a cable. Inside, it leaves the energy grid, and comes back to it if the machine lets it go. With both balls and 40 energy, the fusion runs for `_fusionDuration`, slower when the network lacks energy. The green ball always leaves along `transform.right`, fast enough to open its circle clear of the machine. The machine cannot be dragged during the fusion. |
-| **Exposed Members** | `_minYellowSpeed`, `_fusionDuration`, `_ejectionForce`, `_inputTransferSpeed`, `_consumptionPerAction`, `_orbitRadius`, `_waitingSpin`, `_fusionSpin`, `_spinAcceleration`. |
+| **Exposed Members** | `_minYellowSpeed`, `_fusionDuration`, `_ejectionForce`, `_consumptionPerAction`, `_orbitRadius`, `_waitingSpin`, `_fusionSpin`, `_spinAcceleration`. |
 | **Dependencies** | `BallCaptureHandler`, `BallPoolManager`, `Shapes.Disc`, `DOTween`. |
 | **Debug Logs** | N/A |
 
@@ -307,23 +334,25 @@ This document provides a comprehensive technical audit of the "Out-Of-Nothing" p
 
 ### 2.3 Energy System
 
+See `DOC_ENERGY_ARCHITECTURE.md` for the whole system.
+
 #### **EnergyManager.cs** (Orchestrator)
 | Feature | Details |
 | :--- | :--- |
-| **Purpose** | Computes the global grid topology. |
-| **Logic & Algorithms** | **BFS Cluster Detection**: Uses `Physics2D.OverlapCircleNonAlloc` to find neighbors. Groups them into `EnergyNetwork`. |
-| **Exposed Members** | `_neighborBuffer` (Fixed array of 16). |
-| **Dependencies** | `IEnergyNode`. |
-| **Debug Logs** | `[EnergyManager] Rebuild complete. Found {count} independent networks.` |
+| **Purpose** | Runs the electricity on each tick and draws the arcs. |
+| **Logic & Algorithms** | The sparks that arrive fill their targets before the machines strike. New ones leave after the strikes. `EnergyTopology` gives the links, the networks, the distances and the way of each spark. |
+| **Exposed Members** | `RegisterNode()`, `UnregisterNode()`, `LogsEnabled`. |
+| **Dependencies** | `EnergyTopology`, `EnergyNetwork`, `SparkFlights`, `ElectricLinks`. |
+| **Debug Logs** | `[EnergyManager] Sparks sent: {count}, on their way: {count}` |
 
-#### **EnergyNetwork.cs** (Container)
+#### **EnergyNetwork.cs** (Rules)
 | Feature | Details |
 | :--- | :--- |
-| **Purpose** | Handles energy distribution within a connected cluster. |
-| **Logic & Algorithms** | **Priority distribution**: 1. Direct Production -> 2. Storage Extraction. Respects `MaxFlowRate` per consumer. |
-| **Exposed Members** | Internal lists of `IEnergyConsumer`, `IEnergyProducer`, `IEnergyStorage`. |
-| **Dependencies** | N/A |
-| **Debug Logs** | `[EnergyNetwork] Provided {amount} energy directly from producers.` |
+| **Purpose** | Decides where each spark goes in a group of linked nodes. |
+| **Logic & Algorithms** | The nearest machine to a generator that still has room, each one in turn at the same distance. Then the nearest cable with room. The batteries give one spark per beat each, the yellow balls one for the whole network, and only to machines. |
+| **Exposed Members** | `SparkEnergy` (4), `FlightTicks` (2), `Launch()`, `HasProducers`. |
+| **Dependencies** | `SparkFlights`, `SparkPort`. |
+| **Debug Logs** | N/A |
 
 ---
 

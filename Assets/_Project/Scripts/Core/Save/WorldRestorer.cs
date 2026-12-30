@@ -9,6 +9,9 @@ public class WorldRestorer
     private const string FirstBallId = "FirstBall";
     private const string BlackHoleEventName = "BlackHoleStart";
 
+    // A yellow ball is full or empty. In the old saves a full one had an energy of 1, and it could be anywhere in between
+    private const float FullBallEnergy = 0.5f;
+
     private readonly List<BallDataSO> _ballTypes;
     private readonly List<GameObject> _machinePrefabs;
     private readonly GameObject _blackHolePrefab;
@@ -165,7 +168,7 @@ public class WorldRestorer
 
         if (ball.Behavior is YellowBallBehavior battery)
         {
-            battery.CurrentEnergy = data.currentEnergy;
+            battery.CurrentEnergy = data.currentEnergy > FullBallEnergy ? battery.MaxStorage : 0f;
         }
 
         if (ball.Behavior is GreenBallBehavior green && data.circleTurn != 0f)
@@ -202,6 +205,10 @@ public class WorldRestorer
 
         // The storages were larger in the old saves
         entity.CurrentEnergy = Mathf.Min(data.currentEnergy, entity.MaxStorage);
+
+        // They also held parts of a spark: too much for one more spark, too little to strike, the machine would wait forever
+        if (entity is GridMachine) entity.CurrentEnergy = Mathf.Floor(entity.CurrentEnergy / EnergyNetwork.SparkEnergy) * EnergyNetwork.SparkEnergy;
+
         if (machine.TryGetComponent(out PressMachine press))
         {
             press.StoredBalls = data.storedBalls;

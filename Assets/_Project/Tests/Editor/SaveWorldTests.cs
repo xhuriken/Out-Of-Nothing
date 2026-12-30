@@ -47,7 +47,8 @@ public class SaveWorldTests
         lockedBall.Collider.enabled = false;
         lockedBall.Passport.SetLockState(true);
 
-        ((YellowBallBehavior)SpawnBall("YellowBall", new Vector2(0f, -6f)).Behavior).CurrentEnergy = 1f;
+        // A new one is full
+        ((YellowBallBehavior)SpawnBall("YellowBall", new Vector2(0f, -6f)).Behavior).CurrentEnergy = 0f;
 
         Vector3 zoneSize = zone.TargetSize;
         SaveData data = JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(WorldCapture.Capture()));
@@ -63,7 +64,7 @@ public class SaveWorldTests
 
         Dictionary<string, BallEntity> balls = Object.FindObjectsByType<BallEntity>(FindObjectsSortMode.None).ToDictionary(ball => ball.Data.id);
         CollectionAssert.AreEquivalent(new[] { "BlueBall", "RedBall", "YellowBall" }, balls.Keys);
-        Assert.AreEqual(1f, ((YellowBallBehavior)balls["YellowBall"].Behavior).CurrentEnergy, 0.001f);
+        Assert.AreEqual(0f, ((YellowBallBehavior)balls["YellowBall"].Behavior).CurrentEnergy);
         Assert.AreEqual(2, balls["BlueBall"].CurrentClickCount);
 
         foreach (BallEntity ball in balls.Values)
@@ -127,6 +128,53 @@ public class SaveWorldTests
         yield return null;
         yield return null;
         Assert.AreEqual(12f, Object.FindAnyObjectByType<PistonMachine>().CurrentEnergy);
+
+        yield return new ExitPlayMode();
+    }
+
+    /// <summary>
+    /// In the old saves the energy had parts of a spark, and a full yellow ball had 1.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator OldEnergy_ComesBackAsWholeSparks()
+    {
+        EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects);
+        yield return new EnterPlayMode();
+        Spawn<BallPoolManager>("Managers/BallPoolManager");
+
+        SaveData data = new SaveData();
+        data.machines.Add(new MachineSaveData { prefabName = "ClickMachine", currentEnergy = 5.3f });
+        data.machines.Add(new MachineSaveData { prefabName = "RedMaterialisorMachine", position = Vector2.right * 6f, fireBeat = 3, currentEnergy = 13.3f });
+        data.machines.Add(new MachineSaveData { prefabName = "BlueMachine", position = Vector2.left * 6f, currentEnergy = 16f });
+        data.balls.Add(new BallSaveData { ballDataId = "YellowBall", position = new Vector2(-3f, 6f), currentEnergy = 1f });
+        data.balls.Add(new BallSaveData { ballDataId = "YellowBall", position = new Vector2(3f, 6f), currentEnergy = 0.4f });
+        NewRestorer().Restore(data);
+
+        Assert.AreEqual(4f, Object.FindAnyObjectByType<ClickerMachine>().CurrentEnergy, "with 5.3 out of 8, it had no room for a spark and never struck again");
+        Assert.AreEqual(12f, Object.FindAnyObjectByType<RedMaterialisatorMachine>().CurrentEnergy);
+        Assert.AreEqual(16f, Object.FindAnyObjectByType<BlueOscillator>().CurrentEnergy);
+        IEnumerable<float> balls = Object.FindObjectsByType<BallEntity>(FindObjectsSortMode.None)
+            .OrderBy(ball => ball.transform.position.x).Select(ball => ((YellowBallBehavior)ball.Behavior).CurrentEnergy);
+        CollectionAssert.AreEqual(new[] { EnergyNetwork.SparkEnergy, 0f }, balls.ToArray());
+
+        yield return new ExitPlayMode();
+    }
+
+    [UnityTest]
+    public IEnumerator SparkOnItsWay_IsSavedInItsTarget()
+    {
+        EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects);
+        yield return new EnterPlayMode();
+        Spawn<EnergyManager>("Managers/Energy&Tick");
+        Spawn<MachineEntity>("Machines/GeneratorMachine");
+        MachineEntity machine = Spawn<MachineEntity>("Machines/BlueMachine", Vector2.right * 4.5f);
+
+        float timeout = Time.time + CaptureTimeout;
+        while (machine.Port.Pending == 0f && Time.time < timeout) yield return null;
+        Assert.AreEqual(EnergyNetwork.SparkEnergy, machine.Port.Pending);
+
+        MachineSaveData saved = WorldCapture.Capture().machines.Single(data => data.prefabName == "BlueMachine");
+        Assert.AreEqual(machine.CurrentEnergy + EnergyNetwork.SparkEnergy, saved.currentEnergy);
 
         yield return new ExitPlayMode();
     }

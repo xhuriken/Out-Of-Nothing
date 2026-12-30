@@ -74,7 +74,7 @@ public class SaveData
     public List<string> triggeredMonologueEvents = new List<string>();
 
     /// <summary>
-    /// How many wishes of Nothing are done. -1 in a save from before the wishes.
+    /// How many wishes of Nothing are done: all that they gave comes from this number. -1 in a save from before the wishes.
     /// </summary>
     public int wish = -1;
 
@@ -84,9 +84,14 @@ public class SaveData
     public int wishProgress;
 
     /// <summary>
-    /// The ids of the balls that the player knows.
+    /// The balls that the player had and the machines that the player crafted, by the name of their prefab.
     /// </summary>
-    public List<string> knownBalls = new List<string>();
+    public List<string> knownItems = new List<string>();
+
+    /// <summary>
+    /// Whether this game began before the wishes: its shop and its journal stay open.
+    /// </summary>
+    public bool knowsEverything;
 
     /// <summary>
     /// Whether the player already saw the title of the Sun.

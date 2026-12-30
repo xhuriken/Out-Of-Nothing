@@ -243,7 +243,9 @@ public class BlackHole : MonoBehaviour
     /// <summary>
     /// Destroys or recycles the entity and triggers the black hole growth.
     /// </summary>
-    public void ConsumeEntity(GameObject targetObject)
+    /// <param name="bonus">How many times its normal points a ball gives.</param>
+    /// <returns>The points it gave.</returns>
+    public double ConsumeEntity(GameObject targetObject, double bonus = 1d)
     {
         // Force drop if the consumed object is currently dragged
         IDraggable draggable = targetObject.GetComponentInParent<IDraggable>();
@@ -253,6 +255,7 @@ public class BlackHole : MonoBehaviour
         }
 
         bool isTargetValid = false;
+        double points = 0d;
 
         if (targetObject.TryGetComponent(out BallEntity ball))
         {
@@ -260,7 +263,7 @@ public class BlackHole : MonoBehaviour
             if (ball.Behavior is FirstBallBehavior firstBallBehavior)
             {
                 firstBallBehavior.HandleBlackHoleCollision(ball, this);
-                return;
+                return points;
             }
 
             isTargetValid = true;
@@ -274,7 +277,7 @@ public class BlackHole : MonoBehaviour
             // Award points based on the consumed ball's SO configuration
             if (ball.Data != null)
             {
-                double points = ball.Behavior != null ? ball.Behavior.GetPointValue(ball) : ball.Data.pointValue;
+                points = bonus * (ball.Behavior != null ? ball.Behavior.GetPointValue(ball) : ball.Data.pointValue);
                 if (IncrementManager.Instance != null) IncrementManager.Instance.AddPoints(points);
                 BallEaten?.Invoke(ball.Data, points);
             }
@@ -291,7 +294,7 @@ public class BlackHole : MonoBehaviour
         else if (targetObject.TryGetComponent(out Shop shop))
         {
             shop.HandleBlackHoleCollision(this);
-            return;
+            return points;
         }
         else if (targetObject.TryGetComponent(out MachineEntity machine))
         {
@@ -313,6 +316,7 @@ public class BlackHole : MonoBehaviour
         }
 
         GrowBlackHole();
+        return points;
     }
 
     /// <summary>

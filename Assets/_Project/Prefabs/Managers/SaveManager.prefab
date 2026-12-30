@@ -44,8 +44,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8aa7e3d2318e6604c9949be2f12c5d5e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SaveManager
-  _autosaveInterval: 120
-  _enableAutosave: 1
   _ballDataList:
   - {fileID: 11400000, guid: 8d01071631ac25e4fa82dc5636359ba7, type: 2}
   - {fileID: 11400000, guid: d7cdc62acaecd73468aaebc623cf8888, type: 2}
@@ -64,6 +62,11 @@ MonoBehaviour:
   - {fileID: 8065190857723303819, guid: c0c1d4de894ce9f40b1337c3c8c0a4f6, type: 3}
   - {fileID: 4589521823684586251, guid: 0cd0721c1304eb54587546ab8f7966e9, type: 3}
   - {fileID: 746673261679251023, guid: 6b9c71f39c00ffa489e7dff47f05b902, type: 3}
+  - {fileID: 5075130220507057053, guid: b60aa0c0f5f16654597cc1e9669e5a01, type: 3}
+  - {fileID: 8525619203351886666, guid: 1f98bf505d7cda4429dc2f022834f12c, type: 3}
+  - {fileID: 8371822324308488878, guid: e31e7c747495bd54f9fc0b674bbb0fe9, type: 3}
+  - {fileID: 132295075116520727, guid: 97668dc1bef7daa4eb96da160d6aa7dc, type: 3}
+  - {fileID: 7361433889993579125, guid: fcfd0f18d74d583439b782b22045f922, type: 3}
   - {fileID: 746673261679251023, guid: daee87a5d1e479e4c950bf52890cc738, type: 3}
   - {fileID: 1730482935677311700, guid: 70ae4f13ae8e6d548a4597378e4a4c4c, type: 3}
   - {fileID: 29052955468199588, guid: d79a183a9e9da6949a9d32e8748b550f, type: 3}

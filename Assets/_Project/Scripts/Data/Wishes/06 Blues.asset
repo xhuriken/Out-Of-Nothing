@@ -10,22 +10,22 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1c7a5e90b3d24f6e8a21d5c0f7b6e341, type: 3}
-  m_Name: 04 Pace
+  m_Name: 06 Blues
   m_EditorClassIdentifier: Assembly-CSharp::WishSO
-  kind: 2
+  kind: 0
   balls:
-  - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
-  count: 8
+  - {fileID: 11400000, guid: 8d01071631ac25e4fa82dc5636359ba7, type: 2}
+  count: 30
   points: 0
-  ask: "One red. Every measure. Do not stop."
-  again: "One red in every measure. Your hands are too slow. A machine is not."
-  half: "Four. Go on."
-  last: "Almost."
-  wrong: "Too slow."
-  done: "It sounded like a heart. My zone is too small for it now."
+  ask: "Blue. More blue."
+  again: "Blue. A machine can turn red into it."
+  half: "Good... again."
+  last: "One more."
+  wrong: 
+  done: "I am full of cold. My zone is too small for it now."
   newBalls:
   - {fileID: 11400000, guid: e518297afdf885341ab9e007c1f8491b, type: 2}
   newRecipes:
-  - {fileID: 11400000, guid: ba45dd4a329209d4da78459d36aaf4d2, type: 2}
-  - {fileID: 11400000, guid: ef22597e9e344cf7b3d598ddb5c1a7b5, type: 2}
+  - {fileID: 11400000, guid: c33de6500dffcd44e9750d995cb8f6ff, type: 2}
+  - {fileID: 11400000, guid: c40dfa86b6994208b75be57957bd9cd9, type: 2}
   - {fileID: 11400000, guid: 171ba2c7513df9f4f85dc5321329ac79, type: 2}

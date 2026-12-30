@@ -116,9 +116,12 @@ public class PurpleBallTests : BallPlayModeTests
         Assert.IsTrue(red.IsProcessing && green.IsProcessing);
         Assert.IsFalse(far.IsProcessing || otherPurple.IsProcessing);
 
+        // The passengers come back one after the other
+        float end = Time.time + 1f;
+        while (red.IsProcessing && Time.time < end) yield return null;
+        Assert.AreEqual(0f, Vector2.Distance(red.Rb.position, ball.Rb.position + new Vector2(0.8f, 0f)), 0.3f);
         yield return Play(0.3f);
         Assert.IsFalse(red.IsProcessing || green.IsProcessing);
-        Assert.AreEqual(0f, Vector2.Distance(red.Rb.position, ball.Rb.position + new Vector2(0.8f, 0f)), 0.3f);
         yield return Play(3f);
         Assert.Less(Vector2.Distance(((GreenBallBehavior)green.Behavior).Center, ball.Rb.position), 3f, "a new circle, near its new place");
     }
@@ -155,10 +158,14 @@ public class PurpleBallTests : BallPlayModeTests
         BallEntity[] heap = new BallEntity[4];
         for (int i = 0; i < heap.Length; i++) heap[i] = Spawn("RedBallSO", Quaternion.Euler(0f, 0f, -40f + 25f * i) * Vector2.right * 2.6f);
         BallEntity far = Spawn("RedBallSO", new Vector2(0f, 4.5f));
-        yield return Play(1f);
-        Assert.IsTrue(clicker.transform.Find("Teleport Circle").gameObject.activeSelf, "it warns the player");
+
+        // The Clicker winds up on the beat
+        GameObject circle = clicker.transform.Find("Teleport Circle").gameObject;
+        float end = Time.time + 4f;
+        while (!circle.activeSelf && Time.time < end) yield return null;
+        Assert.IsTrue(circle.activeSelf, "it warns the player");
         yield return Play(4.5f);
-        Assert.IsFalse(clicker.transform.Find("Teleport Circle").gameObject.activeSelf);
+        Assert.IsFalse(circle.activeSelf);
         Assert.Less(far.Rb.position.x, 1f, "out of the circle");
 
         int arrived = 0;

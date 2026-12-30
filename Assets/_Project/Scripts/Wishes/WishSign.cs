@@ -76,13 +76,7 @@ public class WishSign : Graphic, IPointerEnterHandler
             _fill = 0f;
             _queue = _manager.Progress;
         }
-        if (_wish == null)
-        {
-            // A wish made up for the end of the game is destroyed once it is done
-            _scale = 0f;
-            canvasRenderer.Clear();
-            return;
-        }
+        if (_wish == null) return;
 
         // A wish that is over stays a moment, full, then leaves
         bool isOver = _wish != current;
@@ -121,12 +115,12 @@ public class WishSign : Graphic, IPointerEnterHandler
                 break;
             case WishKind.Pace:
                 DrawOutline(mesh, center, scale, _wish.balls[0].color, _wish.count);
-                DrawBalls(mesh, center, scale);
+                DrawBall(mesh, center, scale, _wish.balls[0], 1f);
                 DrawMeasure(mesh, center, scale);
                 break;
             default:
                 DrawOutline(mesh, center, scale, _wish.balls[0].color, 1);
-                DrawBalls(mesh, center, scale);
+                DrawBall(mesh, center, scale, _wish.balls[0], 1f);
                 break;
         }
     }
@@ -143,20 +137,6 @@ public class WishSign : Graphic, IPointerEnterHandler
         center += Tremble * new Vector2(Mathf.Sin(Time.time * 31f), Mathf.Cos(Time.time * 27f));
         float step = 2f * Mathf.PI / Dashes;
         for (int i = 0; i < Dashes; i++) DrawArc(mesh, center, _ballRadius * DreamScale * scale, _ballThickness * 0.7f * scale, DreamColor, DreamColor, i * step, (i + DashPart) * step, false);
-    }
-
-    /// <summary>
-    /// The balls of the wish, side by side when there are several.
-    /// </summary>
-    private void DrawBalls(VertexHelper mesh, Vector2 center, float scale)
-    {
-        int count = _wish.balls.Count;
-        float size = count > 1 ? scale * 0.62f : scale;
-        for (int i = 0; i < count; i++)
-        {
-            float place = (i - (count - 1) * 0.5f) * 2f * (_ballRadius + _ballThickness * 0.5f + 1f) * size;
-            DrawBall(mesh, center + Vector2.right * place, size, _wish.balls[i], 1f);
-        }
     }
 
     private void DrawLine(VertexHelper mesh, Vector2 center)
@@ -176,7 +156,7 @@ public class WishSign : Graphic, IPointerEnterHandler
                 alpha = (1f + place) * (1f + place);
                 size *= 1f - place * 0.3f;
             }
-            DrawBall(mesh, center + Vector2.left * left, size, _wish.balls[i % _wish.balls.Count], alpha);
+            DrawBall(mesh, center + Vector2.left * left, size, _wish.GetBall(i), alpha);
         }
     }
 

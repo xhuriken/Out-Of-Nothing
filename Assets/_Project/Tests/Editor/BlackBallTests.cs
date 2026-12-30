@@ -22,7 +22,7 @@ public class BlackBallTests : BallPlayModeTests
     }
 
     [UnityTest]
-    public IEnumerator ANewBall_IsSafeForAWhile([Values(0, 1200)] int points)
+    public IEnumerator ANewBall_IsSafeForAWhile([Values(0, 2400)] int points)
     {
         BallEntity ball = BallPlayModeTests.Spawn(Black);
         BallEntity red = Spawn("RedBallSO", new Vector2(4f, 0f));
@@ -135,7 +135,7 @@ public class BlackBallTests : BallPlayModeTests
         float end = Time.time + 6f;
         while (Time.time < end)
         {
-            ((YellowBallBehavior)cable.Behavior).CurrentEnergy = 5f;
+            ((YellowBallBehavior)cable.Behavior).CurrentEnergy = EnergyNetwork.SparkEnergy;
             float distance = Vector2.Distance(ball.Rb.position, cable.Rb.position);
             Assert.Greater(distance, ball.Collider.radius + cable.Collider.radius - 0.1f);
             yield return null;
@@ -179,7 +179,7 @@ public class BlackBallTests : BallPlayModeTests
         for (int i = 0; i < 4; i++) Spawn("RedBallSO", new Vector2(-4f - i % 2 * 0.8f, i / 2 * 0.8f));
         yield return null;
         BlackBallBehavior black = (BlackBallBehavior)ball.Behavior;
-        black.EatenPoints = 1200;
+        black.EatenPoints = 2400;
         Assert.IsTrue(black.IsRaging);
 
         yield return Play(1.5f);
@@ -188,7 +188,7 @@ public class BlackBallTests : BallPlayModeTests
         yield return Play(9f);
         Assert.IsTrue(machine == null);
         Assert.AreEqual(0, CountBalls("RedBall"));
-        Assert.AreEqual(1204, black.EatenPoints, "a machine gives no points");
+        Assert.AreEqual(2404, black.EatenPoints, "a machine gives no points");
     }
 
     [UnityTest]
@@ -198,7 +198,7 @@ public class BlackBallTests : BallPlayModeTests
         BallEntity[] reds = new BallEntity[4];
         for (int i = 0; i < reds.Length; i++) reds[i] = Spawn("RedBallSO", new Vector2(4f + i % 2 * 0.8f, i / 2 * 0.8f));
         yield return null;
-        ((BlackBallBehavior)ball.Behavior).EatenPoints = 500;
+        ((BlackBallBehavior)ball.Behavior).EatenPoints = 1000;
 
         int most = 0;
         float end = Time.time + 6f;
@@ -222,7 +222,7 @@ public class BlackBallTests : BallPlayModeTests
         GameObject bumper = Create("Machines/Bumper", new Vector2(5f, 0f));
         BallEntity ball = Spawn(Black);
         yield return null;
-        ((BlackBallBehavior)ball.Behavior).EatenPoints = 1200;
+        ((BlackBallBehavior)ball.Behavior).EatenPoints = 2400;
         yield return Play(8f);
         Assert.IsTrue(bumper == null);
     }
@@ -273,20 +273,20 @@ public class BlackBallTests : BallPlayModeTests
     {
         Spawn(Black, new Vector2(6f, 4f)); // Too small
         BallEntity big = Spawn(Black);
-        ((BlackBallBehavior)big.Behavior).EatenPoints = 600;
+        ((BlackBallBehavior)big.Behavior).EatenPoints = 1200;
         ((BallShitBehavior)Spawn("BallShitSO", new Vector2(10f, 4f)).Behavior).Level = 2;
         yield return Play(5f);
         Assert.AreEqual(0, CountBalls("BallShit"));
     }
 
     [UnityTest]
-    public IEnumerator AYellowBall_IsSafe_AsLongAsItHasEnergy([Values(0, 1200)] int points)
+    public IEnumerator AYellowBall_IsSafe_AsLongAsItHasEnergy([Values(0, 2400)] int points)
     {
         BallEntity ball = Spawn(Black);
         BallEntity yellow = Spawn("YellowBallSO", new Vector2(4f, 0f));
         yield return null;
         ((BlackBallBehavior)ball.Behavior).EatenPoints = points;
-        ((YellowBallBehavior)yellow.Behavior).CurrentEnergy = 5f;
+        ((YellowBallBehavior)yellow.Behavior).CurrentEnergy = EnergyNetwork.SparkEnergy;
         yield return Play(3f);
         Assert.AreEqual(1, CountBalls("YellowBall"));
 
@@ -323,7 +323,7 @@ public class BlackBallTests : BallPlayModeTests
         PenMachine pen = Create("Machines/PenMachine").GetComponent<PenMachine>();
         BallEntity ball = Spawn(Black, pen.Center);
         yield return null;
-        ((BlackBallBehavior)ball.Behavior).EatenPoints = 500;
+        ((BlackBallBehavior)ball.Behavior).EatenPoints = 1000;
         float end = Time.time + 75f;
         while (CountBalls("BallShit") == 0 && Time.time < end)
         {
@@ -342,7 +342,7 @@ public class BlackBallTests : BallPlayModeTests
         yield return Play(4f);
         Assert.AreEqual(1, CountBalls("BallShit"));
 
-        ((BlackBallBehavior)ball.Behavior).EatenPoints = 1500;
+        ((BlackBallBehavior)ball.Behavior).EatenPoints = 3000;
         yield return Play(8f);
         Assert.AreEqual(0, CountBalls("BallShit"));
     }

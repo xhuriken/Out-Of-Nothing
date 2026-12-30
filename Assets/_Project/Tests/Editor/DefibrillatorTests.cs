@@ -56,6 +56,20 @@ public class DefibrillatorTests : BallPlayModeTests
     }
 
     [UnityTest]
+    public IEnumerator BetweenTwoSparks_TheHeartGoesOn()
+    {
+        yield return CreateMachine();
+        yield return Fill();
+        yield return Shock(2);
+
+        // Not enough for a shock, but a spark just came
+        _machine.CurrentEnergy = EnergyNetwork.SparkEnergy;
+        _machine.Port.ArrivalBeat = PowerTickManager.Instance.BeatTime;
+        yield return Play(3f);
+        Assert.AreEqual(2, _machine.Shocks);
+    }
+
+    [UnityTest]
     public IEnumerator OneColorMissing_NothingHappens()
     {
         yield return CreateMachine();

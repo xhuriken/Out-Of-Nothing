@@ -17,5 +17,5 @@ MonoBehaviour:
   clickCooldown: 0.1
   color: {r: 0, g: 0.46707344, b: 1, a: 1}
   radius: 0.3
-  pointValue: 2
+  pointValue: 4
   prefab: {fileID: 6514994737505783898, guid: 429f06ac98b9a9541a0bc01e9ba222b9, type: 3}

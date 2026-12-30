@@ -41,11 +41,6 @@ public class BallShop : MonoBehaviour
     [Tooltip("Color glow brightness multiplier applied on mouse hover.")]
     private float _hoverGlowMultiplier = 1.5f;
 
-    [Header("Locked State Settings")]
-    [SerializeField]
-    [Tooltip("If true, this slot is always locked: it displays runic symbols, appears grey, and cannot be purchased. The others open when the player knows their ball.")]
-    private bool _isLocked = false;
-
     private Vector3 _localSpawnTargetPosition;
     private Shop _shop;
     private EntityLook _look; // The real ball, as it is in the game
@@ -84,9 +79,9 @@ public class BallShop : MonoBehaviour
     public bool IsHiding => _isHiding;
 
     /// <summary>
-    /// Gets whether this slot is locked.
+    /// Gets whether this slot is locked. It shows runes, is grey and sells nothing until a wish of Nothing opens it.
     /// </summary>
-    public bool IsLocked => _isLocked || _identity != null && !WishManager.IsKnown(_identity.BallData);
+    public bool IsLocked => !WishManager.IsSold(_identity.BallData);
 
     private Color RestPriceColor => IsLocked ? Color.gray : _priceColor;
 
@@ -126,12 +121,12 @@ public class BallShop : MonoBehaviour
         _wasLocked = IsLocked;
         if (_priceText == null) return;
 
-        _priceText.text = _wasLocked || _identity == null ? "???" : ShortNumber.Format(_identity.Price);
+        _priceText.text = _wasLocked ? "???" : ShortNumber.Format(_identity.Price);
         _priceText.color = RestPriceColor;
     }
 
     /// <summary>
-    /// The player just learned the ball while the shop is open: its color and its price come in place of the runes.
+    /// Nothing gives the ball while the shop is open: its color and its price come in place of the runes.
     /// </summary>
     private void Open()
     {
@@ -162,11 +157,10 @@ public class BallShop : MonoBehaviour
         DOTween.Kill(shakeId);
 
         // Reset price text color and position to clean defaults
-        ShowPrice();
         if (_priceText != null)
         {
             _priceText.DOKill();
-            _priceText.color = RestPriceColor;
+            ShowPrice();
             _priceText.transform.localPosition = direction * _priceTextOffset;
         }
 

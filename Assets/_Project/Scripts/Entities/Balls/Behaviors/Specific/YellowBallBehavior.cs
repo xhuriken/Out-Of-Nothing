@@ -3,20 +3,17 @@ using DG.Tweening;
 using UnityEngine;
 
 /// <summary>
-/// The yellow ball: a battery and a cable. It takes energy, keeps it and gives it back to its network.
-/// Its color shows how full it is. The EnergyManager reads its position, so it keeps its links while it moves.
+/// The yellow ball: a battery and a cable. It keeps one spark that no machine wants, and gives it back to its network.
+/// Yellow, it has its spark. Gray, it is empty. It lights up a little when a spark goes through it. The EnergyManager reads its position, so it keeps its links while it moves.
 /// Clicks never duplicate it: each one overloads it a little more and throws it further, until it explodes. Left alone, it calms down.
 /// The piston makes new ones, from red balls.
 /// </summary>
 [Serializable]
 public class YellowBallBehavior : BallBehavior, IEnergyStorage
 {
-    [SerializeField] private float _maxStorage = 1f;
-    [SerializeField] private float _inputTransferSpeed = 5f;
-    [SerializeField] private float _outputTransferSpeed = 5f;
+    [SerializeField] private float _maxStorage = 4f;
 
     [Header("Visual Settings")]
-    [SerializeField] private Color _colorFull = new Color(1f, 0.92f, 0.016f, 1f);
     [SerializeField] private Color _colorEmpty = Color.gray;
 
     [Header("Overload")]
@@ -49,13 +46,29 @@ public class YellowBallBehavior : BallBehavior, IEnergyStorage
     private const float ClickPunch = 0.35f;
     private const float WhiteningSpeed = 5f;
 
+    // Time to go from gray to yellow, or back
+    private const float FillDuration = 0.25f;
+
+    // Light of a spark that goes through the ball. It falls slowly: under a fast generator the ball stays lit, it does not flicker
+    private const float GlowLight = 0.25f;
+    private const float GlowRise = 0.08f;
+    private const float GlowFall = 0.5f;
+
     [Header("Live Data")]
     [SerializeField] private float _currentEnergy;
 
     private BallEntity _me;
-    private float _shownEnergy;
 
-    // Colors of the ball when it is calm
+    // Part of the spark that shows, from 0 to 1
+    private float _shownCharge;
+
+    // The light of the last spark, from 0 to 1, and the beat of the last one the ball is done with
+    private float _glow;
+    private double _seenPassBeat;
+
+    // Colors of the ball when it is full, and when it is calm
+    private Color _fullInner;
+    private Color _fullOuter;
     private Color _calmInner;
     private Color _calmOuter;
 
@@ -69,17 +82,15 @@ public class YellowBallBehavior : BallBehavior, IEnergyStorage
     public float ConnectionRadius => 3f;
     public float PhysicalRadius => _me != null ? _me.Data.radius : 0.5f;
     public bool IsBeingDragged => _me != null && _me.IsBeingDragged;
-    public bool IsDemanding => true;
 
     public float MaxStorage => _maxStorage;
     public float CurrentEnergy { get => _currentEnergy; set => _currentEnergy = value; }
-    public float LastTransfer { get; set; }
     public EnergyNetwork CurrentNetwork { get; set; }
+    public SparkPort Port { get; } = new SparkPort();
 
-    public float InputTransferSpeed => _inputTransferSpeed;
-    public float OutputTransferSpeed => _outputTransferSpeed;
+    public bool AcceptsSparks => true;
+    public bool GivesAlone => false; // One yellow ball per beat gives its spark, in the whole network
     public float ConsumptionPerAction => 0f; // Batteries do not consume energy for actions
-    public float ProductionPerTick => 0f; // Batteries do not produce energy
 
     /// <summary>
     /// Fills the battery. Called each time the ball leaves the pool.
@@ -88,10 +99,12 @@ public class YellowBallBehavior : BallBehavior, IEnergyStorage
     {
         _me = ball;
         _currentEnergy = _maxStorage;
-        _shownEnergy = _maxStorage;
+        _shownCharge = 1f;
+        _glow = 0f;
+        _seenPassBeat = Port.PassBeat;
 
-        _calmInner = ball.Renderer.ColorInner;
-        _calmOuter = ball.Renderer.ColorOuter;
+        _fullInner = _calmInner = ball.Renderer.ColorInner;
+        _fullOuter = _calmOuter = ball.Renderer.ColorOuter;
         _overload = 0f;
         _shake = 0f;
         _isExploding = false;
@@ -188,23 +201,52 @@ public class YellowBallBehavior : BallBehavior, IEnergyStorage
     {
         CalmDown();
 
-        // A ball that never gave nor received energy keeps the color of its data
-        float energy = PowerTickManager.Smooth(_currentEnergy, LastTransfer);
-        bool hasNewEnergy = energy != _shownEnergy;
-        if (hasNewEnergy)
-        {
-            // Smooth transition from empty (gray) to full (yellow)
-            _shownEnergy = energy;
-            _calmInner = _calmOuter = Color.Lerp(_colorEmpty, _colorFull, energy / _maxStorage);
-        }
+        bool hasNewColor = ShowCharge();
+        hasNewColor |= ShowPassingSpark();
 
         float target = _isExploding ? 1f : GetClickProgress();
         bool isOverloaded = _overload > 0f || target > 0f;
         if (isOverloaded) ShowOverload(target);
-        if (!hasNewEnergy && !isOverloaded) return;
+        if (!hasNewColor && !isOverloaded) return;
 
-        _me.Renderer.ColorInner = Color.Lerp(_calmInner, Color.white, _overload);
-        _me.Renderer.ColorOuter = Color.Lerp(_calmOuter, Color.white, _overload);
+        float light = Mathf.Max(_overload, GlowLight * Mathf.SmoothStep(0f, 1f, _glow));
+        _me.Renderer.ColorInner = Color.Lerp(_calmInner, Color.white, light);
+        _me.Renderer.ColorOuter = Color.Lerp(_calmOuter, Color.white, light);
+    }
+
+    /// <summary>
+    /// Fades from empty (gray) to full (yellow), or back.
+    /// </summary>
+    /// <returns>True if the color changes.</returns>
+    private bool ShowCharge()
+    {
+        float charge = _currentEnergy / _maxStorage;
+        if (charge == _shownCharge) return false;
+
+        _shownCharge = Mathf.MoveTowards(_shownCharge, charge, Time.deltaTime / FillDuration);
+        float part = Mathf.SmoothStep(0f, 1f, _shownCharge);
+        _calmInner = Color.Lerp(_colorEmpty, _fullInner, part);
+        _calmOuter = Color.Lerp(_colorEmpty, _fullOuter, part);
+        return true;
+    }
+
+    /// <summary>
+    /// Lights the ball up when a spark goes through it. Nobody sees it from far.
+    /// </summary>
+    /// <returns>True if the light changes.</returns>
+    private bool ShowPassingSpark()
+    {
+        if (_glow == 0f && Port.PassBeat == _seenPassBeat) return false;
+
+        // The spark can still be on its way to the ball
+        float since = (float)(PowerTickManager.Instance.BeatTime - Port.PassBeat) * PowerTickManager.Instance.BeatDuration;
+        if (since >= GlowRise) _seenPassBeat = Port.PassBeat;
+
+        bool isLit = since >= 0f && since < GlowRise && CameraController.ShowsMotion && CameraController.IsInView(transform.position, PhysicalRadius);
+        float glow = Mathf.MoveTowards(_glow, isLit ? 1f : 0f, Time.deltaTime / (isLit ? GlowRise : GlowFall));
+        bool hasChanged = glow != _glow;
+        _glow = glow;
+        return hasChanged;
     }
 
     /// <summary>

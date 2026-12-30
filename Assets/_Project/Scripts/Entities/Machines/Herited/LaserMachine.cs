@@ -37,7 +37,6 @@ public class LaserMachine : MachineEntity, IEnergyConsumer
     private float _turnStep = 5f;
 
     [Header("Energy Settings")]
-    [SerializeField] private float _inputTransferSpeed = 1f;
     [SerializeField]
     [Tooltip("Energy taken by each tick.")]
     private float _consumptionPerAction = 0.2f;
@@ -123,7 +122,6 @@ public class LaserMachine : MachineEntity, IEnergyConsumer
     /// </summary>
     public BallDataSO StoredData => _data;
 
-    public float InputTransferSpeed => CurrentEnergy >= MaxStorage - 0.0001f ? 0f : _inputTransferSpeed;
     public float ConsumptionPerAction => _consumptionPerAction;
     public override Vector3 CapturePosition => transform.TransformPoint(new Vector3(-TankPlace, 0f, 0f));
 
@@ -377,7 +375,7 @@ public class LaserMachine : MachineEntity, IEnergyConsumer
         _properties.SetFloat(CountId, StoredBalls);
         _properties.SetFloat(FireId, _fire);
         _properties.SetFloat(EnergyId, Mathf.Clamp01(ShownEnergy / _maxStorage));
-        _properties.SetFloat(IsFedId, LastTransfer > EnergyNetwork.Tolerance || CurrentEnergy >= MaxStorage - 0.001f ? 1f : 0f);
+        _properties.SetFloat(IsFedId, IsPowered ? 1f : 0f);
         _screen.SetPropertyBlock(_properties);
     }
 

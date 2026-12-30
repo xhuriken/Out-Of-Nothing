@@ -47,6 +47,30 @@ public abstract class BallPlayModeTests
     }
 
     /// <summary>
+    /// Creates the canvas of the game, and what makes Nothing talk in it.
+    /// </summary>
+    protected static GameObject CreateCanvasWithVoice()
+    {
+        new GameObject("Camera") { tag = "MainCamera" }.AddComponent<Camera>().orthographic = true;
+        GameObject canvas = Create("Canvas");
+        canvas.GetComponent<Canvas>().worldCamera = Camera.main;
+        Transform panel = canvas.transform.Find("PanelMonologue");
+
+        // The scene gives the panel to the manager
+        GameObject manager = new GameObject("Monologue");
+        manager.SetActive(false);
+        SerializedObject voice = new SerializedObject(manager.AddComponent<MonologueUI>());
+        voice.FindProperty("monologuePanel").objectReferenceValue = panel.gameObject;
+        voice.FindProperty("typewriter").objectReferenceValue = panel.Find("Text").GetComponent<Febucci.UI.TypewriterByCharacter>();
+        voice.ApplyModifiedPropertiesWithoutUndo();
+        SerializedObject story = new SerializedObject(manager.AddComponent<MonologueManager>());
+        story.FindProperty("_shopPrefab").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "Machines/Shop.prefab");
+        story.ApplyModifiedPropertiesWithoutUndo();
+        manager.SetActive(true);
+        return canvas;
+    }
+
+    /// <summary>
     /// Creates a wall that stops the balls at any speed, like the walls and the machines of the game.
     /// </summary>
     protected static Transform CreateWall(Vector2 size)

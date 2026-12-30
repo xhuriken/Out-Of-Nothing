@@ -1,5 +1,4 @@
 using System;
-using System.Globalization;
 using TMPro;
 using UnityEngine;
 using Febucci.UI;
@@ -19,11 +18,6 @@ public class IncrementManager : MonoBehaviour
     /// Supports both 3D text and UI text.
     /// </summary>
     [SerializeField] private TMP_Text _textPoints;
-
-    /// <summary>
-    /// The smaller text under the score, with the same value in its short form (1.25K).
-    /// </summary>
-    [SerializeField] private TMP_Text _textShortPoints;
 
     /// <summary>
     /// The TextAnimator component linked to the points text.
@@ -61,6 +55,9 @@ public class IncrementManager : MonoBehaviour
 
     // What the UI shows now. NaN differs from every value, so the first frame always draws the text.
     private double _shownPoints = double.NaN;
+    private string _shownText;
+
+    private static readonly char[] _digits = "0123456789".ToCharArray();
 
     /// <summary>
     /// Gets the current points value.
@@ -113,12 +110,11 @@ public class IncrementManager : MonoBehaviour
         }
 
         _shownPoints = points;
-        string text = Math.Truncate(points).ToString("F0", CultureInfo.InvariantCulture);
-        string shortText = ShortNumber.Format(points);
+        string text = ShortNumber.Format(points);
+        if (text == _shownText) return;
 
+        _shownText = text;
         ShowText(text);
-        // Below 1000 both texts are the same, one is enough
-        _textShortPoints.text = shortText == text ? string.Empty : shortText;
     }
 
 #if UNITY_EDITOR
@@ -149,7 +145,7 @@ public class IncrementManager : MonoBehaviour
             if (_typewriter != null)
             {
                 // Hide only the last digit: the typewriter reveals what is hidden, with its animation
-                _textAnimator.SetVisibilityChar(text.Length - 1, false, false);
+                _textAnimator.SetVisibilityChar(text.LastIndexOfAny(_digits), false, false);
                 _typewriter.StartShowingText(false);
             }
         }

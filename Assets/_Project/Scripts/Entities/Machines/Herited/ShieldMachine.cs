@@ -34,8 +34,6 @@ public class ShieldMachine : MachineEntity
     private float _heat;
     private float _hitTime = float.NegativeInfinity;
 
-    public override bool IsDemanding => false;
-
     // Center of the circle of the arc, in local space. The middle of the crescent is the center of the object
     private Vector2 ArcCenter => new Vector2(0f, _shape.x);
 
