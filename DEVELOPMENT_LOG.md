@@ -13,6 +13,11 @@
 
 
 
+## [2026-12-30] - Shop : boules violette et noire
+**Date** : 2026-12-30
+
+- Le shop vend aussi la violette (400) et la noire (600). Ordre par prix : rouge, bleue, marron, blanche, verte, orange, violette, noire, puis la case verrouillée. La jaune n'est plus vendue.
+
 ## [2026-12-30] - PULSAR : deux Soleils trop proches
 **Date** : 2026-12-30
 
