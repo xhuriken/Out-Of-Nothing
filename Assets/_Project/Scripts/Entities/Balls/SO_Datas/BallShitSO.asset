@@ -15,7 +15,7 @@ MonoBehaviour:
   id: BallShit
   clicksRequiredForDuplication: 1
   clickCooldown: 0.1
-  color: {r: 0.42, g: 0.42, b: 0.41, a: 1}
+  color: {r: 0.62, g: 0.62, b: 0.61, a: 1}
   radius: 0.3
   pointValue: 0
   prefab: {fileID: 1444184337667997241, guid: 3cd4f6157a174966a985ccea25186000, type: 3}

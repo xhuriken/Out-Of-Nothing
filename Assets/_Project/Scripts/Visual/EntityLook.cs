@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using DG.Tweening;
 using Shapes;
 using TMPro;
 using UnityEngine;
@@ -22,15 +23,36 @@ public class EntityLook : MonoBehaviour
         public float Fade;
     }
 
+    /// <summary>
+    /// How it comes into the game.
+    /// </summary>
+    private enum Birth { Machine, Ball, Hole, Shop }
+
     // Parts that go farther, like the field of a pinball, would make the rest of an icon too small
     private const float IconReach = 3f;
 
     // The ground shows up to this many times the size of the body. Farther, it would cover the neighbours
     private const float GroundReach = 1.7f;
 
+    // Light of the brightest part of a ghost. The shaders that draw a whole body have the same
+    private const float GhostLight = 0.62f;
+    private const float GhostContrast = 1.4f;
+
+    // A machine strikes as a line, then opens. Both numbers are parts of the whole
+    private const float StrikePart = 0.35f;
+    private const float StrikeWidth = 0.05f;
+
+    // The black hole cracks the ground, then grows from a point. Its inside shows later. Same shapes as BlackHoleBirth
+    private const float CrackPart = 0.25f;
+    private const float PointSize = 0.16f;
+    private const float InsideStart = 0.35f;
+
     private static readonly int RadiusId = Shader.PropertyToID("_BlackHoleRadius");
     private static readonly int FadeId = Shader.PropertyToID("_Fade");
     private static readonly int TilingId = Shader.PropertyToID("_NoiseTiling");
+    private static readonly int GhostId = Shader.PropertyToID("_Ghost");
+    private static readonly int GroundShapeId = Shader.PropertyToID("_HaloShape");
+    private static readonly int GroundLightId = Shader.PropertyToID("_HaloLight");
 
     private static readonly Dictionary<GameObject, EntityLook> _templates = new Dictionary<GameObject, EntityLook>();
     private static Transform _workshop;
@@ -40,14 +62,31 @@ public class EntityLook : MonoBehaviour
     [SerializeField, HideInInspector] private SortingGroup _body;
     [SerializeField, HideInInspector] private Renderer _ground;
     [SerializeField, HideInInspector] private Bounds _bounds;
+    [SerializeField, HideInInspector] private float _reach;
     [SerializeField, HideInInspector] private ShapeRenderer[] _shapes;
+    [SerializeField, HideInInspector] private List<MeshRenderer> _screens = new List<MeshRenderer>(); // Squares with a shader that draws the whole body
     [SerializeField, HideInInspector] private BeatGauge[] _gauges;
     [SerializeField, HideInInspector] private TMP_Text[] _texts;
+    [SerializeField, HideInInspector] private Color _accent;
+    [SerializeField, HideInInspector] private Birth _birth;
+    [SerializeField, HideInInspector] private Disc _rim; // Ring of a ball, of the black hole or of the shop
+    [SerializeField, HideInInspector] private Transform _hollow; // Black disc of the last two
     [SerializeField, HideInInspector] private List<GameObject> _farParts = new List<GameObject>();
     [SerializeField, HideInInspector] private List<Glow> _glows = new List<Glow>();
 
     private EntityLook _template;
     private float _shownScale;
+    private float _inside = 1f;
+
+    /// <summary>
+    /// Gets the most vivid color of its shapes: what the menus put around the look takes it.
+    /// </summary>
+    public Color Accent => _accent;
+
+    /// <summary>
+    /// Gets how far it goes from its center at its real size, with all its parts.
+    /// </summary>
+    public float Reach => _reach;
 
     /// <summary>
     /// Creates the look of a prefab, at its real size.
@@ -112,6 +151,98 @@ public class EntityLook : MonoBehaviour
         for (int i = 0; i < _texts.Length; i++) _texts[i].color = change(_template._texts[i].color);
     }
 
+    /// <summary>
+    /// Turns the look into the preview of a craft: the same body without its colors. It stays opaque, so nothing shows through its parts.
+    /// </summary>
+    public void TurnIntoGhost()
+    {
+        Paint(color =>
+        {
+            float light = GhostLight * Mathf.Clamp01(GhostContrast * color.maxColorComponent);
+            return new Color(light, light, light, color.a);
+        });
+
+        // These shaders have their own ghost
+        _block ??= new MaterialPropertyBlock();
+        foreach (MeshRenderer screen in _screens)
+        {
+            screen.GetPropertyBlock(_block);
+            _block.SetFloat(GhostId, 1f);
+            screen.SetPropertyBlock(_block);
+        }
+    }
+
+    /// <summary>
+    /// Plays its birth, the one of the game but as fast as asked: a ball opens like a cell, the black hole comes out of a crack, the shop springs out.
+    /// A machine strikes as a line, then opens.
+    /// </summary>
+    public Tween Appear(float duration, float delay = 0f)
+    {
+        DOTween.Kill(this);
+        ShowBirth(0f);
+        return DOVirtual.Float(0f, 1f, duration, ShowBirth).SetEase(Ease.Linear).SetDelay(delay).SetUpdate(true).SetTarget(this).SetLink(gameObject);
+    }
+
+    private void ShowBirth(float progress)
+    {
+        switch (_birth)
+        {
+            case Birth.Ball:
+                Disc ring = _template._rim;
+                _body.transform.localScale = Vector3.one * Smooth(progress);
+                BallEntity.ShowBirth(_rim, ring.Radius, ring.Thickness, progress);
+                break;
+
+            case Birth.Hole:
+                float growth = Smooth(Mathf.InverseLerp(CrackPart, 1f, progress));
+                float opening = progress == 0f ? 0f : Mathf.Lerp(PointSize, 1f, growth);
+                Open(opening, opening * Smooth(Mathf.InverseLerp(InsideStart, 1f, growth)), growth);
+                _hollow.localScale = new Vector3(opening * Smooth(progress / CrackPart), opening, 1f);
+                break;
+
+            case Birth.Shop:
+                float size = DOVirtual.EasedValue(0f, 1f, progress, Ease.OutElastic);
+                Open(size, size, size);
+                break;
+
+            default:
+                float strike = DOVirtual.EasedValue(0f, 1f, Mathf.Clamp01(progress / StrikePart), Ease.OutCubic);
+                float height = DOVirtual.EasedValue(StrikeWidth, 1f, Mathf.InverseLerp(StrikePart, 1f, progress), Ease.OutCubic);
+                _body.transform.localScale = new Vector3(strike, height, 1f);
+                break;
+        }
+    }
+
+    /// <summary>
+    /// Opens the black hole or the shop.
+    /// </summary>
+    /// <param name="hollow">Size of the black disc. 1 is its real size, like for the others.</param>
+    /// <param name="inside">Size of what shows in it.</param>
+    /// <param name="ground">How much the ground feels it.</param>
+    private void Open(float hollow, float inside, float ground)
+    {
+        Disc rim = _template._rim;
+        _hollow.localScale = Vector3.one * hollow;
+        _rim.Radius = rim.Radius * inside;
+        _rim.Thickness = rim.Thickness * inside;
+        _inside = inside;
+        _shownScale = 0f; // The glow changes too
+
+        // Its light and its shade come with its pull
+        Vector4 shape = _ground.sharedMaterial.GetVector(GroundShapeId);
+        Vector4 light = _ground.sharedMaterial.GetVector(GroundLightId);
+        shape.y *= ground;
+        shape.w *= ground;
+        light.w *= ground;
+        _block ??= new MaterialPropertyBlock();
+        _block.Clear();
+        _block.SetVector(GroundShapeId, shape);
+        _block.SetVector(GroundLightId, light);
+        _ground.SetPropertyBlock(_block);
+    }
+
+    private static float Smooth(float part) => Mathf.SmoothStep(0f, 1f, part);
+
     private void Start()
     {
         // A group does not sort the canvases inside it. A nested canvas only accepts its own order once it is active
@@ -136,7 +267,7 @@ public class EntityLook : MonoBehaviour
         foreach (Glow glow in _glows)
         {
             glow.Renderer.GetPropertyBlock(_block);
-            _block.SetFloat(RadiusId, glow.Radius * scale);
+            _block.SetFloat(RadiusId, glow.Radius * scale * _inside);
             _block.SetFloat(FadeId, glow.Fade * scale);
             glow.Renderer.SetPropertyBlock(_block);
         }
@@ -164,9 +295,18 @@ public class EntityLook : MonoBehaviour
     private void Build(GameObject body)
     {
         // These two size their parts from their radius
-        if (body.TryGetComponent(out BlackHole hole)) hole.GetComponent<BlackHoleVisuals>().UpdateVisuals(hole.StartRadius);
+        if (body.TryGetComponent(out BlackHoleVisuals hole))
+        {
+            hole.UpdateVisuals(body.GetComponent<BlackHole>().StartRadius);
+            SetBirth(Birth.Hole, hole.GetComponent<Disc>(), hole.BackgroundDisc);
+        }
         Shop shop = body.GetComponentInChildren<Shop>(true);
-        if (shop != null) shop.UpdateVisualsAndCollider();
+        if (shop != null)
+        {
+            shop.UpdateVisualsAndCollider();
+            SetBirth(Birth.Shop, shop.GetComponent<Disc>(), shop.BackgroundDisc);
+        }
+        if (body.TryGetComponent(out BallEntity ball)) SetBirth(Birth.Ball, ball.Renderer, null);
 
         // What is switched off in the prefab does not show at rest, nor what throws particles
         foreach (Transform part in body.GetComponentsInChildren<Transform>(true))
@@ -177,7 +317,12 @@ public class EntityLook : MonoBehaviour
         _shapes = body.GetComponentsInChildren<ShapeRenderer>(true);
         _gauges = body.GetComponentsInChildren<BeatGauge>(true);
         _texts = body.GetComponentsInChildren<TMP_Text>(true);
+        foreach (MeshRenderer screen in body.GetComponentsInChildren<MeshRenderer>())
+        {
+            if (screen.enabled && !screen.TryGetComponent(out ShapeRenderer _) && !screen.TryGetComponent(out TMP_Text _) && screen.GetComponentInParent<BeatGauge>(true) == null) _screens.Add(screen);
+        }
         Measure();
+        _accent = GetAccent();
         foreach (SpriteRenderer sprite in body.GetComponentsInChildren<SpriteRenderer>(true)) AddGlow(sprite);
         GroundWeight weight = body.GetComponentInChildren<GroundWeight>(true);
         if (weight != null) AddGround(weight);
@@ -187,13 +332,22 @@ public class EntityLook : MonoBehaviour
         enabled = _glows.Count > 0 || _texts.Length > 0;
     }
 
+    private void SetBirth(Birth birth, Disc rim, Disc hollow)
+    {
+        _birth = birth;
+        _rim = rim;
+        if (hollow != null) _hollow = hollow.transform;
+    }
+
     private void Measure()
     {
         bool isEmpty = true;
         foreach (ShapeRenderer shape in _shapes)
         {
             Bounds bounds = shape.GetWorldBounds();
-            if (Mathf.Max(-bounds.min.x, -bounds.min.y, bounds.max.x, bounds.max.y) > IconReach)
+            float reach = Mathf.Max(-bounds.min.x, -bounds.min.y, bounds.max.x, bounds.max.y);
+            _reach = Mathf.Max(_reach, reach);
+            if (reach > IconReach)
             {
                 _farParts.Add(shape.gameObject);
                 continue;
@@ -204,8 +358,35 @@ public class EntityLook : MonoBehaviour
             isEmpty = false;
         }
 
+        // Without any shape, a shader draws it all
+        foreach (MeshRenderer screen in _screens)
+        {
+            if (_shapes.Length > 0) break;
+
+            if (isEmpty) _bounds = screen.bounds;
+            else _bounds.Encapsulate(screen.bounds);
+            isEmpty = false;
+            _reach = Mathf.Max(_bounds.extents.x, _bounds.extents.y);
+        }
+
         // Some parts have a depth, which does not count
         _bounds = new Bounds((Vector2)_bounds.center, (Vector2)_bounds.size);
+    }
+
+    private Color GetAccent()
+    {
+        Color accent = Color.white;
+        float strength = 0.2f; // Under it, the look is grey
+        foreach (ShapeRenderer shape in _shapes)
+        {
+            Color.RGBToHSV(shape.Color, out float hue, out float saturation, out float value);
+            float vividness = saturation * Mathf.Min(value, 1f) * shape.Color.a;
+            if (vividness <= strength) continue;
+
+            strength = vividness;
+            accent = Color.HSVToRGB(hue, saturation, 1f);
+        }
+        return accent;
     }
 
     /// <summary>

@@ -13,15 +13,8 @@ MonoBehaviour:
   m_Name: Centrifuge Machine
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: Centrifuge
-  description: If a blue ball and a yellow ball enter the centrifuge, they spin until
-    they merge into a green ball, spat out on the side of the arrow.
+  description: Spins a blue ball and a yellow ball until they merge into a green
+    one.
   previewPrefab: {fileID: 5471821104077837392, guid: e1a32c43f55a4c6c88f96655badd4a99, type: 3}
   isUnlocked: 1
   type: 1
-  craftRecipe:
-  - {fileID: 11400000, guid: 9ae11642822e5e54e90d2714bc863be4, type: 2}
-  - {fileID: 11400000, guid: 9ae11642822e5e54e90d2714bc863be4, type: 2}
-  - {fileID: 11400000, guid: 41ffac2d752dda047a1e41d1fe4f68f2, type: 2}
-  - {fileID: 11400000, guid: 41ffac2d752dda047a1e41d1fe4f68f2, type: 2}
-  - {fileID: 11400000, guid: bd987fc2cd5545a293465b96dbf17696, type: 2}
-  - {fileID: 11400000, guid: bd987fc2cd5545a293465b96dbf17696, type: 2}

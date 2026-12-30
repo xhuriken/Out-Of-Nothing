@@ -12,14 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a7222241c763c8b4683da70fe5681bc3, type: 3}
   m_Name: Press Machine
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
-  itemName: Press Machine
-  description: The press compacts three red balls into a brown ball. Mind the nearest
-    wall, the brown ball goes straight to it.
+  itemName: Press
+  description: Crushes red balls into a brown one, thrown towards its nearest wall.
   previewPrefab: {fileID: 29052955468199588, guid: d79a183a9e9da6949a9d32e8748b550f, type: 3}
   isUnlocked: 1
   type: 1
-  craftRecipe:
-  - {fileID: 11400000, guid: fa34bfc01394a4241b60a8e7597e4c16, type: 2}
-  - {fileID: 11400000, guid: fa34bfc01394a4241b60a8e7597e4c16, type: 2}
-  - {fileID: 11400000, guid: fa34bfc01394a4241b60a8e7597e4c16, type: 2}
-  - {fileID: 11400000, guid: fa34bfc01394a4241b60a8e7597e4c16, type: 2}

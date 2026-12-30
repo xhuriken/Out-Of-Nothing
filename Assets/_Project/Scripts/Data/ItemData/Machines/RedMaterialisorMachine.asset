@@ -12,16 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a7222241c763c8b4683da70fe5681bc3, type: 3}
   m_Name: RedMaterialisorMachine
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
-  itemName: RedMaterialisorMachine
-  description: The red materializer automatically produces red balls if connected
-    with electricity.
+  itemName: Red Materialiser
+  description: Turns energy into red balls, one after the other.
   previewPrefab: {fileID: 6162139808707930919, guid: 4f7b0be5d41156a4f9e469ffb2370fd4, type: 3}
   isUnlocked: 1
   type: 1
-  craftRecipe:
-  - {fileID: 11400000, guid: 36a8a936e3ad6b544b387b6ecf0e1491, type: 2}
-  - {fileID: 11400000, guid: 36a8a936e3ad6b544b387b6ecf0e1491, type: 2}
-  - {fileID: 11400000, guid: 36a8a936e3ad6b544b387b6ecf0e1491, type: 2}
-  - {fileID: 11400000, guid: 36a8a936e3ad6b544b387b6ecf0e1491, type: 2}
-  - {fileID: 11400000, guid: 36a8a936e3ad6b544b387b6ecf0e1491, type: 2}
-  - {fileID: 11400000, guid: 41ffac2d752dda047a1e41d1fe4f68f2, type: 2}

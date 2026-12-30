@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: RedBall
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: Red Ball
-  description: 'The red ball is a simple and basic ball; they have an energy of 1. '
+  description: Simple and free. It rolls, bounces and splits. Most of the others
+    are made from it.
   previewPrefab: {fileID: 8758211866433413932, guid: 9d5623332d3f8554193248fda549e85b, type: 3}
   isUnlocked: 1
   type: 0
-  craftRecipe: []

@@ -178,6 +178,8 @@ public class CameraController : MonoBehaviour
             notches *= _ctrlZoomMultiplier;
         }
 
+        notches *= GameSettings.Get(SettingId.ZoomSpeed);
+
         // Each notch multiplies the size, so it looks the same from close and from far.
         // The sign is inverted because scrolling UP (positive) should zoom IN (reduce size).
         float zoomFactor = Mathf.Pow(1f + _zoomPerNotch, -notches);

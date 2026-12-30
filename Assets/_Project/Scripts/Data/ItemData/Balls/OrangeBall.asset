@@ -13,9 +13,8 @@ MonoBehaviour:
   m_Name: OrangeBall
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: Orange Ball
-  description: 'Each click throws the orange ball very fast in a random direction;
-    they have an energy of 5. '
+  description: Each click turns it into a rocket, thrown in a random direction. It
+    pushes everything out of its way.
   previewPrefab: {fileID: 8102840107874242056, guid: 998fd4d82b734a9683f18fb4dafbad15, type: 3}
   isUnlocked: 1
   type: 0
-  craftRecipe: []

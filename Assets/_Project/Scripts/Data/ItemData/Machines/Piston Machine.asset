@@ -12,16 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a7222241c763c8b4683da70fe5681bc3, type: 3}
   m_Name: Piston Machine
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
-  itemName: Piston Machine
-  description: 'If a ball enters the piston, and the latter is subjected to pressure,
-    the red ball will charge to become a yellow ball. '
+  itemName: Piston
+  description: Holds a red ball. Each ball that hits the piston charges it, until
+    it turns yellow.
   previewPrefab: {fileID: 1730482935677311700, guid: 70ae4f13ae8e6d548a4597378e4a4c4c, type: 3}
   isUnlocked: 1
   type: 1
-  craftRecipe:
-  - {fileID: 11400000, guid: 36a8a936e3ad6b544b387b6ecf0e1491, type: 2}
-  - {fileID: 11400000, guid: 36a8a936e3ad6b544b387b6ecf0e1491, type: 2}
-  - {fileID: 11400000, guid: 9ae11642822e5e54e90d2714bc863be4, type: 2}
-  - {fileID: 11400000, guid: 9ae11642822e5e54e90d2714bc863be4, type: 2}
-  - {fileID: 11400000, guid: fa34bfc01394a4241b60a8e7597e4c16, type: 2}
-  - {fileID: 11400000, guid: fa34bfc01394a4241b60a8e7597e4c16, type: 2}

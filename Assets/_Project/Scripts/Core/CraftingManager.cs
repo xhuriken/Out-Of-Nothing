@@ -52,7 +52,6 @@ public class CraftingManager : MonoBehaviour
 
     // The preview of the machine, over the balls
     private const int GhostOrder = 5;
-    private const float GhostAlpha = 0.6f;
 
     /// <summary>
     /// A craft that plays its animation. It owns its balls, so the player can already select others.
@@ -96,6 +95,21 @@ public class CraftingManager : MonoBehaviour
 
     private readonly Dictionary<BallEntity, OrbitBallState> _orbitBallStates = new Dictionary<BallEntity, OrbitBallState>();
     private float _currentOrbitAngle;
+
+    /// <summary>
+    /// Gets all that the player can craft.
+    /// </summary>
+    public IReadOnlyList<CraftRecipeSO> Recipes => _recipes;
+
+    /// <summary>
+    /// Gets how far from the center the balls of a right recipe turn. The journal shows them the same way.
+    /// </summary>
+    public float OrbitRadius => _previewOrbitRadius;
+
+    /// <summary>
+    /// Gets how fast they turn, in degrees per second.
+    /// </summary>
+    public float OrbitSpeed => _previewOrbitSpeed;
 
     /// <summary>
     /// Gets whether the craft mode is on, where the player selects balls.
@@ -512,14 +526,13 @@ public class CraftingManager : MonoBehaviour
     private void SpawnPreview(CraftRecipeSO recipe)
     {
         EntityLook look = EntityLook.Create(recipe.resultPrefab, null);
-        look.Paint(GetGhostColor);
+        look.TurnIntoGhost();
         look.Sort(0, GhostOrder);
         GameObject preview = look.gameObject;
         _currentPreview = preview;
         _previewedRecipe = recipe;
 
-        // Appear animation
-        preview.transform.DOScale(1.0f, _shadowAnimationDuration).SetEase(Ease.OutBack).SetLink(preview).OnComplete(() =>
+        look.Appear(_shadowAnimationDuration).OnComplete(() =>
         {
             // Subtle hover animation for the preview after appearing
             preview.transform.DOScale(1.05f, 0.8f).SetLoops(-1, LoopType.Yoyo).SetEase(Ease.InOutSine).SetLink(preview);
@@ -532,14 +545,6 @@ public class CraftingManager : MonoBehaviour
             _additionalPreviewInstance.transform.localScale = Vector3.zero;
             _additionalPreviewInstance.transform.DOScale(0.5f, _shadowAnimationDuration).SetEase(Ease.OutBack).SetLink(_additionalPreviewInstance);
         }
-    }
-
-    /// <summary>
-    /// The preview is the machine made of a faint white light: its dark parts let the ground show.
-    /// </summary>
-    private static Color GetGhostColor(Color color)
-    {
-        return new Color(1f, 1f, 1f, color.a * Mathf.Clamp01(color.maxColorComponent) * GhostAlpha);
     }
 
     private void DestroyPreview()

@@ -13,11 +13,8 @@ MonoBehaviour:
   m_Name: Bumper
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: Bumper
-  description: The bumper makes the different balls bounce in the indicated direction.
+  description: Pushes every ball it touches in the direction of its arrow. Needs
+    no energy.
   previewPrefab: {fileID: 8065190857723303819, guid: c0c1d4de894ce9f40b1337c3c8c0a4f6, type: 3}
   isUnlocked: 1
   type: 1
-  craftRecipe:
-  - {fileID: 11400000, guid: 36a8a936e3ad6b544b387b6ecf0e1491, type: 2}
-  - {fileID: 11400000, guid: 36a8a936e3ad6b544b387b6ecf0e1491, type: 2}
-  - {fileID: 11400000, guid: 36a8a936e3ad6b544b387b6ecf0e1491, type: 2}

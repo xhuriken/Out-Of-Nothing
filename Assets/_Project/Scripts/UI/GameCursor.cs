@@ -94,7 +94,7 @@ public class GameCursor : MonoBehaviour
         Cursor.visible = isMenuOpen;
 
         // Same size on the screen at every zoom, in every scene
-        transform.localScale = isMenuOpen ? Vector3.zero : (Vector3.one * CameraController.ViewScale);
+        transform.localScale = isMenuOpen ? Vector3.zero : (Vector3.one * (CameraController.ViewScale * GameSettings.Get(SettingId.CursorSize)));
 
         if (isMenuOpen || GameInputManager.Instance == null) return; // Skip tracking and smoothing when menu is open
 

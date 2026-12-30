@@ -13,9 +13,7 @@ MonoBehaviour:
   m_Name: PurpleBall
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: Purple Ball
-  description: 'Each click teleports the purple ball to a random place, through
-    everything; they have an energy of 6. '
-  previewPrefab: {fileID: 5413551071019051377, guid: f251aee5955f45e29ab86a896815252a, type: 3}
+  description: Each click teleports it to a random place, with the balls around it.
+  previewPrefab: {fileID: 8102840107874242056, guid: f251aee5955f45e29ab86a896815252a, type: 3}
   isUnlocked: 1
   type: 0
-  craftRecipe: []

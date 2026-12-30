@@ -13,9 +13,8 @@ MonoBehaviour:
   m_Name: BallShit
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: BallShit
-  description: 'What a machine makes with the wrong balls. No life, no points: one click
-    turns it into dust. But something likes its smell. '
-  previewPrefab: {fileID: 4092270974470464357, guid: 3cd4f6157a174966a985ccea25186000, type: 3}
+  description: What a machine makes with the wrong balls. One click turns it into
+    dust, but something likes its smell.
+  previewPrefab: {fileID: 4381004003925531019, guid: 3cd4f6157a174966a985ccea25186000, type: 3}
   isUnlocked: 1
   type: 0
-  craftRecipe: []

@@ -13,9 +13,8 @@ MonoBehaviour:
   m_Name: BlackBall
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: Black Ball
-  description: 'It moves alone and eats the balls left far from the machines. In the black
-    hole, it gives the points of everything it ate. '
-  previewPrefab: {fileID: 4092270974470464357, guid: 463b5592c5744fbf9c29ce45dc6875ce, type: 3}
+  description: It moves alone and eats the balls left far from the machines. In the
+    black hole, it gives the points of everything it ate.
+  previewPrefab: {fileID: 4381004003925531019, guid: 463b5592c5744fbf9c29ce45dc6875ce, type: 3}
   isUnlocked: 1
   type: 0
-  craftRecipe: []

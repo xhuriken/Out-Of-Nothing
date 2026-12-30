@@ -129,6 +129,11 @@ public class Shop : MonoBehaviour, IDraggable
     public float BaseGRadius => _baseGRadius;
 
     /// <summary>
+    /// Gets the black disc of the shop.
+    /// </summary>
+    public Disc BackgroundDisc => _backgroundDisc;
+
+    /// <summary>
     /// Gets whether the shop is currently in a transition animation.
     /// </summary>
     public bool IsAnimating => _isOpening || _isClosing;

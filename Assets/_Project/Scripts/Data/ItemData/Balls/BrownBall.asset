@@ -13,9 +13,8 @@ MonoBehaviour:
   m_Name: BrownBall
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: Brown Ball
-  description: 'The brown ball is a ball that is constantly attracted by the nearest
-    wall; they have an Energy of 3. '
+  description: Heavy. It falls towards the nearest wall, bounces off it and falls
+    again.
   previewPrefab: {fileID: 4381004003925531019, guid: 02b19a10bbff2384da5c4fdfd0ed96fe, type: 3}
   isUnlocked: 1
   type: 0
-  craftRecipe: []

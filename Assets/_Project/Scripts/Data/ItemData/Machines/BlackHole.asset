@@ -13,9 +13,7 @@ MonoBehaviour:
   m_Name: BlackHole
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: Black Hole
-  description: 'The black hole sucks energy from the balls it eats to convert them
-    into Score, Nothing is hungry and must be fed. '
+  description: Nothing is hungry. It eats balls and turns them into score.
   previewPrefab: {fileID: 9221366279253860388, guid: 00cdc9da06a954145a5d01809e0a69c5, type: 3}
   isUnlocked: 1
   type: 1
-  craftRecipe: []

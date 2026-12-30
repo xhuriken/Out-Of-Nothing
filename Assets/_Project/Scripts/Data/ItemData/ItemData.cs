@@ -1,5 +1,4 @@
 using UnityEngine;
-using System.Collections.Generic;
 
 [CreateAssetMenu(fileName = "NewItem", menuName = "Journal/Item Data Complete")]
 public class ItemData : ScriptableObject
@@ -17,8 +16,4 @@ public class ItemData : ScriptableObject
     public enum ItemType { Ball, Machine }
     [Header("Catégorie")]
     public ItemType type;            
-
-    [Header("Recette de Craft (Machines Uniquement)")]
-    [Tooltip("Glisse ici les boules nécessaires pour crafter cette machine. Ex: si besoin d'1 rouge et 2 bleues, glisse la rouge 1 fois et la bleue 2 fois.")]
-    public List<ItemData> craftRecipe; 
 }

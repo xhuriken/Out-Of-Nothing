@@ -13,9 +13,8 @@ MonoBehaviour:
   m_Name: GreenBall
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: Green Ball
-  description: 'The green ball turns around the place where you drop it. An impact
-    sends it back on the same circle; they have an energy of 4. '
+  description: Turns around the place where you drop it. An impact sends it back
+    on the same circle.
   previewPrefab: {fileID: 8102840107874242056, guid: eb8acfed56964b1680bed48a8fd29704, type: 3}
   isUnlocked: 1
   type: 0
-  craftRecipe: []

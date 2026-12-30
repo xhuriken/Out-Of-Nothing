@@ -1,115 +1,101 @@
-using UnityEngine;
-using UnityEngine.UI;
-using UnityEngine.EventSystems; // INDISPENSABLE pour le clic et le survol
+using System;
 using DG.Tweening;
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
 
-public class JournalSlot : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler
+/// <summary>
+/// An item of the journal: the real ball or the real machine, alone on the dust. A small ball of its color comes under it when the player points at it, and stays when it is chosen.
+/// </summary>
+public class JournalSlot : MenuControl
 {
-    [Header("Structure")]
-    public Transform previewContainer;
-    public Image questionMarkImage;
-    [SerializeField]
-    [Tooltip("Biggest side of the ball or of the machine in the slot.")]
-    private float _previewSize = 64f;
+    [SerializeField] private RectTransform _pop;
+    [SerializeField] private RectTransform _iconBody;
+    [SerializeField] private ItemIcon _icon;
+    [Tooltip("In place of an item the player does not know yet.")]
+    [SerializeField] private TMP_Text _mystery;
+    [SerializeField] private OutlineGraphic _dot;
 
-    [Header("Animations Survol (Hover)")]
-    public float hoverScale = 1.15f;
-    public float hoverDuration = 0.2f;
-    public Ease hoverEase = Ease.OutBack;
+    private const float FirstBirth = 0.04f;
+    private const float BirthStagger = 0.012f;
+    private const float MysteryDuration = 0.18f;
+    private const float LitIconScale = 1.25f;
+    private const float ChosenIconScale = 1.12f;
 
-    // Over the shapes of the journal, which are in the same sorting layer
-    private const int PreviewOrder = 200;
+    private Action<ItemData> _clicked;
+    private bool _isChosen;
 
-    private GameObject currentPreview;
-    private Vector3 originalSlotScale;
+    public ItemData Item { get; private set; }
 
-    // Sauvegarde locale des données de ce slot
-    private ItemData itemData;
-    private JournalManager manager;
-
-    private void Awake()
+    /// <summary>
+    /// True when the details show this item.
+    /// </summary>
+    public bool IsChosen
     {
-        originalSlotScale = transform.localScale;
-    }
-
-    // On passe maintenant le manager en paramètre pour pouvoir l'avertir du clic
-    public void Setup(ItemData data, JournalManager journalManager)
-    {
-        itemData = data;
-        manager = journalManager;
-
-        if (currentPreview != null) Destroy(currentPreview);
-
-        if (data.previewPrefab != null) currentPreview = CreatePreview(data, previewContainer, _previewSize);
-
-        // Gestion des états (Débloqué / Bloqué)
-        if (data.isUnlocked)
+        get => _isChosen;
+        set
         {
-            if (currentPreview != null) currentPreview.SetActive(true);
-            questionMarkImage.gameObject.SetActive(false);
-        }
-        else
-        {
-            if (currentPreview != null) currentPreview.SetActive(false);
-            questionMarkImage.gameObject.SetActive(true);
-        }
+            if (_isChosen == value) return;
 
-        // Animation d'apparition du slot
-        transform.localScale = Vector3.zero;
-        transform.DOKill();
-        transform.DOScale(originalSlotScale, 0.4f)
-            .SetEase(Ease.OutBack)
-            .SetDelay(Random.Range(0f, 0.15f));
+            _isChosen = value;
+            ShowLit(IsLit);
+        }
     }
 
     /// <summary>
-    /// Shows the real look of an item in the middle of a container of the journal.
+    /// Shows an item.
     /// </summary>
-    public static GameObject CreatePreview(ItemData data, Transform container, float size)
+    /// <param name="clicked">Called with the item when the player clicks on it.</param>
+    public void Show(ItemData item, Action<ItemData> clicked)
     {
-        EntityLook look = EntityLook.Create(data.previewPrefab, container);
-        look.Fit(size, container.GetComponentInParent<Canvas>(true).sortingLayerID, PreviewOrder);
-        return look.gameObject;
+        Item = item;
+        _clicked = clicked;
+        _mystery.gameObject.SetActive(!item.isUnlocked);
+        if (!item.isUnlocked) return;
+
+        _icon.Show(item);
+        _dot.color = _icon.Accent;
     }
 
-    // --- DETECTION DU CLIC ---
-    public void OnPointerClick(PointerEventData eventData)
+    protected override void OnEnable()
     {
-        // On n'autorise le clic que si l'objet est débloqué !
-        if (itemData != null && itemData.isUnlocked && manager != null)
+        base.OnEnable();
+        if (!Application.isPlaying) return;
+
+        // The slots of a grid come one after the other
+        float delay = FirstBirth + transform.GetSiblingIndex() * BirthStagger;
+        _icon.Appear(delay);
+        Transform mystery = _mystery.transform;
+        mystery.DOKill();
+        mystery.localScale = Vector3.zero;
+        mystery.DOScale(1f, MysteryDuration).SetEase(Ease.OutCubic).SetDelay(delay).SetUpdate(true).SetLink(gameObject);
+    }
+
+    protected override void Press(PointerEventData click)
+    {
+        if (Item.isUnlocked)
         {
-            // Petit effet visuel de "pression" au clic
-            transform.DOScale(originalSlotScale * 0.9f, 0.1f).OnComplete(() =>
-            {
-                transform.DOScale(originalSlotScale * hoverScale, 0.1f);
-            });
-
-            // On envoie les données de cet objet au manager du journal
-            manager.SelectItem(itemData);
+            _clicked(Item);
+            return;
         }
+
+        // It says no
+        _pop.DOKill(true);
+        _pop.DOPunchAnchorPos(new Vector2(8f, 0f), 0.25f, 18, 0.5f).SetUpdate(true).SetLink(gameObject);
     }
 
-    public void OnPointerEnter(PointerEventData eventData)
+    protected override void ShowLit(bool isLit)
     {
-        if (itemData != null && !itemData.isUnlocked) return; // Pas de survol si bloqué
+        bool isBright = (isLit || _isChosen) && Item.isUnlocked;
+        float duration = isBright ? LitDuration : RestDuration;
+        DOTween.Kill(this);
 
-        transform.DOKill();
-        transform.DOScale(originalSlotScale * hoverScale, hoverDuration).SetEase(hoverEase);
-
-       
+        Animate(_dot.rectTransform.DOScale(isBright ? 1f : 0f, duration).SetEase(isBright ? Ease.OutBack : Ease.OutQuad, 3f));
+        Animate(_iconBody.DOScale(isLit ? LitIconScale : _isChosen ? ChosenIconScale : 1f, duration).SetEase(Ease.OutBack, 3f));
     }
 
-    public void OnPointerExit(PointerEventData eventData)
+    private void Animate(Tween tween)
     {
-        transform.DOKill();
-        transform.DOScale(originalSlotScale, hoverDuration).SetEase(Ease.OutCubic);
-
-       
-    }
-
-    private void OnDisable()
-    {
-        transform.DOKill();
-        if (currentPreview != null) currentPreview.transform.DOKill();
+        tween.SetUpdate(true).SetTarget(this).SetLink(gameObject);
     }
 }

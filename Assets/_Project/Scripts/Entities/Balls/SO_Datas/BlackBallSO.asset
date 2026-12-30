@@ -15,7 +15,7 @@ MonoBehaviour:
   id: BlackBall
   clicksRequiredForDuplication: 8
   clickCooldown: 0.1
-  color: {r: 0.34, g: 0.34, b: 0.42, a: 1}
+  color: {r: 0.5, g: 0.5, b: 0.62, a: 1}
   radius: 0.3
   pointValue: 0
   prefab: {fileID: 1444184337667997241, guid: 463b5592c5744fbf9c29ce45dc6875ce, type: 3}

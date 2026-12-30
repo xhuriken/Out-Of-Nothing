@@ -15,10 +15,6 @@ public class SaveManager : MonoBehaviour
     /// </summary>
     public static SaveManager Instance { get; private set; }
 
-    [Header("Autosave Settings")]
-    [SerializeField] private float _autosaveInterval = 60f;
-    [SerializeField] private bool _enableAutosave = true;
-
     [Header("Assets Databases")]
     [Tooltip("Every kind of ball a save can hold.")]
     [SerializeField] private List<BallDataSO> _ballDataList = new List<BallDataSO>();
@@ -64,7 +60,8 @@ public class SaveManager : MonoBehaviour
 
     private void Update()
     {
-        if (!_enableAutosave)
+        float interval = GameSettings.Get(SettingId.Autosave) * 60f;
+        if (interval <= 0f)
         {
             return;
         }
@@ -72,7 +69,7 @@ public class SaveManager : MonoBehaviour
         _autosaveTimer += Time.deltaTime;
 
         // When the world cannot be saved right now, the autosave waits for the first moment it can
-        if (_autosaveTimer >= _autosaveInterval && CanSave())
+        if (_autosaveTimer >= interval && CanSave())
         {
             _autosaveTimer = 0f;
             SaveGame(true);
@@ -140,16 +137,16 @@ public class SaveManager : MonoBehaviour
     /// <param name="showsIndicator">False to leave the start of the event clean.</param>
     public void SaveForEvent(bool showsIndicator)
     {
-        if (!_enableAutosave || !CanSave()) return;
+        if (GameSettings.Get(SettingId.Autosave) == 0f || !CanSave()) return;
 
         _autosaveTimer = 0f;
         SaveGame(showsIndicator);
     }
 
     /// <summary>
-    /// Saves the world, unless it is in a state that a save cannot hold.
+    /// Saves the world, unless it is in a state that a save cannot hold. The indicator tells the player it is done.
     /// </summary>
-    public void SaveGame(bool isAutoSave = false)
+    public void SaveGame(bool showsIndicator = false)
     {
         if (!CanSave())
         {
@@ -169,7 +166,7 @@ public class SaveManager : MonoBehaviour
 
         Debug.Log("[SaveManager] Game saved.");
 
-        if (isAutoSave && MenuController.Instance != null)
+        if (showsIndicator && MenuController.Instance != null)
         {
             SaveIndicator.Show(_saveIndicatorPrefab, MenuController.Instance.transform, _indicatorDuration);
         }
@@ -214,7 +211,7 @@ public class SaveManager : MonoBehaviour
 
         if (MenuController.Instance != null)
         {
-            MenuController.Instance.ForceCloseEverything();
+            MenuController.Instance.Close();
         }
 
         _nightmare.Begin(_nightmareBallPrefab);

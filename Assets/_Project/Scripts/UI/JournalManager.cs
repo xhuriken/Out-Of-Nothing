@@ -1,262 +1,206 @@
-using UnityEngine;
-using UnityEngine.UI;
-using TMPro; // Indispensable pour tes textes
 using System.Collections.Generic;
+using System.Linq;
 using DG.Tweening;
+using TMPro;
+using UnityEngine;
 
+/// <summary>
+/// The journal: every ball and every machine of the game. It closes like a jaw, with the details in the upper part and the grid in the lower one.
+/// The numbers and the recipes are read from the game itself, so there is nothing to copy here.
+/// </summary>
 public class JournalManager : MonoBehaviour
 {
+    [Header("Jaw")]
+    [SerializeField] private MenuPanel _details;
+    [SerializeField] private MenuPanel _grid;
+    [Tooltip("Height of the upper part when no item is chosen.")]
+    [SerializeField] private float _closedHeight = 150f;
+    [Tooltip("Height of the upper part with the details of an item. It goes over the lower one, so the jaw is shut.")]
+    [SerializeField] private float _openHeight = 760f;
+
+    [Header("Grid")]
+    [SerializeField] private JournalSlot _slotPrefab;
+    [SerializeField] private RectTransform _balls;
+    [SerializeField] private RectTransform _machines;
+    [SerializeField] private JournalSwitch _switch;
+
+    [Header("Details")]
+    [SerializeField] private CanvasGroup _title;
+    [SerializeField] private CanvasGroup _sheet;
+    [SerializeField] private TMP_Text _name;
+    [SerializeField] private TMP_Text _description;
+    [SerializeField] private TMP_Text _facts;
+    [SerializeField] private TMP_Text _linksTitle;
+    [Tooltip("The machines a ball is used for.")]
+    [SerializeField] private RectTransform _links;
+    [SerializeField] private JournalSlot _linkPrefab;
+    [SerializeField] private JournalViewer _viewer;
+
+    [Header("Content")]
+    [SerializeField] private List<ItemData> _items;
+
+    private const float JawDuration = 0.5f;
+    private const float JawRumble = 0.8f;
+    private const float SheetDuration = 0.16f;
+    private const float ViewerLead = 0.08f;
+
+    private readonly List<JournalSlot> _slots = new List<JournalSlot>();
+    private ItemData _chosen;
+
     /// <summary>
-    /// The object that stands for a category, beside the switch between the balls and the machines.
+    /// Every item, in the order of the grids.
     /// </summary>
-    [System.Serializable]
-    private struct CategoryIcon
+    public IReadOnlyList<ItemData> Items => _items;
+
+    public bool IsOpen => _grid.IsOpen;
+
+    private void Awake()
     {
-        public ItemData item;
-        public Transform place;
-        [Tooltip("Biggest side of the icon.")]
-        public float size;
+        SetJaw(_closedHeight);
+        _switch.Changed += ShowCategory;
+        _sheet.alpha = 0f;
+        _sheet.gameObject.SetActive(false);
     }
 
-    [Header("Menu Controller Link")]
-    public MenuController menuController; // Référence au script principal
-
-    [Header("Configuration UI - Grille Principale (Panel 1)")]
-    public Transform gridLayoutGroup;
-    public GameObject slotPrefab;
-
-    [SerializeField] private CategoryIcon[] _categoryIcons;
-
-    [Header("Configuration UI - Détails (Panel 2)")]
-    public GameObject titreJournal;       // L'objet texte "JOURNAL"
-    public GameObject zoneDetails;         // Un parent vide unique qui contient (Nom, Desc, Image, Craft) pour les masquer/afficher d'un coup
-    public TextMeshProUGUI textNom;
-    public TextMeshProUGUI textDescription;
-    public Transform previewContainerPanel2; // Là où on va instancier le visuel en gros
-    [SerializeField]
-    [Tooltip("Biggest side of the ball or of the machine in the details.")]
-    private float _largePreviewSize = 224f;
-    public Transform craftGridLayoutGroup;  // La grille pour les slots de craft
-    public GameObject craftSlotPrefab;      // Le prefab utilisé pour afficher les ingrédients (peut être le même slotPrefab)
-
-    [Header("Données du Jeu")]
-    public List<ItemData> allItems;
-
-    private List<GameObject> spawnedCraftSlots = new List<GameObject>();
-    private GameObject currentLargePreview;
-    private ItemData currentSelectedItem;
-
-    public float InitialZoneDetailsPosY { get; private set; }
-
-    private void Start()
+    /// <summary>
+    /// Opens or closes the journal. It opens again where the player left it.
+    /// </summary>
+    public void SetOpen(bool isOpen)
     {
-        // Enregistrement automatique dans MenuController pour eviter le glisser-deposer manuel
-        if (menuController != null)
+        if (isOpen && _slots.Count == 0) Fill();
+
+        _details.SetOpen(isOpen);
+        _grid.SetOpen(isOpen);
+        ShowViewer(isOpen ? _chosen : null);
+    }
+
+    /// <summary>
+    /// Shows the details of an item and its category. The same item again closes them.
+    /// </summary>
+    public void Choose(ItemData item)
+    {
+        bool hadDetails = _chosen != null;
+        _chosen = item == _chosen ? null : item;
+        foreach (JournalSlot slot in _slots) slot.IsChosen = slot.Item == _chosen;
+        if (_chosen != null)
         {
-            menuController.journalManager = this;
+            _switch.Show(_chosen.type == ItemData.ItemType.Machine);
+            _sheet.gameObject.SetActive(true);
+            ShowDetails(_chosen);
         }
+        ShowViewer(_chosen);
 
-        // Sauvegarde de la position Y initiale de la zone de details
-        if (zoneDetails != null)
+        bool hasDetails = _chosen != null;
+        if (hasDetails != hadDetails) _details.Rumble(JawRumble);
+        DOTween.Kill(this);
+
+        // The viewer shuts before the jaw goes over it
+        Animate(DOTween.To(() => ((RectTransform)_details.transform).sizeDelta.y, SetJaw, hasDetails ? _openHeight : _closedHeight, JawDuration)
+            .SetEase(Ease.OutCubic).SetDelay(hasDetails ? 0f : ViewerLead));
+        Animate(_title.DOFade(hasDetails ? 0f : 1f, SheetDuration));
+        if (hasDetails)
         {
-            RectTransform detailRt = zoneDetails.GetComponent<RectTransform>();
-            if (detailRt != null)
-            {
-                InitialZoneDetailsPosY = detailRt.anchoredPosition.y;
-            }
-        }
-
-        // Au tout début, on affiche le titre "Journal" et on cache les détails
-        titreJournal.SetActive(true);
-        zoneDetails.SetActive(false);
-        ShowCategory(ItemData.ItemType.Ball);
-        foreach (CategoryIcon icon in _categoryIcons) JournalSlot.CreatePreview(icon.item, icon.place, icon.size);
-    }
-
-    public void OnClickBallsButton()
-    {
-        ResetPanel2(); // Si on change de catégorie, on réinitialise le panneau du haut
-        ShowCategory(ItemData.ItemType.Ball);
-    }
-
-    public void OnClickMachinesButton()
-    {
-        ResetPanel2();
-        ShowCategory(ItemData.ItemType.Machine);
-    }
-
-    private void ShowCategory(ItemData.ItemType targetType)
-    {
-        foreach (Transform child in gridLayoutGroup)
-        {
-            Destroy(child.gameObject);
-        }
-
-        List<ItemData> filteredItems = allItems.FindAll(item => item.type == targetType);
-
-        for (int i = 0; i < filteredItems.Count; i++)
-        {
-            GameObject newSlotObj = Instantiate(slotPrefab, gridLayoutGroup);
-            JournalSlot slot = newSlotObj.GetComponent<JournalSlot>();
-
-            // On lui passe "this" (ce manager) en plus pour activer la détection du clic
-            slot.Setup(filteredItems[i], this);
-        }
-    }
-
-    public void SelectItem(ItemData data)
-    {
-        if (currentSelectedItem == data) return;
-        currentSelectedItem = data;
-
-        // 1. Nettoyage
-        if (currentLargePreview != null) Destroy(currentLargePreview);
-        foreach (GameObject slot in spawnedCraftSlots) Destroy(slot);
-        spawnedCraftSlots.Clear();
-
-        // 2. Attribution des textes
-        textNom.text = data.itemName;
-        textDescription.text = data.description;
-
-        // 3. GRANDE PREVIEW
-        if (data.previewPrefab != null) currentLargePreview = JournalSlot.CreatePreview(data, previewContainerPanel2, _largePreviewSize);
-
-        // 4. Recette de craft
-        UpdateCraftRecipes(data);
-
-        // 5. Animation d'apparition
-        if (titreJournal.activeSelf)
-        {
-            titreJournal.transform.DOScale(Vector3.zero, 0.15f).SetEase(Ease.InBack).OnComplete(() => {
-                titreJournal.SetActive(false);
-                zoneDetails.transform.localScale = Vector3.one;
-                zoneDetails.SetActive(true);
-
-                zoneDetails.transform.DOKill();
-                zoneDetails.transform.DOPunchScale(new Vector3(0.05f, 0.05f, 0.05f), 0.25f, 5, 1f);
-            });
+            _sheet.alpha = 0f;
+            Animate(_sheet.DOFade(1f, SheetDuration));
         }
         else
         {
-            zoneDetails.transform.DOKill();
-            zoneDetails.transform.localScale = Vector3.one;
-            zoneDetails.transform.DOPunchScale(new Vector3(0.05f, 0.05f, 0.05f), 0.2f, 5, 1f);
-        }
-
-        if (menuController != null)
-        {
-            menuController.AnimateJournalDetailsOpen();
+            Animate(_sheet.DOFade(0f, SheetDuration * 0.5f).OnComplete(() => _sheet.gameObject.SetActive(false)));
         }
     }
 
-    private void UpdateCraftRecipes(ItemData data)
+    private void Fill()
     {
-        if (craftGridLayoutGroup == null) return;
-
-        foreach (GameObject slotObj in spawnedCraftSlots)
+        foreach (ItemData item in _items)
         {
-            if (slotObj != null) Destroy(slotObj);
+            JournalSlot slot = Instantiate(_slotPrefab, item.type == ItemData.ItemType.Ball ? _balls : _machines);
+            slot.Show(item, Choose);
+            _slots.Add(slot);
         }
-        spawnedCraftSlots.Clear();
 
-        if (data.type == ItemData.ItemType.Machine && data.craftRecipe != null && data.craftRecipe.Count > 0)
-        {
-            craftGridLayoutGroup.gameObject.SetActive(true);
-
-            foreach (ItemData ingredient in data.craftRecipe)
-            {
-                GameObject craftSlot = Instantiate(craftSlotPrefab, craftGridLayoutGroup);
-                spawnedCraftSlots.Add(craftSlot);
-
-                JournalSlot slotScript = craftSlot.GetComponent<JournalSlot>();
-                if (slotScript != null)
-                {
-                    // On appelle le Setup qui va initialiser le prefab interne
-                    slotScript.Setup(ingredient, null);
-
-                    // IMPORTANT : On tue TOUS les tweens qui pourraient tourner sur ce slot
-                    // et on force son échelle locale à (1,1,1)
-                    slotScript.transform.DOKill();
-                    slotScript.transform.localScale = Vector3.one;
-                }
-            }
-
-            Canvas.ForceUpdateCanvases();
-            LayoutRebuilder.ForceRebuildLayoutImmediate(craftGridLayoutGroup.GetComponent<RectTransform>());
-        }
-        else
-        {
-            craftGridLayoutGroup.gameObject.SetActive(false);
-        }
+        _switch.SetCounts(_balls.childCount, _machines.childCount);
+        ShowCategory(_switch.IsOnMachines);
     }
 
-
-
-    public void ResetPanel2()
+    private void ShowCategory(bool isMachines)
     {
-        currentSelectedItem = null;
+        _balls.gameObject.SetActive(!isMachines);
+        _machines.gameObject.SetActive(isMachines);
+    }
 
-        // Nettoyage complet
-        if (currentLargePreview != null) Destroy(currentLargePreview);
-        foreach (GameObject slot in spawnedCraftSlots) Destroy(slot);
-        spawnedCraftSlots.Clear();
+    private void ShowDetails(ItemData item)
+    {
+        _name.text = item.itemName;
+        _description.text = item.description;
+        _facts.text = GetFacts(item);
+        ShowUses(item);
+    }
 
-        // On coupe TOUT le bloc de details d'un coup
-        if (zoneDetails != null)
+    /// <param name="item">Null for nothing.</param>
+    private void ShowViewer(ItemData item)
+    {
+        if (item == null)
         {
-            zoneDetails.SetActive(false);
-            RectTransform detailRt = zoneDetails.GetComponent<RectTransform>();
-            if (detailRt != null)
+            _viewer.Hide();
+            return;
+        }
+
+        CraftRecipeSO recipe = CraftingManager.Instance == null ? null : CraftingManager.Instance.Recipes.FirstOrDefault(other => other.resultPrefab == item.previewPrefab);
+        _viewer.Show(item, recipe);
+    }
+
+    /// <summary>
+    /// Shows the machines a ball is used for. A click goes to one.
+    /// </summary>
+    private void ShowUses(ItemData item)
+    {
+        foreach (Transform link in _links) Destroy(link.gameObject);
+
+        int count = 0;
+        if (CraftingManager.Instance != null)
+        {
+            foreach (CraftRecipeSO recipe in CraftingManager.Instance.Recipes)
             {
-                detailRt.DOKill();
-                detailRt.anchoredPosition = new Vector2(detailRt.anchoredPosition.x, InitialZoneDetailsPosY);
+                if (!recipe.requirements.Exists(need => need.ballData.prefab.gameObject == item.previewPrefab)) continue;
+
+                ItemData machine = _items.Find(other => other.previewPrefab == recipe.resultPrefab);
+                if (machine == null) continue;
+
+                Instantiate(_linkPrefab, _links).Show(machine, Choose);
+                count++;
             }
         }
 
-        // On reactive proprement le titre "JOURNAL" tout seul
-        titreJournal.SetActive(true);
-        titreJournal.transform.localScale = Vector3.one;
-
-        // La machoire reprend sa position normale
-        if (menuController != null)
-        {
-            menuController.AnimateJournalDetailsClose();
-        }
+        _linksTitle.text = count == 0 ? string.Empty : "Used in";
     }
 
-    public void ResetPanelContentOnly()
+    private static string GetFacts(ItemData item)
     {
-        currentSelectedItem = null;
-
-        // Nettoyage complet sans declencher d'animation de panneau
-        if (currentLargePreview != null) Destroy(currentLargePreview);
-        foreach (GameObject slot in spawnedCraftSlots) Destroy(slot);
-        spawnedCraftSlots.Clear();
-
-        // On coupe le bloc de details et on reactive le titre
-        if (zoneDetails != null)
+        if (item.previewPrefab.TryGetComponent(out BallEntity ball))
         {
-            zoneDetails.SetActive(false);
-            RectTransform detailRt = zoneDetails.GetComponent<RectTransform>();
-            if (detailRt != null)
-            {
-                detailRt.DOKill();
-                detailRt.anchoredPosition = new Vector2(detailRt.anchoredPosition.x, InitialZoneDetailsPosY);
-            }
+            string clicks = $"{ball.Data.clicksRequiredForDuplication} clicks";
+
+            // The black hole spits this one out
+            if (ball.TryGetComponent(out FirstBallBehavior _) || ball.Data.pointValue == 0) return clicks;
+            return $"{clicks}   {ball.Data.pointValue} {(ball.Data.pointValue > 1 ? "points" : "point")}";
         }
-        if (titreJournal != null)
+
+        return item.previewPrefab.GetComponentInChildren<IEnergyNode>(true) switch
         {
-            titreJournal.SetActive(true);
-            titreJournal.transform.localScale = Vector3.one;
-        }
+            IEnergyProducer producer => $"Gives {producer.ProductionPerTick:0.#} energy per tick",
+            IEnergyConsumer { ConsumptionPerAction: > 0f } consumer => $"Uses {consumer.ConsumptionPerAction:0.#} energy",
+            _ => string.Empty
+        };
     }
 
-    public void RefreshLayouts()
+    private void SetJaw(float height)
     {
-        if (craftGridLayoutGroup != null && craftGridLayoutGroup.gameObject.activeSelf)
-        {
-            Canvas.ForceUpdateCanvases();
-            LayoutRebuilder.ForceRebuildLayoutImmediate(craftGridLayoutGroup.GetComponent<RectTransform>());
-        }
+        RectTransform upper = (RectTransform)_details.transform;
+        upper.sizeDelta = new Vector2(upper.sizeDelta.x, height);
+    }
+
+    private void Animate(Tween tween)
+    {
+        tween.SetUpdate(true).SetTarget(this).SetLink(gameObject);
     }
 }

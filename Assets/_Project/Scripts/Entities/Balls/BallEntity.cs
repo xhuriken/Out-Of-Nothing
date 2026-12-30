@@ -478,21 +478,23 @@ public class BallEntity : MonoBehaviour, IDraggable
             if (!IsAppearing) return;
 
             transform.localScale = scale = Vector3.one * Mathf.SmoothStep(0f, 1f, progress);
-            if (progress < 1f) ShowHole(Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(HoleStart, 1f, progress)));
+            if (progress < 1f) ShowBirth(_renderer, _openRadius, _ringThickness, progress);
             else OpenRing();
         }).SetEase(Ease.Linear).SetTarget(this);
     }
 
     /// <summary>
-    /// Opens the hole in the middle of the ball. The outer edge does not move.
+    /// Opens the hole in the middle of a ball that is born. The outer edge does not move. The menus use it too.
     /// </summary>
-    /// <param name="opening">0 for a full dot, 1 for the normal ring.</param>
-    private void ShowHole(float opening)
+    /// <param name="radius">Radius of the ring once it is born.</param>
+    /// <param name="thickness">Its thickness once it is born.</param>
+    /// <param name="progress">0 for a full dot, 1 for the normal ring.</param>
+    public static void ShowBirth(Disc ring, float radius, float thickness, float progress)
     {
-        float edge = _openRadius + _ringThickness / 2f;
-        float hole = (_openRadius - _ringThickness / 2f) * opening;
-        _renderer.Radius = (edge + hole) / 2f;
-        _renderer.Thickness = edge - hole;
+        float edge = radius + thickness / 2f;
+        float hole = (radius - thickness / 2f) * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(HoleStart, 1f, progress));
+        ring.Radius = (edge + hole) / 2f;
+        ring.Thickness = edge - hole;
     }
 
     /// <summary>

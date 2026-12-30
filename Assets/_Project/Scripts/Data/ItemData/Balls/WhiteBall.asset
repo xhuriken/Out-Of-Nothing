@@ -13,8 +13,7 @@ MonoBehaviour:
   m_Name: WhiteBall
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: White Ball
-  description: Doubles the playing area.
+  description: 'Click it until it gives in: it vanishes and the zone grows by a quarter.'
   previewPrefab: {fileID: 2069084223640898178, guid: f0a89e12aa7507e4d88f947f8e21a155, type: 3}
   isUnlocked: 1
   type: 0
-  craftRecipe: []

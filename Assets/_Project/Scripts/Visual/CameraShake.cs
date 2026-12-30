@@ -83,6 +83,8 @@ public class CameraShake : MonoBehaviour
 
     private void Begin(float force, float duration, Vector2 direction)
     {
+        force *= GameSettings.Get(SettingId.ScreenShake);
+
         // Only the strongest one counts: many shocks at once do not add up
         if (force <= Force) return;
 
