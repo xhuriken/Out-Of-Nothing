@@ -7,8 +7,7 @@ using UnityEngine;
 public enum MachineRotationMode
 {
     None,
-    Free,
-    Fixed90Degrees
+    Free
 }
 
 /// <summary>
@@ -18,7 +17,7 @@ public enum MachineRotationMode
 public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
 {
     [Header("Rotation Settings")]
-    [SerializeField] protected MachineRotationMode _rotationMode = MachineRotationMode.Fixed90Degrees;
+    [SerializeField] protected MachineRotationMode _rotationMode = MachineRotationMode.Free;
     [SerializeField] protected float _freeRotationSpeed = 2f;
 
     [Header("Energy Settings")]
@@ -36,6 +35,10 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
 
     // Every machine is drawn within this distance of its center
     private const float LookRadius = 4f;
+
+    // One notch of the wheel
+    private const float TurnStep = 15f;
+    private const float TurnDuration = 0.05f;
 
     // A slower yellow ball next to the machine is a cable
     private const float MinCableSpeed = 1.5f;
@@ -70,7 +73,7 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     /// <summary>
     /// Stored energy as the player must see it, for the gauges.
     /// </summary>
-    protected float ShownEnergy => PowerTickManager.Smooth(_currentEnergy, LastTransfer);
+    protected virtual float ShownEnergy => PowerTickManager.Smooth(_currentEnergy, LastTransfer);
 
     /// <summary>
     /// Part of the gauge that is full, from 0 to 1.
@@ -90,7 +93,7 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     /// <summary>
     /// True if the machine receives energy, or needs no more of it.
     /// </summary>
-    public bool IsPowered => LastTransfer > EnergyNetwork.Tolerance || CurrentEnergy >= _maxStorage - 0.001f;
+    public virtual bool IsPowered => LastTransfer > EnergyNetwork.Tolerance || CurrentEnergy >= _maxStorage - 0.001f;
 
     /// <summary>
     /// True if the player can see the machine. Its gauge and its animations have nothing to do out of the screen.
@@ -299,21 +302,10 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     {
         if (_rotationMode == MachineRotationMode.None || Mathf.Approximately(scrollDelta, 0f)) return;
 
-        float direction = Mathf.Sign(scrollDelta);
-        float snapAngle = (_rotationMode == MachineRotationMode.Fixed90Degrees) ? 90f : 15f;
-        float duration = (_rotationMode == MachineRotationMode.Fixed90Degrees) ? 0.15f : 0.05f;
-
-        ApplySnapRotation(direction, snapAngle, duration);
-    }
-
-    private void ApplySnapRotation(float direction, float snapAngle, float duration)
-    {
         DOTween.Kill(transform);
-        float currentZ = transform.eulerAngles.z;
-        float baseZ = Mathf.Round(currentZ / snapAngle) * snapAngle;
-        float targetZ = baseZ + (direction * snapAngle);
+        float targetZ = (Mathf.Round(transform.eulerAngles.z / TurnStep) + Mathf.Sign(scrollDelta)) * TurnStep;
 
-        transform.DORotate(new Vector3(0f, 0f, targetZ), duration, RotateMode.FastBeyond360)
+        transform.DORotate(new Vector3(0f, 0f, targetZ), TurnDuration, RotateMode.FastBeyond360)
             .SetEase(Ease.OutBack)
             .SetTarget(transform);
     }

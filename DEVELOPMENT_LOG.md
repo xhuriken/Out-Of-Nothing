@@ -26,13 +26,17 @@
 ### 2. La perle verte (`BeatPearl`)
 - Une boule verte approchée d'une machine y tombe et devient une perle sur sa jauge. Sa place dit le temps de la frappe : 1 en haut, 2 à droite, 3 en bas, 4 à gauche. Elle décale la frappe, elle ne l'accélère pas.
 - Au repos on ne voit qu'un petit point. La souris sur la machine montre les quatre places, Alt les montre partout. On clique une place, on glisse la perle, ou on l'arrache pour reprendre la boule.
+- Chaque place s'allume et grossit sur son temps. Quand une verte approche, les places apparaissent une par une, chacune sur son temps. Celle où la perle irait s'ouvre en anneau.
+- Une perle arrachée doit s'éloigner avant de pouvoir retomber dans la machine : avant, elle était réaspirée aussitôt.
 - Sans objet pour le générateur, le MultiSelector, le flipper et le Shop. Dans l'accélérateur, la première verte approchée à la main reste le moteur, la deuxième devient la perle.
 
 ### 3. La jauge en quatre quarts (`BeatGauge`)
 - Un shader dessine un quart par temps. L'ancienne charge est balayée pendant que la nouvelle la suit : plus de retour en arrière.
+- La machine peut avoir n'importe quel angle : les quatre places restent dans les espaces de la jauge, et le temps 1 est l'espace le plus haut. Toutes les machines tournent par pas de 15° : le verrou à 90° est retiré.
+- La piste vide est une couleur sombre opaque, plus une transparence.
 - Le clignotement des lignes à court d'énergie venait des câbles : ils donnent maintenant ce qu'ils viennent de recevoir.
 - La Presse n'a plus quatre petites boîtes, mais une seule jauge répartie sur les quatre mâchoires.
-- Le Beacon et le Pen, qui ne suivent pas le tempo, ont la même jauge en simple réservoir. L'ancienne (`EnergyGauge`) est supprimée.
+- Le Beacon et le Pen, qui ne suivent pas le tempo, ont la même jauge en simple réservoir. Le Générateur aussi, à la place des pointillés : sa réserve passe de 20 à 16, donc il se remplit en une mesure, un quart par temps. L'ancienne (`EnergyGauge`) est supprimée.
 
 ### 4. La Presse mord
 - Elle écrase une boule rouge par temps, puis claque sur son temps à elle.

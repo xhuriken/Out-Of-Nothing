@@ -53,6 +53,9 @@ public abstract class BeatMachine : MachineEntity
 
     // Green ball in the hand of the player, near the machine. And the one selected with the machine in craft mode
     private BallEntity _guest;
+
+    // Ball the player just pulled out. It must go away before it can fall in again
+    private BallEntity _leaver;
     private BallEntity _upgradeBall;
 
     /// <summary>
@@ -327,6 +330,7 @@ public abstract class BeatMachine : MachineEntity
     private void UpdatePearl()
     {
         GameInputManager input = GameInputManager.Instance;
+        if (_leaver != null && (!_leaver.IsBeingDragged || _gauge.GetDistance(_leaver.transform.position) > DropDistance)) _leaver = null;
         BallEntity guest = FindGuest(input);
 
         // The machine pulls the ball out of the hand when it touches a place
@@ -351,7 +355,7 @@ public abstract class BeatMachine : MachineEntity
     /// </summary>
     private BallEntity FindGuest(GameInputManager input)
     {
-        if (input == null || !(input.CurrentDraggedObject is BallEntity ball) || !CanTakeByHand(ball)) return null;
+        if (input == null || !(input.CurrentDraggedObject is BallEntity ball) || ball == _leaver || !CanTakeByHand(ball)) return null;
 
         return ((Vector2)(ball.transform.position - transform.position)).sqrMagnitude < CallDistance * CallDistance ? ball : null;
     }
@@ -397,6 +401,16 @@ public abstract class BeatMachine : MachineEntity
         PearlBeat = _gauge.GetNearestBeat(start);
         ShowPearl();
         _pearl.Enter(start);
+    }
+
+    /// <summary>
+    /// The pearl is a ball again, in the hand of the player. The machine goes back to the first beat.
+    /// </summary>
+    public void LetPearlGo(BallEntity ball)
+    {
+        PearlBeat = 0;
+        _leaver = ball;
+        GameInputManager.Instance.Hold(ball);
     }
 
     /// <summary>

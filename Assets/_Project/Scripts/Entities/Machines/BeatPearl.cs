@@ -5,6 +5,7 @@ using UnityEngine;
 /// <summary>
 /// The green ball inside a machine: a pearl on its gauge. Its place says on which beat the machine strikes.
 /// At rest only the small pearl shows. When the player looks at the machine, it grows and shows its three other places.
+/// Each place lights up on its beat, and opens into a ring when the pearl can go there.
 /// A click on a place moves it there. The player can also slide it around the gauge, or pull it out: it is a ball again.
 /// </summary>
 public class BeatPearl : MonoBehaviour, IDraggable
@@ -32,19 +33,31 @@ public class BeatPearl : MonoBehaviour, IDraggable
     private const float BallRadius = 0.36f;
     private const float HaloWidth = 0.06f;
 
-    private const float PlaceRadius = 0.07f;
-    private const float ChosenPlaceRadius = 0.16f;
+    // A place is a small dot. It jumps on its beat, then fades until the next one
+    private const float PlaceRadius = 0.065f;
+    private const float PlaceJump = 0.075f;
+    private const float PlaceRestLight = 0.4f;
+    private const float PearlJump = 0.15f;
+
+    // The place where the pearl would go is a ring
+    private const float TargetRadius = 0.17f;
+    private const float TargetThickness = 0.06f;
+
+    // A dot is a ring without a hole
+    private const float NoHole = 0.02f;
+    private const float MinPlaceRadius = 0.004f;
 
     private const float EnterDuration = 0.35f;
     private const float ShownBeatsAfterEnter = 3f;
 
     // How fast things follow, per second
     private const float RevealSpeed = 12f;
+    private const float PlaceSpeed = 24f;
     private const float SlideSpeed = 14f;
     private const float PullSpeed = 18f;
 
-    // The pearl holds on to its place and stretches, until the hand is too far. It is more than the distance from which a machine takes a dropped ball
-    private const float PullDistance = 1.7f;
+    // The pearl holds on to its place and stretches, until the hand is too far. It is more than the way to the center of the largest machine
+    private const float PullDistance = 1.4f;
     private const float PullStretch = 0.3f;
 
     // Under this part of its full size, the player can not touch it
@@ -52,11 +65,24 @@ public class BeatPearl : MonoBehaviour, IDraggable
     private const float PlaceClickRadius = 0.35f;
     private const float LookRadius = 4f;
 
+    /// <summary>
+    /// What a place looks like now.
+    /// </summary>
+    private struct PlaceLook
+    {
+        public bool IsOpen;
+        public float Radius;
+        public float Hole;
+        public float Light;
+    }
+
     private static readonly List<BeatPearl> _pearls = new List<BeatPearl>();
 
+    private readonly PlaceLook[] _looks = new PlaceLook[PowerTickManager.BeatsPerMeasure];
     private BeatMachine _machine;
     private BeatGauge _gauge;
     private bool _isDragged;
+    private bool _isRevealed;
     private float _reveal;
     private float _shownBeat;
     private Vector3 _pull;
@@ -102,18 +128,16 @@ public class BeatPearl : MonoBehaviour, IDraggable
     {
         if (_isDragged) Follow(GameInputManager.Instance.GetCursorWorldPosition());
 
-        bool isRevealed = _machine.ShowsPlaces || _isDragged || !HasEntered;
-        _reveal = Mathf.Lerp(_reveal, isRevealed ? 1f : 0f, GetStep(RevealSpeed));
-        if (!isRevealed && _reveal < 0.01f)
+        _isRevealed = _machine.ShowsPlaces || _isDragged || !HasEntered;
+        _reveal = Mathf.Lerp(_reveal, _isRevealed ? 1f : 0f, GetStep(RevealSpeed));
+        if (!_isRevealed && _reveal < 0.01f)
         {
             _reveal = 0f;
             if (_machine.PearlBeat == 0) gameObject.SetActive(false);
         }
         if (!CameraController.IsInView(_machine.transform.position, LookRadius)) return;
 
-        // The short way around the gauge
-        float way = Mathf.Repeat(_machine.PlayedBeat - _shownBeat + PowerTickManager.BeatsPerMeasure / 2f, PowerTickManager.BeatsPerMeasure) - PowerTickManager.BeatsPerMeasure / 2f;
-        _shownBeat += way * GetStep(SlideSpeed);
+        _shownBeat = BeatGauge.Slide(_shownBeat, _machine.PlayedBeat, GetStep(SlideSpeed));
         if (!_isDragged) _pull = Vector3.Lerp(_pull, Vector3.zero, GetStep(PullSpeed));
         Show();
     }
@@ -122,31 +146,68 @@ public class BeatPearl : MonoBehaviour, IDraggable
 
     private void Show()
     {
+        double time = PowerTickManager.Instance.BeatTime;
+        int playing = PowerTickManager.GetBeatInMeasure((long)time);
+        float jump = 1f - (float)(time % 1d);
+        jump *= jump;
+
         bool hasPearl = _machine.PearlBeat > 0;
         _body.gameObject.SetActive(hasPearl);
-        if (hasPearl) ShowBody();
+        if (hasPearl) ShowBody(playing == _machine.PearlBeat ? jump : 0f);
 
-        int chosen = _machine.Visitor != null && !hasPearl ? _gauge.GetNearestBeat(_machine.Visitor.transform.position) : 0;
+        int target = FindTarget();
         for (int i = 0; i < _places.Length; i++)
         {
-            Disc place = _places[i];
             int beat = i + 1;
-            place.transform.position = _gauge.GetPlace(beat);
 
-            // The pearl hides its own place
-            float radius = beat == chosen ? ChosenPlaceRadius : PlaceRadius;
-            place.Radius = beat == _machine.PearlBeat ? 0f : Mathf.Lerp(place.Radius, radius * _reveal, GetStep(RevealSpeed * 2f));
+            // For a ball that comes, the places open one after the other, each on its beat. The pearl hides its own one
+            _looks[i].IsOpen = _isRevealed && beat != _machine.PearlBeat && (_looks[i].IsOpen || hasPearl || beat == playing || beat == target);
+            ShowPlace(_places[i], ref _looks[i], beat == target, beat == playing ? jump : 0f);
+            _places[i].transform.position = _gauge.GetPlace(beat);
         }
     }
 
-    private void ShowBody()
+    /// <summary>
+    /// Finds the place where the pearl would go now: under the mouse, or the nearest to the ball that comes. 0 if there is none.
+    /// </summary>
+    private int FindTarget()
+    {
+        if (_machine.PearlBeat == 0) return _machine.Visitor != null ? _gauge.GetNearestBeat(_machine.Visitor.transform.position) : 0;
+
+        GameInputManager input = GameInputManager.Instance;
+        return input != null && input.CurrentDraggedObject == null ? FindFreePlace(input.GetCursorWorldPosition()) : 0;
+    }
+
+    /// <param name="jump">1 on the beat of the place, then 0 before the next one.</param>
+    private void ShowPlace(Disc place, ref PlaceLook look, bool isTarget, float jump)
+    {
+        float step = GetStep(PlaceSpeed);
+        float radius = isTarget ? TargetRadius : PlaceRadius + PlaceJump * jump;
+        look.Radius = Mathf.Lerp(look.Radius, look.IsOpen ? radius : 0f, step);
+        look.Hole = Mathf.Lerp(look.Hole, isTarget ? 1f : 0f, step);
+        look.Light = Mathf.Lerp(look.Light, isTarget ? 1f : Mathf.Lerp(PlaceRestLight, 1f, jump), step);
+
+        bool isShown = look.Radius > MinPlaceRadius;
+        if (place.gameObject.activeSelf != isShown) place.gameObject.SetActive(isShown);
+        if (!isShown) return;
+
+        place.Thickness = Mathf.Lerp(look.Radius + NoHole, TargetThickness, look.Hole);
+        place.Radius = look.Radius - place.Thickness / 2f;
+        Color color = _ball.color * look.Light;
+        color.a = 1f;
+        place.Color = color;
+    }
+
+    /// <param name="jump">1 on the beat of the pearl, then 0 before the next one.</param>
+    private void ShowBody(float jump)
     {
         Vector3 place = _gauge.GetPlace(_shownBeat) + _pull;
         float entered = Mathf.SmoothStep(0f, 1f, (Time.time - _enterTime) / EnterDuration);
         _body.position = Vector3.Lerp(_enterStart, place, entered);
 
         float left = 1f - Mathf.Clamp01(_machine.BeatsSinceStrike * PowerTickManager.Instance.BeatDuration / StrikeDuration);
-        float size = Mathf.Lerp(RestSize, RevealedSize, _reveal) * (1f + StrikeGrowth * left * left);
+        float growth = Mathf.Max(StrikeGrowth * left * left, PearlJump * jump * _reveal);
+        float size = Mathf.Lerp(RestSize, RevealedSize, _reveal) * (1f + growth);
         size = Mathf.Lerp(1f, size, entered);
         _halo.Radius = BallRadius + HaloWidth / size;
 
@@ -187,16 +248,24 @@ public class BeatPearl : MonoBehaviour, IDraggable
     {
         foreach (BeatPearl pearl in _pearls)
         {
-            if (pearl._reveal < TouchableReveal || pearl._machine.PearlBeat == 0) continue;
-            if (pearl._gauge.GetDistance(cursor) > PlaceClickRadius) continue;
-
-            int beat = pearl._gauge.GetNearestBeat(cursor);
-            if (beat == pearl._machine.PearlBeat) continue;
+            int beat = pearl.FindFreePlace(cursor);
+            if (beat == 0) continue;
 
             pearl._machine.PearlBeat = beat;
             return true;
         }
         return false;
+    }
+
+    /// <summary>
+    /// Finds the beat of the free place under the cursor. 0 if there is none, or if the player can not see it yet.
+    /// </summary>
+    private int FindFreePlace(Vector2 cursor)
+    {
+        if (_reveal < TouchableReveal || _machine.PearlBeat == 0 || _gauge.GetDistance(cursor) > PlaceClickRadius) return 0;
+
+        int beat = _gauge.GetNearestBeat(cursor);
+        return beat == _machine.PearlBeat ? 0 : beat;
     }
 
     /// <summary>
@@ -207,18 +276,11 @@ public class BeatPearl : MonoBehaviour, IDraggable
         _machine.PearlBeat = _gauge.GetNearestBeat(hand);
         Vector3 pull = hand - (Vector2)_gauge.GetPlace(_machine.PearlBeat);
         _pull = Vector3.Lerp(_pull, pull * PullStretch, GetStep(PullSpeed));
-        if (pull.magnitude > PullDistance) Leave();
-    }
+        if (pull.magnitude <= PullDistance) return;
 
-    /// <summary>
-    /// The pearl is a ball again, in the hand of the player. The machine goes back to the first beat.
-    /// </summary>
-    private void Leave()
-    {
         BallEntity ball = BallPoolManager.Instance.SpawnBall(_ball, _body.position);
-        _machine.PearlBeat = 0;
         _pull = Vector3.zero;
-        GameInputManager.Instance.Hold(ball);
+        _machine.LetPearlGo(ball);
     }
 
     public bool OnDragStart()

@@ -1,12 +1,12 @@
 // The gauge of a machine: a round or rounded square line cut in four quarters, one for each beat of the measure.
-// A dim track shows where the charge goes. The new charge and the one that was just paid are two lit parts, see BeatGauge.cs.
+// A dark track shows where the charge goes. The new charge and the one that was just paid are two lit parts, see BeatGauge.cs.
 // It goes on a quad: the vertices give it the size of the line.
 Shader "OutOfNothing/BeatGauge"
 {
     Properties
     {
         _Color ("Color", Color) = (1, 0.92, 0, 1)
-        _TrackAlpha ("Light of the empty track", Range(0, 1)) = 0.14
+        _TrackLight ("Light of the empty track", Range(0, 1)) = 0.14
         [HideInInspector] _Line ("Half width, half height, corner, half thickness", Vector) = (0.8, 0.8, 0.2, 0.05)
         [HideInInspector] _Cut ("Half gap, shift to the center, half size of the quad", Vector) = (0.18, 0, 1, 1)
         [HideInInspector] _Lit ("Quarter of the start, end of the new charge, start of the old one", Vector) = (0, 4, 4, 0)
@@ -46,7 +46,7 @@ Shader "OutOfNothing/BeatGauge"
                 UNITY_DEFINE_INSTANCED_PROP(float4, _Cut)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _Lit)
             UNITY_INSTANCING_BUFFER_END(Props)
-            float _TrackAlpha;
+            float _TrackLight;
 
             v2f vert (appdata v)
             {
@@ -97,11 +97,16 @@ Shader "OutOfNothing/BeatGauge"
                 float rank = fmod(quarter - lit.x + 8, 4);
 
                 float track = GetLight(onLine, 0, 1, part, shape.w, pixel);
-                float fresh = GetLight(onLine, 0, lit.y - rank, part, shape.w, pixel);
-                float old = GetLight(onLine, lit.z - rank, 1, part, shape.w, pixel);
 
+                // The start can be in the middle of a quarter, while the machine is turned: this quarter holds the start and the end
+                float turn = 4 - rank;
+                float fresh = max(GetLight(onLine, 0, lit.y - rank, part, shape.w, pixel), GetLight(onLine, turn, lit.y + turn, part, shape.w, pixel));
+                float old = max(GetLight(onLine, lit.z - rank, turn, part, shape.w, pixel), GetLight(onLine, lit.z + turn, 1, part, shape.w, pixel));
+
+                // Opaque: only the edges are smooth, so what is under the line never changes its color
                 fixed4 color = UNITY_ACCESS_INSTANCED_PROP(Props, _Color);
-                color.a *= max(track * _TrackAlpha, max(fresh, old));
+                color.rgb *= lerp(_TrackLight, 1, max(fresh, old));
+                color.a *= track;
                 return color;
             }
             ENDCG

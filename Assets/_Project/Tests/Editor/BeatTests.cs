@@ -54,20 +54,32 @@ public class BeatTests : BallPlayModeTests
     }
 
     [UnityTest]
-    public IEnumerator Places_DoNotTurnWithTheMachine([Values(0f, 90f, 180f, 270f)] float angle)
+    public IEnumerator Beats_StayInTheSpaces_ClockwiseFromTheHighest([Values(0f, 30f, 45f, 60f, 180f, 285f)] float angle)
     {
         Transform machine = Create("Machines/ClickMachine").transform;
         machine.rotation = Quaternion.Euler(0f, 0f, angle);
         BeatGauge gauge = machine.GetComponentInChildren<BeatGauge>();
+        yield return Play(0.6f);
+
+        Vector2 center = gauge.transform.position;
+        Assert.LessOrEqual(Vector2.Angle(Vector2.up, (Vector2)gauge.GetPlace(1) - center), 45.1f);
+        for (int beat = 1; beat <= PowerTickManager.BeatsPerMeasure; beat++)
+        {
+            Vector2 place = gauge.GetPlace(beat);
+            Vector2 onGauge = gauge.transform.InverseTransformPoint(place);
+            Assert.AreEqual(0f, Mathf.Min(Mathf.Abs(onGauge.x), Mathf.Abs(onGauge.y)), 0.01f, $"beat {beat} is between two quarters");
+            Assert.AreEqual(-90f, Vector2.SignedAngle(place - center, (Vector2)gauge.GetPlace(beat + 1) - center), 0.1f);
+            Assert.AreEqual(beat, gauge.GetNearestBeat(place));
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator Generator_FillsInOneMeasure()
+    {
+        GeneratorMachine generator = Create("Machines/GeneratorMachine").GetComponent<GeneratorMachine>();
         yield return null;
 
-        Vector2[] sides = { Vector2.up, Vector2.right, Vector2.down, Vector2.left };
-        for (int i = 0; i < sides.Length; i++)
-        {
-            Vector2 place = gauge.GetPlace(i + 1) - gauge.transform.position;
-            Assert.AreEqual(1f, Vector2.Dot(place.normalized, sides[i]), 0.001f, $"beat {i + 1}");
-            Assert.AreEqual(i + 1, gauge.GetNearestBeat((Vector2)gauge.transform.position + sides[i] * 3f));
-        }
+        Assert.AreEqual(PowerTickManager.TicksPerBeat * PowerTickManager.BeatsPerMeasure, generator.MaxStorage / generator.ProductionPerTick, 0.001f);
     }
 
     [UnityTest]

@@ -38,6 +38,9 @@ public class BeatGauge : MonoBehaviour
 
     // Energy that leaves without a strike goes down softly: time for the whole ring
     private const float DropDuration = 1.2f;
+
+    // How fast the beats slide to their new spaces when the machine is turned, per second
+    private const float TurnSpeed = 16f;
     private const float LookRadius = 4f;
 
     private static readonly int ColorId = Shader.PropertyToID("_Color");
@@ -48,6 +51,7 @@ public class BeatGauge : MonoBehaviour
     private MaterialPropertyBlock _block;
     private float _power;
     private float _charge;
+    private float _shownTurns;
 
     /// <summary>
     /// How much the four quarters are pushed towards the center, on each axis.
@@ -67,13 +71,15 @@ public class BeatGauge : MonoBehaviour
         }
     }
 
-    // The machine can be turned: the first quarter must still start from the top
-    private int Turns => Mathf.RoundToInt(transform.eulerAngles.z / 90f);
+    // Spaces between beat 1 and the top of the machine: beat 1 is always the highest space, whatever the angle.
+    // At 45 degrees two spaces are as high as each other. It is the left one, and it does not hesitate
+    private int Turns => Mathf.FloorToInt(transform.eulerAngles.z / 90f + 0.45f);
 
     private bool IsLive => _machine != null && Application.isPlaying;
 
     private void OnEnable()
     {
+        _shownTurns = Turns;
         ShowFull();
     }
 
@@ -84,7 +90,10 @@ public class BeatGauge : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (!IsLive || _renderer == null) return;
+        if (!IsLive) return;
+
+        _shownTurns = Slide(_shownTurns, Turns, 1f - Mathf.Exp(-TurnSpeed * Time.deltaTime));
+        if (_renderer == null || PowerTickManager.Instance == null) return;
 
         _power = Mathf.MoveTowards(_power, _machine.IsPowered ? 1f : 0f, Time.deltaTime / ColorDuration);
         float since = _machine.BeatsSinceStrike;
@@ -94,7 +103,7 @@ public class BeatGauge : MonoBehaviour
 
         float swept = isSweeping ? 1f - Mathf.Pow(1f - Mathf.Clamp01(since), SweepPower) : 1f;
         Color color = Color.Lerp(Color.gray, _color, Mathf.SmoothStep(0f, 1f, _power));
-        Show(color, (_machine.ChargeStart - 1 + Turns) % PowerTickManager.BeatsPerMeasure, _charge, swept);
+        Show(color, Mathf.Repeat(_machine.ChargeStart - 1 + _shownTurns, PowerTickManager.BeatsPerMeasure), _charge, swept);
     }
 
     /// <summary>
@@ -105,10 +114,10 @@ public class BeatGauge : MonoBehaviour
         if (_renderer != null) Show(_color, 0, 1f, 1f);
     }
 
-    /// <param name="start">Quarter the charge starts from, before the machine is turned.</param>
+    /// <param name="start">Quarter the charge starts from, from 0 to 4, before the machine is turned.</param>
     /// <param name="charge">Part of the ring the new charge fills, from 0 to 1.</param>
     /// <param name="swept">Part of the ring the old charge has already left.</param>
-    private void Show(Color color, int start, float charge, float swept)
+    private void Show(Color color, float start, float charge, float swept)
     {
         Vector2 size = _halfSize + Vector2.one * (_thickness + Mathf.Max(0f, -Shift));
         _block ??= new MaterialPropertyBlock();
@@ -123,12 +132,12 @@ public class BeatGauge : MonoBehaviour
     #region Places
 
     /// <summary>
-    /// Finds a place on the ring, in the world. The beats do not turn with the machine: 1 is always at the top, 2 on the right...
+    /// Finds a place on the ring, in the world. A beat is always in a space between two quarters. 1 is the highest one, then clockwise.
     /// </summary>
     /// <param name="beat">From 1 to 5, which is 1 again. 1.5 is halfway between the first beat and the second one.</param>
     public Vector3 GetPlace(float beat)
     {
-        float turned = Mathf.Repeat(beat - 1f + transform.eulerAngles.z / 90f, PowerTickManager.BeatsPerMeasure);
+        float turned = Mathf.Repeat(beat - 1f + _shownTurns, PowerTickManager.BeatsPerMeasure);
         int quarter = Mathf.Min((int)turned, PowerTickManager.BeatsPerMeasure - 1);
 
         // The four quarters are the same one, turned over: the odd ones go the other way
@@ -158,6 +167,17 @@ public class BeatGauge : MonoBehaviour
         if (quarter >= 2) place.x = -place.x;
         if (quarter == 1 || quarter == 2) place.y = -place.y;
         return transform.TransformPoint(place);
+    }
+
+    /// <summary>
+    /// Goes from a beat to another one, by the short way around the ring.
+    /// </summary>
+    /// <param name="part">Part of the way to do, from 0 to 1.</param>
+    public static float Slide(float from, float to, float part)
+    {
+        const float Half = PowerTickManager.BeatsPerMeasure / 2f;
+        float way = Mathf.Repeat(to - from + Half, PowerTickManager.BeatsPerMeasure) - Half;
+        return Mathf.Abs(way) < 0.002f ? to : from + way * part;
     }
 
     /// <summary>
