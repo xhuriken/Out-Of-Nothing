@@ -68,6 +68,21 @@ public class MachineSaveData
     public int fireBeat;
 
     /// <summary>
+    /// The beat chosen by the timer of a machine, from 1 to 4. 0 without a timer.
+    /// </summary>
+    public int timerBeat;
+
+    /// <summary>
+    /// The measures of the timer.
+    /// </summary>
+    public int timerMeasures;
+
+    /// <summary>
+    /// The measures that the timer has already counted.
+    /// </summary>
+    public int timerStep;
+
+    /// <summary>
     /// The id of the only ball a colored bumper pushes, empty for the others.
     /// </summary>
     public string filterBallId;

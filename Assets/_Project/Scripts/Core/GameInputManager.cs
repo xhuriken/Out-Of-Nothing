@@ -281,8 +281,8 @@ public class GameInputManager : MonoBehaviour
             }
         }
 
-        // 2. Check for a place of a green pearl: it slides there
-        if (BeatPearl.MoveTo(cursorPos)) return;
+        // 2. Check for a timer, then for a free place of a pearl: it slides there
+        if (BeatPearl.ClickTimer(cursorPos) || BeatPearl.MoveTo(cursorPos)) return;
 
         // 3. Check for BallEntity click
         BallEntity ball = FindClosestTarget<BallEntity>(cursorPos, _cursorActionRadius, _ballLayerMask);

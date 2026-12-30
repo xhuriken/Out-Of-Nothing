@@ -3,9 +3,27 @@ using DG.Tweening;
 using UnityEngine;
 
 /// <summary>
+/// What a ball becomes when the player puts it on the gauge of a machine.
+/// </summary>
+public enum BeatModule
+{
+    None,
+
+    /// <summary>The green ball: it chooses the beat.</summary>
+    Pearl,
+
+    /// <summary>The fire ball: it adds one strike in the measure.</summary>
+    Fire,
+
+    /// <summary>The blue ball: it chooses the beat too, and the machine only strikes once in several measures.</summary>
+    Timer
+}
+
+/// <summary>
 /// A machine that strikes in time with the music: once per measure, as soon as it has its energy and its balls.
 /// It strikes on the first beat, or on the one its green pearl points at: the pearl moves the strike, it never makes it faster.
 /// A fire ball on another place adds one strike in each measure, at the same price: the machine stores and takes twice as much energy.
+/// A blue ball in place of the green one is a timer: the machine works for one measure, then waits for 1, 3 or 7 others.
 /// The machine arms before the strike. It pays and acts exactly on the beat, where its movement is at its strongest.
 /// </summary>
 public abstract class BeatMachine : MachineEntity
@@ -21,6 +39,9 @@ public abstract class BeatMachine : MachineEntity
     [SerializeField, Range(0, PowerTickManager.BeatsPerMeasure)]
     [Tooltip("Beat of the strike that the fire ball adds. 0: no fire ball.")]
     private int _fireBeat;
+    [SerializeField, Range(0, PowerTickManager.BeatsPerMeasure)]
+    [Tooltip("Beat chosen by the timer. 0: no timer. Never with a pearl.")]
+    private int _timerBeat;
 
     // The tool hits at the end of its wind-up, stays there for a moment, then comes back
     private const float SlamDuration = 0.07f;
@@ -50,23 +71,30 @@ public abstract class BeatMachine : MachineEntity
 
     private const long NoBeat = -1;
 
+    // Measures of a timer. Each click doubles them, up to the longest one
+    private const int ShortestTimer = 2;
+    private const int LongestTimer = 8;
+
     private static readonly List<BeatMachine> _machines = new List<BeatMachine>();
 
     private long _strikeBeat = NoBeat;
     private long _armedTick;
     private long _struckBeat = NoBeat;
-    private BeatPearl _pearl;
-    private BeatPearl _fire;
+    private readonly BeatPearl[] _modules = new BeatPearl[(int)BeatModule.Timer + 1];
     private Rigidbody2D _body;
 
-    // Green or fire ball in the hand of the player, near the machine. And the one selected with the machine in craft mode
+    // The timer counts from this measure. The last blue ball it gave back keeps its number of measures
+    private int _timerMeasures = ShortestTimer;
+    private long _timerStart;
+    private BallEntity _timerBall;
+
+    // Green, blue or fire ball in the hand of the player, near the machine. And the one selected with the machine in craft mode
     private BallEntity _guest;
 
     private BallEntity _upgradeBall;
 
-    // One of these two balls is there, and which one
-    private bool _isCalled;
-    private bool _isCalledByFire;
+    // What this ball would become. None without such a ball
+    private BeatModule _called;
 
     /// <summary>
     /// Beat of the measure chosen by the pearl, from 1 to 4. 0 when the machine has no pearl.
@@ -79,6 +107,7 @@ public abstract class BeatMachine : MachineEntity
             if (_pearlBeat == value) return;
 
             _pearlBeat = value;
+            if (value > 0) _timerBeat = 0;
             KeepFireApart();
             Disarm();
         }
@@ -102,9 +131,61 @@ public abstract class BeatMachine : MachineEntity
     }
 
     /// <summary>
+    /// Beat of the measure chosen by the timer, from 1 to 4. 0 when the machine has no timer.
+    /// </summary>
+    public int TimerBeat
+    {
+        get => _timerBeat;
+        set
+        {
+            if (_timerBeat == value) return;
+
+            _timerBeat = value;
+            if (value > 0) _pearlBeat = 0;
+            KeepFireApart();
+            Disarm();
+        }
+    }
+
+    /// <summary>
+    /// The machine strikes in one measure out of this number.
+    /// </summary>
+    public int TimerMeasures
+    {
+        get => _timerMeasures;
+        set => _timerMeasures = Mathf.Clamp(value, ShortestTimer, LongestTimer);
+    }
+
+    /// <summary>
+    /// Measures already counted by the timer.
+    /// </summary>
+    public int TimerStep
+    {
+        get => (int)GetRest(Measure - _timerStart, _timerMeasures);
+        set => _timerStart = Measure - value;
+    }
+
+    /// <summary>
+    /// Part of the wait of the timer already done, from 0 to 1. It is over when the machine strikes.
+    /// </summary>
+    public float TimerProgress
+    {
+        get
+        {
+            double beats = PowerTickManager.Instance.BeatTime - _timerStart * PowerTickManager.BeatsPerMeasure - (PlayedBeat - 1);
+            double part = beats / (_timerMeasures * PowerTickManager.BeatsPerMeasure);
+            return (float)(part - System.Math.Floor(part));
+        }
+    }
+
+    private static long CurrentBeat => PowerTickManager.Instance == null ? 0 : PowerTickManager.Instance.CurrentTickCount / PowerTickManager.TicksPerBeat;
+
+    private static long Measure => CurrentBeat / PowerTickManager.BeatsPerMeasure;
+
+    /// <summary>
     /// Beat of the measure the machine strikes on without its fire ball, from 1 to 4.
     /// </summary>
-    public int PlayedBeat => _pearlBeat == 0 ? 1 : _pearlBeat;
+    public int PlayedBeat => Mathf.Max(1, _pearlBeat + _timerBeat);
 
     /// <summary>
     /// Beat of the measure the charge started on, from 1 to 4.
@@ -119,7 +200,7 @@ public abstract class BeatMachine : MachineEntity
     public int TargetBeat { get; private set; }
 
     /// <summary>
-    /// True if the player looks at the pearl or at the fire ball, or brings one.
+    /// True if the player looks at the pearl, the timer or the fire ball, or brings one.
     /// </summary>
     public bool ShowsPlaces { get; private set; }
 
@@ -183,6 +264,11 @@ public abstract class BeatMachine : MachineEntity
     /// </summary>
     protected virtual bool TakesFire => true;
 
+    /// <summary>
+    /// False if this machine cannot wait.
+    /// </summary>
+    protected virtual bool TakesTimer => true;
+
     protected override float StorageFactor => _fireBeat > 0 ? FireStrikes : 1f;
 
     protected BeatGauge Gauge => _gauge;
@@ -226,10 +312,15 @@ public abstract class BeatMachine : MachineEntity
     /// </summary>
     private void TryArm(long tick, long nextBeat)
     {
-        while (!PlaysOn(PowerTickManager.GetBeatInMeasure(nextBeat))) nextBeat++;
+        // With a timer, the next strike can be far away: there is nothing to do before the wind-up
+        int windUpTicks = WindUpBeats * PowerTickManager.TicksPerBeat;
+        long lastBeat = (tick + windUpTicks) / PowerTickManager.TicksPerBeat;
+        while (!PlaysOn(PowerTickManager.GetBeatInMeasure(nextBeat)) || !IsInTime(nextBeat))
+        {
+            if (++nextBeat > lastBeat) return;
+        }
 
         long ticksLeft = nextBeat * PowerTickManager.TicksPerBeat - tick;
-        int windUpTicks = WindUpBeats * PowerTickManager.TicksPerBeat;
         if (ticksLeft > windUpTicks || ticksLeft < windUpTicks / 2) return;
 
         // What still comes in counts: the last quarter of the gauge fills during the wind-up
@@ -280,6 +371,14 @@ public abstract class BeatMachine : MachineEntity
     protected virtual bool PlaysOn(int beatInMeasure) => beatInMeasure == PlayedBeat || beatInMeasure == _fireBeat;
 
     /// <summary>
+    /// Tells if a beat is in the measure that the timer waits for.
+    /// </summary>
+    private bool IsInTime(long beat) => _timerBeat == 0 || GetRest(beat / PowerTickManager.BeatsPerMeasure - _timerStart, _timerMeasures) == 0;
+
+    // Never negative: a save can put the start before the first measure
+    private static long GetRest(long value, int size) => (value % size + size) % size;
+
+    /// <summary>
     /// Called when the wind-up starts.
     /// </summary>
     protected virtual void OnArmed() { }
@@ -304,7 +403,7 @@ public abstract class BeatMachine : MachineEntity
 
         if (IsArmed && !IsReady) Disarm();
         UpdateMotion();
-        UpdatePearl();
+        UpdateModules();
         if (ShowsMotion) ShowMotion();
     }
 
@@ -367,62 +466,103 @@ public abstract class BeatMachine : MachineEntity
 
     #endregion
 
-    #region Pearl
+    #region Modules
 
-    private void UpdatePearl()
+    private void UpdateModules()
     {
         GameInputManager input = GameInputManager.Instance;
         BallEntity guest = FindGuest(input);
 
         // Only the hand of the player puts a ball in a machine, when it lets it go
-        if (_guest != null && !_guest.IsBeingDragged && IsNearestFor(_guest)) TakePearl(_guest);
+        if (_guest != null && !_guest.IsBeingDragged && IsNearestFor(_guest)) TakeModule(_guest);
         SetGuest(guest);
 
         BallEntity comer = guest != null ? guest : _upgradeBall;
-        _isCalled = comer != null;
-        _isCalledByFire = _isCalled && IsFire(comer);
-        TargetBeat = _isCalled && (guest == null || IsNearestFor(guest)) ? _gauge.GetNearestBeat(comer.transform.position, GetTakenBeat(_isCalledByFire)) : 0;
+        _called = comer != null ? GetModule(comer) : BeatModule.None;
+        TargetBeat = _called != BeatModule.None && (guest == null || IsNearestFor(guest)) ? _gauge.GetNearestBeat(comer.transform.position, GetTakenBeat(_called)) : 0;
 
-        ShowsPlaces = ShowsMotion && (_isCalled || (_pearlBeat > 0 || _fireBeat > 0) && input != null && input.IsExamining(transform.position, ExamineRadius));
-        if (_pearlBeat > 0 || ShowsPlaces && _isCalled && !_isCalledByFire) ShowPearl(false);
-        if (_fireBeat > 0 || ShowsPlaces && _isCalledByFire) ShowPearl(true);
+        ShowsPlaces = ShowsMotion && (_called != BeatModule.None || (_pearlBeat > 0 || _fireBeat > 0 || _timerBeat > 0) && input != null && input.IsExamining(transform.position, ExamineRadius));
+        for (BeatModule module = BeatModule.Pearl; module <= BeatModule.Timer; module++)
+        {
+            if (GetBeat(module) > 0 || ShowsPlaces && _called == module) ShowModule(module);
+        }
     }
 
-    private static bool IsFire(BallEntity ball) => ball.Behavior is FireBallBehavior;
-
     /// <summary>
-    /// Place of the pearl or of the fire ball, from 1 to 4. 0 when it is not there.
+    /// Finds what a ball becomes on a gauge.
     /// </summary>
-    public int GetBeat(bool isFire) => isFire ? _fireBeat : _pearlBeat;
-
-    /// <summary>
-    /// Moves the pearl or the fire ball.
-    /// </summary>
-    public void SetBeat(bool isFire, int beat)
+    private static BeatModule GetModule(BallEntity ball)
     {
-        if (isFire) FireBeat = beat;
+        switch (ball.Behavior)
+        {
+            case GreenBallBehavior _: return BeatModule.Pearl;
+            case FireBallBehavior _: return BeatModule.Fire;
+            case BlueBallBehavior _: return BeatModule.Timer;
+            default: return BeatModule.None;
+        }
+    }
+
+    /// <summary>
+    /// Place of a module, from 1 to 4. 0 when it is not there.
+    /// </summary>
+    public int GetBeat(BeatModule module)
+    {
+        switch (module)
+        {
+            case BeatModule.Pearl: return _pearlBeat;
+            case BeatModule.Fire: return _fireBeat;
+            case BeatModule.Timer: return _timerBeat;
+            default: return 0;
+        }
+    }
+
+    /// <summary>
+    /// Moves a module.
+    /// </summary>
+    public void SetBeat(BeatModule module, int beat)
+    {
+        if (module == BeatModule.Fire) FireBeat = beat;
+        else if (module == BeatModule.Timer) TimerBeat = beat;
         else PearlBeat = beat;
     }
 
     /// <summary>
-    /// The place that the pearl or the fire ball cannot take: the machine already strikes there. 0 if there is none.
+    /// The place that a module cannot take: the machine already strikes there. 0 if there is none.
     /// </summary>
-    public int GetTakenBeat(bool isFire) => isFire ? PlayedBeat : _fireBeat;
+    public int GetTakenBeat(BeatModule module) => module == BeatModule.Fire ? PlayedBeat : _fireBeat;
 
     /// <summary>
     /// Place that the ball of the player would take, if it is of this kind.
     /// </summary>
-    public int GetTargetBeat(bool isFire) => _isCalled && _isCalledByFire == isFire ? TargetBeat : 0;
+    public int GetTargetBeat(BeatModule module) => _called == module ? TargetBeat : 0;
 
     /// <summary>
-    /// Tells if the free places are the ones of the pearl, or of the fire ball. Never both: they are the same places.
-    /// Without a ball that comes, they are for the pearl first.
+    /// Tells if the free places are the ones of a module. They are the same places for all of them, so only one can show them.
+    /// Without a ball that comes, the fire ball is the last one.
     /// </summary>
-    public bool ShowsPlacesOf(bool isFire)
+    public bool ShowsPlacesOf(BeatModule module)
     {
         if (!ShowsPlaces) return false;
-        if (_isCalled) return _isCalledByFire == isFire;
-        return isFire ? _fireBeat > 0 && _pearlBeat == 0 : _pearlBeat > 0;
+        if (_called != BeatModule.None) return _called == module;
+        return GetBeat(module) > 0 && (module != BeatModule.Fire || _pearlBeat + _timerBeat == 0);
+    }
+
+    /// <summary>
+    /// Gives the timer twice as many measures, or the least after the most. It starts to count again.
+    /// </summary>
+    public void ChangeTimer()
+    {
+        TimerMeasures = _timerMeasures < LongestTimer ? _timerMeasures * 2 : ShortestTimer;
+        StartTimer();
+    }
+
+    /// <summary>
+    /// Counts from the last time the beat of the timer was played.
+    /// </summary>
+    private void StartTimer()
+    {
+        _timerStart = Mathf.FloorToInt((CurrentBeat - (PlayedBeat - 1)) / (float)PowerTickManager.BeatsPerMeasure);
+        Disarm();
     }
 
     /// <summary>
@@ -447,7 +587,7 @@ public abstract class BeatMachine : MachineEntity
     }
 
     /// <summary>
-    /// Finds the green or fire ball the player brings here.
+    /// Finds the ball the player brings here to be a module.
     /// </summary>
     private BallEntity FindGuest(GameInputManager input)
     {
@@ -461,11 +601,11 @@ public abstract class BeatMachine : MachineEntity
     /// </summary>
     protected bool CanTakeByHand(BallEntity ball)
     {
-        return (TakesPearlByHand || IsFire(ball)) && !IsBeingDragged && !IsAttracted && ball.isActiveAndEnabled && !ball.IsProcessing && !ball.IsAttracted && CanUpgradeWith(ball);
+        return (TakesPearlByHand || GetModule(ball) != BeatModule.Pearl) && !IsBeingDragged && !IsAttracted && ball.isActiveAndEnabled && !ball.IsProcessing && !ball.IsAttracted && CanUpgradeWith(ball);
     }
 
     /// <summary>
-    /// A green ball that comes to be the pearl does not spoil the mix.
+    /// A ball that comes to be a module does not spoil the mix.
     /// </summary>
     protected override bool CanSpoil(BallEntity ball) => !(ball.IsBeingDragged && CanTakeByHand(ball)) && base.CanSpoil(ball);
 
@@ -487,49 +627,60 @@ public abstract class BeatMachine : MachineEntity
     }
 
     /// <summary>
-    /// Finds how far a green ball is from the nearest place of the pearl, or from the body of the machine.
+    /// Finds how far a ball is from the nearest place of the gauge, or from the body of the machine.
+    /// Some machines eat the blue balls: only the places count for them.
     /// </summary>
     private float GetDistance(BallEntity ball)
     {
         Vector2 position = ball.transform.position;
+        if (GetModule(ball) == BeatModule.Timer) return _gauge.GetDistance(position);
+
         float toBody = Vector2.Distance(position, _body.ClosestPoint(position));
         return Mathf.Min(_gauge.GetDistance(position), toBody);
     }
 
     /// <summary>
-    /// Turns a green ball into the pearl of the machine, or puts a fire ball on it. Its side chooses the beat.
+    /// Turns a ball into a module of the machine. Its side chooses the beat.
     /// </summary>
-    private void TakePearl(BallEntity ball)
+    private void TakeModule(BallEntity ball)
     {
         Vector3 start = ball.transform.position;
-        bool isFire = IsFire(ball);
+        BeatModule module = GetModule(ball);
         BallPoolManager.Instance.ReleaseBall(ball);
 
-        SetBeat(isFire, _gauge.GetNearestBeat(start, GetTakenBeat(isFire)));
-        ShowPearl(isFire).Enter(start);
+        SetBeat(module, _gauge.GetNearestBeat(start, GetTakenBeat(module)));
+        if (module == BeatModule.Timer)
+        {
+            // Only a timer that comes back keeps its measures
+            if (ball != _timerBall) TimerMeasures = ShortestTimer;
+            StartTimer();
+        }
+        ShowModule(module).Enter(start);
     }
 
     /// <summary>
-    /// The pearl or the fire ball is a ball again, in the hand of the player. Without a pearl, the machine goes back to the first beat.
+    /// A module is a ball again, in the hand of the player. Without a pearl or a timer, the machine goes back to the first beat.
     /// </summary>
-    public void LetPearlGo(BallEntity ball)
+    public void LetModuleGo(BallEntity ball)
     {
-        SetBeat(IsFire(ball), 0);
+        BeatModule module = GetModule(ball);
+        SetBeat(module, 0);
+        if (module == BeatModule.Timer) _timerBall = ball;
         SetGuest(ball);
     }
 
     /// <summary>
-    /// The pearl only exists once somebody looked at it. It hides by itself when there is nothing to see.
+    /// The picture of a module only exists once somebody looked at it. It hides by itself when there is nothing to see.
     /// </summary>
-    private BeatPearl ShowPearl(bool isFire)
+    private BeatPearl ShowModule(BeatModule module)
     {
-        BeatPearl pearl = isFire ? _fire : _pearl;
+        BeatPearl pearl = _modules[(int)module];
         if (pearl == null)
         {
-            pearl = Instantiate(isFire ? _pearlPrefab.FireVersion : _pearlPrefab, transform);
+            BeatPearl prefab = module == BeatModule.Fire ? _pearlPrefab.FireVersion : module == BeatModule.Timer ? _pearlPrefab.TimerVersion : _pearlPrefab;
+            pearl = Instantiate(prefab, transform);
             pearl.Setup(this, _gauge);
-            if (isFire) _fire = pearl;
-            else _pearl = pearl;
+            _modules[(int)module] = pearl;
         }
         if (!pearl.gameObject.activeSelf) pearl.gameObject.SetActive(true);
         return pearl;
@@ -537,11 +688,23 @@ public abstract class BeatMachine : MachineEntity
 
     public override bool IsUpgradable => true;
 
-    public override bool CanUpgradeWith(BallEntity ball) => IsFire(ball) ? TakesFire && _fireBeat == 0 : _pearlBeat == 0 && ball.Behavior is GreenBallBehavior;
+    /// <summary>
+    /// The pearl and the timer both choose the beat: a machine takes one or the other. The fire ball goes with both.
+    /// </summary>
+    public override bool CanUpgradeWith(BallEntity ball)
+    {
+        switch (GetModule(ball))
+        {
+            case BeatModule.Fire: return TakesFire && _fireBeat == 0;
+            case BeatModule.Pearl: return _pearlBeat + _timerBeat == 0;
+            case BeatModule.Timer: return TakesTimer && _pearlBeat + _timerBeat == 0;
+            default: return false;
+        }
+    }
 
     public override void ShowUpgrade(BallEntity ball) => _upgradeBall = ball;
 
-    public override void Upgrade(BallEntity ball) => TakePearl(ball);
+    public override void Upgrade(BallEntity ball) => TakeModule(ball);
 
     #endregion
 }

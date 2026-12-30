@@ -62,6 +62,9 @@ public class PistonMachine : BeatMachine
     // It already strikes as often as it is hit
     protected override bool TakesFire => false;
 
+    // It already waits for the balls that hit it
+    protected override bool TakesTimer => false;
+
     protected override void Awake()
     {
         base.Awake();

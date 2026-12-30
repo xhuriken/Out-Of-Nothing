@@ -147,6 +147,42 @@ public class MachineUpgradeTests : InputPlayModeBench
     }
 
     [UnityTest]
+    public IEnumerator Click_ChangesTheTimer()
+    {
+        BeatMachine machine = SpawnMachine<BeatMachine>("RedMaterialisorMachine");
+        machine.TimerBeat = 2;
+        Vector2 place = machine.GetComponentInChildren<BeatGauge>().GetPlace(2);
+        yield return SetMouse(place);
+        yield return Wait(0.5f);
+        yield return Click(place);
+        yield return Wait(0.1f);
+
+        Assert.AreEqual(2, machine.TimerBeat);
+        Assert.AreEqual(4, machine.TimerMeasures);
+    }
+
+    [UnityTest]
+    public IEnumerator BlueBall_IsATimerOnAPlace_AndFoodInTheMiddle()
+    {
+        CentrifugeMachine machine = SpawnMachine<CentrifugeMachine>("CentrifugeMachine");
+        Vector2 place = machine.GetComponentInChildren<BeatGauge>().GetPlace(4);
+        BallEntity blue = SpawnBall("BlueBallSO");
+        yield return DragTo(blue.transform.position, place);
+        yield return SetMouse(place);
+        yield return Wait(0.6f);
+        Assert.AreEqual(4, machine.TimerBeat);
+        Assert.IsFalse(blue.isActiveAndEnabled);
+
+        machine.TimerBeat = 0;
+        blue = SpawnBall("BlueBallSO");
+        yield return DragTo(blue.transform.position, machine.transform.position);
+        yield return SetMouse(machine.transform.position);
+        yield return Wait(0.6f);
+        Assert.AreEqual(0, machine.TimerBeat);
+        Assert.IsTrue(blue.IsProcessing, "the machine holds it");
+    }
+
+    [UnityTest]
     public IEnumerator Save_KeepsThePearlAndTheColor()
     {
         SpawnMachine<BeatMachine>("ClickMachine").PearlBeat = 3;

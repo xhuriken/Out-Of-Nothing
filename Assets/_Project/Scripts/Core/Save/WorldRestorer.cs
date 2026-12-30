@@ -194,6 +194,9 @@ public class WorldRestorer
         if (entity is BeatMachine player)
         {
             player.PearlBeat = data.pearlBeat;
+            player.TimerBeat = data.timerBeat;
+            player.TimerMeasures = data.timerMeasures;
+            player.TimerStep = data.timerStep;
             player.FireBeat = data.fireBeat;
         }
 

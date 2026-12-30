@@ -120,6 +120,7 @@ public static class WorldCapture
 
             SunMachine sun = machine as SunMachine;
             LaserMachine laser = machine as LaserMachine;
+            BeatMachine timed = machine as BeatMachine;
             machines.Add(new MachineSaveData
             {
                 prefabName = GetPrefabName(machine.name),
@@ -134,6 +135,9 @@ public static class WorldCapture
                 powerOffset = sun != null ? sun.PowerOffset : 0f,
                 pearlBeat = machine is BeatMachine player ? player.PearlBeat : 0,
                 fireBeat = machine is BeatMachine burning ? burning.FireBeat : 0,
+                timerBeat = timed != null ? timed.TimerBeat : 0,
+                timerMeasures = timed != null ? timed.TimerMeasures : 0,
+                timerStep = timed != null ? timed.TimerStep : 0,
                 filterBallId = machine is BumperMachine bumper && bumper.Filter != null ? bumper.Filter.id : string.Empty
             });
         }

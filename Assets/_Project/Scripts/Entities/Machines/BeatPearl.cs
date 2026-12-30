@@ -8,6 +8,8 @@ using UnityEngine;
 /// Each place lights up on its beat, and opens into a ring when the pearl can go there.
 /// A click on a place moves it there. When the player takes it, it is a ball again.
 /// The fire ball uses the same class with another prefab: its place says on which beat the machine strikes one more time.
+/// The blue ball too: it is a timer. Its inside has one part for each measure. They fill one by one, and empty when the machine strikes.
+/// A click on it changes the number of measures. It is larger than the others, so that its parts can be read.
 /// </summary>
 public class BeatPearl : MonoBehaviour
 {
@@ -21,6 +23,12 @@ public class BeatPearl : MonoBehaviour
     [Tooltip("Only for the green ball: the prefab of the fire one.")]
     private BeatPearl _fireVersion;
     [SerializeField]
+    [Tooltip("Only for the blue ball: the parts inside it, drawn by TimerFace.shader.")]
+    private MeshRenderer _face;
+    [SerializeField]
+    [Tooltip("Only for the green ball: the prefab of the blue one.")]
+    private BeatPearl _timerVersion;
+    [SerializeField]
     [Tooltip("The pearl itself, drawn like the ball, at the size of the ball.")]
     private Transform _body;
     [SerializeField]
@@ -33,6 +41,8 @@ public class BeatPearl : MonoBehaviour
     // Size of the pearl, compared to the ball
     private const float RestSize = 0.3f;
     private const float RevealedSize = 0.56f;
+    private const float TimerRestSize = 0.85f;
+    private const float TimerRevealedSize = 1f;
     private const float StrikeGrowth = 0.35f;
     private const float StrikeDuration = 0.6f;
     private const float StrikeHeat = 0.3f;
@@ -68,6 +78,9 @@ public class BeatPearl : MonoBehaviour
     private const float PlaceClickRadius = 0.35f;
     private const float LookRadius = 4f;
 
+    private static readonly int PartsId = Shader.PropertyToID("_Parts");
+    private static readonly int FillId = Shader.PropertyToID("_Fill");
+
     /// <summary>
     /// What a place looks like now.
     /// </summary>
@@ -84,6 +97,7 @@ public class BeatPearl : MonoBehaviour
     private readonly PlaceLook[] _looks = new PlaceLook[PowerTickManager.BeatsPerMeasure];
     private BeatMachine _machine;
     private BeatGauge _gauge;
+    private MaterialPropertyBlock _faceProperties;
     private bool _isRevealed;
     private float _reveal;
     private float _shownBeat;
@@ -95,10 +109,17 @@ public class BeatPearl : MonoBehaviour
     /// </summary>
     public BeatPearl FireVersion => _fireVersion;
 
-    private bool IsFire => _fire != null;
+    /// <summary>
+    /// The prefab of the timer on a machine.
+    /// </summary>
+    public BeatPearl TimerVersion => _timerVersion;
+
+    private BeatModule Module => _fire != null ? BeatModule.Fire : _face != null ? BeatModule.Timer : BeatModule.Pearl;
+
+    private bool IsTimer => _face != null;
 
     // Its place, from 1 to 4. 0 when it is not there
-    private int Beat => _machine.GetBeat(IsFire);
+    private int Beat => _machine.GetBeat(Module);
 
     private bool HasEntered => Time.time - _enterTime > ShownBeatsAfterEnter * PowerTickManager.Instance.BeatDuration;
 
@@ -163,13 +184,13 @@ public class BeatPearl : MonoBehaviour
         if (hasPearl) ShowBody(playing == Beat ? jump : 0f);
 
         int target = FindTarget();
-        bool areOpen = _isRevealed && (!HasEntered || _machine.ShowsPlacesOf(IsFire));
+        bool areOpen = _isRevealed && (!HasEntered || _machine.ShowsPlacesOf(Module));
         for (int i = 0; i < _places.Length; i++)
         {
             int beat = i + 1;
 
             // For a ball that comes, the places open one after the other, each on its beat. The pearl hides its own one
-            _looks[i].IsOpen = areOpen && beat != Beat && beat != _machine.GetTakenBeat(IsFire) && (_looks[i].IsOpen || hasPearl || beat == playing || beat == target);
+            _looks[i].IsOpen = areOpen && beat != Beat && beat != _machine.GetTakenBeat(Module) && (_looks[i].IsOpen || hasPearl || beat == playing || beat == target);
             ShowPlace(_places[i], ref _looks[i], beat == target, beat == playing ? jump : 0f);
             _places[i].transform.position = _gauge.GetPlace(beat);
         }
@@ -180,7 +201,7 @@ public class BeatPearl : MonoBehaviour
     /// </summary>
     private int FindTarget()
     {
-        if (Beat == 0) return _machine.GetTargetBeat(IsFire);
+        if (Beat == 0) return _machine.GetTargetBeat(Module);
 
         GameInputManager input = GameInputManager.Instance;
         return input != null && input.CurrentDraggedObject == null ? FindFreePlace(input.GetCursorWorldPosition()) : 0;
@@ -215,13 +236,25 @@ public class BeatPearl : MonoBehaviour
 
         // Only for the strikes of its own beat
         float left = _machine.ChargeStart == Beat ? 1f - Mathf.Clamp01(_machine.BeatsSinceStrike * PowerTickManager.Instance.BeatDuration / StrikeDuration) : 0f;
-        if (IsFire) _fire.Hot = StrikeHeat * left * left;
+        if (_fire != null) _fire.Hot = StrikeHeat * left * left;
         float growth = Mathf.Max(StrikeGrowth * left * left, PearlJump * jump * _reveal);
-        float size = Mathf.Lerp(RestSize, RevealedSize, _reveal) * (1f + growth);
+        if (IsTimer) ShowFace();
+        float size = Mathf.Lerp(IsTimer ? TimerRestSize : RestSize, IsTimer ? TimerRevealedSize : RevealedSize, _reveal) * (1f + growth);
         size = Mathf.Lerp(1f, size, entered);
         _halo.Radius = BallRadius + HaloWidth / size;
         _body.rotation = Quaternion.identity;
         _body.localScale = new Vector3(size, size, 1f);
+    }
+
+    /// <summary>
+    /// Fills the parts of the timer.
+    /// </summary>
+    private void ShowFace()
+    {
+        _faceProperties ??= new MaterialPropertyBlock();
+        _faceProperties.SetFloat(PartsId, _machine.TimerMeasures);
+        _faceProperties.SetFloat(FillId, _machine.TimerProgress);
+        _face.SetPropertyBlock(_faceProperties);
     }
 
     #endregion
@@ -248,8 +281,24 @@ public class BeatPearl : MonoBehaviour
         if (nearest == null) return null;
 
         BallEntity ball = BallPoolManager.Instance.SpawnBall(nearest._ball, nearest._body.position);
-        nearest._machine.LetPearlGo(ball);
+        nearest._machine.LetModuleGo(ball);
         return ball;
+    }
+
+    /// <summary>
+    /// Changes the measures of the timer under the cursor.
+    /// </summary>
+    /// <returns>False if there is no timer there.</returns>
+    public static bool ClickTimer(Vector2 cursor)
+    {
+        foreach (BeatPearl pearl in _pearls)
+        {
+            if (!pearl.IsTimer || pearl.Beat == 0 || pearl._reveal < TouchableReveal || Vector2.Distance(cursor, pearl._body.position) > PlaceClickRadius) continue;
+
+            pearl._machine.ChangeTimer();
+            return true;
+        }
+        return false;
     }
 
     /// <summary>
@@ -263,7 +312,7 @@ public class BeatPearl : MonoBehaviour
             int beat = pearl.FindFreePlace(cursor);
             if (beat == 0) continue;
 
-            pearl._machine.SetBeat(pearl.IsFire, beat);
+            pearl._machine.SetBeat(pearl.Module, beat);
             return true;
         }
         return false;
@@ -274,10 +323,10 @@ public class BeatPearl : MonoBehaviour
     /// </summary>
     private int FindFreePlace(Vector2 cursor)
     {
-        if (_reveal < TouchableReveal || Beat == 0 || !_machine.ShowsPlacesOf(IsFire) || _gauge.GetDistance(cursor) > PlaceClickRadius) return 0;
+        if (_reveal < TouchableReveal || Beat == 0 || !_machine.ShowsPlacesOf(Module) || _gauge.GetDistance(cursor) > PlaceClickRadius) return 0;
 
         int beat = _gauge.GetNearestBeat(cursor);
-        return beat == Beat || beat == _machine.GetTakenBeat(IsFire) ? 0 : beat;
+        return beat == Beat || beat == _machine.GetTakenBeat(Module) ? 0 : beat;
     }
 
     #endregion

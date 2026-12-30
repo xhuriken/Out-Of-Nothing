@@ -177,6 +177,15 @@ This document provides a comprehensive technical audit of the "Out-Of-Nothing" p
 | **Dependencies** | `Quasar`. |
 | **Debug Logs** | N/A |
 
+#### **Timer (BeatMachine.cs, BeatPearl.cs)**
+| Feature | Details |
+| :--- | :--- |
+| **Purpose** | A blue ball on the gauge of a machine makes it strike in one measure out of 2, 4 or 8. |
+| **Logic & Algorithms** | `BeatModule` names the three modules: pearl, fire, timer. `TimerBeat` chooses the beat, like `PearlBeat`, and only one of the two can be set. `IsInTime` compares the measure of a beat with `_timerStart`, for the beat of the timer and for the one of the fire ball. `ChangeTimer` (a click) doubles the measures and starts to count again. For a blue ball only the places of the gauge count: anywhere else on the machine, it is food. |
+| **Exposed Members** | `_timerBeat` on the machine, `_face` and `_timerVersion` on the pearl. |
+| **Dependencies** | `TimerPearl.prefab`, `TimerFace.shader`, `GameInputManager`. |
+| **Debug Logs** | N/A |
+
 #### **WishManager.cs**
 | Feature | Details |
 | :--- | :--- |

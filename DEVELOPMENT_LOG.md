@@ -13,6 +13,19 @@
 
 
 
+## [2026-12-30] - Le module timer
+**Date** : 2026-12-30
+
+- **Timer** : la boule bleue se pose dans une encoche d'une machine, comme la verte et la boule de feu. La machine ne frappe qu'une mesure sur 2, 4 ou 8.
+- **Place** : elle choisit le temps, comme la verte. Un clic change la durée. Le compte repart quand on la pose ou qu'on clique.
+- **Verte ou bleue, jamais les deux.** La boule de feu va avec les deux : elle frappe dans la même mesure.
+- **Visuel** : l'intérieur de la bleue a une part par mesure (`TimerFace.shader`, `TimerPearl.prefab`). Elles se remplissent, puis se vident à la frappe.
+- **Machines qui mangent des bleues** : seule une bleue lâchée à la main sur une encoche devient le timer. Au centre, elle est mangée.
+- **Code** : `BeatModule` remplace le booléen « feu ou verte » de `BeatMachine` et `BeatPearl`.
+- **Refus** : le Piston. **Pas encore fait** : le générateur, le laser, la Balise et le défibrillateur, qui attendent le système d'éclairs.
+- **Sauvegarde** : `timerBeat`, `timerMeasures`, `timerStep`.
+- **Vérification** : `TimerTests` et `MachineUpgradeTests`, à lancer dans le Test Runner.
+
 ## [2026-12-30] - Les envies de Nothing
 **Date** : 2026-12-30
 
