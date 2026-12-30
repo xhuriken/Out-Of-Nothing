@@ -140,7 +140,7 @@ public class PressMachine : GridMachine
     {
         long beat = PowerTickManager.Instance.CurrentTickCount / PowerTickManager.TicksPerBeat;
         if (beat == _biteBeat) Bite(beat);
-        else if (_biteBeat == NoBite && _captureHandler.HoldsBall) _biteBeat = beat + 1;
+        else if (_biteBeat == NoBite && _captureHandler.CapturedBall != null) _biteBeat = beat + 1;
 
         base.OnTickExecuted();
     }

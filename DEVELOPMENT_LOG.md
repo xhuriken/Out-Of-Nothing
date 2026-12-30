@@ -39,7 +39,7 @@
 - Le Beacon et le Pen, qui ne suivent pas le tempo, ont la même jauge en simple réservoir. Le Générateur aussi, à la place des pointillés : sa réserve passe de 20 à 16, donc il se remplit en une mesure, un quart par temps. L'ancienne (`EnergyGauge`) est supprimée.
 
 ### 4. La Presse mord
-- Elle écrase une boule rouge par temps, puis claque sur son temps à elle.
+- Elle écrase une boule rouge par temps, puis claque sur son temps à elle. Ses mâchoires se préparent dès que la boule entre : trois rouges qui se suivent donnent une marron par mesure.
 
 ### 5. Améliorer une machine en mode craft (`CraftingManager`)
 - Une machine et une boule : Bumper + n'importe quelle boule donne sa couleur au Bumper, qui ne pousse plus que cette boule. Machine + verte donne la perle.

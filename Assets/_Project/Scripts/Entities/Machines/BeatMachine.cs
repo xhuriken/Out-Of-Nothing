@@ -31,8 +31,8 @@ public abstract class BeatMachine : MachineEntity
     private const float WindUpSqueeze = 0.14f;
     private const float BreathSize = 0.03f;
 
-    // Part of the price that is enough: the energy adds up in small steps
-    private const float EnergyTolerance = 0.97f;
+    // Part of the price that is enough. A charge takes 16 ticks: one of them that comes late must not cost a whole measure
+    private const float EnergyTolerance = 0.93f;
 
     // Distances of the green ball: the machine shows its places, the ball is dropped in one of them, or falls in by itself
     private const float CallDistance = 4f;
