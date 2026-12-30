@@ -24,11 +24,10 @@
 - Équilibrage : une charge pleine paie une frappe, et se remplit en une mesure. Coûts : rouge et Clicker 8, bleue et Presse 16, centrifugeuse et accélérateur 32.
 
 ### 2. La perle verte (`BeatPearl`)
-- Une boule verte approchée d'une machine y tombe dès qu'elle la touche, de n'importe quel côté, et devient une perle sur sa jauge. Sa place dit le temps de la frappe : 1 en haut, 2 à droite, 3 en bas, 4 à gauche. Elle décale la frappe, elle ne l'accélère pas.
-- Au repos on ne voit qu'un petit point. La souris sur la machine montre les quatre places, Alt les montre partout. On clique une place, on glisse la perle, ou on l'arrache pour reprendre la boule.
-- Chaque place s'allume et grossit sur son temps. Quand une verte approche, les places apparaissent une par une, chacune sur son temps. Celle où la perle irait s'ouvre en anneau.
-- Une perle arrachée doit s'éloigner avant de pouvoir retomber dans la machine : avant, elle était réaspirée aussitôt.
-- Sans objet pour le générateur, le MultiSelector, le flipper et le Shop. Dans l'accélérateur, la première verte approchée à la main reste le moteur, la deuxième devient la perle.
+- On pose une boule verte à la main sur une des quatre places d'une machine : elle devient une perle sur sa jauge. Elle n'entre jamais toute seule. Dès que les places s'affichent, la boule tenue traverse tout sauf les murs de la zone. Sa place dit le temps de la frappe : 1 en haut, 2 à droite, 3 en bas, 4 à gauche. Elle décale la frappe, elle ne l'accélère pas.
+- Au repos on ne voit qu'un petit point. La souris sur la machine montre les quatre places, Alt les montre partout. On clique une place pour y envoyer la perle, ou on la reprend : c'est tout de suite la boule verte dans la main, à reposer ailleurs ou à sortir.
+- Chaque place s'allume et grossit sur son temps. Quand on approche une verte, les places apparaissent une par une, chacune sur son temps. Celle où elle se poserait s'ouvre en anneau.
+- Sans objet pour le générateur, le MultiSelector, le flipper et le Shop. Dans l'accélérateur, la première verte apportée reste le moteur, la deuxième devient la perle.
 
 ### 3. La jauge en quatre quarts (`BeatGauge`)
 - Un shader dessine un quart par temps. L'ancienne charge est balayée pendant que la nouvelle la suit : plus de retour en arrière.

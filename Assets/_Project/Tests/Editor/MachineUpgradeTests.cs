@@ -67,86 +67,67 @@ public class MachineUpgradeTests : InputPlayModeBench
     }
 
     [UnityTest]
-    public IEnumerator GreenBall_FallsInByHand_AndThePearlComesOutAsABall()
+    public IEnumerator GreenBall_IsPutOnAPlaceByHand_AndTakenBack()
     {
-        BeatMachine machine = SpawnMachine<BeatMachine>("RedMaterialisorMachine");
-        BallEntity green = SpawnBall("GreenBallSO");
-        yield return SetMouse(green.transform.position, MouseButton.Right);
-        for (float x = BallPlace.x; x > 1f; x -= 0.1f) yield return SetMouse(new Vector2(x, 0f), MouseButton.Right);
-        yield return Wait(0.2f);
-        Assert.AreEqual(2, machine.PearlBeat, "the machine pulls the ball out of the hand");
-        Assert.IsFalse(green.isActiveAndEnabled);
-        yield return SetMouse(new Vector2(1f, 0f));
-        yield return Wait(0.6f);
-
-        // Around the gauge, then out
-        yield return SetMouse(new Vector2(0.86f, 0f), MouseButton.Right);
-        yield return Wait(0.3f);
-        for (float angle = 0f; angle > -Mathf.PI / 2f; angle -= 0.1f) yield return SetMouse(new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)), MouseButton.Right);
-        yield return Wait(0.1f);
-        Assert.AreEqual(3, machine.PearlBeat);
-        for (float y = -1f; y > -4f; y -= 0.1f) yield return SetMouse(new Vector2(0f, y), MouseButton.Right);
-        yield return Wait(0.1f);
-        Assert.AreEqual(0, machine.PearlBeat);
-        Assert.AreEqual(1, BallPoolManager.Instance.GetActiveBallCount("GreenBall"));
-        Assert.IsInstanceOf<BallEntity>(Input.CurrentDraggedObject);
-        yield return SetMouse(new Vector2(0f, -4f));
-        yield return Wait(0.3f);
-        Assert.AreEqual(0, machine.PearlBeat, "it does not fall in again");
-    }
-
-    [UnityTest]
-    public IEnumerator GreenBall_FallsIn_FromEverySide(
-        [Values("RedMaterialisorMachine", "ClickMachine", "BlueMachine", "PressMachine", "CentrifugeMachine", "PistonMachine")] string prefab)
-    {
-        BeatMachine machine = SpawnMachine<BeatMachine>(prefab);
-        for (int beat = 1; beat <= PowerTickManager.BeatsPerMeasure; beat++)
+        yield return PutAndTakeBack(SpawnMachine<BeatMachine>("RedMaterialisorMachine"));
+        foreach (string prefab in new[] { "ClickMachine", "BlueMachine", "PressMachine", "CentrifugeMachine", "PistonMachine" })
         {
-            Vector2 side = Quaternion.Euler(0f, 0f, 90f * (1 - beat)) * Vector2.up;
-            BallEntity green = SpawnBall("GreenBallSO");
-            green.Rb.position = green.transform.position = side * 4f;
-            yield return SetMouse(side * 4f, MouseButton.Right);
-            for (float way = 4f; way > 1f; way -= 0.1f) yield return SetMouse(side * way, MouseButton.Right);
-            yield return Wait(0.2f);
-
-            Assert.AreEqual(beat, machine.PearlBeat, $"the machine takes the ball that comes from side {beat}");
-            Assert.IsFalse(green.isActiveAndEnabled);
-            yield return SetMouse(side * 4f);
-            machine.PearlBeat = 0;
+            yield return PutAndTakeBack(Spawn<BeatMachine>($"Prefabs/Machines/{prefab}.prefab"));
         }
     }
 
-    [UnityTest]
-    public IEnumerator Pearl_ComesOut_FromEveryPlace_OfATurnedMachine()
+    /// <summary>
+    /// Puts a green ball on each place of a turned machine and takes it back, then removes both.
+    /// </summary>
+    private IEnumerator PutAndTakeBack(BeatMachine machine)
     {
-        BeatMachine machine = SpawnMachine<BeatMachine>("RedMaterialisorMachine");
         machine.transform.rotation = Quaternion.Euler(0f, 0f, 30f);
         BeatGauge gauge = machine.GetComponentInChildren<BeatGauge>();
         yield return Wait(0.6f);
 
+        Vector2 outside = Vector2.right * 5f;
+        BallEntity ball = SpawnBall("GreenBallSO");
+        ball.Rb.position = ball.transform.position = outside;
         for (int beat = 1; beat <= PowerTickManager.BeatsPerMeasure; beat++)
         {
-            machine.PearlBeat = beat;
+            // Through the machine, over the place
             Vector2 place = gauge.GetPlace(beat);
+            yield return DragTo(outside, place);
+            Assert.AreEqual(0, machine.PearlBeat, $"{machine.name}: it does not go in while the player holds it");
+            Assert.AreEqual(beat, machine.TargetBeat, machine.name);
+            Assert.Less(Vector2.Distance(ball.transform.position, place), 0.1f, $"{machine.name}: nothing stops the ball on the way to beat {beat}");
+
             yield return SetMouse(place);
             yield return Wait(0.6f);
-            yield return SetMouse(place, MouseButton.Right);
-            yield return Wait(0.3f);
+            Assert.AreEqual(beat, machine.PearlBeat, machine.name);
+            Assert.IsFalse(ball.isActiveAndEnabled);
 
-            Vector2 hand = place;
-            for (int i = 0; i < 25; i++) yield return SetMouse(hand += place.normalized * 0.1f, MouseButton.Right);
-            yield return Wait(0.3f);
-            Assert.AreEqual(0, machine.PearlBeat, $"no pearl left on beat {beat}");
+            yield return DragTo(place, outside);
+            Assert.AreEqual(0, machine.PearlBeat, $"{machine.name}: no pearl left on beat {beat}");
             Assert.IsInstanceOf<BallEntity>(Input.CurrentDraggedObject);
-            BallEntity ball = (BallEntity)Input.CurrentDraggedObject;
+            ball = (BallEntity)Input.CurrentDraggedObject;
             Assert.AreEqual("GreenBall", ball.Data.id);
-            Assert.Less(Vector2.Distance(ball.transform.position, hand), 0.3f, "the ball is in the hand");
-
-            yield return SetMouse(hand);
-            yield return Wait(0.3f);
-            Assert.AreEqual(0, machine.PearlBeat, "it does not fall in again");
-            BallPoolManager.Instance.ReleaseBall(ball);
+            Assert.Less(Vector2.Distance(ball.transform.position, outside), 0.1f, "the ball is in the hand");
+            Assert.AreEqual(0, ball.Rb.excludeLayers.value, "it is solid again");
+            yield return SetMouse(outside);
         }
+
+        Assert.AreEqual(1, BallPoolManager.Instance.GetActiveBallCount("GreenBall"));
+        BallPoolManager.Instance.ReleaseBall(ball);
+        Object.Destroy(machine.gameObject);
+        yield return null;
+    }
+
+    [UnityTest]
+    public IEnumerator GreenBall_DoesNotGoInByItself()
+    {
+        BeatMachine machine = SpawnMachine<BeatMachine>("RedMaterialisorMachine");
+        BallEntity ball = SpawnBall("GreenBallSO");
+        ball.Rb.linearVelocity = Vector2.left * 10f;
+        yield return Wait(1f);
+
+        Assert.AreEqual(0, machine.PearlBeat);
+        Assert.IsTrue(ball.isActiveAndEnabled);
     }
 
     [UnityTest]
@@ -217,6 +198,18 @@ public class MachineUpgradeTests : InputPlayModeBench
     {
         yield return SetMouse(position, MouseButton.Left);
         yield return SetMouse(position);
+    }
+
+    /// <summary>
+    /// Takes what is at a place, brings it to another one and still holds it.
+    /// </summary>
+    private IEnumerator DragTo(Vector2 start, Vector2 end)
+    {
+        yield return SetMouse(start);
+        yield return SetMouse(start, MouseButton.Right);
+        for (float way = 0f; way < 1f; way += 0.04f) yield return SetMouse(Vector2.Lerp(start, end, way), MouseButton.Right);
+        yield return SetMouse(end, MouseButton.Right);
+        yield return Wait(0.3f);
     }
 
     private IEnumerator PressCraftKey()

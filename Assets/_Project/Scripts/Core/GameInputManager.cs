@@ -420,8 +420,8 @@ public class GameInputManager : MonoBehaviour
     {
         Vector2 cursorPos = GetCursorWorldPosition();
 
-        // A pearl is a part of its machine, without collider
-        IDraggable target = BeatPearl.FindAt(cursorPos, _cursorActionRadius);
+        // A pearl is a part of its machine, without collider: it comes out as a ball
+        IDraggable target = BeatPearl.TakeAt(cursorPos, _cursorActionRadius);
         target ??= FindClosestTarget<IDraggable>(cursorPos, _cursorActionRadius, ~0);
 
         if (target != null && _selectedObjects.ContainsKey(target))
@@ -487,7 +487,7 @@ public class GameInputManager : MonoBehaviour
     private float GetFreeDistance(Rigidbody2D body, Vector2 direction, float distance)
     {
         ContactFilter2D filter = new ContactFilter2D { useTriggers = false };
-        filter.SetLayerMask(Physics2D.GetLayerCollisionMask(body.gameObject.layer));
+        filter.SetLayerMask(Physics2D.GetLayerCollisionMask(body.gameObject.layer) & ~body.excludeLayers);
         body.Cast(direction, filter, _wayResults, distance);
 
         foreach (RaycastHit2D hit in _wayResults)

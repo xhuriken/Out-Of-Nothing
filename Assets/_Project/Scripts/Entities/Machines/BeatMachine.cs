@@ -34,13 +34,9 @@ public abstract class BeatMachine : MachineEntity
     // Part of the price that is enough. A charge takes 16 ticks: one of them that comes late must not cost a whole measure
     private const float EnergyTolerance = 0.93f;
 
-    // Distances of the green ball: the machine shows its places, the ball is dropped in one of them, or falls in by itself
+    // Distances of a green ball in the hand: the machine shows its places, then the ball is over it and takes the nearest place
     private const float CallDistance = 4f;
-    private const float DropDistance = 1.5f;
-    private const float SuctionDistance = 0.7f;
-
-    // The body of a large machine stops the ball before its places: a ball that touches it counts as this near
-    private const float TouchDistance = 0.3f;
+    private const float DropDistance = 0.5f;
 
     // The mouse shows the places of a machine from this close
     private const float ExamineRadius = 2f;
@@ -57,8 +53,6 @@ public abstract class BeatMachine : MachineEntity
     // Green ball in the hand of the player, near the machine. And the one selected with the machine in craft mode
     private BallEntity _guest;
 
-    // Ball the player just pulled out. It must go away before it can fall in again
-    private BallEntity _leaver;
     private BallEntity _upgradeBall;
 
     /// <summary>
@@ -89,9 +83,9 @@ public abstract class BeatMachine : MachineEntity
     public override float BeatsSinceStrike => _struckBeat == NoBeat ? Mathf.Infinity : (float)(PowerTickManager.Instance.BeatTime - _struckBeat);
 
     /// <summary>
-    /// The green ball the player brings to the machine, or selects with it. Null most of the time.
+    /// Beat of the place the green ball of the player would take if it stopped here: the ball in the hand, or the one selected with the machine. 0 if there is none.
     /// </summary>
-    public BallEntity Visitor { get; private set; }
+    public int TargetBeat { get; private set; }
 
     /// <summary>
     /// True if the player must see the four places of the pearl.
@@ -168,6 +162,7 @@ public abstract class BeatMachine : MachineEntity
     protected override void OnDisable()
     {
         _machines.Remove(this);
+        SetGuest(null);
         _strikeBeat = NoBeat;
         base.OnDisable();
     }
@@ -333,24 +328,31 @@ public abstract class BeatMachine : MachineEntity
     private void UpdatePearl()
     {
         GameInputManager input = GameInputManager.Instance;
-        if (_leaver != null && (!_leaver.IsBeingDragged || GetDistance(_leaver) > DropDistance)) _leaver = null;
         BallEntity guest = FindGuest(input);
 
-        // The machine pulls the ball out of the hand when it touches a place, or the machine itself
-        if (guest != null && GetDistance(guest) < SuctionDistance)
-        {
-            input.ForceDrop(guest);
-            TakePearl(guest);
-            guest = null;
-        }
+        // Only the hand of the player puts a ball in a machine, when it lets it go
+        if (_guest != null && !_guest.IsBeingDragged && IsNearestFor(_guest)) TakePearl(_guest);
+        SetGuest(guest);
 
-        // The hand just let the ball go
-        else if (_guest != null && !_guest.IsBeingDragged && IsNearestFor(_guest)) TakePearl(_guest);
+        if (guest != null) TargetBeat = IsNearestFor(guest) ? _gauge.GetNearestBeat(guest.transform.position) : 0;
+        else TargetBeat = _upgradeBall != null ? _gauge.GetNearestBeat(_upgradeBall.transform.position) : 0;
 
-        _guest = guest;
-        Visitor = guest != null ? guest : _upgradeBall;
-        ShowsPlaces = ShowsMotion && (Visitor != null || _pearlBeat > 0 && input != null && input.IsExamining(transform.position, ExamineRadius));
+        bool isCalled = guest != null || _upgradeBall != null;
+        ShowsPlaces = ShowsMotion && (isCalled || _pearlBeat > 0 && input != null && input.IsExamining(transform.position, ExamineRadius));
         if (_pearlBeat > 0 || ShowsPlaces) ShowPearl();
+    }
+
+    /// <summary>
+    /// The ball in the hand goes over the machines that show it their places: only the walls of the zone stop it.
+    /// </summary>
+    private void SetGuest(BallEntity guest)
+    {
+        if (guest == _guest) return;
+
+        BallEntity last = _guest;
+        _guest = guest;
+        if (guest != null) guest.Rb.excludeLayers = ~LayerMask.GetMask("Zone");
+        if (last != null && !_machines.Exists(machine => machine._guest == last)) last.Rb.excludeLayers = 0;
     }
 
     /// <summary>
@@ -358,7 +360,7 @@ public abstract class BeatMachine : MachineEntity
     /// </summary>
     private BallEntity FindGuest(GameInputManager input)
     {
-        if (input == null || !(input.CurrentDraggedObject is BallEntity ball) || ball == _leaver || !CanTakeByHand(ball)) return null;
+        if (input == null || !(input.CurrentDraggedObject is BallEntity ball) || !CanTakeByHand(ball)) return null;
 
         return ((Vector2)(ball.transform.position - transform.position)).sqrMagnitude < CallDistance * CallDistance ? ball : null;
     }
@@ -400,7 +402,7 @@ public abstract class BeatMachine : MachineEntity
     {
         Vector2 position = ball.transform.position;
         float toBody = Vector2.Distance(position, PhysicsCollider.attachedRigidbody.ClosestPoint(position));
-        return Mathf.Min(_gauge.GetDistance(position), toBody + TouchDistance);
+        return Mathf.Min(_gauge.GetDistance(position), toBody);
     }
 
     /// <summary>
@@ -422,8 +424,7 @@ public abstract class BeatMachine : MachineEntity
     public void LetPearlGo(BallEntity ball)
     {
         PearlBeat = 0;
-        _leaver = ball;
-        GameInputManager.Instance.Hold(ball);
+        SetGuest(ball);
     }
 
     /// <summary>
