@@ -39,6 +39,9 @@ public abstract class BeatMachine : MachineEntity
     private const float DropDistance = 1.5f;
     private const float SuctionDistance = 0.7f;
 
+    // The body of a large machine stops the ball before its places: a ball that touches it counts as this near
+    private const float TouchDistance = 0.3f;
+
     // The mouse shows the places of a machine from this close
     private const float ExamineRadius = 2f;
 
@@ -330,11 +333,11 @@ public abstract class BeatMachine : MachineEntity
     private void UpdatePearl()
     {
         GameInputManager input = GameInputManager.Instance;
-        if (_leaver != null && (!_leaver.IsBeingDragged || _gauge.GetDistance(_leaver.transform.position) > DropDistance)) _leaver = null;
+        if (_leaver != null && (!_leaver.IsBeingDragged || GetDistance(_leaver) > DropDistance)) _leaver = null;
         BallEntity guest = FindGuest(input);
 
-        // The machine pulls the ball out of the hand when it touches a place
-        if (guest != null && _gauge.GetDistance(guest.transform.position) < SuctionDistance)
+        // The machine pulls the ball out of the hand when it touches a place, or the machine itself
+        if (guest != null && GetDistance(guest) < SuctionDistance)
         {
             input.ForceDrop(guest);
             TakePearl(guest);
@@ -380,14 +383,24 @@ public abstract class BeatMachine : MachineEntity
     {
         if (!CanTakeByHand(ball)) return false;
 
-        float distance = _gauge.GetDistance(ball.transform.position);
+        float distance = GetDistance(ball);
         if (distance > DropDistance) return false;
 
         foreach (BeatMachine other in _machines)
         {
-            if (other != this && other._guest == ball && other.CanTakeByHand(ball) && other._gauge.GetDistance(ball.transform.position) < distance) return false;
+            if (other != this && other._guest == ball && other.CanTakeByHand(ball) && other.GetDistance(ball) < distance) return false;
         }
         return true;
+    }
+
+    /// <summary>
+    /// Finds how far a green ball is from the nearest place of the pearl, or from the body of the machine.
+    /// </summary>
+    private float GetDistance(BallEntity ball)
+    {
+        Vector2 position = ball.transform.position;
+        float toBody = Vector2.Distance(position, PhysicsCollider.attachedRigidbody.ClosestPoint(position));
+        return Mathf.Min(_gauge.GetDistance(position), toBody + TouchDistance);
     }
 
     /// <summary>

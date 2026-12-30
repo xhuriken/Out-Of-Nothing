@@ -24,7 +24,7 @@
 - Équilibrage : une charge pleine paie une frappe, et se remplit en une mesure. Coûts : rouge et Clicker 8, bleue et Presse 16, centrifugeuse et accélérateur 32.
 
 ### 2. La perle verte (`BeatPearl`)
-- Une boule verte approchée d'une machine y tombe et devient une perle sur sa jauge. Sa place dit le temps de la frappe : 1 en haut, 2 à droite, 3 en bas, 4 à gauche. Elle décale la frappe, elle ne l'accélère pas.
+- Une boule verte approchée d'une machine y tombe dès qu'elle la touche, de n'importe quel côté, et devient une perle sur sa jauge. Sa place dit le temps de la frappe : 1 en haut, 2 à droite, 3 en bas, 4 à gauche. Elle décale la frappe, elle ne l'accélère pas.
 - Au repos on ne voit qu'un petit point. La souris sur la machine montre les quatre places, Alt les montre partout. On clique une place, on glisse la perle, ou on l'arrache pour reprendre la boule.
 - Chaque place s'allume et grossit sur son temps. Quand une verte approche, les places apparaissent une par une, chacune sur son temps. Celle où la perle irait s'ouvre en anneau.
 - Une perle arrachée doit s'éloigner avant de pouvoir retomber dans la machine : avant, elle était réaspirée aussitôt.

@@ -96,6 +96,27 @@ public class MachineUpgradeTests : InputPlayModeBench
     }
 
     [UnityTest]
+    public IEnumerator GreenBall_FallsIn_FromEverySide(
+        [Values("RedMaterialisorMachine", "ClickMachine", "BlueMachine", "PressMachine", "CentrifugeMachine", "PistonMachine")] string prefab)
+    {
+        BeatMachine machine = SpawnMachine<BeatMachine>(prefab);
+        for (int beat = 1; beat <= PowerTickManager.BeatsPerMeasure; beat++)
+        {
+            Vector2 side = Quaternion.Euler(0f, 0f, 90f * (1 - beat)) * Vector2.up;
+            BallEntity green = SpawnBall("GreenBallSO");
+            green.Rb.position = green.transform.position = side * 4f;
+            yield return SetMouse(side * 4f, MouseButton.Right);
+            for (float way = 4f; way > 1f; way -= 0.1f) yield return SetMouse(side * way, MouseButton.Right);
+            yield return Wait(0.2f);
+
+            Assert.AreEqual(beat, machine.PearlBeat, $"the machine takes the ball that comes from side {beat}");
+            Assert.IsFalse(green.isActiveAndEnabled);
+            yield return SetMouse(side * 4f);
+            machine.PearlBeat = 0;
+        }
+    }
+
+    [UnityTest]
     public IEnumerator Pearl_ComesOut_FromEveryPlace_OfATurnedMachine()
     {
         BeatMachine machine = SpawnMachine<BeatMachine>("RedMaterialisorMachine");
