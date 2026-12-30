@@ -537,6 +537,7 @@ Transform:
   - {fileID: 1667817076917059916}
   - {fileID: 2615547950447748391}
   - {fileID: 1760519987383167079}
+  - {fileID: 9077061202875449648}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &4387017922925247670
@@ -559,6 +560,9 @@ MonoBehaviour:
   _isRunning: 1
   _isBeingDragged: 0
   _currentEnergy: 0
+  _gauge: {fileID: 2666954205841312112}
+  _pearlPrefab: {fileID: 8125853452649026776, guid: 963eadc72c4b3e145b345ba9e849a390, type: 3}
+  _pearlBeat: 0
   _ballIn: {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
   _ballOut: {fileID: 11400000, guid: 4cec66ca4a186e640ab24beb347eeb1b, type: 2}
   _ballShitData: {fileID: 11400000, guid: a767d7307313452ea8965f42905dbad9, type: 2}
@@ -568,7 +572,6 @@ MonoBehaviour:
   _electricity: {fileID: 8346983480484512245}
   _resistance: 20
   _energyPerForce: 1.7
-  _transformationDuration: 0.6
   _ejectionForce: 10
 --- !u!50 &6725991636064141426
 Rigidbody2D:
@@ -1071,6 +1074,57 @@ MeshRenderer:
   m_SortingOrder: -3
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &3394139021321033422
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 9077061202875449648}
+  - component: {fileID: 2666954205841312112}
+  m_Layer: 0
+  m_Name: Gauge
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &9077061202875449648
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3394139021321033422}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8156435164421495698}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2666954205841312112
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3394139021321033422}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 015eb7d774b573643a344d04a14c1a93, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BeatGauge
+  _machine: {fileID: 4387017922925247670}
+  _renderer: {fileID: 0}
+  _halfSize: {x: 1.05, y: 1.05}
+  _corner: 0.2
+  _thickness: 0.1
+  _gap: 0.18
+  _color: {r: 1, g: 0.92, b: 0, a: 1}
 --- !u!1 &3602720426564952918
 GameObject:
   m_ObjectHideFlags: 0
