@@ -66,7 +66,7 @@ public class PenMachine : MachineEntity, IEnergyConsumer
     private const float ImpactWave = 0.4f;
 
     private const float FlashDuration = 0.35f;
-    private const float WireAlpha = 0.45f;
+    private const float WireLight = 0.45f;
     private const float HumSpeed = 5f;
     private const float HumDepth = 0.2f;
 
@@ -316,11 +316,9 @@ public class PenMachine : MachineEntity, IEnergyConsumer
             float flash = 1f - Mathf.Clamp01((Time.time - _hitTimes[i]) / FlashDuration);
             float hum = 1f - HumDepth * (0.5f + 0.5f * Mathf.Sin(Time.time * HumSpeed + i * 2.4f));
             Color side = _isOn ? Color.Lerp(color, Color.white, flash) : OffColor;
-            if (_isOn) side.a = Mathf.Lerp(light * hum, 1f, flash);
+            if (_isOn) side = Dim(side, Mathf.Lerp(light * hum, 1f, flash));
             _sides[i].Color = side;
-
-            side.a *= WireAlpha;
-            _wires[i].Color = side;
+            _wires[i].Color = Dim(side, WireLight);
             _lights[i].Color = _isOn ? color : Color.gray;
         }
     }

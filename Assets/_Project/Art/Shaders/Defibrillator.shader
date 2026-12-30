@@ -178,15 +178,14 @@ Shader "OutOfNothing/Defibrillator"
                     color = lerp(color, float3(0.85, 0.95, 1), Stroke(bolt, 0.13 * _Shock, pixel) * step(0.35, along) * step(along, 1.5) * step(0.12, _Shock));
                 }
 
-                // Energy along the edge, then the thick outline
-                float dashes = step(frac(angle / (2 * PI) * 36), max(_Energy, 0.12) * 0.65);
-                color = lerp(color, lerp(0.5, float3(1, 0.9, 0), _IsFed), Stroke(shape + 0.25, 0.06, pixel) * dashes * step(0.98, ports));
+                // Energy along the edge: a tank that fills from the top, like the gauges. Then the thick outline
+                float fill = lerp(0.41, 1, step(frac(0.25 - angle / (2 * PI)), _Energy));
+                color = lerp(color, lerp(0.5, float3(1, 0.9, 0), _IsFed) * fill, Stroke(shape + 0.25, 0.06, pixel) * step(0.98, ports));
                 color = lerp(color, 0.012, Stroke(shape + 0.07, 0.15, pixel));
                 color = lerp(color, PALE * lerp(0.42, 1, max(_Shock, pulse)), Stroke(shape + 0.13, 0.035, pixel));
                 color = saturate(color);
                 float gray = 0.62 * saturate(1.4 * max(color.r, max(color.g, color.b)));
                 color = lerp(color, gray, _Ghost);
-                alpha *= lerp(1, saturate(gray * 1.6), _Ghost);
                 return fixed4(GammaToLinearSpace(color), alpha);
             }
             ENDCG

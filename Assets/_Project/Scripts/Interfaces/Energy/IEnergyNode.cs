@@ -14,6 +14,11 @@ public interface IEnergyNode
     /// <summary>Size of the node itself.</summary>
     float PhysicalRadius { get; }
 
+    /// <summary>
+    /// Gets the point of the body that is the nearest to a place: the lightning lands there. By default the body is round.
+    /// </summary>
+    Vector2 GetEdge(Vector2 place) => Position + (place - Position).normalized * PhysicalRadius;
+
     /// <summary>Network of the node since the last tick, or null.</summary>
     EnergyNetwork CurrentNetwork { get; set; }
 

@@ -1,3 +1,4 @@
+using System;
 using DG.Tweening;
 using UnityEngine;
 
@@ -32,6 +33,7 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     private Rigidbody2D _rb;
     private bool _isAttracted;
     private Animator[] _animators;
+    private Collider2D[] _outline;
 
     // Every machine is drawn within this distance of its center
     private const float LookRadius = 4f;
@@ -130,12 +132,50 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     #endregion
 
     /// <summary>
+    /// Gets the point of the machine that is the nearest to a place, on its real outline.
+    /// </summary>
+    public Vector2 GetEdge(Vector2 place)
+    {
+        // A machine in the player's hand is drawn between two physics steps
+        Vector2 lag = _rb.position - (Vector2)transform.position;
+        Vector2 edge = Position + (place - Position).normalized * _physicalRadius;
+        float nearest = Mathf.Infinity;
+        foreach (Collider2D part in _outline)
+        {
+            if (!part.isActiveAndEnabled) continue;
+
+            Vector2 point = part.ClosestPoint(place + lag) - lag;
+            float distance = (point - place).sqrMagnitude;
+            if (distance >= nearest) continue;
+
+            nearest = distance;
+            edge = point;
+        }
+        return edge;
+    }
+
+    /// <summary>
+    /// Gets what a color looks like on matte black with only a part of its light. The machines use it in place of transparency, which shows what is behind.
+    /// </summary>
+    protected static Color Dim(Color color, float light)
+    {
+        float part = Mathf.LinearToGammaSpace(light);
+        return new Color(color.r * part, color.g * part, color.b * part);
+    }
+
+    /// <summary>
+    /// Tells if a collider has the shape of something the player sees.
+    /// </summary>
+    protected virtual bool IsBody(Collider2D part) => !part.isTrigger;
+
+    /// <summary>
     /// Finds the components. Physics can call the machine between OnEnable and Start, so lookups belong here.
     /// </summary>
     protected virtual void Awake()
     {
         _rb = GetComponent<Rigidbody2D>();
         PhysicsCollider = GetComponent<Collider2D>();
+        _outline = Array.FindAll(GetComponentsInChildren<Collider2D>(true), IsBody);
         _captureHandler = GetComponent<BallCaptureHandler>();
         _animators = GetComponentsInChildren<Animator>(true);
     }

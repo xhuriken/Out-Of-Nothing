@@ -93,8 +93,8 @@ Shader "OutOfNothing/Laser"
                 // Tank: energy around, then the balls that turn
                 color *= smoothstep(-0.02, 0.05, tank);
                 float angle = atan2(q.y, q.x);
-                float dashes = step(frac(angle / (2 * PI) * 18 + time * 0.05), max(_Energy, 0.12) * 0.62);
-                color += lerp(float3(0.5, 0.5, 0.5), float3(1, 0.9, 0), _IsFed) * (0.85 * Stroke(r - 0.8, 0.055, pixel) * dashes);
+                float fill = lerp(0.41, 1, step(frac(0.25 - angle / (2 * PI)), _Energy)); // A tank that fills from the top, like the gauges
+                color += lerp(float3(0.5, 0.5, 0.5), float3(1, 0.9, 0), _IsFed) * (0.85 * Stroke(r - 0.8, 0.055, pixel) * fill);
                 for (int k = 0; k < 6; k++)
                 {
                     float turn = k * PI / 3 + time * 0.5;
@@ -120,7 +120,6 @@ Shader "OutOfNothing/Laser"
                 color = saturate(color);
                 float gray = 0.62 * saturate(1.4 * max(color.r, max(color.g, color.b)));
                 color = lerp(color, gray, _Ghost);
-                alpha *= lerp(1, saturate(gray * 1.6), _Ghost);
                 return fixed4(GammaToLinearSpace(color), alpha);
             }
             ENDCG

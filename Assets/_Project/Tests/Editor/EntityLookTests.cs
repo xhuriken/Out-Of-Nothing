@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -26,7 +27,7 @@ public class EntityLookTests : BallPlayModeTests
             Assert.IsNotEmpty(look.GetComponentsInChildren<Renderer>(), path);
             foreach (Component part in look.GetComponentsInChildren<Component>(true))
             {
-                bool isLook = part is Transform or Renderer or MeshFilter or SortingGroup or Shapes.ShapeRenderer or EntityLook or RainbowColorCycle
+                bool isLook = part is Transform or Renderer or MeshFilter or SortingGroup or Shapes.ShapeRenderer or EntityLook or RainbowColorCycle or BeatGauge
                     or Canvas or CanvasRenderer or TMPro.TMP_Text;
                 Assert.IsTrue(isLook, path + " keeps a " + part.GetType().Name);
             }
@@ -46,9 +47,43 @@ public class EntityLookTests : BallPlayModeTests
             look.Fit(60f, 0, 10);
 
             Bounds bounds = new Bounds(slot.position, Vector3.zero);
-            foreach (Shapes.ShapeRenderer shape in look.GetComponentsInChildren<Shapes.ShapeRenderer>()) bounds.Encapsulate(shape.GetWorldBounds());
+            Shapes.ShapeRenderer[] shapes = look.GetComponentsInChildren<Shapes.ShapeRenderer>();
+            foreach (Shapes.ShapeRenderer shape in shapes) bounds.Encapsulate(shape.GetWorldBounds());
+
+            // A shader draws the whole body
+            if (shapes.Length == 0) bounds.Encapsulate(look.GetComponentsInChildren<MeshRenderer>().Where(part => part.enabled && part.name != "Ground").Select(part => part.bounds).Aggregate((all, part) => { all.Encapsulate(part); return all; }));
             Assert.AreEqual(1.2f, Mathf.Max(bounds.size.x, bounds.size.y), 0.01f, prefab.name);
             Assert.AreEqual(0f, Vector2.Distance(slot.position, bounds.center), 0.01f, prefab.name);
+        }
+    }
+
+    /// <summary>
+    /// A transparent color shows what is behind, and two parts that overlap show it twice.
+    /// </summary>
+    [Test]
+    public void Machines_HaveOpaqueColors()
+    {
+        foreach (GameObject prefab in GetShownPrefabs().Where(prefab => prefab.TryGetComponent(out MachineEntity _)))
+        {
+            // What is switched off is an effect, which has to fade
+            foreach (Shapes.ShapeRenderer shape in prefab.GetComponentsInChildren<Shapes.ShapeRenderer>()) Assert.AreEqual(1f, shape.Color.a, $"{prefab.name}: {shape.name}");
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator Birth_EndsOnTheLookAtRest()
+    {
+        yield return null;
+        foreach (string prefab in new[] { "Balls/RedBall", "Machines/BlackHole", "Machines/Shop", "Machines/PressMachine" })
+        {
+            EntityLook born = EntityLook.Create(Load(prefab), null);
+            born.Appear(0.05f);
+            float end = Time.unscaledTime + 0.2f;
+            while (Time.unscaledTime < end) yield return null;
+
+            EntityLook rest = EntityLook.Create(Load(prefab), null);
+            AssertSame(rest.GetComponentsInChildren<Transform>(), born.GetComponentsInChildren<Transform>(), part => part.localScale, prefab);
+            AssertSame(rest.GetComponentsInChildren<Shapes.Disc>(), born.GetComponentsInChildren<Shapes.Disc>(), disc => new Vector3(disc.Radius, disc.Thickness), prefab);
         }
     }
 
@@ -86,6 +121,12 @@ public class EntityLookTests : BallPlayModeTests
         }
     }
 
+    private static void AssertSame<T>(T[] expected, T[] actual, System.Func<T, Vector3> read, string message)
+    {
+        Assert.AreEqual(expected.Length, actual.Length, message);
+        for (int i = 0; i < expected.Length; i++) Assert.AreEqual(0f, Vector3.Distance(read(expected[i]), read(actual[i])), 0.001f, $"{message}: {expected[i]}");
+    }
+
     private static float GetRadius(Renderer glow)
     {
         MaterialPropertyBlock block = new MaterialPropertyBlock();
@@ -101,7 +142,11 @@ public class EntityLookTests : BallPlayModeTests
     private static HashSet<GameObject> GetShownPrefabs()
     {
         HashSet<GameObject> prefabs = new HashSet<GameObject>();
-        foreach (ItemData item in LoadAll<ItemData>()) prefabs.Add(item.previewPrefab);
+        foreach (ItemData item in LoadAll<ItemData>())
+        {
+            Assert.IsTrue(item.previewPrefab == null || item.previewPrefab.transform.parent == null, $"{item.name} shows a part of its prefab");
+            prefabs.Add(item.previewPrefab);
+        }
         foreach (CraftRecipeSO recipe in LoadAll<CraftRecipeSO>()) prefabs.Add(recipe.resultPrefab);
         foreach (BallDataSO ball in LoadAll<BallDataSO>()) prefabs.Add(ball.prefab.gameObject);
         prefabs.Add(Load("Balls/FirstBall"));

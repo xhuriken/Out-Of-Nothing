@@ -54,7 +54,7 @@ public class PinballTarget : MachineEntity
     private const float FlashFading = 3f;
 
     // Light of a target that is off: it grows until it is lit
-    private const float ChargeAlpha = 0.3f;
+    private const float ChargeLight = 0.3f;
 
     private float _relightTime;
     private bool _wasLit;
@@ -224,8 +224,7 @@ public class PinballTarget : MachineEntity
         if (isLit && !_wasLit) Punch();
         _wasLit = isLit;
 
-        if (!isLit) color.a = ChargeAlpha;
-        _light.Color = color;
+        _light.Color = isLit ? color : Dim(color, ChargeLight);
         float charge = isLit ? 1f : 1f - Mathf.Clamp01((_relightTime - Time.time) / _relightDuration);
         _light.transform.localScale = Vector3.one * charge;
     }

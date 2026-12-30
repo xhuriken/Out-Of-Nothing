@@ -203,9 +203,9 @@ Shader "OutOfNothing/Fusion"
                     color += light * (Stroke(arrow, 0.055, pixel) * step(abs(across), 0.17) * (1 - isOn) * (0.6 + 0.4 * sin(time * 5 + k * 1.5)));
                 }
 
-                // Energy: dashes along the border. The gaps close as it goes up
-                float dash = step(frac((across / (SIDE * 1.1547) + 0.5) * 9), max(_Energy, 0.12) * 0.98 + 0.02);
-                color += lerp(float3(0.5, 0.5, 0.5), float3(1, 0.9, 0), _IsFed) * (0.85 * Stroke(border + 0.27, 0.065, pixel) * dash * step(abs(across), 1.36) * step(0.68, port));
+                // Energy: a tank along the border. It fills from the top, like the gauges
+                float fill = lerp(0.41, 1, step(frac(0.25 - angle / (2 * PI)), _Energy));
+                color += lerp(float3(0.5, 0.5, 0.5), float3(1, 0.9, 0), _IsFed) * (0.85 * Stroke(border + 0.27, 0.065, pixel) * fill * step(abs(across), 1.36) * step(0.68, port));
                 color += GOLD * (0.7 * Stroke(length(float2(along - 2.22, abs(across) - 1.27)) - 0.09, 0.04, pixel));
                 color = lerp(color, DARK * (1.15 + 0.55 * _Fusion), Stroke(border + 0.075, 0.15, pixel));
                 color += GOLD * (Stroke(border + 0.17, 0.025, pixel) * (0.45 + 0.55 * _Fusion));
@@ -313,7 +313,6 @@ Shader "OutOfNothing/Fusion"
                 clip(alpha - 0.002);
                 float gray = 0.62 * saturate(1.4 * max(color.r, max(color.g, color.b)));
                 color = lerp(color, gray, _Ghost);
-                alpha *= lerp(1, saturate(gray * 1.6), _Ghost);
                 return fixed4(GammaToLinearSpace(color), alpha);
             }
             ENDCG

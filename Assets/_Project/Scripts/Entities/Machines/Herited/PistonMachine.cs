@@ -122,6 +122,9 @@ public class PistonMachine : BeatMachine
         SetHeadFree(true);
     }
 
+    // The footprint also covers the empty space on both sides of the rod
+    protected override bool IsBody(Collider2D part) => part != _headFootprint && base.IsBody(part);
+
     /// <summary>
     /// While the piston is dragged, its plate does not move and the footprint pushes the balls instead of it.
     /// </summary>

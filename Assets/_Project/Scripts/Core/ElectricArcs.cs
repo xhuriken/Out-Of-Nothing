@@ -57,6 +57,9 @@ public class ElectricArcs : MonoBehaviour
 
     private const MeshUpdateFlags NoCheck = MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontValidateIndices;
 
+    // How far an arc goes under a body
+    private const float Overlap = 0.12f;
+
     // Seeds stay small, so the shader keeps its precision
     private const int SeedCount = 1024;
 
@@ -114,25 +117,23 @@ public class ElectricArcs : MonoBehaviour
     }
 
     /// <summary>
-    /// Adds the arc between two nodes.
+    /// Adds the arc between two bodies. It goes a bit under them, so it touches even a round corner: the arcs are drawn behind the bodies, which hide the rest.
     /// </summary>
-    /// <param name="from">First node: the rings of energy come from it.</param>
-    /// <param name="to">Second node.</param>
+    /// <param name="start">Edge of the first body: the rings of energy come from it.</param>
+    /// <param name="end">Edge of the second body.</param>
+    /// <param name="strength">From 0 to 1: a weak arc is transparent, then thin.</param>
     /// <param name="isActive">True if energy flows: the arc is golden and moves. Else it is gray and straight.</param>
     /// <param name="seed">Gives the arc its own path. It must be the same at each frame.</param>
     /// <param name="growth">Part of the arc that is there, from 0 to 1.</param>
     /// <param name="isBreaking">True if the arc is lost: it leaves from its middle. Else it strikes from the first node.</param>
-    public void Add(in EnergyTopology.Node from, in EnergyTopology.Node to, bool isActive, int seed, float growth, bool isBreaking)
+    public void Add(Vector2 start, Vector2 end, float strength, bool isActive, int seed, float growth, bool isBreaking)
     {
-        // The arc becomes transparent, then thin, as the nodes move away from each other
-        float strength = Mathf.Clamp01(1f - Vector2.Distance(from.Position, to.Position) / (from.LinkRadius + to.LinkRadius));
         Color color = isActive ? _activeColor : _waitingColor;
         color.a *= isActive ? strength : strength * strength;
 
-        // It goes from the edge of a node to the edge of the other one
-        Vector2 direction = (to.Position - from.Position).normalized;
-        Vector2 start = from.Position + direction * from.BodyRadius;
-        Vector2 end = to.Position - direction * to.BodyRadius;
+        Vector2 overlap = (end - start).normalized * Overlap;
+        start -= overlap;
+        end += overlap;
         float width = Mathf.Clamp01(strength / 0.2f);
 
         if (isBreaking)

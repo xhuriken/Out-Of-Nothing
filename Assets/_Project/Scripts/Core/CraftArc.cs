@@ -8,6 +8,9 @@ using DG.Tweening;
 [RequireComponent(typeof(LineRenderer))]
 public class CraftArc : MonoBehaviour
 {
+    // How far the line goes under a body
+    private const float Overlap = 0.12f;
+
     private LineRenderer _lineRenderer;
     private Component _start;
     private Component _end;
@@ -24,10 +27,9 @@ public class CraftArc : MonoBehaviour
     private bool _isDestroying = false;
     private bool _isAnchoredOnStart;
 
-    private Vector3 _lastStartPos;
-    private Vector3 _lastEndPos;
-    private float _startRadius;
-    private float _endRadius;
+    private Vector2 _startEdge;
+    private Vector2 _endEdge;
+    private bool _isOverlapping;
 
     /// <summary>
     /// Gets the ball or the machine this line segment starts from.
@@ -58,9 +60,6 @@ public class CraftArc : MonoBehaviour
         _updateFrequency = frequency;
 
         _isAnchoredOnStart = CraftingManager.Instance.DetermineAnchorOnStart(start, end);
-
-        _startRadius = GetRadius(start);
-        _endRadius = GetRadius(end);
 
         if (_lineRenderer.positionCount != segments)
         {
@@ -118,14 +117,14 @@ public class CraftArc : MonoBehaviour
     private void UpdateGeometry()
     {
         // An end that left the game stays where it was last seen
-        if (IsInGame(_start)) _lastStartPos = _start.transform.position;
-        if (IsInGame(_end)) _lastEndPos = _end.transform.position;
+        if (IsInGame(_start) && IsInGame(_end))
+        {
+            _startEdge = GetEdge(_start, _end.transform.position);
+            _endEdge = GetEdge(_end, _startEdge);
+            _isOverlapping = Vector2.Dot(_endEdge - _startEdge, _end.transform.position - _start.transform.position) <= 0f;
+        }
 
-        Vector3 pos1 = _lastStartPos;
-        Vector3 pos2 = _lastEndPos;
-
-        // Hide if the two ends overlap too much (only if not already destroying)
-        if (!_isDestroying && Vector2.Distance(pos1, pos2) < (_startRadius + _endRadius) * 0.8f)
+        if (_isOverlapping && !_isDestroying)
         {
             _lineRenderer.enabled = false;
             return;
@@ -133,12 +132,10 @@ public class CraftArc : MonoBehaviour
 
         _lineRenderer.enabled = true;
 
-        Vector3 dir = (pos2 - pos1);
-        float distance = dir.magnitude;
-        dir = distance > 0.001f ? dir.normalized : Vector3.right;
-
-        Vector3 startPos = pos1 + dir * _startRadius;
-        Vector3 endPos = pos2 - dir * _endRadius;
+        // The line is behind the bodies: it goes a bit under them, to touch even a round corner
+        Vector2 overlap = (_endEdge - _startEdge).normalized * Overlap;
+        Vector3 startPos = _startEdge - overlap;
+        Vector3 endPos = _endEdge + overlap;
 
         Vector3 currentStart;
         Vector3 currentEnd;
@@ -185,8 +182,11 @@ public class CraftArc : MonoBehaviour
     /// <summary>
     /// The line stops at the edge of what it links.
     /// </summary>
-    private static float GetRadius(Component end)
+    private static Vector2 GetEdge(Component end, Vector2 place)
     {
-        return end is MachineEntity machine ? machine.PhysicalRadius : ((BallEntity)end).Data.radius;
+        if (end is MachineEntity machine) return machine.GetEdge(place);
+
+        Vector2 center = end.transform.position;
+        return center + (place - center).normalized * ((BallEntity)end).Data.radius;
     }
 }

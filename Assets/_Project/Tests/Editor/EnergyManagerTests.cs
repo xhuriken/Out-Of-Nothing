@@ -35,6 +35,26 @@ public class EnergyManagerTests
         yield return new ExitPlayMode();
     }
 
+    /// <summary>
+    /// The generator is wider than high: its body is not round for the lightning.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Lightning_LandsOnTheOutlineOfAMachine()
+    {
+        EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
+        yield return new EnterPlayMode();
+        CreateManagers();
+        MachineEntity generator = CreateMachine("GeneratorMachine", 0f);
+        yield return null;
+        Assert.That(generator.GetEdge(new Vector2(10f, 0f)).x, Is.EqualTo(1.65f).Within(0.02f));
+        Assert.That(generator.GetEdge(new Vector2(0f, 10f)).y, Is.EqualTo(1.05f).Within(0.02f));
+
+        generator.transform.rotation = Quaternion.Euler(0f, 0f, 90f);
+        Physics2D.SyncTransforms();
+        Assert.That(generator.GetEdge(new Vector2(10f, 0f)).x, Is.EqualTo(1.05f).Within(0.02f));
+        yield return new ExitPlayMode();
+    }
+
     [UnityTest]
     public IEnumerator EnergyFollowsTheLinks()
     {

@@ -17,6 +17,8 @@ public sealed class ElectricLinks
         public IEnergyNode ToOwner;
         public EnergyTopology.Node From;
         public EnergyTopology.Node To;
+        public Vector2 Start;
+        public Vector2 End;
         public bool IsActive;
         public int Seed;
         public float Growth; // 0: not there, 1: whole
@@ -94,7 +96,11 @@ public sealed class ElectricLinks
         // What the player does not see is already finished
         bool isInView = IsInView(look);
         look.Growth = isInView ? Mathf.MoveTowards(look.Growth, 1f, Time.deltaTime / _arcs.StrikeDuration) : 1f;
-        if (isInView) _arcs.Add(look.From, look.To, isActive, seed, look.Growth, false);
+        if (isInView)
+        {
+            Land(look);
+            _arcs.Add(look.Start, look.End, GetStrength(look), isActive, seed, look.Growth, false);
+        }
         if (look.Growth < 1f) IsAnimating = true;
     }
 
@@ -117,7 +123,8 @@ public sealed class ElectricLinks
                 _gone.Add(look);
                 continue;
             }
-            _arcs.Add(look.From, look.To, look.IsActive, look.Seed, look.Growth, true);
+            Land(look);
+            _arcs.Add(look.Start, look.End, GetStrength(look), look.IsActive, look.Seed, look.Growth, true);
             IsAnimating = true;
         }
 
@@ -131,6 +138,23 @@ public sealed class ElectricLinks
         }
         _gone.Clear();
         _arcs.Show();
+    }
+
+    /// <summary>
+    /// Puts the two ends on the edges of the bodies, by the shortest way. The end of a node that left the game stays where it was.
+    /// </summary>
+    private static void Land(Look look)
+    {
+        if (IsInGame(look.FromOwner)) look.Start = look.FromOwner.GetEdge(look.To.Position);
+        if (IsInGame(look.ToOwner)) look.End = look.ToOwner.GetEdge(look.Start);
+    }
+
+    /// <summary>
+    /// Gets how strong a link is: 0 when its nodes are too far, 1 when they touch.
+    /// </summary>
+    private static float GetStrength(Look look)
+    {
+        return Mathf.Clamp01(1f - Vector2.Distance(look.From.Position, look.To.Position) / (look.From.LinkRadius + look.To.LinkRadius));
     }
 
     private static bool IsInView(Look look) => CameraController.IsInView(look.From.Position, look.From.LinkRadius + look.To.LinkRadius);

@@ -62,7 +62,7 @@ public class PinballCore : MachineEntity, IEnergyConsumer
     [SerializeField]
     [Tooltip("Arc that closes until the next jackpot.")]
     private Disc _timer;
-    [SerializeField] private Disc _energyRenderer;
+    [SerializeField] private BeatGauge _gauge;
     [SerializeField]
     [Tooltip("Where the machine takes its energy, on the edge of the circle.")]
     private Disc _socket;
@@ -122,8 +122,8 @@ public class PinballCore : MachineEntity, IEnergyConsumer
     private const float PlaceTolerance = 0.01f;
 
     // Visibility of the force field
-    private const float RestAlpha = 0.12f;
-    private const float PlayAlpha = 0.6f;
+    private const float RestLight = 0.12f;
+    private const float PlayLight = 0.6f;
     private const float FlashFading = 4f;
 
     // Under the targets and the core, so that the trails never hide the score
@@ -189,7 +189,6 @@ public class PinballCore : MachineEntity, IEnergyConsumer
     private readonly List<PinballTarget> _targets = new List<PinballTarget>();
     private readonly List<TrailRenderer> _trails = new List<TrailRenderer>();
     private readonly List<Collider2D> _ballsInField = new List<Collider2D>();
-    private Color _gaugeColor;
     private int _colorIndex;
     private float _flash;
     private float _jackpotTime;
@@ -203,6 +202,7 @@ public class PinballCore : MachineEntity, IEnergyConsumer
     /// </summary>
     Vector2 IEnergyNode.Position => _socket.transform.position;
     float IEnergyNode.PhysicalRadius => _socket.Radius;
+    Vector2 IEnergyNode.GetEdge(Vector2 place) => (Vector2)_socket.transform.position + (place - (Vector2)_socket.transform.position).normalized * _socket.Radius;
 
     public float BallLifetime => _ballLifetime;
     public float FieldRadius => _fieldRadius;
@@ -325,7 +325,6 @@ public class PinballCore : MachineEntity, IEnergyConsumer
     protected override void Awake()
     {
         base.Awake();
-        _gaugeColor = _energyRenderer.Color;
 
         // The exit is on the right
         Vector3 socketPosition = Vector3.left * _fieldRadius;
@@ -825,8 +824,7 @@ public class PinballCore : MachineEntity, IEnergyConsumer
 
         Color color = Color;
         _border.Color = color;
-        color.a = Mathf.Lerp(isPlaying || IsBeingDragged ? PlayAlpha : RestAlpha, 1f, _flash);
-        _field.Color = color;
+        _field.Color = Dim(color, Mathf.Lerp(isPlaying || IsBeingDragged ? PlayLight : RestLight, 1f, _flash));
         _field.Radius = _fieldRadius;
 
         // The arc starts at the top and turns clockwise
@@ -835,10 +833,7 @@ public class PinballCore : MachineEntity, IEnergyConsumer
         _timer.AngRadiansStart = Mathf.PI * (0.5f - 2f * progress);
         _timer.AngRadiansEnd = Mathf.PI * 0.5f;
 
-        _energyRenderer.DashSpacing = 1f - Mathf.Clamp01(ShownEnergy / _maxStorage);
-        bool isPowered = LastTransfer > EnergyNetwork.Tolerance || CurrentEnergy >= MaxStorage - 0.001f;
-        Color energyColor = isPowered ? _gaugeColor : Color.gray;
-        _energyRenderer.Color = energyColor;
+        Color energyColor = IsPowered ? _gauge.Color : Color.gray;
         _socket.Color = energyColor;
         _cable.Color = energyColor;
 

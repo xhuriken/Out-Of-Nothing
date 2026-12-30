@@ -13,6 +13,48 @@
 
 
 
+## [2026-12-30] - Nouvelle UI : poussière noire, journal complet, réglages
+**Date** : 2026-12-30
+
+### 1. Fond des menus (`UIPowder.shader`, `PowderGraphic`, `MenuPanel`)
+- Une masse noire, pleine sous le texte, qui se défait en grains de toutes les tailles : vers la droite pour la colonne, vers le bas et vers le haut pour le journal.
+- À l'ouverture, les petits grains apparaissent devant, chacun grossit sur place et ils se rejoignent : le noir gagne du terrain. À la fermeture il recule. La caméra tremble un peu.
+- Les textes ont leur propre canvas, au-dessus de toutes les poussières, et ne se dessinent que sur elles (stencil, matériau `UIText`) : ils apparaissent et partent avec les grains. Le shader `MenuTex` est retiré.
+
+### 2. Menu (`MenuController`, `MenuTitle`, `MenuBall`)
+- Échap ouvre le menu, Tab ouvre le journal. Les deux referment.
+- Le titre tient sur deux lignes et arrive lettre par lettre. Une lettre se décale et penche un peu quand la souris touche sa place, sans toucher les autres, et revient dès que la souris la quitte.
+- La balle du titre est une vraie RedBall : trois clics la dédoublent et sa jumelle part dans la zone.
+- Les quatre boutons arrivent l'un après l'autre.
+
+### 3. Journal (`JournalManager`, `JournalViewer`, `JournalSwitch`)
+- Toutes les boules et toutes les machines du jeu. Les chiffres et les recettes viennent du jeu : `craftRecipe` disparaît d'`ItemData`.
+- Un seul visualiseur pour tout : une petite zone ronde, vue à travers un trou de la poussière, avec le même sol, les mêmes murs et les mêmes lignes que la vraie (`OutsideZone.shader` dessine aussi des copies avec `_CopySize`). Avec une recette on voit le craft, sinon l'objet seul. Les boules se déplacent à la souris et ne sortent pas des murs. Pour une grosse machine tout rapetisse ensemble.
+- Chaque chose arrive avec sa vraie naissance, en rapide (`EntityLook.Appear`) : une boule s'ouvre comme une cellule, le trou noir sort d'une fissure, le shop jaillit. Une machine s'allume : un trait, puis il s'ouvre.
+- Il s'ouvre et se ferme tout seul, en grossissant, sans suivre la poussière. D'un objet à l'autre il reste ouvert : seules la machine et les boules changent, et une boule commune aux deux recettes reste.
+- `EntityLook` sait aussi mesurer et passer en fantôme les machines dessinées par un seul shader (Défibrillateur, Fusion, Laser).
+- Le curseur entre boules et machines se transforme de l'une à l'autre.
+
+### 4. Réglages (`GameSettings`, `PictureSettings`)
+- Écran, résolution, images par seconde, luminosité, lueur, tremblement, vitesse du zoom, taille du curseur, sauvegarde automatique. Musique et effets gardent leur valeur en attendant FMOD.
+- La valeur par défaut d'un curseur est au milieu, qui l'aimante un peu : à gauche on coupe, à droite on booste. Un double-clic remet ce curseur par défaut, un bouton les remet tous.
+
+### 5. Lueur (`Glow.shader`, `GlowResources`)
+- Le bloom de Post Processing garde ses réglages, mais une nouvelle règle choisit ce qui brille : chaque teinte donne la même quantité de lumière. Avant, le blanc et le jaune inondaient l'écran, et une couleur un peu moins vive, comme le marron, ne brillait presque pas.
+- Le blanc et le gris brillent peu : les textes et les cadres se lisent, ils n'éclairent pas. Au-dessus de 1 (Soleil, flashs, chocs) la lueur suit la force de la couleur.
+- `PictureSettings` donne ces ressources à la caméra au lancement. Rien à régler par couleur ni par prefab : une nouvelle machine suit la règle toute seule.
+
+### 6. Machines : couleurs opaques et éclairs au bord
+- Une machine n'a plus de couleur transparente au repos : le corps est noir mat opaque et une couleur faible est une couleur plus sombre (`MachineEntity.Dim`). La transparence ne sert plus qu'à ce qui disparaît. Un test le vérifie sur toutes les machines.
+- Le fantôme d'un craft est la même machine sans ses couleurs, opaque : deux parties superposées ne se voient plus l'une à travers l'autre.
+- Les éclairs s'arrêtent au vrai contour (`IEnergyNode.GetEdge`, le point le plus proche des colliders) et non à un cercle. Ils passent derrière les machines et un peu sous leur bord, donc ils touchent aussi un coin arrondi. La portée des liens ne change pas.
+- Plus d'énergie en pointillés : le Pinball Core a la même jauge que les autres (`BeatGauge`). Le Laser, la Fusion et le Défibrillateur ont dans leur shader un réservoir qui se remplit depuis le haut.
+
+### 7. À savoir
+- La scène `UI Test 1` utilisait les anciens scripts et ne marche plus.
+
+---
+
 ## [2026-12-30] - Le temps, la perle verte et les Bumpers de couleur
 **Date** : 2026-12-30
 

@@ -69,8 +69,7 @@ public class AcceleratorMachine : GridMachine
     private const float MotorRadius = 0.05f;
     private const float MotorSpin = 240f;
 
-    private const float RailAlpha = 0.25f;
-    private const float TrailAlpha = 0.55f;
+    private const float TrailLight = 0.55f;
     private const float TrailTime = 0.08f;
     private const float MaxTrailAngle = 170f;
     private const float CrashWave = 1.4f;
@@ -299,7 +298,7 @@ public class AcceleratorMachine : GridMachine
     {
         bool hasMotor = HasMotor;
         float left = 1f - (float)MotorUses / _motorLifetime;
-        _motorGauge.Color = hasMotor ? _greenBallData.color : new Color(0.5f, 0.5f, 0.5f, 0.5f);
+        _motorGauge.Color = hasMotor ? _greenBallData.color : Dim(Color.gray, 0.5f);
         ShowArc(_motorGauge, 90f - 360f * (hasMotor ? left : 1f), 90f);
 
         ShowAcceleration();
@@ -313,9 +312,7 @@ public class AcceleratorMachine : GridMachine
     private void ShowAcceleration()
     {
         float heat = ArmProgress * ArmProgress;
-        Color rail = Color.Lerp(_railColor, Color.white, heat);
-        rail.a = Mathf.Lerp(RailAlpha, 1f, heat);
-        _rail.Color = rail;
+        _rail.Color = Color.Lerp(_railColor, Color.white, heat);
 
         _redTrail.gameObject.SetActive(IsArmed);
         _partnerTrail.gameObject.SetActive(IsArmed);
@@ -405,8 +402,7 @@ public class AcceleratorMachine : GridMachine
 
     private void ShowTrail(Disc trail, Color color, float side, float length)
     {
-        color.a = TrailAlpha;
-        trail.Color = color;
+        trail.Color = Dim(color, TrailLight);
 
         // A ball from the top turns clockwise: its trail is on the other way
         float head = GetRingAngle(side);
