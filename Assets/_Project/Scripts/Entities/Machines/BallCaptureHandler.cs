@@ -63,7 +63,7 @@ public class BallCaptureHandler : MonoBehaviour
     /// Attempts to capture a ball. Locks its physics and tweens its position to the target.
     /// Refuses a ball that something else already moves (craft, bumper, other machine), and any ball while this component is off.
     /// </summary>
-    public bool Capture(BallEntity ball, Vector3 targetPosition, System.Action onComplete = null)
+    public bool Capture(BallEntity ball, Vector3 targetPosition)
     {
         if (!enabled || CapturedBall != null || ball == null || ball.IsProcessing || ball.IsUnmovable) return false;
 
@@ -86,11 +86,7 @@ public class BallCaptureHandler : MonoBehaviour
         DOVirtual.Float(0f, 1f, _captureMoveDuration, progress => ball.transform.position = Vector3.LerpUnclamped(start, HoldPosition, progress))
             .SetTarget(ball.transform)
             .SetEase(_captureEase)
-            .OnComplete(() =>
-            {
-                IsCentering = false;
-                onComplete?.Invoke();
-            });
+            .OnComplete(() => IsCentering = false);
 
         return true;
     }
