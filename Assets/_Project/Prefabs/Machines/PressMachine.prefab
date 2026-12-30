@@ -141,7 +141,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 81f0724aeb4d5a84a85ef8689a78934c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PressMachine
-  _rotationMode: 2
+  _rotationMode: 1
   _freeRotationSpeed: 0.5
   _connectionRadius: 3.5
   _physicalRadius: 1.5

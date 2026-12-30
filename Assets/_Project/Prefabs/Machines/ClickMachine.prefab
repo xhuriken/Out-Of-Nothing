@@ -1162,7 +1162,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2e3c47a5d95e7704ca86a899bb942de3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ClickerMachine
-  _rotationMode: 2
+  _rotationMode: 1
   _freeRotationSpeed: 2
   _connectionRadius: 3.5
   _physicalRadius: 1

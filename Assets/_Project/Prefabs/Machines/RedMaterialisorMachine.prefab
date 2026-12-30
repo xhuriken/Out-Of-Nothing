@@ -1080,7 +1080,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ccf4ecd29bd489c45a759a3f2f27a62f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RedMaterialisatorMachine
-  _rotationMode: 2
+  _rotationMode: 1
   _freeRotationSpeed: 0.5
   _connectionRadius: 3.5
   _physicalRadius: 1

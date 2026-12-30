@@ -1363,7 +1363,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fafdf74d0fbf4391a62e8081b2a9d6a8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CentrifugeMachine
-  _rotationMode: 2
+  _rotationMode: 1
   _freeRotationSpeed: 2
   _connectionRadius: 3.5
   _physicalRadius: 1.6

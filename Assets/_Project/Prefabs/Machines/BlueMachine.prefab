@@ -2626,7 +2626,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8a77a9024aac3634ab87fe4e1b204a52, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BlueOscillator
-  _rotationMode: 2
+  _rotationMode: 1
   _freeRotationSpeed: 2
   _connectionRadius: 3.5
   _physicalRadius: 1.4

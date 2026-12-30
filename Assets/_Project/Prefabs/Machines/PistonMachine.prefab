@@ -552,7 +552,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cdd6caa4ea978e440a55e8125054ae20, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PistonMachine
-  _rotationMode: 2
+  _rotationMode: 1
   _freeRotationSpeed: 0.5
   _connectionRadius: 3.5
   _physicalRadius: 1

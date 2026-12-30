@@ -248,7 +248,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a2a9576e3dcedc54ea78571be61c9f8a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MultiSelectorMachine
-  _rotationMode: 2
+  _rotationMode: 1
   _freeRotationSpeed: 2
   _connectionRadius: 3.5
   _physicalRadius: 1
