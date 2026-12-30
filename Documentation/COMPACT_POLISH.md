@@ -39,6 +39,7 @@ C'est codé et testé. Personne n'a encore jugé le résultat en jouant : commen
 **Fond et murs élastiques** (`ElasticGround`, `GroundWeight`, `ElasticGround.hlsl`)
 - `GroundWeight` se pose sur un corps lourd : la BrownBall et le trou noir. `ElasticGround`, dans `BallPoolManager`, envoie aux shaders jusqu'à seize corps et seize chocs.
 - Le fond (`TextureBackground.shadergraph`) et l'extérieur (`OutsideZone.shader`) se déforment eux-mêmes. `OutsideZone.shader` dessine aussi les murs.
+- `GroundBeam` fait passer un rayon dans le sol (Balise), seize morceaux au plus à l'écran : de petites vagues courent vers l'antenne et les lignes du relief s'éclairent.
 - Chaque choc contre un mur le fait plier, selon le poids et la vitesse de la boule. La collision ne change pas.
 
 **Caméra** (`CameraShake`, `ShockProfile`, `CameraController.Proximity`)

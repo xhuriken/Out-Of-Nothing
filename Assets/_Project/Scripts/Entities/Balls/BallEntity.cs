@@ -14,6 +14,9 @@ public class BallEntity : MonoBehaviour, IDraggable
     // Part of the shockwave that is left when the ball hits something else than the wall: it must not hide the machine
     private const float OffWallWave = 0.5f;
 
+    // A ball that stays this close to a place goes nowhere. A bit more than the circle of a green ball and the swing of a blue one
+    private const float IdleDistance = 6f;
+
     [Required]
     [SerializeField] private BallDataSO _data;
 
@@ -64,6 +67,8 @@ public class BallEntity : MonoBehaviour, IDraggable
     private BallBehavior _behavior; // Found on the prefab
     private bool _isBeingDragged;
     private float _originalMass;
+    private Vector2 _idlePlace;
+    private float _idleStart;
 
     /// <summary>
     /// A collider this ball does not collide with for a moment.
@@ -146,7 +151,17 @@ public class BallEntity : MonoBehaviour, IDraggable
     /// </summary>
     public PinballCore Pinball { get; set; }
 
+    /// <summary>
+    /// The fence that holds the ball, null outside.
+    /// </summary>
+    public PenMachine Pen { get; set; }
+
     public CircleCollider2D Collider => _collider;
+
+    /// <summary>
+    /// Time the ball has been going nowhere, in seconds. Starts again when a machine or the player takes it.
+    /// </summary>
+    public float IdleTime => Time.time - _idleStart;
 
     /// <summary>
     /// Real weight of the ball. The mass of its body is higher for a moment when it leaves a machine or splits.
@@ -174,6 +189,11 @@ public class BallEntity : MonoBehaviour, IDraggable
     public void Step(float time, float deltaTime, float maxSpeed)
     {
         EndExpiredEffects(time);
+        if (_isProcessing || _isBeingDragged || (_rb.position - _idlePlace).sqrMagnitude > IdleDistance * IdleDistance)
+        {
+            _idlePlace = _rb.position;
+            _idleStart = time;
+        }
 
         // Skip behavior execution if being dragged
         // In a pinball, the core moves the ball
@@ -238,6 +258,8 @@ public class BallEntity : MonoBehaviour, IDraggable
         _isBeingDragged = false;
         IsAttracted = false;
         Pinball = null;
+        Pen = null;
+        _idleStart = Time.time;
     }
 
     #region Interaction Relay

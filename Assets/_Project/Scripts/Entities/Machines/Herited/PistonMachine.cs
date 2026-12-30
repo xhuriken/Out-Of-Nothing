@@ -2,6 +2,7 @@ using UnityEngine;
 
 /// <summary>
 /// Machine that captures a Red ball and turns it into a Yellow ball once it has all its energy.
+/// Any other ball comes out as a BallShit.
 /// Its energy comes from the balls that hit the piston. Without a Red ball inside, a hit gives nothing.
 /// </summary>
 [RequireComponent(typeof(BallCaptureHandler))]
@@ -20,6 +21,9 @@ public class PistonMachine : MachineEntity
     /// Represents the ball who'll be instanciated when we have enough energy.
     /// </summary>
     [SerializeField] private BallDataSO _ballOut;
+    [SerializeField]
+    [Tooltip("What comes out when a ball is not the right one.")]
+    private BallDataSO _ballShitData;
     /// <summary>
     /// Represent the transform where the ballInside must be.
     /// </summary>
@@ -91,7 +95,8 @@ public class PistonMachine : MachineEntity
             // The new ball leaves by the side: the piston is above. It crosses the machine, like in the other ones
             Vector2 right = transform.right;
             Vector2 exit = Vector2.Dot(_captureHandler.EntryDirection, right) > 0f ? -right : right;
-            _captureHandler.TransformCapturedBall(_ballOut, _transformationDuration, exit, _ejectionForce, _ => _electricity.Eject(exit));
+            BallDataSO result = _captureHandler.CapturedBall.Data == _ballIn ? _ballOut : _ballShitData;
+            _captureHandler.TransformCapturedBall(result, _transformationDuration, exit, _ejectionForce, _ => _electricity.Eject(exit));
         }
     }
 
@@ -132,8 +137,17 @@ public class PistonMachine : MachineEntity
         // If the ball touch de box part
         if (partId == "Box" && collider.gameObject.TryGetComponent(out BallEntity useBall))
         {
-            if (useBall.Data == _ballIn) _captureHandler.Capture(useBall, _TargetTransformBall.position);
+            if (CanTake(useBall)) _captureHandler.Capture(useBall, _TargetTransformBall.position);
         }
+    }
+
+    /// <summary>
+    /// The brown balls give the energy, and the yellow ones come out: they never enter.
+    /// </summary>
+    private bool CanTake(BallEntity ball)
+    {
+        if (ball.Data == _ballIn) return true;
+        return ball.Data != _ballOut && !(ball.Behavior is BrownBallBehavior) && CanSpoil(ball);
     }
 
     public override void OnPartTriggerStay(string partId, Collider2D collider)

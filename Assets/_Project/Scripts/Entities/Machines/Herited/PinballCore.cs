@@ -78,6 +78,9 @@ public class PinballCore : MachineEntity, IEnergyConsumer
     // A bumper holds a ball for less than this. Any other machine keeps it, and takes it out of the game
     private const float MaxHeldTime = 0.3f;
 
+    // Time a purple ball is nowhere when it jumps. Must stay shorter than MaxHeldTime
+    private const float BlinkDuration = 0.1f;
+
     // A ball faster than this keeps its direction when it enters
     private const float MinEntrySpeed = 2f;
 
@@ -713,6 +716,24 @@ public class PinballCore : MachineEntity, IEnergyConsumer
         Shockwaves.Emit(target.transform.position, HitWave, color);
         if (target.Effect == PinballTargetEffect.Copy) Copy(player);
         else if (target.Effect == PinballTargetEffect.Time) player.EndTime = Mathf.Min(player.EndTime + _bonusLifetime, player.StartTime + _maxBallLifetime);
+        if (player.Ball.Behavior is PurpleBallBehavior purple) JumpInField(player, purple);
+    }
+
+    /// <summary>
+    /// A purple ball that wins points vanishes, and comes back anywhere in the circle, in a random direction.
+    /// </summary>
+    private void JumpInField(Player player, PurpleBallBehavior purple)
+    {
+        float innerRadius = GetInnerRadius(player.Ball);
+        purple.Teleport(player.Ball, () => transform.position + (Vector3)(GetRandomDirection() * Random.Range(_physicalRadius, innerRadius)), BlinkDuration, () =>
+        {
+            player.Velocity = GetRandomDirection() * player.Rule.speed;
+
+            // No line between the two places
+            if (player.Trail == null) return;
+            player.Trail.transform.position = player.Ball.transform.position;
+            player.Trail.Clear();
+        });
     }
 
     /// <summary>

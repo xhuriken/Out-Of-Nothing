@@ -4,12 +4,16 @@
 #define ELASTIC_GROUND_INCLUDED
 
 #define GROUND_PLACES 16
+#define GROUND_BEAMS 16
 
 float4 _WeightPlaces[GROUND_PLACES]; // xy: center of the body, zw: from the ground it leaves behind to its center
 float4 _WeightShapes[GROUND_PLACES]; // x: radius, y: how much it pulls the ground, z: width of the edge of its light, w: how dark the ground gets under that light
 float4 _WeightLights[GROUND_PLACES]; // rgb: light on the ground, a: strength
 float4 _ShockPlaces[GROUND_PLACES];  // xy: place of the impact, zw: how far the sheet is pushed there
 float _ShockRadii[GROUND_PLACES];
+float4 _BeamPlaces[GROUND_BEAMS]; // xy: start, zw: end
+float4 _BeamShapes[GROUND_BEAMS]; // x: half width (0 when not used), y: strength from 0 to 1, z: phase of the waves from 0 to 1, w: length of the beam before this part
+float4 _BeamLights[GROUND_BEAMS]; // rgb: light on the ground, a: strength
 
 // 1 in the center, 0 from the radius on, with no visible edge
 float GroundFalloff (float2 offset, float radius)
@@ -37,6 +41,18 @@ float3 GetWayOffset (float2 fromBody, float2 trail, float radius)
     return float3(fromBody + trail * back, 1 - back * saturate(length(trail) / radius));
 }
 
+// Place in a beam. x: distance from its start, y: distance from its middle line, z: 1 on that line, 0 on the sides and at both ends
+float3 GetBeamPlace (float2 world, float4 beam, float4 shape, out float2 forward)
+{
+    float2 path = beam.zw - beam.xy;
+    float size = max(length(path), 0.0001);
+    forward = path / size;
+    float2 offset = world - beam.xy;
+    float2 place = float2(dot(offset, forward), dot(offset, float2(-forward.y, forward.x)));
+    float ends = smoothstep(0, shape.w > 0 ? 0.3 : 2.5, place.x) * smoothstep(0, 0.4, size - place.x);
+    return float3(place, GroundFalloff(float2(0, place.y), shape.x) * ends * shape.y);
+}
+
 // Finds what part of the ground shows at a place. World to UV: the ground is Size units wide around the center of the world
 void BendGround_float (float3 World, float Size, out float2 UV)
 {
@@ -56,6 +72,17 @@ void BendGround_float (float3 World, float Size, out float2 UV)
         float3 way = GetWayOffset(fromBody, trail, shape.x);
         place -= trail * (0.4 * GroundFalloff(way.xy, shape.x) * way.z * way.z);
     }
+
+    // A beam makes small waves that run to its start, and pinches the ground to its middle line
+    for (int j = 0; j < GROUND_BEAMS; j++)
+    {
+        if (_BeamShapes[j].x <= 0) continue;
+
+        float2 forward;
+        float3 beam = GetBeamPlace(World.xy, _BeamPlaces[j], _BeamShapes[j], forward);
+        float wave = 0.28 * sin(6.2831853 * ((beam.x + _BeamShapes[j].w) / 3 + _BeamShapes[j].z));
+        place += (forward * wave + float2(-forward.y, forward.x) * (0.5 * beam.y)) * beam.z;
+    }
     UV = place / Size + 0.5;
 }
 
@@ -74,6 +101,19 @@ void LightGround_float (float3 World, float Hills, float3 Color, out float3 Out)
         float near = smoothstep(shape.x, shape.x - shape.z, length(way.xy) / max(sqrt(way.z), 0.01)) * way.z;
         Out *= 1 - near * shape.w;
         Out = lerp(Out, _WeightLights[i].rgb, saturate(near * relief * _WeightLights[i].a));
+    }
+
+    // A beam only lights the sides of the hills, like the lines of a map. The light runs to its start
+    float sides = smoothstep(0.24, 0.34, Hills) * (1 - smoothstep(0.34, 0.5, Hills));
+    for (int j = 0; j < GROUND_BEAMS; j++)
+    {
+        if (_BeamShapes[j].x <= 0) continue;
+
+        float2 forward;
+        float3 beam = GetBeamPlace(World.xy, _BeamPlaces[j], _BeamShapes[j], forward);
+        float pulse = 0.5 + 0.5 * sin(6.2831853 * ((beam.x + _BeamShapes[j].w) / 12 + _BeamShapes[j].z));
+        float light = (sides + 0.05 * relief) * lerp(0.15, 1, pulse * pulse);
+        Out = lerp(Out, _BeamLights[j].rgb, saturate(light * beam.z * _BeamLights[j].a));
     }
 }
 

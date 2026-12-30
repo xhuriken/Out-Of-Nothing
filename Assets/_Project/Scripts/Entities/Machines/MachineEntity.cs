@@ -37,6 +37,9 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     // Every machine is drawn within this distance of its center
     private const float LookRadius = 4f;
 
+    // A slower yellow ball next to the machine is a cable
+    private const float MinCableSpeed = 1.5f;
+
     // Holds the ball that is inside the machine. Null for a machine that never takes one
     protected BallCaptureHandler _captureHandler;
 
@@ -181,6 +184,29 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     public virtual void OnPartTriggerEnter(string partId, Collider2D collider) { }
     public virtual void OnPartTriggerStay(string partId, Collider2D collider) { }
     #endregion
+
+    /// <summary>
+    /// Tells if a machine takes a ball that is not one of its ingredients. It comes out as a BallShit.
+    /// A machine never takes what it makes: that is for the machine to check.
+    /// </summary>
+    protected bool CanSpoil(BallEntity ball)
+    {
+        BallBehavior behavior = ball.Behavior;
+        if (ball.IsUnmovable || behavior is FirstBallBehavior || behavior is BlackBallBehavior || behavior is BallShitBehavior) return false;
+        if (behavior is OrangeBallBehavior orange && orange.IsJackpot) return false;
+
+        // At rest, a yellow ball is a cable
+        return !(behavior is YellowBallBehavior) || IsThrown(ball, MinCableSpeed);
+    }
+
+    /// <summary>
+    /// Tells if a ball goes to the center of the machine.
+    /// </summary>
+    protected bool IsThrown(BallEntity ball, float minSpeed)
+    {
+        Vector2 toCenter = (Vector2)transform.position - ball.Passport.TruePosition;
+        return Vector2.Dot(ball.Passport.TrueVelocity, toCenter.normalized) >= minSpeed;
+    }
 
     /// <summary>
     /// Stops what the machine does to its ball and lets it go.

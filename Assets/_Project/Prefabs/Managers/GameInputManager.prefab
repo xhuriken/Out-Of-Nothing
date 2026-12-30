@@ -454,6 +454,24 @@ MonoBehaviour:
     icon: {fileID: 8102840107874242056, guid: 46b5830a4b5244ca85426de08ff79963, type: 3}
     iconScale: 0
     isMachine: 0
+  - name: Purple ball
+    ball: {fileID: 11400000, guid: 0421b8b06b6f4673ac5360ef3bb08532, type: 2}
+    prefab: {fileID: 0}
+    icon: {fileID: 8102840107874242056, guid: 50435eaeaf3f487b8d51b4cfa4378594, type: 3}
+    iconScale: 0
+    isMachine: 0
+  - name: Black ball
+    ball: {fileID: 11400000, guid: 76f6322c132b4b84a94d4a6e501880f2, type: 2}
+    prefab: {fileID: 0}
+    icon: {fileID: 8102840107874242056, guid: 9663d39d9d7c403188552c9b863c8e47, type: 3}
+    iconScale: 0
+    isMachine: 0
+  - name: BallShit
+    ball: {fileID: 11400000, guid: a767d7307313452ea8965f42905dbad9, type: 2}
+    prefab: {fileID: 0}
+    icon: {fileID: 8102840107874242056, guid: af7300be604a44f6a28fe4aa52f9b770, type: 3}
+    iconScale: 0
+    isMachine: 0
   - name: Brown ball
     ball: {fileID: 11400000, guid: d7cdc62acaecd73468aaebc623cf8888, type: 2}
     prefab: {fileID: 0}
@@ -524,6 +542,30 @@ MonoBehaviour:
     ball: {fileID: 0}
     prefab: {fileID: 5471821104077837392, guid: ff09b48b71ed40f6a2dfd0c62a89e52c, type: 3}
     icon: {fileID: 2303698143195071696, guid: fcc7f81e05ff4e79944414977bc4a4f1, type: 3}
+    iconScale: 0
+    isMachine: 1
+  - name: Beacon
+    ball: {fileID: 0}
+    prefab: {fileID: 5471821104077837392, guid: 5007d6b879594ce384d91f218a1f0960, type: 3}
+    icon: {fileID: 2303698143195071696, guid: 0086598e05bc45df837f3398604182b6, type: 3}
+    iconScale: 0
+    isMachine: 1
+  - name: Mirror
+    ball: {fileID: 0}
+    prefab: {fileID: 5471821104077837392, guid: 7676f689107243a7a55fdbc857834eda, type: 3}
+    icon: {fileID: 2303698143195071696, guid: f8f9c59c56324d9ca51f54a08e525ea1, type: 3}
+    iconScale: 0
+    isMachine: 1
+  - name: Pen
+    ball: {fileID: 0}
+    prefab: {fileID: 5471821104077837392, guid: 260c2f26abc848888754e44528767198, type: 3}
+    icon: {fileID: 2303698143195071696, guid: dc631f78cedc4ce2a6c0ab523f1959ac, type: 3}
+    iconScale: 0
+    isMachine: 1
+  - name: Defibrillator
+    ball: {fileID: 0}
+    prefab: {fileID: 5471821104077837392, guid: b6f4db53e203419183fb0f84a4dfe6ff, type: 3}
+    icon: {fileID: 2303698143195071696, guid: 3e015f5f9c4a4b45aa9389ac92fb59cf, type: 3}
     iconScale: 0
     isMachine: 1
   - name: Multi selector

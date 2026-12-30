@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a7222241c763c8b4683da70fe5681bc3, type: 3}
+  m_Name: BlackBall
+  m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  itemName: Black Ball
+  description: 'It moves alone and eats the balls left far from the machines. In the black
+    hole, it gives the points of everything it ate. '
+  previewPrefab: {fileID: 8102840107874242056, guid: 9663d39d9d7c403188552c9b863c8e47, type: 3}
+  isUnlocked: 1
+  type: 0
+  craftRecipe: []

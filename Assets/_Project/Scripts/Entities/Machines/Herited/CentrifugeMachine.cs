@@ -5,6 +5,7 @@ using UnityEngine;
 /// <summary>
 /// Machine that takes a blue ball and a yellow ball, spins them until they merge, and ejects a green ball.
 /// The first ball waits inside, turning slowly. The green ball always leaves on the side of the arrow.
+/// Any other ball takes a free place and spoils the mix: a BallShit comes out instead.
 /// </summary>
 public class CentrifugeMachine : MachineEntity, IEnergyConsumer
 {
@@ -12,6 +13,9 @@ public class CentrifugeMachine : MachineEntity, IEnergyConsumer
     [SerializeField] private BallDataSO _blueBallData;
     [SerializeField] private BallDataSO _yellowBallData;
     [SerializeField] private BallDataSO _greenBallData;
+    [SerializeField]
+    [Tooltip("What comes out when a ball is not the right one.")]
+    private BallDataSO _ballShitData;
 
     [Header("Holders")]
     [SerializeField] private BallCaptureHandler _blueHolder;
@@ -63,7 +67,10 @@ public class CentrifugeMachine : MachineEntity, IEnergyConsumer
     private float _fusionProgress;
     private float _fusionSpeed;
 
-    // The green ball on its way out. The blue holder keeps it until it leaves
+    // What the two balls inside give
+    private BallDataSO _result;
+
+    // The new ball on its way out. The blue holder keeps it until it leaves
     private BallEntity _output;
 
     private bool IsEjecting => _output != null && _blueHolder.CapturedBall == _output;
@@ -77,6 +84,7 @@ public class CentrifugeMachine : MachineEntity, IEnergyConsumer
         base.Awake();
         _captureHandler = _blueHolder;
         _gaugeColor = _energyRenderer.Color;
+        _result = _greenBallData;
     }
 
     /// <summary>
@@ -97,9 +105,9 @@ public class CentrifugeMachine : MachineEntity, IEnergyConsumer
     {
         StopFusion();
 
-        // The yellow ball is a cable again
-        BallEntity yellow = _yellowHolder.CapturedBall;
-        if (yellow != null) EnergyManager.Instance?.RegisterNode((YellowBallBehavior)yellow.Behavior);
+        // A yellow ball is a cable again
+        BallEntity ball = _yellowHolder.CapturedBall;
+        if (ball != null && ball.Behavior is YellowBallBehavior yellow) EnergyManager.Instance?.RegisterNode(yellow);
         _yellowHolder.ReleaseCapturedBall();
         base.ReleaseCapturedBall();
     }
@@ -126,6 +134,11 @@ public class CentrifugeMachine : MachineEntity, IEnergyConsumer
         {
             // Inside the machine, the ball is an ingredient: it stops being a cable
             EnergyManager.Instance?.UnregisterNode((YellowBallBehavior)ball.Behavior);
+        }
+        else if (ball.Data != _yellowBallData && ball.Data != _greenBallData && CanSpoil(ball))
+        {
+            if (_blueHolder.CapturedBall == null) _blueHolder.Capture(ball, GetSlotPosition(BlueSlot));
+            else if (_yellowHolder.CapturedBall == null) _yellowHolder.Capture(ball, GetSlotPosition(YellowSlot));
         }
     }
 
@@ -159,6 +172,8 @@ public class CentrifugeMachine : MachineEntity, IEnergyConsumer
         // The energy is paid: the need to fill the machine again must not slow this fusion down
         _fusionSpeed = Mathf.Max(NetworkEfficiency, MinEfficiency) / _fusionDuration;
         CurrentEnergy = Mathf.Max(0f, CurrentEnergy - _consumptionPerAction);
+        bool isRight = _blueHolder.CapturedBall.Data == _blueBallData && _yellowHolder.CapturedBall.Data == _yellowBallData;
+        _result = isRight ? _greenBallData : _ballShitData;
         _isFusing = true;
         _fusionProgress = 0f;
     }
@@ -195,17 +210,17 @@ public class CentrifugeMachine : MachineEntity, IEnergyConsumer
     }
 
     /// <summary>
-    /// Mixes the color of a ball with green. The pool gives the ball its own color back.
+    /// Mixes the color of a ball with the one of the result. The pool gives the ball its own color back.
     /// </summary>
     private void Tint(BallEntity ball, float amount)
     {
-        Color color = Color.Lerp(ball.Data.color, _greenBallData.color, amount);
+        Color color = Color.Lerp(ball.Data.color, _result.color, amount);
         ball.Renderer.ColorInner = color * 0.7f;
         ball.Renderer.ColorOuter = color;
     }
 
     /// <summary>
-    /// Replaces the two balls by a green one, which grows in the center and leaves on the side of the arrow.
+    /// Replaces the two balls by a new one, which grows in the center and leaves on the side of the arrow.
     /// </summary>
     private void Merge()
     {
@@ -215,13 +230,13 @@ public class CentrifugeMachine : MachineEntity, IEnergyConsumer
         BallPoolManager.Instance.ReleaseBall(_blueHolder.CapturedBall);
         BallPoolManager.Instance.ReleaseBall(_yellowHolder.CapturedBall);
 
-        BallEntity green = BallPoolManager.Instance.SpawnBall(_greenBallData, transform.position);
-        if (green == null) return;
+        BallEntity output = BallPoolManager.Instance.SpawnBall(_result, transform.position);
+        if (output == null) return;
 
-        _output = green;
-        _blueHolder.Capture(green, transform.position);
-        green.transform.localScale = Vector3.zero;
-        green.transform.DOScale(Vector3.one, GrowDuration).SetEase(Ease.OutBack).SetTarget(green).OnComplete(() =>
+        _output = output;
+        _blueHolder.Capture(output, transform.position);
+        output.transform.localScale = Vector3.zero;
+        output.transform.DOScale(Vector3.one, GrowDuration).SetEase(Ease.OutBack).SetTarget(output).OnComplete(() =>
         {
             _blueHolder.EntryDirection = -transform.right;
             _blueHolder.EjectCapturedBall(_ejectionForce);

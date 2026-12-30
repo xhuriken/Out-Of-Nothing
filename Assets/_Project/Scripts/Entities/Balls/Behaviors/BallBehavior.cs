@@ -44,6 +44,12 @@ public abstract class BallBehavior : MonoBehaviour
     public virtual void OnBallCollisionEnter(BallEntity ball, Collision2D collision) { }
 
     /// <summary>
+    /// Triggered when the fence of a pen sends the ball back.
+    /// </summary>
+    /// <param name="inward">Direction from the fence to the inside.</param>
+    public virtual void OnFenceImpact(BallEntity ball, Vector2 inward) { }
+
+    /// <summary>
     /// Speed of the ball after it hits a wall of the zone. By default the wall decides.
     /// </summary>
     /// <param name="impactSpeed">Speed of the ball before the impact.</param>
@@ -65,6 +71,11 @@ public abstract class BallBehavior : MonoBehaviour
     /// Triggered when a machine throws the ball.
     /// </summary>
     public virtual void OnThrown(BallEntity ball) { }
+
+    /// <summary>
+    /// Triggered when a purple ball took this ball with it, once it is in its new place.
+    /// </summary>
+    public virtual void OnTeleported(BallEntity ball) { }
 
     /// <summary>
     /// Triggered when the ball starts to play in a pinball. The core moves it from there.

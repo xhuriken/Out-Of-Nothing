@@ -118,6 +118,7 @@ This document provides a comprehensive technical audit of the "Out-Of-Nothing" p
 | :--- | :--- |
 | **Purpose** | Crushes three red balls into a brown ball. |
 | **Logic & Algorithms** | Each red ball that enters by one of the four sides goes back to the pool and adds one to `StoredBalls`, which is saved. The jaws close by one notch. With three balls and 20 energy, the jaws slam: a brown ball leaves by the side that faces its nearest wall (`_exitArrow` shows it), and a shockwave pushes the free balls around, except the yellow ones. The machine cannot be dragged while it slams. |
+| **Mix** | `MachineEntity.CanSpoil()` tells which wrong balls enter, in every machine that makes balls. Here one sets `IsSpoiled` (saved): the press gives `_ballShitData` instead of a brown ball. |
 | **Exposed Members** | `_ballsPerCrush`, `_ejectionForce`, `_inputTransferSpeed`, `_consumptionPerAction`, `_shockwaveRadius`, `_shockwaveForce`, `_jawNotch`, `_jawCrush`. |
 | **Dependencies** | `IEnergyConsumer`, `BallCaptureHandler`, `BallPoolManager`, `Shapes`, `DOTween`. |
 | **Debug Logs** | N/A |
@@ -131,11 +132,56 @@ This document provides a comprehensive technical audit of the "Out-Of-Nothing" p
 | **Dependencies** | `MachineEntity`, `PowerTickManager`, `Shapes.IDashable`. |
 | **Debug Logs** | N/A |
 
+#### **BlackBallBehavior.cs**
+| Feature | Details |
+| :--- | :--- |
+| **Purpose** | A ball that moves by itself and eats the balls left alone. |
+| **Logic & Algorithms** | Each half second, `Search()` picks the nearest ball of `BallSystem.Balls` that is edible, useless (far from every machine, or stuck next to one for `_stuckDuration`) and closer to it than to the other black balls. `FindBait()` comes first: a useless `BallShit` attracts it from anywhere. It keeps its prey until it eats it or stops getting closer. It turns around the balls that it cannot eat (`_ballsInTheWay`). A bigger black ball eats a smaller one that it meets. `AvoidObstacles()` turns it around the machines, the shop and the black hole. `EatenPoints` sets its size, its stage and what the black hole pays. From `_ragePoints`, `IsRaging`: `SearchMachine()` and `Attack()` make it eat the nearest machine, and `BallCaptureHandler` and `BumperMachine` do nothing to it. `GrabBalls()` holds up to `MaxMeals` balls at once, and one `BlackBallMeal` moves each prey to its mouth. `Starve()` counts the time without food while it is trapped, and `Die()` leaves a BallShit. `BlackBallLook` sends the stage to `BlackBall.shader`, which draws the whole ball on one quad: waves, tentacles, veins and eyes. |
+| **Exposed Members** | `_speed`, `_calmSpeed`, `_acceleration`, `_stunDuration`, `_baitSpeed`, `_factoryDistance`, `_stuckDuration`, `_growth`, `_maxSize`, `_ragePoints`, `_warningPoints`, `_rageSpeed`, `_mealDuration`, `_maxMeals`, `_machineMealDuration`, `_digestionDuration`, `_maxHoldDuration`, `_starvationDuration`. |
+| **Dependencies** | `BlackBallLook`, `BallSystem`, `EnergyNetwork`, `GroundWeight`, `BlackHole`, `Shop`. |
+| **Debug Logs** | N/A |
+
+#### **DefibrillatorMachine.cs** (Consumer)
+| Feature | Details |
+| :--- | :--- |
+| **Purpose** | Turns a BallShit and six balls of different colors into a black ball. |
+| **Logic & Algorithms** | One `BallCaptureHandler` for the body and one for each soul. `IsAtEntry()` only lets a color in by its own side. `OnTickExecuted()` gives `_shockCount` shocks, one for each `_consumptionPerAction`, and `StopHeart()` starts again after `_flatlineDelay` without energy. `Fuse()` then carries the souls to the center, and `GiveBirth()` replaces everything by the black ball. |
+| **Exposed Members** | `_shockCount`, `_shockInterval`, `_flatlineDelay`, `_fusionDuration`, `_birthDuration`, `_ejectionForce`, `_sleepDuration`, `_inputTransferSpeed`, `_consumptionPerAction`. |
+| **Dependencies** | `BallCaptureHandler`, `BlackBallBehavior`, `Defibrillator.shader`, `ElectricBursts`, `Shockwaves`. |
+| **Debug Logs** | N/A |
+
+#### **MirrorMachine.cs**
+| Feature | Details |
+| :--- | :--- |
+| **Purpose** | Bends the beams of the beacons. |
+| **Logic & Algorithms** | `FindFirst()` gives the first mirror on a line. `BeaconMachine.FindPath()` follows the beam from mirror to mirror, 5 at most, and keeps its whole length. `AimSteps` makes a mirror stop when a beam goes to a Clicker or to another mirror. |
+| **Exposed Members** | `_halfLength`, `_turnStep`. |
+| **Dependencies** | `BeaconMachine`, `AimSteps`. |
+| **Debug Logs** | N/A |
+
+#### **PenMachine.cs** (Consumer)
+| Feature | Details |
+| :--- | :--- |
+| **Purpose** | An electric fence that keeps the balls inside. |
+| **Logic & Algorithms** | `TakeBalls()` finds the free balls that are inside and sets `BallEntity.Pen`. At each physics step, `Hold()` sends them back from the nearest of the eight sides and calls `BallBehavior.OnFenceImpact()`. A ball that is dragged, attracted by a black hole or teleported leaves. `CarryBalls()` moves them with the machine. `OnTickExecuted()` pays for the balls, and more for a big black ball. |
+| **Exposed Members** | `_size`, `_centerOffset`, `_bounce`, `_inputTransferSpeed`, `_upkeep`, `_upkeepPerBall`, `_upkeepPerPoint`, `_rageFactor`, `_restartEnergy`. |
+| **Dependencies** | `BallEntity`, `BlackBallBehavior`, `EnergyGauge`, `IEnergyConsumer`. |
+| **Debug Logs** | N/A |
+
+#### **BeaconMachine.cs** (Consumer)
+| Feature | Details |
+| :--- | :--- |
+| **Purpose** | Calls the purple balls that vanish in front of it, with the balls they take. |
+| **Logic & Algorithms** | `Watches(position)`: in a beam `_range` long and `_width` wide in front of the antenna. The beam is on with enough energy for one trip, off without. The machine turns by `_turnStep` and stops on the Clickers, but its core stays still. `FindCaller(position)` gives the nearest beacon with enough energy that watches a place. When its ball vanishes, `PurpleBallBehavior` asks for it, pays with `Call()`, then `Eject(ball)` throws each ball out at the back. It holds no ball, so it is never full. |
+| **Exposed Members** | `_range`, `_width`, `_turnStep`, `_purpleForce`, `_passengerForce`, `_inputTransferSpeed`, `_consumptionPerAction`. |
+| **Dependencies** | `PurpleBallBehavior`, `EnergyGauge`, `IEnergyConsumer`. |
+| **Debug Logs** | N/A |
+
 #### **AcceleratorMachine.cs** (Consumer)
 | Feature | Details |
 | :--- | :--- |
-| **Purpose** | Turns a red ball and a yellow ball into an orange one. |
-| **Logic & Algorithms** | Three `BallCaptureHandler` hold a green ball in the center, a red one and a yellow one, in any order. `OnTickExecuted` pays `_consumptionPerAction`. The red and the yellow ball turn in opposite ways on the ring until they meet in front of the arrow. The green ball is used up after `_motorLifetime` fusions (`MotorUses`, saved). |
+| **Purpose** | Turns a red ball and a yellow one into an orange ball, or a red ball and a blue one into a purple ball. |
+| **Logic & Algorithms** | Three `BallCaptureHandler` hold a green ball in the center, a red one and its partner (yellow or blue), in any order. `OnTickExecuted` pays `_consumptionPerAction`. The two balls turn in opposite ways on the ring until they meet in front of the arrow. The green ball is used up after `_motorLifetime` fusions (`MotorUses`, saved). |
 | **Exposed Members** | `_motorLifetime`, `_accelerationDuration`, `_inputTransferSpeed`, `_consumptionPerAction`, `_ejectionForce`. |
 | **Dependencies** | `BallCaptureHandler`, `IEnergyConsumer`, `EnergyManager`, `ElectricBursts`, `Shockwaves`. |
 | **Debug Logs** | N/A |

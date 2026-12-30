@@ -33,6 +33,11 @@ public class MachineSaveData
     public int storedBalls;
 
     /// <summary>
+    /// Whether a ball that is not red spoiled the mix of a Press.
+    /// </summary>
+    public bool isSpoiled;
+
+    /// <summary>
     /// The fusions already made by the green ball of an Accelerator, 0 for the others.
     /// </summary>
     public int motorUses;

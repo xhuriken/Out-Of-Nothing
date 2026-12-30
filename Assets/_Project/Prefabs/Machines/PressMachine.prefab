@@ -150,6 +150,7 @@ MonoBehaviour:
   _currentEnergy: 0
   _redBallData: {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
   _brownBallData: {fileID: 11400000, guid: d7cdc62acaecd73468aaebc623cf8888, type: 2}
+  _ballShitData: {fileID: 11400000, guid: a767d7307313452ea8965f42905dbad9, type: 2}
   _ballsPerCrush: 3
   _ejectionForce: 6
   _inputTransferSpeed: 0.5

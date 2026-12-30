@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1e5372ae69b62d84192728c830a05b0c, type: 3}
+  m_Name: BlackBallSO
+  m_EditorClassIdentifier: Assembly-CSharp::BallDataSO
+  id: BlackBall
+  clicksRequiredForDuplication: 8
+  clickCooldown: 0.1
+  color: {r: 0.34, g: 0.34, b: 0.42, a: 1}
+  radius: 0.3
+  pointValue: 0
+  prefab: {fileID: 1444184337667997241, guid: 463b5592c5744fbf9c29ce45dc6875ce, type: 3}

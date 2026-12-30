@@ -180,6 +180,14 @@ public class OrangeBallBehavior : BallBehavior
     }
 
     /// <summary>
+    /// The rocket turns back inside a pen.
+    /// </summary>
+    public override void OnFenceImpact(BallEntity ball, Vector2 inward)
+    {
+        if (_phase == Phase.Flight && Vector2.Dot(_direction, inward) < 0f) _direction = Vector2.Reflect(_direction, inward);
+    }
+
+    /// <summary>
     /// The hand of the player stops the rocket.
     /// </summary>
     public override void OnDragStart(BallEntity ball)

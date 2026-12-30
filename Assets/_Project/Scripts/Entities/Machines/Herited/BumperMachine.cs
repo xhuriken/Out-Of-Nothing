@@ -71,6 +71,7 @@ public class BumperMachine : MachineEntity
     public void Push(BallEntity ball, bool isComingBack = false)
     {
         if (ball.IsUnmovable) return;
+        if (ball.Behavior is BlackBallBehavior black && black.IsRaging) return; // Too heavy: it eats the bumper
 
         // A ball about to split or used by a craft stays on its way. Any other ball is taken over, even from the machine that ejects it.
         if (ball.IsProcessing && ball.IsDuplicating) return;
