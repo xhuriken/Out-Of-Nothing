@@ -183,12 +183,13 @@ public class BeatGauge : MonoBehaviour
     /// <summary>
     /// Finds the beat whose place is the nearest.
     /// </summary>
-    public int GetNearestBeat(Vector2 position)
+    /// <param name="except">A place that is already taken, from 1 to 4. 0 for none.</param>
+    public int GetNearestBeat(Vector2 position, int except = 0)
     {
-        int nearest = 1;
-        for (int beat = 2; beat <= PowerTickManager.BeatsPerMeasure; beat++)
+        int nearest = except == 1 ? 2 : 1;
+        for (int beat = nearest + 1; beat <= PowerTickManager.BeatsPerMeasure; beat++)
         {
-            if (Vector2.Distance(position, GetPlace(beat)) < Vector2.Distance(position, GetPlace(nearest))) nearest = beat;
+            if (beat != except && Vector2.Distance(position, GetPlace(beat)) < Vector2.Distance(position, GetPlace(nearest))) nearest = beat;
         }
         return nearest;
     }

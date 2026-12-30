@@ -95,7 +95,12 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     /// <summary>
     /// True if the machine receives energy, or needs no more of it.
     /// </summary>
-    public virtual bool IsPowered => LastTransfer > EnergyNetwork.Tolerance || CurrentEnergy >= _maxStorage - 0.001f;
+    public virtual bool IsPowered => LastTransfer > EnergyNetwork.Tolerance || CurrentEnergy >= MaxStorage - 0.001f;
+
+    /// <summary>
+    /// How many times its normal storage the machine has now.
+    /// </summary>
+    protected virtual float StorageFactor => 1f;
 
     /// <summary>
     /// True if the player can see the machine. Its gauge and its animations have nothing to do out of the screen.
@@ -120,7 +125,7 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     public float ConnectionRadius => _connectionRadius;
     public float PhysicalRadius => _physicalRadius;
     public EnergyNetwork CurrentNetwork { get; set; }
-    public float MaxStorage => _maxStorage;
+    public float MaxStorage => _maxStorage * StorageFactor;
     public float CurrentEnergy
     {
         get => _currentEnergy;
@@ -253,7 +258,7 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     protected virtual bool CanSpoil(BallEntity ball)
     {
         BallBehavior behavior = ball.Behavior;
-        if (ball.IsUnmovable || behavior is FirstBallBehavior || behavior is BlackBallBehavior || behavior is BallShitBehavior) return false;
+        if (ball.IsUnmovable || behavior is FirstBallBehavior || behavior is BlackBallBehavior || behavior is BallShitBehavior || behavior is FireBallBehavior) return false;
         if (behavior is OrangeBallBehavior orange && orange.IsJackpot) return false;
 
         // At rest, a yellow ball is a cable

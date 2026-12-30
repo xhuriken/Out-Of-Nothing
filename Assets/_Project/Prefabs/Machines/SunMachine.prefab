@@ -98,6 +98,11 @@ MonoBehaviour:
   _screenPrefab: {fileID: 7157656581612564349, guid: bd9d98c851486a2f57b5ae5b9a2588d9, type: 3}
   _pullReach: 3
   _pullStrength: 3
+  _fireBallData: {fileID: 11400000, guid: ab405dbef6c28093de7fc26b850cda49, type: 2}
+  _cookReach: 1.6
+  _cookDuration: 15
+  _maxCookings: 12
+  _flamePrefab: {fileID: 3100000000000000005, guid: cd627fd018e4a2b5f091e48da72efc6b, type: 3}
   _fusionReach: 3.5
   _pulsarPrefab: {fileID: 8771686797932470486, guid: 7044c195dfe629d19bd176245ecb2846, type: 3}
 --- !u!58 &4503401074038063980

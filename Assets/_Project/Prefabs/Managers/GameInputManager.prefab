@@ -78,6 +78,10 @@ MonoBehaviour:
     ball: {fileID: 11400000, guid: a767d7307313452ea8965f42905dbad9, type: 2}
     prefab: {fileID: 0}
     isMachine: 0
+  - name: Fire ball
+    ball: {fileID: 11400000, guid: ab405dbef6c28093de7fc26b850cda49, type: 2}
+    prefab: {fileID: 0}
+    isMachine: 0
   - name: Brown ball
     ball: {fileID: 11400000, guid: d7cdc62acaecd73468aaebc623cf8888, type: 2}
     prefab: {fileID: 0}

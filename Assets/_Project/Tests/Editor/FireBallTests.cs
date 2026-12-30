@@ -1,0 +1,149 @@
+using System.Collections;
+using System.Collections.Generic;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+/// <summary>
+/// The fire ball: a ball that stays next to a lit Sun becomes one, and it makes a machine strike twice in each measure.
+/// </summary>
+public class FireBallTests : BallPlayModeTests
+{
+    [UnityTest]
+    public IEnumerator CloseBall_BecomesAFireBall()
+    {
+        SunMachine sun = CreateSun();
+        BallEntity ball = Spawn("RedBallSO");
+        yield return Hold(ball, sun, 1f, 10f);
+        Assert.AreEqual(0, CountBalls("FireBall"), "too early");
+        yield return Hold(ball, sun, 1f, 6f);
+        Assert.AreEqual(1, CountBalls("FireBall"));
+        Assert.AreEqual(0, CountBalls("RedBall"));
+    }
+
+    [UnityTest]
+    public IEnumerator FarBall_StaysTheSame()
+    {
+        SunMachine sun = CreateSun();
+        yield return Hold(Spawn("RedBallSO"), sun, 2.5f, 17f);
+        Assert.AreEqual(0, CountBalls("FireBall"));
+        Assert.AreEqual(1, CountBalls("RedBall"));
+    }
+
+    [UnityTest]
+    public IEnumerator FireBall_DoesNotBurnOnTheSun()
+    {
+        CreateSun();
+        Spawn("FireBallSO", new Vector2(3f, 0f)).Rb.linearVelocity = Vector2.left * 5f;
+        yield return Play(3f);
+        Assert.AreEqual(1, CountBalls("FireBall"));
+    }
+
+    [UnityTest]
+    public IEnumerator Machine_StrikesTwicePerMeasure()
+    {
+        Create("Managers/Energy&Tick");
+        GridMachine machine = Create("Machines/RedMaterialisorMachine").GetComponent<GridMachine>();
+        yield return null;
+        float storage = machine.MaxStorage;
+        float speed = machine.InputTransferSpeed;
+        machine.PearlBeat = 3;
+        machine.FireBeat = 1;
+        Assert.AreEqual(2f * storage, machine.MaxStorage, 0.001f);
+        Assert.AreEqual(2f * speed, machine.InputTransferSpeed, 0.001f);
+
+        var beats = new List<int>();
+        int count = 0;
+        double end = PowerTickManager.Instance.BeatTime + 13d;
+        while (PowerTickManager.Instance.BeatTime < end)
+        {
+            machine.CurrentEnergy = machine.MaxStorage;
+            if (CountBalls("RedBall") > count)
+            {
+                count++;
+                beats.Add(PowerTickManager.GetBeatInMeasure((long)PowerTickManager.Instance.BeatTime));
+            }
+            yield return null;
+        }
+        Assert.GreaterOrEqual(beats.Count, 5);
+        for (int i = 0; i < beats.Count; i++)
+        {
+            Assert.That(beats[i], Is.EqualTo(1).Or.EqualTo(3));
+            if (i > 0) Assert.AreNotEqual(beats[i - 1], beats[i]);
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator FireAndPearl_NeverShareAPlace()
+    {
+        Create("Managers/Energy&Tick");
+        BeatMachine machine = Create("Machines/ClickMachine").GetComponent<BeatMachine>();
+        yield return null;
+
+        // Without a pearl, the machine already strikes on beat 1
+        machine.FireBeat = 1;
+        Assert.AreEqual(3, machine.FireBeat);
+        machine.PearlBeat = 3;
+        Assert.AreEqual(1, machine.FireBeat);
+        machine.PearlBeat = 0;
+        Assert.AreEqual(3, machine.FireBeat);
+    }
+
+    [UnityTest]
+    public IEnumerator Machine_TakesOneFireBall_AndOneGreen()
+    {
+        Create("Managers/Energy&Tick");
+        BeatMachine machine = Create("Machines/ClickMachine").GetComponent<BeatMachine>();
+        yield return null;
+        BallEntity fire = Spawn("FireBallSO", new Vector2(4f, 0f));
+        Assert.IsTrue(machine.CanUpgradeWith(fire));
+        machine.Upgrade(fire);
+        Assert.AreEqual(2, machine.FireBeat);
+        Assert.IsFalse(machine.CanUpgradeWith(Spawn("FireBallSO", new Vector2(4f, 0f))));
+
+        BallEntity green = Spawn("GreenBallSO", new Vector2(4f, 3f));
+        Assert.IsTrue(machine.CanUpgradeWith(green));
+        machine.Upgrade(green);
+        Assert.AreNotEqual(2, machine.PearlBeat, "this place is taken");
+        yield return Play(1f);
+    }
+
+    [UnityTest]
+    public IEnumerator Save_KeepsTheFireBall()
+    {
+        Create("Managers/Energy&Tick");
+        Create("Machines/ClickMachine").GetComponent<BeatMachine>().FireBeat = 4;
+        yield return null;
+        SaveData data = JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(WorldCapture.Capture()));
+        Assert.AreEqual(4, data.machines.Find(machine => machine.prefabName == "ClickMachine").fireBeat);
+    }
+
+    private static SunMachine CreateSun()
+    {
+        SunMachine.HasShownTitle = true;
+        Create("Managers/Energy&Tick");
+        SunMachine sun = Create("Machines/SunMachine").GetComponent<SunMachine>();
+        sun.PowerOffset = 0f;
+        sun.Heat = 60f;
+        sun.IsLit = true;
+        return sun;
+    }
+
+    /// <summary>
+    /// Holds a ball at a distance from the edge of a Sun that stays hot.
+    /// </summary>
+    private static IEnumerator Hold(BallEntity ball, SunMachine sun, float distance, float seconds)
+    {
+        float end = Time.time + seconds;
+        while (Time.time < end)
+        {
+            sun.Heat = 60f;
+            if (ball.isActiveAndEnabled)
+            {
+                ball.Rb.position = (Vector2)sun.transform.position + Vector2.right * (sun.PhysicalRadius + ball.ColliderRadius + distance);
+                ball.Rb.linearVelocity = Vector2.zero;
+            }
+            yield return null;
+        }
+    }
+}

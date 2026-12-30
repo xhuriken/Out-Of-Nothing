@@ -131,6 +131,7 @@ public static class WorldCapture
                 isLit = sun != null && sun.IsLit,
                 powerOffset = sun != null ? sun.PowerOffset : 0f,
                 pearlBeat = machine is BeatMachine player ? player.PearlBeat : 0,
+                fireBeat = machine is BeatMachine burning ? burning.FireBeat : 0,
                 filterBallId = machine is BumperMachine bumper && bumper.Filter != null ? bumper.Filter.id : string.Empty
             });
         }

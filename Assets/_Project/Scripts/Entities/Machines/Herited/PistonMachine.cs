@@ -59,6 +59,9 @@ public class PistonMachine : BeatMachine
     // The hits do not follow the music: without a pearl, the piston takes the first beat after them
     protected override bool PlaysOn(int beatInMeasure) => PearlBeat == 0 || base.PlaysOn(beatInMeasure);
 
+    // It already strikes as often as it is hit
+    protected override bool TakesFire => false;
+
     protected override void Awake()
     {
         base.Awake();

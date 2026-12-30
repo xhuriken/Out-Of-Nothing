@@ -659,7 +659,7 @@ public class Pulsar : MonoBehaviour
     {
         BallBehavior behavior = ball.Behavior;
         return !ball.IsProcessing && !ball.IsDuplicating && !ball.IsBeingDragged && !ball.IsUnmovable && !ball.IsAttracted && ball.Pinball == null
-            && !(behavior is FirstBallBehavior || behavior is BlackBallBehavior || behavior is BallShitBehavior || behavior is WhiteBallBehavior);
+            && !(behavior is FirstBallBehavior || behavior is BlackBallBehavior || behavior is BallShitBehavior || behavior is WhiteBallBehavior || behavior is FireBallBehavior);
     }
 
     /// <summary>

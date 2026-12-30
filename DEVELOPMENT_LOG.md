@@ -13,6 +13,19 @@
 
 
 
+## [2026-12-30] - Boule de feu
+**Date** : 2026-12-30
+
+- **Cuisson** (`SunMachine.Cook`) : une boule qui reste à moins de 1,6 du bord d'un Soleil allumé, sans le toucher, prend feu petit à petit et devient une boule de feu en 15 s. Deux fois plus vite si le Soleil va exploser. Loin de lui, elle refroidit. 12 boules à la fois.
+- N'importe quelle boule, sauf la First Ball, les noires et les BallShit. À la main aussi.
+- **FireBall** : elle brûle pour toujours, ne craint pas le Soleil, ne se dédouble pas et vaut 40 points.
+- **Module** (`BeatMachine.FireBeat`) : elle se pose sur une machine comme la verte, à la main ou en mode craft, et se reprend pareil. Elle ajoute une frappe par mesure, sur le temps de sa place. Une seule par machine, avec ou sans verte, jamais à la même place.
+- **Énergie** : chaque frappe paie son prix normal. La réserve et l'arrivée de courant doublent.
+- **Piston** : il n'en prend pas, il frappe déjà dès qu'il est chargé.
+- **Visuel** (`FireBall.shader`, `FireLook`) : l'anneau d'une boule, en vrai feu. Les flammes restent derrière quand elle bouge.
+- **Mode créatif, journal et sauvegarde** : ajoutée.
+- **Vérification** : `FireBallTests`, à lancer dans le Test Runner.
+
 ## [2026-12-30] - Nouvelle UI : poussière noire, journal complet, réglages
 **Date** : 2026-12-30
 

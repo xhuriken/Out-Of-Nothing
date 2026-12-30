@@ -177,6 +177,15 @@ This document provides a comprehensive technical audit of the "Out-Of-Nothing" p
 | **Dependencies** | `Quasar`. |
 | **Debug Logs** | N/A |
 
+#### **FireBallBehavior.cs**
+| Feature | Details |
+| :--- | :--- |
+| **Purpose** | The ball that a lit Sun makes out of any close ball. |
+| **Logic & Algorithms** | It never splits. `SunMachine.Cook()` makes it, `BeatMachine.FireBeat` holds it on a machine for one more strike in each measure, and `FireLook` draws it. |
+| **Exposed Members** | N/A |
+| **Dependencies** | `SunMachine`, `BeatMachine`, `BeatPearl`, `FireLook`. |
+| **Debug Logs** | N/A |
+
 #### **SunMachine.cs**
 | Feature | Details |
 | :--- | :--- |

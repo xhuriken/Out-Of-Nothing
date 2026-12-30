@@ -187,6 +187,13 @@ public class WorldRestorer
         GameObject machine = Object.Instantiate(prefab, data.position, Quaternion.Euler(0f, 0f, data.rotationZ));
         MachineEntity entity = machine.GetComponent<MachineEntity>();
 
+        // Before the energy: a fire ball makes the storage larger
+        if (entity is BeatMachine player)
+        {
+            player.PearlBeat = data.pearlBeat;
+            player.FireBeat = data.fireBeat;
+        }
+
         // The storages were larger in the old saves
         entity.CurrentEnergy = Mathf.Min(data.currentEnergy, entity.MaxStorage);
         if (machine.TryGetComponent(out PressMachine press))
@@ -196,7 +203,6 @@ public class WorldRestorer
         }
         if (machine.TryGetComponent(out AcceleratorMachine accelerator)) accelerator.MotorUses = data.motorUses;
 
-        if (entity is BeatMachine player) player.PearlBeat = data.pearlBeat;
         if (entity is BumperMachine bumper) bumper.Filter = FindBallType(data.filterBallId);
 
         BallDataSO testBall = FindBallType(data.testBallId);

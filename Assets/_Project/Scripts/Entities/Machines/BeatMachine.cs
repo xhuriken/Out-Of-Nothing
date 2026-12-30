@@ -5,6 +5,7 @@ using UnityEngine;
 /// <summary>
 /// A machine that strikes in time with the music: once per measure, as soon as it has its energy and its balls.
 /// It strikes on the first beat, or on the one its green pearl points at: the pearl moves the strike, it never makes it faster.
+/// A fire ball on another place adds one strike in each measure, at the same price: the machine stores and takes twice as much energy.
 /// The machine arms before the strike. It pays and acts exactly on the beat, where its movement is at its strongest.
 /// </summary>
 public abstract class BeatMachine : MachineEntity
@@ -17,6 +18,9 @@ public abstract class BeatMachine : MachineEntity
     [SerializeField, Range(0, PowerTickManager.BeatsPerMeasure)]
     [Tooltip("Beat chosen by the pearl. 0: no pearl, the machine strikes on the first beat.")]
     private int _pearlBeat;
+    [SerializeField, Range(0, PowerTickManager.BeatsPerMeasure)]
+    [Tooltip("Beat of the strike that the fire ball adds. 0: no fire ball.")]
+    private int _fireBeat;
 
     // The tool hits at the end of its wind-up, stays there for a moment, then comes back
     private const float SlamDuration = 0.07f;
@@ -34,7 +38,10 @@ public abstract class BeatMachine : MachineEntity
     // Part of the price that is enough. A charge takes 16 ticks: one of them that comes late must not cost a whole measure
     private const float EnergyTolerance = 0.93f;
 
-    // Distances of a green ball in the hand: the machine shows its places, then the ball is over it and takes the nearest place
+    // The strikes in a measure with a fire ball
+    private const float FireStrikes = 2f;
+
+    // Distances of a green or a fire ball in the hand: the machine shows its places, then the ball is over it and takes the nearest place
     private const float CallDistance = 4f;
     private const float DropDistance = 0.5f;
 
@@ -49,12 +56,17 @@ public abstract class BeatMachine : MachineEntity
     private long _armedTick;
     private long _struckBeat = NoBeat;
     private BeatPearl _pearl;
+    private BeatPearl _fire;
     private Rigidbody2D _body;
 
-    // Green ball in the hand of the player, near the machine. And the one selected with the machine in craft mode
+    // Green or fire ball in the hand of the player, near the machine. And the one selected with the machine in craft mode
     private BallEntity _guest;
 
     private BallEntity _upgradeBall;
+
+    // One of these two balls is there, and which one
+    private bool _isCalled;
+    private bool _isCalledByFire;
 
     /// <summary>
     /// Beat of the measure chosen by the pearl, from 1 to 4. 0 when the machine has no pearl.
@@ -67,12 +79,30 @@ public abstract class BeatMachine : MachineEntity
             if (_pearlBeat == value) return;
 
             _pearlBeat = value;
+            KeepFireApart();
             Disarm();
         }
     }
 
     /// <summary>
-    /// Beat of the measure the machine strikes on, from 1 to 4.
+    /// Beat of the strike that the fire ball adds, from 1 to 4. 0 when the machine has no fire ball.
+    /// </summary>
+    public int FireBeat
+    {
+        get => _fireBeat;
+        set
+        {
+            if (_fireBeat == value) return;
+
+            _fireBeat = value;
+            KeepFireApart();
+            CurrentEnergy = Mathf.Min(CurrentEnergy, MaxStorage);
+            Disarm();
+        }
+    }
+
+    /// <summary>
+    /// Beat of the measure the machine strikes on without its fire ball, from 1 to 4.
     /// </summary>
     public int PlayedBeat => _pearlBeat == 0 ? 1 : _pearlBeat;
 
@@ -84,12 +114,12 @@ public abstract class BeatMachine : MachineEntity
     public override float BeatsSinceStrike => _struckBeat == NoBeat ? Mathf.Infinity : (float)(PowerTickManager.Instance.BeatTime - _struckBeat);
 
     /// <summary>
-    /// Beat of the place the green ball of the player would take if it stopped here: the ball in the hand, or the one selected with the machine. 0 if there is none.
+    /// Beat of the place the green or fire ball of the player would take if it stopped here: the ball in the hand, or the one selected with the machine. 0 if there is none.
     /// </summary>
     public int TargetBeat { get; private set; }
 
     /// <summary>
-    /// True if the player must see the four places of the pearl.
+    /// True if the player looks at the pearl or at the fire ball, or brings one.
     /// </summary>
     public bool ShowsPlaces { get; private set; }
 
@@ -147,6 +177,13 @@ public abstract class BeatMachine : MachineEntity
     /// False if a green ball in the hand of the player has another use for this machine.
     /// </summary>
     protected virtual bool TakesPearlByHand => true;
+
+    /// <summary>
+    /// False if one more strike has no sense for this machine.
+    /// </summary>
+    protected virtual bool TakesFire => true;
+
+    protected override float StorageFactor => _fireBeat > 0 ? FireStrikes : 1f;
 
     protected BeatGauge Gauge => _gauge;
 
@@ -240,7 +277,7 @@ public abstract class BeatMachine : MachineEntity
     /// <summary>
     /// Tells if the machine can strike on a beat of the measure, from 1 to 4.
     /// </summary>
-    protected virtual bool PlaysOn(int beatInMeasure) => beatInMeasure == PlayedBeat;
+    protected virtual bool PlaysOn(int beatInMeasure) => beatInMeasure == PlayedBeat || beatInMeasure == _fireBeat;
 
     /// <summary>
     /// Called when the wind-up starts.
@@ -341,12 +378,59 @@ public abstract class BeatMachine : MachineEntity
         if (_guest != null && !_guest.IsBeingDragged && IsNearestFor(_guest)) TakePearl(_guest);
         SetGuest(guest);
 
-        if (guest != null) TargetBeat = IsNearestFor(guest) ? _gauge.GetNearestBeat(guest.transform.position) : 0;
-        else TargetBeat = _upgradeBall != null ? _gauge.GetNearestBeat(_upgradeBall.transform.position) : 0;
+        BallEntity comer = guest != null ? guest : _upgradeBall;
+        _isCalled = comer != null;
+        _isCalledByFire = _isCalled && IsFire(comer);
+        TargetBeat = _isCalled && (guest == null || IsNearestFor(guest)) ? _gauge.GetNearestBeat(comer.transform.position, GetTakenBeat(_isCalledByFire)) : 0;
 
-        bool isCalled = guest != null || _upgradeBall != null;
-        ShowsPlaces = ShowsMotion && (isCalled || _pearlBeat > 0 && input != null && input.IsExamining(transform.position, ExamineRadius));
-        if (_pearlBeat > 0 || ShowsPlaces) ShowPearl();
+        ShowsPlaces = ShowsMotion && (_isCalled || (_pearlBeat > 0 || _fireBeat > 0) && input != null && input.IsExamining(transform.position, ExamineRadius));
+        if (_pearlBeat > 0 || ShowsPlaces && _isCalled && !_isCalledByFire) ShowPearl(false);
+        if (_fireBeat > 0 || ShowsPlaces && _isCalledByFire) ShowPearl(true);
+    }
+
+    private static bool IsFire(BallEntity ball) => ball.Behavior is FireBallBehavior;
+
+    /// <summary>
+    /// Place of the pearl or of the fire ball, from 1 to 4. 0 when it is not there.
+    /// </summary>
+    public int GetBeat(bool isFire) => isFire ? _fireBeat : _pearlBeat;
+
+    /// <summary>
+    /// Moves the pearl or the fire ball.
+    /// </summary>
+    public void SetBeat(bool isFire, int beat)
+    {
+        if (isFire) FireBeat = beat;
+        else PearlBeat = beat;
+    }
+
+    /// <summary>
+    /// The place that the pearl or the fire ball cannot take: the machine already strikes there. 0 if there is none.
+    /// </summary>
+    public int GetTakenBeat(bool isFire) => isFire ? PlayedBeat : _fireBeat;
+
+    /// <summary>
+    /// Place that the ball of the player would take, if it is of this kind.
+    /// </summary>
+    public int GetTargetBeat(bool isFire) => _isCalled && _isCalledByFire == isFire ? TargetBeat : 0;
+
+    /// <summary>
+    /// Tells if the free places are the ones of the pearl, or of the fire ball. Never both: they are the same places.
+    /// Without a ball that comes, they are for the pearl first.
+    /// </summary>
+    public bool ShowsPlacesOf(bool isFire)
+    {
+        if (!ShowsPlaces) return false;
+        if (_isCalled) return _isCalledByFire == isFire;
+        return isFire ? _fireBeat > 0 && _pearlBeat == 0 : _pearlBeat > 0;
+    }
+
+    /// <summary>
+    /// Two strikes on the same beat would be only one: the fire ball goes to the other side of the measure.
+    /// </summary>
+    private void KeepFireApart()
+    {
+        if (_fireBeat == PlayedBeat) _fireBeat = (_fireBeat + 1) % PowerTickManager.BeatsPerMeasure + 1;
     }
 
     /// <summary>
@@ -363,7 +447,7 @@ public abstract class BeatMachine : MachineEntity
     }
 
     /// <summary>
-    /// Finds the green ball the player brings here.
+    /// Finds the green or fire ball the player brings here.
     /// </summary>
     private BallEntity FindGuest(GameInputManager input)
     {
@@ -373,11 +457,11 @@ public abstract class BeatMachine : MachineEntity
     }
 
     /// <summary>
-    /// Tells if a green ball that comes by the hand of the player would become the pearl of this machine.
+    /// Tells if a ball that comes by the hand of the player would become a part of this machine.
     /// </summary>
     protected bool CanTakeByHand(BallEntity ball)
     {
-        return TakesPearlByHand && !IsBeingDragged && !IsAttracted && ball.isActiveAndEnabled && !ball.IsProcessing && !ball.IsAttracted && CanUpgradeWith(ball);
+        return (TakesPearlByHand || IsFire(ball)) && !IsBeingDragged && !IsAttracted && ball.isActiveAndEnabled && !ball.IsProcessing && !ball.IsAttracted && CanUpgradeWith(ball);
     }
 
     /// <summary>
@@ -413,43 +497,47 @@ public abstract class BeatMachine : MachineEntity
     }
 
     /// <summary>
-    /// Turns a green ball into the pearl of the machine. Its side chooses the beat.
+    /// Turns a green ball into the pearl of the machine, or puts a fire ball on it. Its side chooses the beat.
     /// </summary>
     private void TakePearl(BallEntity ball)
     {
         Vector3 start = ball.transform.position;
+        bool isFire = IsFire(ball);
         BallPoolManager.Instance.ReleaseBall(ball);
 
-        PearlBeat = _gauge.GetNearestBeat(start);
-        ShowPearl();
-        _pearl.Enter(start);
+        SetBeat(isFire, _gauge.GetNearestBeat(start, GetTakenBeat(isFire)));
+        ShowPearl(isFire).Enter(start);
     }
 
     /// <summary>
-    /// The pearl is a ball again, in the hand of the player. The machine goes back to the first beat.
+    /// The pearl or the fire ball is a ball again, in the hand of the player. Without a pearl, the machine goes back to the first beat.
     /// </summary>
     public void LetPearlGo(BallEntity ball)
     {
-        PearlBeat = 0;
+        SetBeat(IsFire(ball), 0);
         SetGuest(ball);
     }
 
     /// <summary>
     /// The pearl only exists once somebody looked at it. It hides by itself when there is nothing to see.
     /// </summary>
-    private void ShowPearl()
+    private BeatPearl ShowPearl(bool isFire)
     {
-        if (_pearl == null)
+        BeatPearl pearl = isFire ? _fire : _pearl;
+        if (pearl == null)
         {
-            _pearl = Instantiate(_pearlPrefab, transform);
-            _pearl.Setup(this, _gauge);
+            pearl = Instantiate(isFire ? _pearlPrefab.FireVersion : _pearlPrefab, transform);
+            pearl.Setup(this, _gauge);
+            if (isFire) _fire = pearl;
+            else _pearl = pearl;
         }
-        if (!_pearl.gameObject.activeSelf) _pearl.gameObject.SetActive(true);
+        if (!pearl.gameObject.activeSelf) pearl.gameObject.SetActive(true);
+        return pearl;
     }
 
     public override bool IsUpgradable => true;
 
-    public override bool CanUpgradeWith(BallEntity ball) => _pearlBeat == 0 && ball.Behavior is GreenBallBehavior;
+    public override bool CanUpgradeWith(BallEntity ball) => IsFire(ball) ? TakesFire && _fireBeat == 0 : _pearlBeat == 0 && ball.Behavior is GreenBallBehavior;
 
     public override void ShowUpgrade(BallEntity ball) => _upgradeBall = ball;
 

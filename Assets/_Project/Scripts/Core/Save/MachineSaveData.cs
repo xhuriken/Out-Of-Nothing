@@ -63,6 +63,11 @@ public class MachineSaveData
     public int pearlBeat;
 
     /// <summary>
+    /// The beat of the strike that a fire ball adds to a machine, from 1 to 4. 0 without a fire ball.
+    /// </summary>
+    public int fireBeat;
+
+    /// <summary>
     /// The id of the only ball a colored bumper pushes, empty for the others.
     /// </summary>
     public string filterBallId;

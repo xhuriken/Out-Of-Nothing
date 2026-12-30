@@ -11,6 +11,7 @@ using UnityEngine.InputSystem;
 /// The lasers heat it, with any colors. The power depends on the balls they burn and on their distance.
 /// Lit, it does not move anymore. With too little power it dies slowly, and is a cold body again. With too much, it turns blue, then blows up everything around.
 /// Lit, it burns the balls that touch it, for no points, and slowly pulls the ones right next to it.
+/// A ball that stays close without touching it catches fire little by little, and becomes a fire ball.
 /// Lit and too close to the black hole, it is eaten: see Quasar. Too close to another lit Sun, they melt together: see Pulsar.
 /// The game never shows the right power: the player reads it on the Sun. It is a little different for each Sun.
 /// </summary>
@@ -58,6 +59,21 @@ public class SunMachine : MachineEntity
     [Tooltip("Strength of the pull at its edge. A ball gets about a third of it as speed: keep it slow.")]
     private float _pullStrength = 3f;
 
+    [Header("Fire balls")]
+    [SerializeField] private BallDataSO _fireBallData;
+    [SerializeField]
+    [Tooltip("A ball this close to its edge gets hot.")]
+    private float _cookReach = 1.6f;
+    [SerializeField]
+    [Tooltip("Time a ball needs to become a fire ball, in seconds. Half of it just before the Sun blows up.")]
+    private float _cookDuration = 15f;
+    [SerializeField]
+    [Tooltip("Balls it can heat at the same time.")]
+    private int _maxCookings = 12;
+    [SerializeField]
+    [Tooltip("Flames over a ball that gets hot.")]
+    private FireLook _flamePrefab;
+
     [Header("Fusion")]
     [SerializeField]
     [Tooltip("Two lit Suns melt together when their edges are closer than that.")]
@@ -73,6 +89,17 @@ public class SunMachine : MachineEntity
     private GroundWeight _rays;
     [SerializeField] private SunScreen _screenPrefab;
 
+    /// <summary>
+    /// A ball that gets hot next to the Sun.
+    /// </summary>
+    private class Cooking
+    {
+        public BallEntity Ball;
+        public FireLook Flame;
+        public float Time;
+        public bool IsClose;
+    }
+
     private const string Title = "THE SUN";
     private const float MaxHeat = 100f;
     private const float HoleSearchInterval = 1f;
@@ -81,6 +108,8 @@ public class SunMachine : MachineEntity
     private const float TouchMargin = 0.08f;
     private const float BurnDuration = 0.18f;
     private const float BurnPulse = 0.2f;
+    private const float FireWave = 1.2f;
+    private static readonly Color FireColor = new Color(1f, 0.45f, 0.04f);
 
     // A cold body looks this hot just before its ignition: the player sees how close he is
     private const float ColdLook = 0.36f;
@@ -117,6 +146,7 @@ public class SunMachine : MachineEntity
     private static readonly int WhiteId = Shader.PropertyToID("_White");
 
     private static readonly List<SunMachine> _all = new List<SunMachine>();
+    private readonly List<Cooking> _cookings = new List<Cooking>();
 
     private MaterialPropertyBlock _properties;
     private CircleCollider2D _collider;
@@ -224,6 +254,7 @@ public class SunMachine : MachineEntity
     {
         _all.Remove(this);
         if (_screen != null) Destroy(_screen.gameObject);
+        for (int i = _cookings.Count - 1; i >= 0; i--) StopCooking(i);
         base.OnDisable();
     }
 
@@ -265,8 +296,12 @@ public class SunMachine : MachineEntity
 
     private void FixedUpdate()
     {
-        if (!_isLit || _isEaten) return;
+        if (_isLit && !_isEaten) HeatBalls();
+        if (_cookings.Count > 0) UpdateCookings();
+    }
 
+    private void HeatBalls()
+    {
         Vector2 center = transform.position;
         float radius = _collider.radius;
         foreach (BallEntity ball in BallSystem.Balls)
@@ -275,14 +310,99 @@ public class SunMachine : MachineEntity
             float distance = offset.magnitude - radius - ball.ColliderRadius;
             if (distance > _pullReach || !CanBurn(ball)) continue;
 
-            if (distance <= TouchMargin) Burn(ball);
-            else if (!ball.IsBeingDragged) ball.Rb.AddForce(offset.normalized * (_pullStrength * (1f - distance / _pullReach) * ball.Rb.mass));
+            if (distance <= TouchMargin)
+            {
+                Burn(ball);
+                continue;
+            }
+            if (!ball.IsBeingDragged) ball.Rb.AddForce(offset.normalized * (_pullStrength * (1f - distance / _pullReach) * ball.Rb.mass));
+            if (distance <= _cookReach) Cook(ball);
         }
     }
 
     private static bool CanBurn(BallEntity ball)
     {
-        return !ball.IsProcessing && !ball.IsUnmovable && ball.Pinball == null && !(ball.Behavior is FirstBallBehavior);
+        return !ball.IsProcessing && !ball.IsUnmovable && ball.Pinball == null && !(ball.Behavior is FirstBallBehavior || ball.Behavior is FireBallBehavior);
+    }
+
+    /// <summary>
+    /// The ball is close for this physics step. The monsters and the dead balls do not catch fire.
+    /// </summary>
+    private void Cook(BallEntity ball)
+    {
+        Cooking cooking = _cookings.Find(other => other.Ball == ball);
+        if (cooking == null)
+        {
+            if (_cookings.Count >= _maxCookings || ball.Behavior is BlackBallBehavior || ball.Behavior is BallShitBehavior) return;
+
+            cooking = new Cooking { Ball = ball, Flame = Instantiate(_flamePrefab, ball.transform.position, Quaternion.identity) };
+            cooking.Flame.Strength = 0f;
+            _cookings.Add(cooking);
+        }
+        cooking.IsClose = true;
+    }
+
+    /// <summary>
+    /// A close ball gets hotter, faster next to a Sun that overheats. Away from it, it gets cold at the same speed.
+    /// </summary>
+    private void UpdateCookings()
+    {
+        float speed = 1f + Mathf.InverseLerp(_stableHeat.y, MaxHeat, Heat);
+        for (int i = _cookings.Count - 1; i >= 0; i--)
+        {
+            Cooking cooking = _cookings[i];
+            BallEntity ball = cooking.Ball;
+            cooking.Time += Time.fixedDeltaTime * (cooking.IsClose ? speed : -1f);
+            cooking.IsClose = false;
+
+            // A ball back in its pool, or taken by a machine
+            if (ball == null || !ball.isActiveAndEnabled || ball.IsProcessing || cooking.Time <= 0f)
+            {
+                StopCooking(i);
+            }
+            else if (cooking.Time >= _cookDuration)
+            {
+                StopCooking(i);
+                Ignite(ball);
+            }
+        }
+    }
+
+    private void StopCooking(int index)
+    {
+        if (_cookings[index].Flame != null) Destroy(_cookings[index].Flame.gameObject);
+        _cookings.RemoveAt(index);
+    }
+
+    /// <summary>
+    /// A fire ball takes the place of the ball.
+    /// </summary>
+    private void Ignite(BallEntity ball)
+    {
+        Vector2 place = ball.transform.position;
+        Vector2 velocity = ball.Rb.linearVelocity;
+        if (ball.IsBeingDragged) GameInputManager.Instance?.ForceDrop(ball);
+        BallPoolManager.Instance.ReleaseBall(ball);
+
+        BallEntity fire = BallPoolManager.Instance.SpawnBall(_fireBallData, place);
+        if (fire == null) return;
+
+        fire.Rb.linearVelocity = velocity;
+        Shockwaves.Emit(place, FireWave, FireColor);
+    }
+
+    /// <summary>
+    /// The flames follow the balls, after they moved.
+    /// </summary>
+    private void LateUpdate()
+    {
+        foreach (Cooking cooking in _cookings)
+        {
+            if (cooking.Ball == null) continue;
+
+            cooking.Flame.transform.position = cooking.Ball.transform.position;
+            cooking.Flame.Strength = Mathf.Clamp01(cooking.Time / _cookDuration);
+        }
     }
 
     /// <summary>

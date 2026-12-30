@@ -58,6 +58,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 0421b8b06b6f4673ac5360ef3bb08532, type: 2}
   - {fileID: 11400000, guid: 76f6322c132b4b84a94d4a6e501880f2, type: 2}
   - {fileID: 11400000, guid: a767d7307313452ea8965f42905dbad9, type: 2}
+  - {fileID: 11400000, guid: ab405dbef6c28093de7fc26b850cda49, type: 2}
   _machinePrefabs:
   - {fileID: 7792627674517951936, guid: afd3964590030ee4da3cf9bf7190268c, type: 3}
   - {fileID: 8065190857723303819, guid: c0c1d4de894ce9f40b1337c3c8c0a4f6, type: 3}
