@@ -96,6 +96,39 @@ public class MachineUpgradeTests : InputPlayModeBench
     }
 
     [UnityTest]
+    public IEnumerator Pearl_ComesOut_FromEveryPlace_OfATurnedMachine()
+    {
+        BeatMachine machine = SpawnMachine<BeatMachine>("RedMaterialisorMachine");
+        machine.transform.rotation = Quaternion.Euler(0f, 0f, 30f);
+        BeatGauge gauge = machine.GetComponentInChildren<BeatGauge>();
+        yield return Wait(0.6f);
+
+        for (int beat = 1; beat <= PowerTickManager.BeatsPerMeasure; beat++)
+        {
+            machine.PearlBeat = beat;
+            Vector2 place = gauge.GetPlace(beat);
+            yield return SetMouse(place);
+            yield return Wait(0.6f);
+            yield return SetMouse(place, MouseButton.Left);
+            yield return Wait(0.3f);
+
+            Vector2 hand = place;
+            for (int i = 0; i < 25; i++) yield return SetMouse(hand += place.normalized * 0.1f, MouseButton.Left);
+            yield return Wait(0.3f);
+            Assert.AreEqual(0, machine.PearlBeat, $"no pearl left on beat {beat}");
+            Assert.IsInstanceOf<BallEntity>(Input.CurrentDraggedObject);
+            BallEntity ball = (BallEntity)Input.CurrentDraggedObject;
+            Assert.AreEqual("GreenBall", ball.Data.id);
+            Assert.Less(Vector2.Distance(ball.transform.position, hand), 0.3f, "the ball is in the hand");
+
+            yield return SetMouse(hand);
+            yield return Wait(0.3f);
+            Assert.AreEqual(0, machine.PearlBeat, "it does not fall in again");
+            BallPoolManager.Instance.ReleaseBall(ball);
+        }
+    }
+
+    [UnityTest]
     public IEnumerator Click_MovesThePearl()
     {
         BeatMachine machine = SpawnMachine<BeatMachine>("RedMaterialisorMachine");
