@@ -45,7 +45,7 @@ public class FactorySceneTests
         Assert.AreEqual(0, errors, "Errors in the console");
         MachineEntity[] consumers = Object.FindObjectsByType<MachineEntity>(FindObjectsSortMode.None).Where(machine => machine is IEnergyConsumer).ToArray();
         Assert.IsNotEmpty(consumers);
-        Assert.IsTrue(consumers.All(machine => machine.CurrentNetwork != null && machine.CurrentNetwork.HasProducers), "A factory has no power");
+        Assert.That(consumers.Where(machine => machine.CurrentNetwork == null || !machine.CurrentNetwork.HasProducers).Select(machine => $"{machine.name} {machine.Position}"), Is.Empty, "machines without power");
         Assert.Greater(blackHole.GRadius, startRadius * 1.5f, "The black hole does not grow");
     }
 }

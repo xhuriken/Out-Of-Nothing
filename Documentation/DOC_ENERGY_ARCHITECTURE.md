@@ -32,7 +32,7 @@ L'ordre compte : la centrifugeuse a un élan de 2 temps et ses derniers éclairs
 |---|---|---|
 | `IEnergyProducer` | `GeneratorMachine` | Lance `SparksPerBeat` éclairs sur chaque temps : 1, 2 ou 4, donc 4, 8 ou 16 par mesure. |
 | `IEnergyConsumer` | Red Materialisator, Clicker, Blue Oscillator | Prend un éclair si `AcceptsSparks` et s'il a la place, en comptant ceux en route. |
-| `IEnergyStorage` (les deux à la fois) | `YellowBallBehavior`, `BatteryMachine` | Câble : garde les éclairs dont aucune machine ne veut et les rend. |
+| `IEnergyStorage` (les deux à la fois) | `YellowBallBehavior`, `BatteryMachine` | Câble : garde les éclairs dont aucune machine ne veut et les rend quand les générateurs ne suffisent pas. |
 
 Un nœud appelle `RegisterNode()` quand il s'active et `UnregisterNode()` quand il se désactive (détruit, ou rendu à la pool). C'est tout : il ne prévient pas quand il bouge ou quand le joueur le prend, l'`EnergyManager` le voit au tick suivant. Les rayons sont lus à l'enregistrement.
 
@@ -58,7 +58,9 @@ L'aperçu pendant un déplacement (`FindPreviewLinks()`) utilise la même recher
 1. **Les générateurs** lancent sur chaque temps, chacun 1, 2 ou 4 éclairs. Un générateur 16 fait exactement comme quatre petits côte à côte. Avec des départs entre les temps, les derniers éclairs de la mesure arriveraient après la frappe. L'éclair va à la machine la plus proche d'un générateur (`DistanceToSource`, en nombre de liens) qui a encore de la place.
 2. **À la même distance, chacune son tour** : celle qui attend depuis le plus longtemps (`SparkPort.LastTurn`). S'il n'y en a pas assez, elles frappent toutes moins souvent et aucune ne s'éteint.
 3. **Aucune machine preneuse** : l'éclair va dans le câble le plus proche qui a de la place, boule jaune ou batterie. Sinon le générateur garde son éclair, rien ne s'accumule.
-4. **Les câbles**, du plus loin au plus proche, et seulement vers une machine : chaque batterie rend un éclair par temps (`GivesAlone`), les boules jaunes d'un réseau en rendent un par temps à elles toutes.
+4. **Les câbles n'apportent que ce que les générateurs ne peuvent pas apporter à temps.** Tant que le courant suffit, une boule jaune ou une batterie garde ses éclairs. Sinon, du plus loin au plus proche : chaque batterie rend un éclair par temps (`GivesAlone`), les boules jaunes d'un réseau en rendent un par temps à elles toutes.
+
+Pour le savoir, `FindLateMachine()` regarde les quatre temps qui viennent. Chaque machine dit l'énergie qu'il lui faut (`IEnergyConsumer.GetNeed(beats)`) : le prix de ses frappes sur le temps, la moitié de sa réserve pour les autres, toute sa réserve pour le Défibrillateur. Une machine est en retard si les générateurs, qui servent d'abord les plus proches, n'ont pas assez de temps pour elle. Une boule grise veut donc dire : ici, le courant ne suffit pas, ou il n'y a aucune marge pour la remplir.
 
 Une machine garde ce qu'elle a reçu. Pas pleine à son temps, elle rate sa frappe et continue de se remplir. Avec un générateur (4 éclairs par mesure) :
 
@@ -76,7 +78,7 @@ Le tableau complet est dans `EnergyNetworkTests`.
 
 Tout ce qui se voit se compte en temps (`PowerTickManager.BeatTime`), donc tout reste calé sur la musique.
 
-- **Jauges** (`BeatGauge`) : une barre par éclair du prix (`MachineEntity.Bars`), ou de la réserve pour une batterie, ou de la mesure pour un générateur. Les 4 places des boules verte et de feu ne bougent pas.
+- **Jauges** (`BeatGauge`) : une barre par éclair (`MachineEntity.Bars`) : du prix pour une machine sur le temps, de la réserve pour les autres et les batteries, de la mesure pour un générateur. Chaque éclair qui part éteint une barre du générateur, chaque éclair reçu en allume une sur la machine. Le générateur est de nouveau plein un demi-temps avant la mesure. Une machine sur le temps qui n'a pas son prix et ne reçoit plus rien depuis deux mesures est éteinte. Les 4 places des boules verte et de feu ne bougent pas.
 - **Arcs** : `EnergyManager.LateUpdate` vide le maillage d'`ElectricArcs`, y ajoute les arcs à montrer, puis l'envoie à la carte graphique. Il le refait toutes les 0,04 s, et entre-temps seulement si un nœud, un lien ou un éclair a changé. Le maillage ne contient que les deux bouts de chaque arc et l'heure de départ de ses trois derniers éclairs : `ElectricArc.shader` fait le reste à chaque image. Les liens hors de la caméra n'y sont pas.
 
 L'état est propre à chaque lien :

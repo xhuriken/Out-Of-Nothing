@@ -363,6 +363,19 @@ public abstract class BeatMachine : MachineEntity
     private bool CanPay(float energy) => energy >= EnergyCost - EnergyNetwork.Tolerance;
 
     /// <summary>
+    /// Price of the strikes of the next beats.
+    /// </summary>
+    public override float GetNeed(int beats)
+    {
+        int strikes = 0;
+        for (long beat = CurrentBeat + 1; beat <= CurrentBeat + beats; beat++)
+        {
+            if (PlaysOn(PowerTickManager.GetBeatInMeasure(beat)) && IsInTime(beat)) strikes++;
+        }
+        return strikes * EnergyCost;
+    }
+
+    /// <summary>
     /// Gives the wind-up up. Nothing was paid yet.
     /// </summary>
     private void Disarm()

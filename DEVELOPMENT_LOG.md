@@ -13,6 +13,16 @@
 
 
 
+## [2026-12-31] - Les boules jaunes gardent leur éclair quand le courant suffit
+**Date** : 2026-12-31
+
+- **Bug corrigé** : avec un générateur, une boule jaune et un Red Materialisor, la boule se vidait et se remplissait à chaque mesure. Elle donnait son éclair dès que la machine avait de la place, alors que le générateur suffisait.
+- **Règle** (`EnergyNetwork.FindLateMachine`) : une boule jaune ou une batterie ne donne qu'aux machines que les générateurs ne peuvent pas servir à temps. Chaque machine annonce son besoin (`IEnergyConsumer.GetNeed`). À la même distance, chacune son tour, aussi quand c'est une batterie qui sert.
+- **Jauge du générateur** : elle suivait l'horloge et passait de 4 à 1 même pour deux éclairs. Chaque éclair qui part éteint maintenant une barre. Avec un Red Materialisor, elle va de 4 à 2, et la machine de 0 à 2.
+- **Une barre vaut toujours un éclair** : aussi sur le Beacon (10), le stylo (15) et le cœur du flipper (10), qui en avaient quatre.
+- **Machine sans courant** : une machine qui n'a qu'une partie de son prix et ne reçoit plus rien depuis deux mesures s'éteint. Avant, elle restait allumée pour toujours.
+- **Vérification** : 4000 usines tirées au sort avec le vrai code du réseau. Là où le courant suffit, le stockage se vidait et se remplissait dans 1243 usines, contre 92 maintenant, presque toujours pour aider une machine qui raterait sa frappe. Nouveaux tests dans `EnergyNetworkTests` et `EnergyManagerTests`.
+
 ## [2026-12-30] - La voix de Nothing
 **Date** : 2026-12-30
 

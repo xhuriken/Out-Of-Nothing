@@ -163,7 +163,39 @@ public class EnergyManagerTests
             }
         }
         Assert.That(strikes, Is.EqualTo(new[] { 4, 4, 0 }));
-        Assert.That(machines[2].IsPowered, Is.EqualTo(machines[2].CurrentEnergy > 0f));
+        Assert.That(machines[2].IsPowered, Is.False, "the player sees which one has no current");
+
+        Time.captureDeltaTime = 0f;
+        yield return new ExitPlayMode();
+    }
+
+    /// <summary>
+    /// The first factory of the player: the generator is enough, so the yellow ball never loses its spark.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator TheYellowBallStaysFull_WhenTheGeneratorIsEnough([Values("RedMaterialisorMachine", "LaserMachine")] string prefab)
+    {
+        EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
+        yield return new EnterPlayMode();
+        Time.captureDeltaTime = 1f / 60f;
+        CreateManagers();
+        yield return null;
+
+        CreateMachine("GeneratorMachine", 0f);
+        BallEntity ball = CreateCable(3.5f);
+        ball.Rb.constraints = RigidbodyConstraints2D.FreezeAll;
+        YellowBallBehavior cable = ball.Behavior as YellowBallBehavior;
+        MachineEntity machine = CreateMachine(prefab, 7f);
+
+        // It can help the machine start
+        for (int i = 0; i < 4 * 4 * FramesPerBeat; i++) yield return null;
+        Assert.That(machine.Port.ArrivalBeat, Is.GreaterThan(0d));
+        for (int i = 0; i < 8 * 4 * FramesPerBeat; i++)
+        {
+            yield return null;
+            Assert.That(cable.CurrentEnergy, Is.EqualTo(cable.MaxStorage), $"frame {i}");
+        }
+        if (machine is BeatMachine) Assert.That(machine.BeatsSinceStrike, Is.LessThan(4.5f), "it strikes in every measure");
 
         Time.captureDeltaTime = 0f;
         yield return new ExitPlayMode();

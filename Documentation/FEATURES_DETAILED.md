@@ -349,7 +349,7 @@ See `DOC_ENERGY_ARCHITECTURE.md` for the whole system.
 | Feature | Details |
 | :--- | :--- |
 | **Purpose** | Decides where each spark goes in a group of linked nodes. |
-| **Logic & Algorithms** | The nearest machine to a generator that still has room, each one in turn at the same distance. Then the nearest cable with room. The batteries give one spark per beat each, the yellow balls one for the whole network, and only to machines. |
+| **Logic & Algorithms** | The nearest machine to a generator that still has room, each one in turn at the same distance. Then the nearest cable with room. The cables only give to a machine that the generators cannot feed in time (`FindLateMachine`, from `IEnergyConsumer.GetNeed`): the batteries one spark per beat each, the yellow balls one for the whole network. |
 | **Exposed Members** | `SparkEnergy` (4), `FlightTicks` (2), `Launch()`, `HasProducers`. |
 | **Dependencies** | `SparkFlights`, `SparkPort`. |
 | **Debug Logs** | N/A |

@@ -28,6 +28,18 @@ public class BeatGaugeTests : BallPlayModeTests
     }
 
     /// <summary>
+    /// Out of the beat, a bar is a spark in store.
+    /// </summary>
+    [TestCase("BeaconMachine", 10)]
+    [TestCase("PenMachine", 15)]
+    [TestCase("PinballCoreMachine", 10)]
+    [TestCase("SmallBatteryMachine", 8)]
+    public void Bars_FollowTheStorage(string prefab, int bars)
+    {
+        Assert.AreEqual(bars, Load(prefab).GetComponentInChildren<BeatGauge>(true).Bars);
+    }
+
+    /// <summary>
     /// The journal, the shop and the creative mode show copies without the scripts of the machines.
     /// </summary>
     [UnityTest]

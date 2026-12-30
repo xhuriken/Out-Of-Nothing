@@ -106,6 +106,11 @@ public class DefibrillatorMachine : MachineEntity, IEnergyConsumer
     public float ConsumptionPerAction => _consumptionPerAction;
 
     /// <summary>
+    /// Its storage only holds the shocks of one body: it must be full.
+    /// </summary>
+    public override float GetNeed(int beats) => MaxStorage;
+
+    /// <summary>
     /// Shocks the body already got.
     /// </summary>
     public int Shocks => _shocks;

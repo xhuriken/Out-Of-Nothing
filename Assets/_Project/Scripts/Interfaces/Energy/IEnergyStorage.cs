@@ -14,4 +14,6 @@ public interface IEnergyStorage : IEnergyConsumer, IEnergyProducer
     bool IEnergyProducer.HasSpark => CurrentEnergy >= EnergyNetwork.SparkEnergy - EnergyNetwork.Tolerance;
 
     void IEnergyProducer.GiveSpark() => CurrentEnergy -= EnergyNetwork.SparkEnergy;
+
+    float IEnergyConsumer.GetNeed(int beats) => 0f;
 }

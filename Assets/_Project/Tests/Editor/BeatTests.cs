@@ -98,7 +98,7 @@ public class BeatTests : BallPlayModeTests
     }
 
     [UnityTest]
-    public IEnumerator Generator_LightsOneBarPerSpark_AndStaysFullWithNobodyToFeed()
+    public IEnumerator Generator_TurnsOneBarOffPerSpark_AndStaysFullWithNobodyToFeed()
     {
         Create("Managers/Energy&Tick");
         GeneratorMachine generator = Create("Machines/GeneratorMachine").GetComponent<GeneratorMachine>();
@@ -111,10 +111,18 @@ public class BeatTests : BallPlayModeTests
         yield return PlayBeats(8f, () =>
         {
             machine.CurrentEnergy = 0f;
-            long beat = PowerTickManager.Instance.CurrentTickCount / PowerTickManager.TicksPerBeat;
-            Assert.AreEqual(PowerTickManager.GetBeatInMeasure(beat) / 4f, generator.Charge);
+            long tick = PowerTickManager.Instance.CurrentTickCount;
+            bool isRefilled = tick % 16 >= 14;
+            Assert.AreEqual(isRefilled ? 1f : 1f - PowerTickManager.GetBeatInMeasure(tick / PowerTickManager.TicksPerBeat) / 4f, generator.Charge);
         });
+        Object.Destroy(machine.gameObject);
 
+        // This one wants two sparks per measure: two bars go off, no more
+        machine = Create("Machines/RedMaterialisorMachine", Vector2.right * 4.5f).GetComponent<MachineEntity>();
+        yield return PlayBeats(8f, () => { });
+        float lowest = 1f;
+        yield return PlayBeats(8f, () => lowest = Mathf.Min(lowest, generator.Charge));
+        Assert.AreEqual(0.5f, lowest);
         Object.Destroy(machine.gameObject);
         yield return PlayBeats(8.5f, () => { });
         yield return PlayBeats(5f, () => Assert.AreEqual(1f, generator.Charge, "nobody wants its sparks anymore"));

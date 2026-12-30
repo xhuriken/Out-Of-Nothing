@@ -7,8 +7,6 @@ using UnityEngine;
 /// </summary>
 public class BatteryMachine : MachineEntity, IEnergyStorage
 {
-    public override int Bars => Mathf.RoundToInt(_maxStorage / EnergyNetwork.SparkEnergy);
-
     /// <summary>
     /// Empty, it has nothing to give: the last spark that came does not count.
     /// </summary>

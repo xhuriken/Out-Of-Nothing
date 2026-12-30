@@ -46,7 +46,7 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     private const float MinCableSpeed = 1.5f;
 
     // A machine at the end of the line gets a spark from time to time. After two measures without one, it has no current
-    private const float PoweredBeats = 2f * PowerTickManager.BeatsPerMeasure;
+    protected const float PoweredBeats = 2f * PowerTickManager.BeatsPerMeasure;
 
     // Holds the ball that is inside the machine. Null for a machine that never takes one
     protected BallCaptureHandler _captureHandler;
@@ -81,9 +81,9 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     protected virtual float ShownEnergy => _currentEnergy;
 
     /// <summary>
-    /// Bars of the gauge. A spark lights one of them. Works on a prefab too.
+    /// Bars of the gauge: one for each spark that the machine can hold. Works on a prefab too.
     /// </summary>
-    public virtual int Bars => PowerTickManager.BeatsPerMeasure;
+    public virtual int Bars => this is IEnergyConsumer ? Mathf.RoundToInt(_maxStorage / EnergyNetwork.SparkEnergy) : PowerTickManager.BeatsPerMeasure;
 
     /// <summary>
     /// Part of the gauge that is full, from 0 to 1. With a fire ball, the gauge still shows one strike: the storage without the factor.
@@ -162,6 +162,11 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
         set => _currentEnergy = value;
     }
     public virtual Vector3 CapturePosition => transform.position;
+
+    /// <summary>
+    /// Energy the machine must have to work during the next beats. Out of the beat, half of its storage is a safe reserve.
+    /// </summary>
+    public virtual float GetNeed(int beats) => MaxStorage / 2f;
     #endregion
 
     /// <summary>

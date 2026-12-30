@@ -3,7 +3,7 @@ using System.Collections.Generic;
 /// <summary>
 /// Represents a group of connected energy nodes, and decides where each spark goes.
 /// A spark goes to the machine that is the nearest to a generator and still has room. At the same distance, each one has its turn.
-/// The sparks no machine wants fill the cables, which give them back when the generators are not enough.
+/// The sparks no machine wants fill the cables. They keep them as long as the generators can feed every machine in time.
 /// </summary>
 public class EnergyNetwork
 {
@@ -105,19 +105,56 @@ public class EnergyNetwork
             }
         }
 
-        // The farthest cables empty first: the energy comes back to them last
+        // The cables only bring what the generators cannot. The farthest ones empty first: the energy comes back to them last
         bool hasSharedSpark = true;
         for (int i = _cables.Count - 1; i >= 0; i--)
         {
             IEnergyStorage cable = _cables[i];
             if (!cable.GivesAlone && !hasSharedSpark || !cable.HasSpark) continue;
 
-            IEnergyConsumer machine = FindTarget(_machines);
+            IEnergyConsumer machine = FindLateMachine();
             if (machine == null) return;
 
             flights.Send(cable, machine, tick);
             if (!cable.GivesAlone) hasSharedSpark = false;
         }
+    }
+
+    /// <summary>
+    /// Finds the nearest machine that the generators cannot feed in time: their sparks of this beat have already left.
+    /// At the same distance, it is the one that has waited the longest. Null if the generators are enough for everyone.
+    /// </summary>
+    private IEnergyConsumer FindLateMachine()
+    {
+        float energyPerBeat = 0f;
+        foreach (IEnergyProducer generator in _generators)
+        {
+            if (generator.HasSpark) energyPerBeat += generator.SparksPerBeat * SparkEnergy;
+        }
+
+        for (int beats = 1; beats <= PowerTickManager.BeatsPerMeasure; beats++)
+        {
+            // The nearer machines fill up first, even when they are not in a hurry
+            float served = 0f;
+            IEnergyConsumer late = null;
+            int distance = 0;
+            foreach (Taker taker in _machines)
+            {
+                if (late != null && taker.Distance > distance) break;
+                if (!HasRoom(taker.Node)) continue;
+
+                float energy = taker.Node.CurrentEnergy + taker.Node.Port.Pending;
+                float missing = taker.Node.GetNeed(beats) - energy;
+                bool isLate = missing > Tolerance && served + missing > energyPerBeat * (beats - 1) + Tolerance;
+                served += taker.Node.MaxStorage - energy;
+                if (!isLate || late != null && taker.Node.Port.LastTurn >= late.Port.LastTurn) continue;
+
+                late = taker.Node;
+                distance = taker.Distance;
+            }
+            if (late != null) return late;
+        }
+        return null;
     }
 
     private static bool HasRoom(IEnergyConsumer node)

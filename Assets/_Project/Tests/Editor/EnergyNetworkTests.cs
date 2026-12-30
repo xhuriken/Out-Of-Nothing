@@ -55,9 +55,11 @@ public class EnergyNetworkTests
         public int WindUpBeats = 1;
         public bool HasBall = true;
         private long _strikeBeat = -1;
+        private long _tick;
 
         public void Strike(long tick)
         {
+            _tick = tick;
             if (tick != _strikeBeat * PowerTickManager.TicksPerBeat) return;
 
             Strikes.Add(_strikeBeat);
@@ -76,6 +78,12 @@ public class EnergyNetworkTests
             long left = next * PowerTickManager.TicksPerBeat - tick;
             int windUp = WindUpBeats * PowerTickManager.TicksPerBeat;
             if (left <= windUp && left >= windUp / 2 && CurrentEnergy + Port.Pending >= Price) _strikeBeat = next;
+        }
+
+        public float GetNeed(int beats)
+        {
+            long beat = _tick / PowerTickManager.TicksPerBeat;
+            return Price * Enumerable.Range(1, beats).Count(i => PlaysOn(PowerTickManager.GetBeatInMeasure(beat + i)));
         }
 
         private bool PlaysOn(int beat) => beat == Mathf.Max(1, Green) || beat == Fire;
@@ -290,6 +298,60 @@ public class EnergyNetworkTests
         Assert.That(cables.Select(cable => cable.CurrentEnergy), Is.EqualTo(new[] { 4f, 4f, 0f }));
         grid.Step(4);
         Assert.That(cables.Select(cable => cable.CurrentEnergy), Is.EqualTo(new[] { 4f, 0f, 0f }));
+    }
+
+    // The cases live as long as the editor: the machines are new for each run
+    private static readonly Func<FakeMachine[]>[] _fedFactories =
+    {
+        () => new[] { Red(2) },
+        () => new[] { Blue(2) },
+        () => new[] { Red(2), Red(4) },
+        () => new[] { Red(3), Red(3) },
+        () => new[] { Red(2, green: 1), Red(4, green: 3) }
+    };
+
+    [Test]
+    public void StoragesKeepTheirSparks_WhenTheGeneratorIsEnough([NUnit.Framework.Range(0, 4)] int factory)
+    {
+        FakeMachine[] machines = _fedFactories[factory]();
+        FakeCable[] cables = { Cable(1, 1), Cable(2, 1), Cable(3, 1), Battery(1, 8) };
+        Grid grid = new Grid(machines.Concat<FakeNode>(cables).Append(new FakeGenerator()).ToArray());
+
+        // They can help the machines start
+        grid.Step(4 * TicksPerMeasure);
+        foreach (FakeMachine machine in machines) machine.Strikes.Clear();
+        float[] kept = cables.Select(cable => cable.CurrentEnergy).ToArray();
+        for (int tick = 0; tick < 16 * TicksPerMeasure; tick++)
+        {
+            grid.Step();
+            Assert.That(cables.Select(cable => cable.CurrentEnergy), Is.EqualTo(kept), $"tick {tick}");
+        }
+        Assert.That(machines.Select(machine => machine.Strikes.Count), Is.All.EqualTo(16));
+    }
+
+    [Test]
+    public void ABatteryBringsWhatTheGeneratorCannot()
+    {
+        // The generator makes 4 sparks in a measure, the machines want 6
+        FakeMachine[] reds = { Red(2), Red(3), Red(4) };
+        FakeCable battery = Battery(1, 32);
+        Grid grid = new Grid(new FakeGenerator(), battery, reds[0], reds[1], reds[2]);
+        grid.Step(4 * TicksPerMeasure);
+        foreach (FakeMachine machine in reds) machine.Strikes.Clear();
+        float start = battery.CurrentEnergy;
+
+        grid.Step(8 * TicksPerMeasure);
+        Assert.That(reds.Select(machine => machine.Strikes.Count), Is.All.EqualTo(8));
+        Assert.That(start - battery.CurrentEnergy, Is.EqualTo(8 * 2 * EnergyNetwork.SparkEnergy));
+    }
+
+    [Test]
+    public void ABatteryAlone_FeedsTheMachinesSideBySide_InTurn()
+    {
+        // Half of what they need: they slow down together, and none of them stops
+        FakeMachine[] blues = { Blue(EnergyTopology.NoSource), Blue(EnergyTopology.NoSource) };
+        new Grid(Battery(EnergyTopology.NoSource, 1000), blues[0], blues[1]).Step(33 * TicksPerMeasure);
+        Assert.That(blues.Select(machine => machine.Strikes.Count), Is.All.EqualTo(16));
     }
 
     [Test]

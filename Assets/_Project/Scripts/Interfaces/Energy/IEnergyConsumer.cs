@@ -8,4 +8,9 @@ public interface IEnergyConsumer : IEnergyNode
 
     /// <summary>Energy spent on each action.</summary>
     float ConsumptionPerAction { get; }
+
+    /// <summary>
+    /// Energy the node must have to work during the next beats, from 1 to a measure. The storages help when the generators cannot bring it in time.
+    /// </summary>
+    float GetNeed(int beats);
 }
