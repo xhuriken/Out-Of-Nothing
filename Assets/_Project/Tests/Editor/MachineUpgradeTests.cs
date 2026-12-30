@@ -71,8 +71,8 @@ public class MachineUpgradeTests : InputPlayModeBench
     {
         BeatMachine machine = SpawnMachine<BeatMachine>("RedMaterialisorMachine");
         BallEntity green = SpawnBall("GreenBallSO");
-        yield return SetMouse(green.transform.position, MouseButton.Left);
-        for (float x = BallPlace.x; x > 1f; x -= 0.1f) yield return SetMouse(new Vector2(x, 0f), MouseButton.Left);
+        yield return SetMouse(green.transform.position, MouseButton.Right);
+        for (float x = BallPlace.x; x > 1f; x -= 0.1f) yield return SetMouse(new Vector2(x, 0f), MouseButton.Right);
         yield return Wait(0.2f);
         Assert.AreEqual(2, machine.PearlBeat, "the machine pulls the ball out of the hand");
         Assert.IsFalse(green.isActiveAndEnabled);
@@ -80,12 +80,12 @@ public class MachineUpgradeTests : InputPlayModeBench
         yield return Wait(0.6f);
 
         // Around the gauge, then out
-        yield return SetMouse(new Vector2(0.86f, 0f), MouseButton.Left);
+        yield return SetMouse(new Vector2(0.86f, 0f), MouseButton.Right);
         yield return Wait(0.3f);
-        for (float angle = 0f; angle > -Mathf.PI / 2f; angle -= 0.1f) yield return SetMouse(new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)), MouseButton.Left);
+        for (float angle = 0f; angle > -Mathf.PI / 2f; angle -= 0.1f) yield return SetMouse(new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)), MouseButton.Right);
         yield return Wait(0.1f);
         Assert.AreEqual(3, machine.PearlBeat);
-        for (float y = -1f; y > -4f; y -= 0.1f) yield return SetMouse(new Vector2(0f, y), MouseButton.Left);
+        for (float y = -1f; y > -4f; y -= 0.1f) yield return SetMouse(new Vector2(0f, y), MouseButton.Right);
         yield return Wait(0.1f);
         Assert.AreEqual(0, machine.PearlBeat);
         Assert.AreEqual(1, BallPoolManager.Instance.GetActiveBallCount("GreenBall"));
@@ -109,11 +109,11 @@ public class MachineUpgradeTests : InputPlayModeBench
             Vector2 place = gauge.GetPlace(beat);
             yield return SetMouse(place);
             yield return Wait(0.6f);
-            yield return SetMouse(place, MouseButton.Left);
+            yield return SetMouse(place, MouseButton.Right);
             yield return Wait(0.3f);
 
             Vector2 hand = place;
-            for (int i = 0; i < 25; i++) yield return SetMouse(hand += place.normalized * 0.1f, MouseButton.Left);
+            for (int i = 0; i < 25; i++) yield return SetMouse(hand += place.normalized * 0.1f, MouseButton.Right);
             yield return Wait(0.3f);
             Assert.AreEqual(0, machine.PearlBeat, $"no pearl left on beat {beat}");
             Assert.IsInstanceOf<BallEntity>(Input.CurrentDraggedObject);
