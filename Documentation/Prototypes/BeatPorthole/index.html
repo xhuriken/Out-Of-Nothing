@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Out Of Nothing : tempo, hublot, énergie</title>
+<title>Out Of Nothing : tempo, verte, énergie</title>
 <style>
   :root { --bg: #090b0e; --panel: #11141a; --text: #e9e7e0; --soft: #9a9b98; --yellow: #ffea00; --green: #1fe64d; color-scheme: dark; }
   * { box-sizing: border-box; }
@@ -26,6 +26,7 @@
   canvas { display: block; width: 100%; border-radius: 12px; background: #0c0e12; touch-action: pan-y; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
   .looks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px 16px; margin-top: 14px; }
+  .looks.four { grid-template-columns: repeat(4, 1fr); }
   .looks button { width: 100%; margin-top: 8px; text-align: left; }
   .looks small, figcaption { display: block; color: var(--soft); font-size: 13.5px; margin-top: 6px; }
   figure { margin: 0; }
@@ -34,35 +35,42 @@
   .score button { height: 26px; padding: 0; border-radius: 6px; background: #1c2029; }
   .score button.now { box-shadow: inset 0 -3px 0 var(--soft); }
   .score span { padding-right: 10px; }
-  @media (max-width: 760px) { .two { grid-template-columns: 1fr; } .looks { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 760px) { .two { grid-template-columns: 1fr; } .looks, .looks.four { grid-template-columns: 1fr 1fr; } }
 </style>
 </head>
 <body>
 <main>
-  <h1>Tempo, hublot, énergie</h1>
+  <h1>Tempo, verte, énergie</h1>
   <p>Les machines viennent des vrais prefabs. Le mouvement est une simulation de la page, pas encore le jeu.</p>
 
   <div id="bar">
     <div id="beats" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <div class="group" id="speeds" role="group" aria-label="Vitesse du Jukebox"></div>
+    <div class="group" id="shown" role="group" aria-label="Quand montrer les vertes"></div>
     <button id="sound" aria-pressed="false">Son</button>
     <button id="pause" aria-pressed="false">Pause</button>
   </div>
 
-  <h2>1. Le hublot</h2>
-  <p>Approche la verte avec la souris : elle est aspirée, puis tourne d'un quart par temps. L'encoche verte est le temps de la machine, <b>réglé par le moment où la verte entre</b>. Un clic sur le hublot passe au temps suivant. Tire la verte pour la reprendre.</p>
+  <h2>1. La verte dans la machine</h2>
+  <p>Quatre dessins pour dire la même chose : « je joue sur le 2 ». Clique sur un dessin pour l'utiliser dans toute la page.</p>
+  <div class="looks four" id="signs"></div>
+  <p style="margin-top:28px">Approche la verte avec la souris : elle est aspirée. <b>Le côté où tu la poses choisit le temps</b> : en haut 1, à droite 2, en bas 3, à gauche 4. Ensuite tu peux la faire glisser, cliquer une autre place, ou la tirer dehors pour la reprendre.</p>
   <canvas id="port" style="height:380px"></canvas>
-  <p style="margin-top:14px">Le même hublot sur chaque machine. Le Collisionneur en a déjà un : la verte de son centre.</p>
+  <p style="margin-top:14px">Toutes ces machines ont une verte. Passe la souris dessus, ou <b>maintiens Alt pour toutes les voir</b>.</p>
   <canvas id="gallery"></canvas>
 
-  <h2>2. L'énergie</h2>
-  <p>La même machine, le même courant, six dessins. Clique sur un dessin pour l'utiliser dans toute la page.</p>
+  <h2>2. Les quatre quarts : la fin du tour</h2>
+  <p>La jauge doit être pleine au coup et vide juste après. Ce qui change ici, c'est comment l'ancienne charge s'en va.</p>
   <div class="group" id="currents" role="group" aria-label="Courant"></div>
   <div class="group" id="kinds" role="group" aria-label="Machine" style="margin-top:6px"></div>
-  <div class="looks" id="looks"></div>
+  <div class="looks" id="endings"></div>
 
-  <h2>3. Les chaînes</h2>
-  <p>À gauche sans verte, à droite avec. Change les temps dans la grille ou clique un hublot. Survole une scène pour l'entendre quand le son est allumé.</p>
+  <h2>3. La Presse : trois morsures, puis CRASH</h2>
+  <p>La mâchoire ne peut pas rester fermée, sinon la boule suivante n'entre plus. Alors elle mord : elle se ferme d'un coup sur chaque rouge, sur le temps, puis se rouvre un peu moins qu'avant.</p>
+  <div class="two" id="presses"></div>
+
+  <h2>4. Les chaînes</h2>
+  <p>Change les temps dans la grille, ou directement sur la machine. Survole une scène pour l'entendre quand le son est allumé.</p>
   <div id="chains"></div>
 </main>
 
@@ -76,7 +84,7 @@ const BPM = 90, SECONDS_PER_BEAT = 60 / BPM, PORT = 0.5, BALL = 0.3;
 const COLORS = { red: [255, 0, 0], blue: [0, 119, 255], yellow: [254, 255, 0], green: [31, 230, 77], brown: [214, 108, 0], orange: [255, 140, 13] };
 const YELLOW = [255, 234, 0], GRAY = [104, 104, 100];
 
-let beat = 0, speed = 1, playing = true, look = "line";
+let beat = 0, speed = 1, playing = true, ending = "sweep", sign = "pearl", isAlwaysShown = false, isAltDown = false;
 
 // ---------- Small maths ----------
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -91,20 +99,20 @@ const beatNumber = n => ((n % 4) + 4) % 4 + 1;
 
 // ---------- Machines ----------
 const KINDS = {
-  red:         { name: "Rouge", out: "red", exit: 1.6, force: 8, port: [-1.05, -1.05], low: -1.03, high: 1.03, body: 1.2 },
-  blue:        { name: "Bleue", out: "blue", exit: 1.6, force: 8, port: [-1.05, -1.05], low: -1.45, high: 1.45, body: 1.4 },
-  click:       { name: "Clicker", out: "yellow", exit: 1.7, force: 8, port: [-1, -1.3], low: -1.46, high: 1.46, body: 1.4, turn: -90 },
-  press:       { name: "Presse", out: "brown", exit: 0.5, force: 9, port: [-1.5, -1.5], low: -1.5, high: 1.5, body: 0 },
-  centrifuge:  { name: "Centrifugeuse", out: "green", exit: 2.3, force: 9, port: [-1.08, -1.08], low: -1.5, high: 1.5, body: 1.6 },
-  accelerator: { name: "Collisionneur", out: "orange", exit: 2.3, force: 9, port: [0, 0], low: -1.58, high: 1.58, body: 1.6 },
-  bumper:      { name: "Bumper", port: [0, 0.42], body: 0 },
+  red:         { name: "Rouge", out: "red", exit: 1.6, force: 8, port: [-1.05, -1.05], orbit: 2.25, body: 1.2 },
+  blue:        { name: "Bleue", out: "blue", exit: 1.6, force: 8, port: [-1.05, -1.05], orbit: 1.95, body: 1.4 },
+  click:       { name: "Clicker", out: "yellow", exit: 1.7, force: 8, port: [-1, -1.3], orbit: 2.05, body: 1.4, turn: -90 },
+  press:       { name: "Presse", out: "brown", exit: 0.5, force: 9, port: [-1.5, -1.5], orbit: 2.5, body: 0 },
+  centrifuge:  { name: "Centrifugeuse", out: "green", exit: 2.3, force: 9, port: [-1.08, -1.08], orbit: 2.7, body: 1.6 },
+  accelerator: { name: "Collisionneur", out: "orange", exit: 2.3, force: 9, port: [0, 0], orbit: 2.7, body: 1.6 },
+  bumper:      { name: "Bumper", orbit: 1.2, body: 0 },
 };
 
 class Machine {
   constructor(kind, x, y, turn = 0, sync = 0) {
-    Object.assign(this, { kind, x, y, turn, sync, energy: 1, supply: 1, power: 1, armedAt: null, struckAt: -99, flow: 0, spin: 0,
-      holds: [], stored: 0, charge: 4, uses: 0, name: KINDS[kind].name });
-    this.port = { inside: sync ? 1 : 0, enteredAt: -99, from: 0 };
+    Object.assign(this, { kind, x, y, turn, sync, energy: 1, supply: 1, power: 1, armedAt: null, struckAt: -100, flow: 0, spin: 0,
+      holds: [], stored: 0, charge: 4, name: KINDS[kind].name, reveal: 0, enteredAt: -99, enteredFrom: null,
+      bites: true, biteAt: null, bittenAt: -99, color: null });
   }
 
   get rad() { return this.turn * Math.PI / 180; }
@@ -146,7 +154,7 @@ class Machine {
     }
     // It arms when it will be full on the next beat: the gauge closes exactly on the strike
     const isFullNext = this.energy + this.supply / this.charge >= 0.97;
-    if (n >= (this.startsAt ?? 0) && isFullNext && this.isReady() && this.playsOn(n + 1)) this.armedAt = n;
+    if (this.kind !== "bumper" && n >= (this.startsAt ?? 0) && isFullNext && this.isReady() && this.playsOn(n + 1)) this.armedAt = n;
   }
 }
 
@@ -155,7 +163,18 @@ class World {
   constructor(canvas, width, height, machines = [], center = [0, 0]) {
     Object.assign(this, { canvas, width, height, machines, center, balls: [], holes: [], waves: [], isVisible: true });
     canvas.world = this;
+    canvas.addEventListener("pointermove", event => this.pointer = this.toWorld(event));
+    canvas.addEventListener("pointerleave", () => this.pointer = null);
     WORLDS.push(this);
+  }
+
+  /** The green balls show under the mouse, or all together while Alt is held. */
+  reveal(seconds) {
+    for (const machine of this.machines) {
+      const isUnderMouse = this.pointer && Math.hypot(this.pointer[0] - machine.x, this.pointer[1] - machine.y) < 2;
+      const isShown = this.showsSigns || isAlwaysShown || isAltDown || isUnderMouse || machine.isCalled || beat - machine.enteredAt < 3;
+      machine.reveal += ((isShown ? 1 : 0) - machine.reveal) * (1 - Math.exp(-seconds / 0.08));
+    }
   }
 
   spawn(kind, x, y, angle = 0, force = 0) {
@@ -169,6 +188,7 @@ class World {
     machine.holds.forEach(ball => ball.isDead = true);
     machine.holds = [];
     machine.stored = 0;
+    machine.biteAt = null;
     this.onStrike?.(machine, n);
     playNote(this, machine);
     if (!kind.out) return;
@@ -177,7 +197,7 @@ class World {
     this.spawn(kind.out, machine.x + c * kind.exit, machine.y + s * kind.exit, angle, kind.force);
     if (machine.kind !== "press") return;
 
-    this.waves.push({ x: machine.x, y: machine.y, at: beat });
+    this.waves.push({ x: machine.x, y: machine.y, at: beat, size: 2.5 });
     for (const ball of this.balls) {
       const dx = ball.x - machine.x, dy = ball.y - machine.y, d = Math.hypot(dx, dy) || 1;
       if (d < 2.5 && ball.kind === "red" && !ball.held) { ball.vx += dx / d * 4 * (1 - d / 2.5); ball.vy += dy / d * 4 * (1 - d / 2.5); }
@@ -192,6 +212,8 @@ class World {
     ball.held = { machine, at: beat, x: ball.x, y: ball.y };
     ball.vx = ball.vy = 0;
     machine.holds.push(ball);
+    // The jaws wait for the ball to be in the center, then bite on the next beat
+    if (machine.kind === "press" && machine.bites) machine.biteAt = Math.ceil(beat + 0.3 / SECONDS_PER_BEAT - 0.02);
     this.onCapture?.(machine, ball);
     return true;
   }
@@ -203,14 +225,40 @@ class World {
       const angle = machine.spin + (ball.kind === "yellow" ? Math.PI : 0);
       tx += Math.cos(angle) * 0.8; ty += Math.sin(angle) * 0.8;
     }
-    const t = 1 - (1 - clamp(seconds / 0.4)) ** 3;
+    const t = 1 - (1 - clamp(seconds / (machine.biteAt === null ? 0.4 : 0.3))) ** 3;
     ball.x = lerp(x, tx, t); ball.y = lerp(y, ty, t);
-    if (machine.kind !== "press" || seconds < 0.4) return;
-    ball.size = 1 - clamp((seconds - 0.4) / 0.2) ** 2;
-    if (ball.size > 0) return;
+    if (machine.kind !== "press") return;
+    if (machine.bites) {
+      if (beat < machine.biteAt) return;
+      machine.bittenAt = machine.biteAt; machine.biteAt = null;
+      this.waves.push({ x: machine.x, y: machine.y, at: beat, size: 1.5 });
+      playNote(this, machine, 0.4);
+    } else {
+      if (seconds < 0.4) return;
+      ball.size = 1 - clamp((seconds - 0.4) / 0.2) ** 2;
+      if (ball.size > 0) return;
+    }
     ball.isDead = true;
     machine.holds.splice(machine.holds.indexOf(ball), 1);
     machine.stored++;
+  }
+
+  /** Same as BumperMachine.Push: to the center in 0.08 second, then thrown. A Bumper with a color lets the others pass. */
+  toss(machine, ball) {
+    if (machine.color && machine.color !== ball.kind) return;
+    if (ball.tossedBy === machine && beat - ball.tossedAt < 0.5) return;
+    const [x, y] = machine.place(0, -0.4);
+    if (Math.hypot(ball.x - x, ball.y - y) > 0.6) return;
+    Object.assign(ball, { toss: { machine, x: ball.x, y: ball.y }, tossedBy: machine, tossedAt: beat });
+    machine.struckAt = beat;
+    playNote(this, machine);
+  }
+
+  moveTossed(ball) {
+    const { machine, x, y } = ball.toss, t = clamp((beat - ball.tossedAt) * SECONDS_PER_BEAT / 0.08), [tx, ty] = machine.place(0, -0.4), angle = machine.rad - Math.PI / 2;
+    ball.x = lerp(x, tx, 1 - (1 - t) ** 2); ball.y = lerp(y, ty, 1 - (1 - t) ** 2);
+    if (t < 1) return;
+    ball.toss = null; ball.vx = Math.cos(angle) * 22; ball.vy = Math.sin(angle) * 22;
   }
 
   step(dt, dBeat) {
@@ -219,18 +267,19 @@ class World {
     const damping = Math.exp(-3 * dt);
     for (const ball of this.balls) {
       if (ball.held) { this.moveHeld(ball); continue; }
-      if (ball.drive) { ball.drive(ball, dt); if (ball.x > this.width) ball.isDead = true; continue; }
-      if (ball.y < this.floor) ball.isDead = true;
+      if (ball.toss) { this.moveTossed(ball); continue; }
+      if (ball.drive) { ball.drive(ball, dt); continue; }
       for (const hole of this.holes) {
         const dx = hole.x - ball.x, dy = hole.y - ball.y, d = Math.hypot(dx, dy);
-        if (d < 3.4 && beat - ball.born > 0.25) { ball.vx += dx / d * 26 / (d + 0.6) * dt; ball.vy += dy / d * 26 / (d + 0.6) * dt; }
-        if (d < 0.75) { ball.isDead = true; hole.ateAt = beat; this.onEat?.(ball); }
+        if (d < (hole.reach ?? 3.4) && beat - ball.born > 0.25) { ball.vx += dx / d * 26 / (d + 0.6) * dt; ball.vy += dy / d * 26 / (d + 0.6) * dt; }
+        if (d < 0.75) { ball.isDead = true; hole.ateAt = beat; this.onEat?.(ball, hole); }
       }
       ball.vx *= damping; ball.vy *= damping;
       ball.x += ball.vx * dt; ball.y += ball.vy * dt;
       if (this.fadesAfter && beat - ball.born > this.fadesAfter) { ball.fade -= dt * 2.5; if (ball.fade <= 0) ball.isDead = true; }
       if (Math.abs(ball.x - this.center[0]) > this.width || Math.abs(ball.y - this.center[1]) > this.height) ball.isDead = true;
       for (const machine of this.machines) {
+        if (machine.kind === "bumper") { this.toss(machine, ball); continue; }
         if (this.capture(machine, ball)) break;
         const body = KINDS[machine.kind].body, dx = ball.x - machine.x, dy = ball.y - machine.y, d = Math.hypot(dx, dy) || 1;
         if (body && d < body + BALL && beat - ball.born > 0.3) { ball.x = machine.x + dx / d * (body + BALL); ball.y = machine.y + dy / d * (body + BALL); }
@@ -242,7 +291,7 @@ class World {
   }
 
   collide() {
-    const free = this.balls.filter(ball => !ball.held && !ball.drive && !ball.isDead);
+    const free = this.balls.filter(ball => !ball.held && !ball.toss && !ball.drive && !ball.isDead);
     for (let i = 0; i < free.length; i++) for (let j = i + 1; j < free.length; j++) {
       const a = free[i], b = free[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.001, overlap = BALL * 2 - d;
       if (overlap <= 0) continue;
@@ -267,27 +316,25 @@ class World {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     const k = this.scale * ratio;
     ctx.setTransform(k, 0, 0, -k, canvas.width / 2 - this.center[0] * k, canvas.height / 2 + this.center[1] * k);
-    this.drawUnder?.(ctx);
     for (const hole of this.holes) drawHole(ctx, hole);
-    const behind = this.balls.filter(ball => !ball.held), inside = this.balls.filter(ball => ball.held);
+    const isUnder = ball => !ball.held || ball.held.machine.kind === "press", behind = this.balls.filter(isUnder), inside = this.balls.filter(ball => !isUnder(ball));
     if (!this.ballsOnTop) behind.forEach(ball => drawBall(ctx, ball));
-    for (const machine of this.machines) drawMachine(ctx, machine, this.look || look);
+    for (const machine of this.machines) drawMachine(ctx, machine, this.ending || ending, this.sign || sign);
     inside.forEach(ball => drawBall(ctx, ball));
     if (this.ballsOnTop) behind.forEach(ball => drawBall(ctx, ball));
     for (const wave of this.waves) {
       const t = (beat - wave.at) * SECONDS_PER_BEAT / 0.35;
-      ctx.beginPath(); ctx.arc(wave.x, wave.y, 2.5 * (1 - (1 - t) ** 2), 0, 7);
+      ctx.beginPath(); ctx.arc(wave.x, wave.y, wave.size * (1 - (1 - t) ** 2), 0, 7);
       ctx.lineWidth = 0.06; ctx.strokeStyle = css([255, 160, 60], 0.6 * (1 - t)); ctx.stroke();
     }
-    if (this.hasPorts) for (const machine of this.machines) drawPort(ctx, machine);
-    this.drawOver?.(ctx);
+    if (this.hasSigns) for (const machine of this.machines) drawSign(ctx, machine, this.sign || sign);
   }
 
   /** A chain starts empty, on the first beat of a measure: a ball sent too early would stay one ahead forever. */
   restart() {
     this.balls = [];
     const startsAt = Math.ceil((beat + 1) / 4) * 4 - 1;
-    for (const machine of this.machines) Object.assign(machine, { holds: [], stored: 0, armedAt: null, startsAt });
+    for (const machine of this.machines) Object.assign(machine, { holds: [], stored: 0, biteAt: null, armedAt: null, startsAt });
   }
 
   toWorld(event) {
@@ -299,7 +346,7 @@ const WORLDS = [];
 
 // ---------- Drawing ----------
 function drawBall(ctx, ball) {
-  const color = COLORS[ball.kind], r = BALL * ball.size;
+  const color = ball.color || COLORS[ball.kind], r = BALL * ball.size;
   if (r <= 0.01) return;
   // Same ring as the ball prefabs: radius 0.3, thickness 0.12, darker inside
   const width = 0.12 * ball.size, fill = ctx.createRadialGradient(ball.x, ball.y, r - width / 2, ball.x, ball.y, r + width / 2);
@@ -352,6 +399,14 @@ function shapePath(ctx, shape) {
   return shape.border ? shape.thickness : 0;
 }
 
+/** Each red ball makes the jaws snap shut, then they open again a little less. With 0.17 a ball still enters. */
+function jawOffset(machine, armed, wind, slam, back) {
+  const { biteAt, bittenAt, stored } = machine, before = biteAt === null ? Infinity : (biteAt - beat) * SECONDS_PER_BEAT, since = (beat - bittenAt) * SECONDS_PER_BEAT;
+  const rest = lerp(0.085 * stored, -0.12, armed ? wind : 0) - 0.08 * smooth(1 - before / 0.25);
+  const bite = Math.max(clamp(1 - before / 0.06) ** 2, since < 0.36 ? 1 - outBack((since - 0.08) / 0.28) : 0);
+  return Math.max(lerp(lerp(rest, 0.4, bite), 0.47, slam), 0.47 * back);
+}
+
 /** Where the moving parts are. The peak of every movement falls on the strike. */
 function pose(machine, name) {
   const { before, since } = machine, armed = before < Infinity, wind = armed ? smooth(1 - before / SECONDS_PER_BEAT) : 0;
@@ -374,7 +429,7 @@ function pose(machine, name) {
       break;
     case "press":
       if (name.startsWith("Jaw ")) {
-        const rest = 0.07 * (machine.stored + machine.holds.length * 0.5), offset = armed ? lerp(lerp(rest, -0.05, wind), 0.45, slam) : Math.max(rest, 0.45 * back);
+        const offset = machine.bites ? jawOffset(machine, armed, wind, slam, back) : armed ? lerp(lerp(0.07 * machine.stored, 0, wind), 0.45, slam) : Math.max(0.07 * machine.stored, 0.45 * back);
         return { x: (name.includes("Left") ? 1 : -1) * offset * 0.707, y: (name.includes("Top") ? -1 : 1) * offset * 0.707 };
       }
       break;
@@ -390,10 +445,14 @@ function pose(machine, name) {
   return {};
 }
 
-function drawMachine(ctx, machine, style) {
+function drawMachine(ctx, machine, style, type) {
+  if (machine.kind === "press" && machine.stored) {
+    // Same core as the game: it grows and turns brown with each red ball
+    const fill = machine.stored / 3, hit = machine.bites ? fall((beat - machine.bittenAt) * SECONDS_PER_BEAT, 0.3) : 0;
+    drawBall(ctx, { x: machine.x, y: machine.y, color: mix(COLORS.red, COLORS.brown, fill), size: lerp(0.5, 1, fill) * (1 + 0.3 * hit), fade: 1 });
+  }
   ctx.save();
   ctx.translate(machine.x, machine.y);
-  const upright = ctx.getTransform();
   ctx.rotate(machine.rad);
   ctx.lineCap = "round"; ctx.lineJoin = "round";
   let gauge = 0;
@@ -407,14 +466,18 @@ function drawMachine(ctx, machine, style) {
       ctx.rotate((node.r + (p.r || 0)) * Math.PI / 180);
       ctx.scale((node.s[0] || 1) * (p.s ?? 1), (node.s[1] || 1) * (p.s ?? 1));
     }
-    if (name.startsWith("ENERGY")) { drawGauge(ctx, shape, machine, style, gauge++); ctx.restore(); continue; }
+    if (name.startsWith("ENERGY")) { drawGauge(ctx, shape, machine, style, type, gauge++); ctx.restore(); continue; }
 
-    const color = shape.color.slice(0, 3).map(v => v * 255), isBackground = Math.max(...color) < 1;
+    let color = shape.color.slice(0, 3).map(v => v * 255);
+    const isBackground = Math.max(...color) < 1;
+    if (machine.kind === "bumper" && !isBackground) {
+      const isCenter = name === "GameObject", tint = COLORS[machine.color];
+      color = tint ? mix(tint, [0, 0, 0], isCenter ? 0 : 0.35) : isCenter ? mix(MAIN.bumper, [0, 0, 0], 0.6) : color;
+    }
     const width = shapePath(ctx, shape);
-    const paint = css(isBackground ? color : style === "glow" ? glowColor(color, machine) : color, shape.color[3]);
+    const paint = css(color, shape.color[3]);
     ctx.lineCap = shape.k === "disc" ? "butt" : "round";
     if (width) { ctx.lineWidth = width; ctx.strokeStyle = paint; ctx.stroke(); } else { ctx.fillStyle = paint; ctx.fill(); }
-    if (isBackground && style === "level" && machine.kind !== "bumper" && !name.startsWith("Output") && !name.startsWith("Point") && name !== "Background 2" && !name.startsWith("Anchor")) drawLevel(ctx, machine, upright);
     ctx.restore();
   }
   ctx.restore();
@@ -422,24 +485,6 @@ function drawMachine(ctx, machine, style) {
 
 // ---------- The looks of the energy ----------
 const energyColor = machine => mix(GRAY, YELLOW, clamp(machine.power * 1.15));
-
-/** The machine is its own gauge: its lines go from dark to bright. */
-function glowColor(color, machine) {
-  const light = machine.kind === "bumper" ? 0.7 : machine.shown, bright = color.map(v => v * 1.35 + 22), dark = color.map(v => v * 0.26 + 6);
-  const gray = Math.max(...color) * 0.35;
-  return mix([gray, gray, gray], mix(dark, bright, light), clamp(0.25 + machine.power));
-}
-
-/** A soft level rises in the machine, always horizontal, even in a turned machine. */
-function drawLevel(ctx, machine, upright) {
-  const { low, high } = KINDS[machine.kind], y = lerp(low, high, machine.shown), wave = 0.035 * machine.power;
-  ctx.clip();
-  ctx.setTransform(upright);
-  ctx.beginPath(); ctx.moveTo(-2.4, y);
-  for (let x = -2.4; x <= 2.4; x += 0.1) ctx.lineTo(x, y + Math.sin(x * 3.2 + machine.flow * 5) * wave);
-  ctx.lineWidth = 0.07; ctx.strokeStyle = css(energyColor(machine), 0.95); ctx.stroke();
-  ctx.lineTo(2.4, low - 1); ctx.lineTo(-2.4, low - 1); ctx.fillStyle = css(energyColor(machine), 0.16); ctx.fill();
-}
 
 /** Half of the gauge, from the middle of the bottom to the middle of the top. Returns its length. */
 function halfGauge(ctx, shape, side, isAdded) {
@@ -450,78 +495,131 @@ function halfGauge(ctx, shape, side, isAdded) {
   return (w - r) * 2 + (h - r) * 2 + Math.PI * r;
 }
 
-function drawGauge(ctx, shape, machine, style, index) {
-  const shown = machine.shown, color = energyColor(machine);
+/**
+ * The parts of the ring that are lit, in quarters from the beat of the last strike, clockwise.
+ * The charge that was paid and the new one are two things: the old one leaves in its own way while the new one starts.
+ */
+function litParts(machine, style) {
+  const since = beat - machine.struckAt, now = machine.energy * 4, isNew = since < 1;
+  switch (style) {
+    case "drain": return [{ from: 0, to: machine.shown * 4 }];
+    case "sweep": return [{ from: 0, to: now }, ...(isNew ? [{ from: 4 * (1 - (1 - since) ** 2.2), to: 4 }] : [])];
+    case "leave": { const t = since / 0.5; return [{ from: 0, to: now }, ...(t < 1 ? [{ from: 0, to: 4, alpha: 1 - t ** 3, scale: 1 - 0.65 * t * t }] : [])]; }
+    case "fade": return [{ from: 0, to: now }, ...(isNew ? [{ from: 0, to: 4, alpha: 1 - smooth(since) }] : [])];
+    case "needle": return [{ from: now - 1, to: now }, { from: now + 3, to: now + 4 }];
+  }
+}
+
+function drawGauge(ctx, shape, machine, style, type, index) {
   ctx.lineWidth = shape.thickness;
+  if (style === "today") { drawToday(ctx, shape, machine); return; }
 
-  if (style === "line") {
-    halfGauge(ctx, shape, 1); halfGauge(ctx, shape, -1, true);
-    ctx.strokeStyle = css(mix([0, 0, 0], color, 0.16)); ctx.stroke();
-    if (shown > 0.01) for (const side of [1, -1]) {
-      const length = halfGauge(ctx, shape, side);
-      ctx.setLineDash([length * shown, length * 2]); ctx.strokeStyle = css(color); ctx.stroke();
-    }
+  // Four gauges on the Press: one for each beat
+  const isPress = machine.kind === "press", turned = Math.round(machine.turn / 90), start = beatNumber(machine.struckAt) - 1, parts = litParts(machine, style);
+  const [px, py] = shape.t.reduce(([x, y], node) => [x + node.p[0], y + node.p[1]], [0, 0]);
+  for (const side of [1, -1]) for (const top of [0, 1]) {
+    const length = halfGauge(ctx, shape, side), gap = isPress ? 0 : 0.13 + shape.thickness / 2, part = length / 2 - gap * 2, first = (top ? length / 2 : 0) + gap;
+    const local = isPress ? [2, 3, 1, 0][index] : side > 0 ? 1 - top : 2 + top, quarter = (((local - turned) % 4) + 4) % 4, rank = (quarter - start + 4) % 4;
+    const isChosen = type === "quarter" && machine.sync && (quarter + 1) % 4 + 1 === machine.sync, color = mix(energyColor(machine), COLORS.green, isChosen ? machine.reveal : 0);
+    const draw = (from, to, alpha, scale = 1) => {
+      from = clamp(from); to = clamp(to);
+      if (to - from < 0.02) return;
+      ctx.save();
+      ctx.translate(-px * (1 - scale), -py * (1 - scale)); ctx.scale(scale, scale);
+      halfGauge(ctx, shape, side);
+      ctx.setLineDash([part * (to - from), length * 2]); ctx.lineDashOffset = -(first + part * (side > 0 ? 1 - to : from));
+      ctx.strokeStyle = css(color, alpha); ctx.stroke();
+      ctx.restore();
+    };
+    draw(0, 1, isChosen ? 0.14 + 0.4 * machine.reveal : 0.14);
+    for (const { from, to, alpha = 1, scale } of parts) draw(from - rank, to - rank, alpha, scale);
   }
+}
 
-  if (style === "quarters") {
-    // Four gauges on the Press: one for each beat
-    const isPress = machine.kind === "press", order = [2, 3, 1, 0][index] ?? 0, turned = Math.round(machine.turn / 90);
-    for (const side of [1, -1]) for (const top of [0, 1]) {
-      const length = halfGauge(ctx, shape, side), gap = isPress ? 0 : 0.13 + shape.thickness / 2, part = length / 2 - gap * 2;
-      const local = isPress ? order : side > 0 ? 1 - top : 2 + top, rank = (((local - turned) % 4) + 4) % 4, amount = clamp(shown * 4 - rank);
-      const start = (top ? length / 2 : 0) + gap;
-      ctx.setLineDash([part, length * 2]); ctx.lineDashOffset = -start; ctx.strokeStyle = css(color, 0.14); ctx.stroke();
-      if (amount < 0.02) continue;
-      // Clockwise from the top, like the porthole
-      const from = side > 0 ? start + part * (1 - amount) : start;
-      ctx.setLineDash([part * amount, length * 2]); ctx.lineDashOffset = -from; ctx.strokeStyle = css(color); ctx.stroke();
-    }
-  }
-
-  if (style === "dashes" || style === "today") {
-    const total = 2 * halfGauge(ctx, shape, 1), count = Math.round(shape.dash.size), period = total / count;
-    if (shape.k === "disc") { ctx.beginPath(); ctx.arc(0, 0, shape.radius, 0, 7); } else shapePath(ctx, shape);
-    const amount = style === "today" ? machine.todayShown : shown, phase = style === "today" ? machine.todayPhase : machine.flow;
-    ctx.lineCap = amount > 0.97 ? "butt" : "round";
-    const dash = Math.max(0.001, period * amount - (amount > 0.97 ? 0 : shape.thickness * amount));
-    ctx.setLineDash(amount > 0.995 ? [] : [dash, period - dash]);
-    ctx.lineDashOffset = -phase * period;
-    ctx.strokeStyle = css(style === "today" ? (machine.todayLit ? YELLOW : [128, 128, 128]) : color, style === "today" ? 1 : lerp(0.4, 1, shown));
-    ctx.stroke();
-  }
+function drawToday(ctx, shape, machine) {
+  const total = 2 * halfGauge(ctx, shape, 1), period = total / Math.round(shape.dash.size), amount = machine.todayShown;
+  if (shape.k === "disc") { ctx.beginPath(); ctx.arc(0, 0, shape.radius, 0, 7); } else shapePath(ctx, shape);
+  ctx.lineCap = amount > 0.97 ? "butt" : "round";
+  const dash = Math.max(0.001, period * amount - (amount > 0.97 ? 0 : shape.thickness * amount));
+  ctx.setLineDash(amount > 0.995 ? [] : [dash, period - dash]);
+  ctx.lineDashOffset = -machine.todayPhase * period;
+  ctx.strokeStyle = css(machine.todayLit ? YELLOW : [128, 128, 128]);
+  ctx.stroke();
   ctx.setLineDash([]);
 }
 
-// ---------- The porthole ----------
-/** The green ball rests on a notch, then moves so that it reaches the next one exactly on the beat. */
-const clockAngle = () => { const n = Math.floor(beat); return Math.PI / 2 - (n + smooth((beat - n - 0.5) / 0.5)) * Math.PI / 2; };
+// ---------- The green ball in a machine ----------
+/** It rests on a beat, then moves so that it reaches the next one exactly in time. Counted in beats. */
+const stepped = () => { const n = Math.floor(beat); return n + smooth((beat - n - 0.5) / 0.5); };
+const turnOf = n => Math.PI / 2 - (n - 1) * Math.PI / 2;
 
-function drawPort(ctx, machine) {
-  const [x, y] = machine.portPlace, { port } = machine, frame = mainColor(machine);
-  const entered = (beat - port.enteredAt) * SECONDS_PER_BEAT, hit = machine.sync ? fall(machine.since, 0.6) : 0;
-  const r = PORT * (1 + 0.14 * bump(entered, 0.35));
-  ctx.save(); ctx.translate(x, y); ctx.lineCap = "round";
-  ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fillStyle = "#000"; ctx.fill();
-  ctx.lineWidth = 0.09; ctx.strokeStyle = css(mix(mix(frame, [0, 0, 0], 0.45), frame, port.inside)); ctx.stroke();
-
-  for (let i = 0; i < 4; i++) {
-    const a = Math.PI / 2 - i * Math.PI / 2, isChosen = machine.sync === i + 1, c = Math.cos(a), s = Math.sin(a);
-    const long = isChosen ? 0.17 + 0.13 * hit : 0;
-    ctx.beginPath(); ctx.moveTo(c * r, s * r); ctx.lineTo(c * (r + long), s * (r + long));
-    ctx.lineWidth = isChosen ? 0.13 : 0.1; ctx.strokeStyle = isChosen ? css(COLORS.green, port.inside) : css([150, 150, 145], 0.35 + 0.25 * port.inside); ctx.stroke();
+/** Place of a beat on a machine: 1 on top, 2 on the right, 3 below, 4 on the left, even when the machine is turned. */
+function slotPlace(machine, n, type) {
+  if (type === "port") { const [x, y] = machine.portPlace; return [x + Math.cos(turnOf(n)) * PORT, y + Math.sin(turnOf(n)) * PORT]; }
+  const isPress = machine.kind === "press", isCorner = isPress || type === "quarter";
+  const angle = turnOf(n) + (isCorner ? Math.PI / 4 : 0) - Math.round(machine.turn / 90) * Math.PI / 2, c = Math.cos(angle), s = Math.sin(angle);
+  if (isPress) {
+    // The jaws are already the four beats: the green ball sits in the gauge of its jaw
+    const jaw = pose(machine, `Jaw ${s > 0 ? "Top" : "Bottom"} ${c > 0 ? "Right" : "Left"}`);
+    return machine.place(Math.sign(c) + jaw.x, Math.sign(s) + jaw.y);
   }
-  if (machine.sync) {
-    // It enters where it came from, then joins the clock
-    const join = smooth(entered / 0.5), clock = clockAngle();
-    let from = port.from; while (from - clock > Math.PI) from -= 2 * Math.PI; while (from - clock < -Math.PI) from += 2 * Math.PI;
-    const a = lerp(from, clock, join), way = r * 0.48;
-    drawBall(ctx, { kind: "green", x: Math.cos(a) * way, y: Math.sin(a) * way, size: 0.56 + 0.06 * hit, fade: 1 });
+  const gauge = SHAPES[machine.kind].find(shape => shape.t.at(-1).n.startsWith("ENERGY"));
+  if (gauge.k === "disc") return machine.place(c * gauge.radius, s * gauge.radius);
+  const k = isCorner ? 1.33 : 1;
+  return machine.place(c * (gauge.width - gauge.thickness) / 2 * k, s * (gauge.height - gauge.thickness) / 2 * k);
+}
+
+/** The satellite turns once per measure and passes behind the machine on its beat: it kicks the ball out. */
+function satellitePlace(machine, n) {
+  const angle = machine.exitAngle + Math.PI - (stepped() - (n - 1)) * Math.PI / 2, { orbit } = KINDS[machine.kind];
+  return [machine.x + Math.cos(angle) * orbit, machine.y + Math.sin(angle) * orbit];
+}
+const placeOf = (machine, n, type) => type === "satellite" ? satellitePlace(machine, n) : slotPlace(machine, n, type);
+
+/** The beat whose place is the nearest. */
+function nearestBeat(machine, x, y, type) {
+  const away = n => { const [px, py] = placeOf(machine, n, type); return Math.hypot(px - x, py - y); };
+  return [2, 3, 4].reduce((best, n) => away(n) < away(best) ? n : best, 1);
+}
+
+function drawSign(ctx, machine, type) {
+  const { reveal, sync } = machine, entered = (beat - machine.enteredAt) * SECONDS_PER_BEAT, hit = fall(machine.since, 0.6);
+  if (machine.kind === "bumper" || !sync && !machine.isCalled) return;
+  // Only the pearl stays when nobody looks: a small green link in the ring
+  const isPearl = type === "pearl", size = isPearl ? lerp(0.3, 0.56, reveal) : 0.56;
+  if (!isPearl && reveal < 0.01) return;
+  ctx.save(); ctx.lineCap = "round"; ctx.globalAlpha = reveal;
+
+  if (type === "port") {
+    const [x, y] = machine.portPlace;
+    ctx.beginPath(); ctx.arc(x, y, PORT, 0, 7); ctx.fillStyle = "#000"; ctx.fill(); ctx.lineWidth = 0.09; ctx.strokeStyle = css(MAIN[machine.kind]); ctx.stroke();
+    for (let n = 1; n <= 4; n++) {
+      const c = Math.cos(turnOf(n)), s = Math.sin(turnOf(n)), long = PORT + (n === sync ? 0.17 + 0.13 * hit : 0);
+      ctx.beginPath(); ctx.moveTo(x + c * PORT, y + s * PORT); ctx.lineTo(x + c * long, y + s * long);
+      ctx.lineWidth = n === sync ? 0.13 : 0.1; ctx.strokeStyle = n === sync ? css(COLORS.green) : css([150, 150, 145], 0.6); ctx.stroke();
+    }
+  } else if (type === "satellite") {
+    ctx.beginPath(); ctx.arc(machine.x, machine.y, KINDS[machine.kind].orbit, 0, 7); ctx.lineWidth = 0.04; ctx.strokeStyle = css(COLORS.green, 0.22); ctx.stroke();
+  } else for (let n = 1; n <= 4; n++) {
+    // The places where it can go
+    if (n === sync || type === "quarter" && !machine.isCalled) continue;
+    const [x, y] = slotPlace(machine, n, type);
+    ctx.beginPath(); ctx.arc(x, y, 0.07, 0, 7); ctx.fillStyle = css(COLORS.green, 0.75); ctx.fill();
+  }
+
+  if (sync) {
+    let [x, y] = type === "port" ? machine.portPlace : placeOf(machine, sync, type);
+    if (type === "port") { const angle = turnOf(1) - stepped() * Math.PI / 2; x += Math.cos(angle) * 0.24; y += Math.sin(angle) * 0.24; }
+    const join = smooth(entered / 0.35), from = machine.enteredFrom;
+    if (from && join < 1) { x = lerp(from[0], x, join); y = lerp(from[1], y, join); }
+    if (isPearl) { ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(x, y, size * 0.36 + 0.06, 0, 7); ctx.fillStyle = "#000"; ctx.fill(); }
+    // The green quarter needs no ball: it melts in the ring
+    drawBall(ctx, { kind: "green", x, y, size: size * (1 + 0.35 * hit), fade: type === "quarter" ? 1 - join : 1 });
   }
   ctx.restore();
 }
 
 const MAIN = { red: [159, 0, 0], blue: [0, 95, 159], click: [199, 128, 46], press: [70, 76, 170], centrifuge: [13, 122, 51], accelerator: [153, 77, 5], bumper: [209, 158, 15] };
-const mainColor = machine => MAIN[machine.kind];
 
 // ---------- Sound ----------
 let audio = null, heard = null;
@@ -533,112 +631,146 @@ function tone(frequency, length, volume, type = "triangle", drop = 1) {
   gain.gain.setValueAtTime(volume, t); gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
   wave.connect(gain).connect(audio.destination); wave.start(t); wave.stop(t + length);
 }
-function playNote(world, machine) { if (world === heard) tone(NOTES[machine.kind], machine.kind === "press" ? 0.35 : 0.22, 0.16, "triangle", machine.kind === "press" ? 0.5 : 1); }
+function playNote(world, machine, strength = 1) { if (world === heard) tone(NOTES[machine.kind], machine.kind === "press" ? 0.35 * strength : 0.22, 0.16, "triangle", machine.kind === "press" ? 0.5 : 1); }
 
-// ---------- 1. The porthole scene ----------
-const portScene = new World($("port"), 13, 5.8, [new Machine("red", -1.4, 0.35, 0, 0)], [0.2, 0]);
-portScene.hasPorts = portScene.ballsOnTop = true;
+// ---------- 1. The green ball ----------
+/** A drawing with its button and one line of text. */
+function addChoice(parent, name, text, height, onPick) {
+  const figure = document.createElement("figure"), canvas = document.createElement("canvas"), button = document.createElement("button"), note = document.createElement("small");
+  canvas.style.height = height + "px"; button.textContent = name; note.textContent = text;
+  if (onPick) { button.onclick = () => { onPick(); refresh(); }; } else { button.disabled = true; button.style.cursor = "default"; }
+  figure.append(canvas, button, note); $(parent).append(figure);
+  return { canvas, button };
+}
+
+for (const [id, name, text] of [
+  ["pearl", "La perle", "La verte se loge dans la jauge. Le trait part d'elle et revient la toucher : ça tape."],
+  ["quarter", "Le quart vert", "La verte fond dans la machine. Le quart de son temps devient vert."],
+  ["satellite", "Le satellite", "Un tour par mesure. Quand elle passe derrière, elle pousse la boule dehors."],
+  ["port", "Le hublot", "La version d'avant, pour comparer."],
+]) {
+  const { canvas, button } = addChoice("signs", name, text, 230, () => sign = id), world = new World(canvas, 6.6, 5.2, [new Machine("red", 0, 0, 0, 2)]);
+  Object.assign(world, { sign: id, hasSigns: true, showsSigns: true, fadesAfter: 0.5 });
+  button.isOn = () => sign === id;
+}
+
+const portScene = new World($("port"), 13, 5.8, [new Machine("red", -0.6, 0)], [0, 0]);
+portScene.hasSigns = portScene.ballsOnTop = true;
 portScene.fadesAfter = 1.6;
 {
-  const machine = portScene.machines[0];
-  let green = null, held = false, touched = false, leaveAt = Infinity, wait = 0;
-  const restart = () => { green = portScene.spawn("green", 5.6, -2.3); green.age = 0; green.drive = drive; };
+  const machine = portScene.machines[0], STARTS = [[5.8, -1.2, 2], [2.4, -2.6, 3], [-6, 1, 4], [-3, 2.6, 1]];
+  let green = null, held = false, touched = false, leaveAt = Infinity, wait = 0, count = 0;
+  // Nobody plays yet: the green ball comes by itself, from another side each time
+  const restart = () => { const [x, y, side] = STARTS[count++ % STARTS.length]; green = portScene.spawn("green", x, y); Object.assign(green, { age: 0, size: 0, side, drive }); };
 
   function drive(ball, dt) {
-    const [px, py] = machine.portPlace, dx = px - ball.x, dy = py - ball.y, d = Math.hypot(dx, dy);
+    // The place on its side pulls it. The satellite has no side: it takes the turn where it is
+    const n = ball.goal ?? nearestBeat(machine, ball.x, ball.y, sign), [px, py] = sign === "port" ? machine.portPlace : placeOf(machine, n, sign);
+    const dx = px - ball.x, dy = py - ball.y, d = Math.hypot(dx, dy) || 0.001;
     ball.age += dt;
-    if (ball.pull || (d < 2.3 && ball.age > 0.6)) {
+    if (ball.goal || (d < 1.7 && ball.age > 0.6)) {
       // The closer it is, the faster and the smaller. It bends a little, like water in a sink
-      ball.pull = (ball.pull || 0) + dt; held = false;
-      const force = 9 + 46 * ball.pull;
-      ball.vx = lerp(ball.vx, dx / d * force * 0.4 - dy / d * 1.6, 1 - Math.exp(-9 * dt)); ball.vy = lerp(ball.vy, dy / d * force * 0.4 + dx / d * 1.6, 1 - Math.exp(-9 * dt));
-      ball.size = lerp(ball.size, 0.5, 1 - Math.exp(-7 * dt));
+      ball.goal = n; ball.pull = (ball.pull || 0) + dt; held = false;
+      const force = 9 + 46 * ball.pull, follow = 1 - Math.exp(-9 * dt);
+      ball.vx = lerp(ball.vx, dx / d * force * 0.4 - dy / d * 1.6, follow); ball.vy = lerp(ball.vy, dy / d * force * 0.4 + dx / d * 1.6, follow);
+      ball.size = lerp(ball.size, 0.56, 1 - Math.exp(-7 * dt));
       if (d < 0.24) {
-        ball.isDead = true; green = null;
-        machine.sync = beatNumber(Math.round(beat)); machine.port.enteredAt = beat; machine.port.from = Math.atan2(-dy, -dx);
-        leaveAt = beat + 22;
+        ball.isDead = true; green = null; leaveAt = beat + 14;
+        Object.assign(machine, { sync: n, enteredAt: beat, enteredFrom: [ball.x, ball.y] });
         return;
       }
-    } else if (!held) {
-      if (touched) { ball.vx *= Math.exp(-3 * dt); ball.vy *= Math.exp(-3 * dt); }
-      else { ball.vx = -1.9 * clamp(ball.age * 2); ball.vy = Math.cos(ball.age * 1.7) * 0.5; }
-    } else { ball.vx = ball.vy = 0; return; }
-    ball.x = clamp(ball.x + ball.vx * dt, -6, 6.2); ball.y = clamp(ball.y + ball.vy * dt, -2.8, 2.8);
+    } else if (held) { ball.vx = ball.vy = 0; return; }
+    else if (touched) { ball.vx *= Math.exp(-3 * dt); ball.vy *= Math.exp(-3 * dt); }
+    else { const [sx, sy] = sign === "port" ? machine.portPlace : slotPlace(machine, ball.side, "pearl"), far = Math.hypot(sx - ball.x, sy - ball.y) || 1; ball.vx = (sx - ball.x) / far * 1.9; ball.vy = (sy - ball.y) / far * 1.9; ball.size = clamp(ball.age * 4); }
+    ball.x = clamp(ball.x + ball.vx * dt, -6.1, 6.1); ball.y = clamp(ball.y + ball.vy * dt, -2.6, 2.6);
+  }
+
+  /** The green ball leaves the machine and stays free for a moment, or in the hand. */
+  function release(vx, vy) {
+    const [x, y] = placeOf(machine, machine.sync, sign);
+    machine.sync = 0; green = portScene.spawn("green", x, y); Object.assign(green, { age: 0, size: 0.56, vx, vy });
+    green.drive = (ball, dt) => {
+      ball.age += dt; ball.size = lerp(ball.size, 1, 1 - Math.exp(-9 * dt));
+      if (!held) { ball.vx *= Math.exp(-2 * dt); ball.vy *= Math.exp(-3 * dt); ball.x = clamp(ball.x + ball.vx * dt, -6.1, 6.1); ball.y = clamp(ball.y + ball.vy * dt, -2.6, 2.6); }
+      if (ball.age < 0.9) return;
+      if (touched) { ball.drive = drive; ball.size = 1; } else { ball.fade -= dt * 4; if (ball.fade <= 0) { ball.isDead = true; green = null; } }
+    };
   }
 
   portScene.onStep = dt => {
-    machine.port.inside += ((machine.sync ? 1 : 0) - machine.port.inside) * (1 - Math.exp(-dt / 0.15));
-    if (!green && !machine.sync && (wait -= dt) < 0) restart();
-    if (machine.sync && !touched && beat > leaveAt) release();
+    machine.isCalled = green !== null && Math.hypot(green.x - machine.x, green.y - machine.y) < 4;
+    if (!green && !machine.sync && (wait -= dt) < 0) { wait = 0.5; restart(); }
+    if (machine.sync && !touched && beat > leaveAt) release(9, -5);
   };
-  function release() {
-    const [x, y] = machine.portPlace;
-    machine.sync = 0; green = portScene.spawn("green", x, y); Object.assign(green, { age: 0, drive, size: 0.5, vx: 3, vy: -4 });
-    green.drive = (ball, dt) => { ball.age += dt; ball.size = lerp(ball.size, 1, 1 - Math.exp(-9 * dt)); if (!held) { ball.vx *= Math.exp(-1.5 * dt); ball.vy *= Math.exp(-3 * dt); ball.x += ball.vx * dt; ball.y = clamp(ball.y + ball.vy * dt, -2.8, 2.8); } if (ball.age > 0.9) { ball.drive = drive; ball.size = 1; } };
-    if (!touched) { green.vx = 11; green.vy = -2; }
-  }
 
-  let start = null;
-  const canvas = portScene.canvas;
+  let isSliding = false;
+  const canvas = portScene.canvas, fromMachine = ([x, y]) => Math.hypot(x - machine.x, y - machine.y);
   canvas.addEventListener("pointerdown", event => {
-    const [x, y] = portScene.toWorld(event), [px, py] = machine.portPlace;
-    if (green && Math.hypot(x - green.x, y - green.y) < 0.8) { held = touched = true; canvas.setPointerCapture(event.pointerId); event.preventDefault(); }
-    else if (machine.sync && Math.hypot(x - px, y - py) < 0.7) { start = [x, y]; canvas.setPointerCapture(event.pointerId); }
+    const at = portScene.toWorld(event);
+    if (green && Math.hypot(at[0] - green.x, at[1] - green.y) < 0.8) held = touched = true;
+    else if (machine.sync && fromMachine(at) < 2.3) isSliding = touched = true;
+    else return;
+    canvas.setPointerCapture(event.pointerId); event.preventDefault();
+    if (isSliding && sign === "satellite") machine.sync = machine.sync % 4 + 1;
   });
   canvas.addEventListener("pointermove", event => {
-    const [x, y] = portScene.toWorld(event), [px, py] = machine.portPlace;
-    if (start && Math.hypot(x - start[0], y - start[1]) > 0.35) { start = null; touched = held = true; release(); }
-    if (held && green && !green.pull) { green.x = x; green.y = y; }
-    canvas.style.cursor = (green && Math.hypot(x - green.x, y - green.y) < 0.8) || Math.hypot(x - px, y - py) < 0.7 ? "pointer" : "";
+    const at = portScene.toWorld(event);
+    if (isSliding) {
+      if (fromMachine(at) > 2.5) { isSliding = false; held = true; release(0, 0); }
+      else if (sign !== "satellite") machine.sync = nearestBeat(machine, ...at, sign);
+    }
+    if (held && green && !green.goal) [green.x, green.y] = at;
+    canvas.style.cursor = (green && Math.hypot(at[0] - green.x, at[1] - green.y) < 0.8) || (machine.sync && fromMachine(at) < 2.3) ? "pointer" : "";
   });
-  const stop = () => { if (start) { touched = true; machine.sync = machine.sync % 4 + 1; } start = null; held = false; };
-  canvas.addEventListener("pointerup", stop);
-  canvas.addEventListener("pointercancel", () => { start = null; held = false; });
+  canvas.addEventListener("pointerup", event => { if (isSliding && sign !== "satellite") machine.sync = nearestBeat(machine, ...portScene.toWorld(event), sign); isSliding = held = false; });
+  canvas.addEventListener("pointercancel", () => { isSliding = held = false; });
 }
 
-/** A click on a porthole goes to the next beat. */
-function listenPorts(world, onChange) {
-  const at = event => { const [x, y] = world.toWorld(event); return world.machines.find(m => m.sync && Math.hypot(x - m.portPlace[0], y - m.portPlace[1]) < 0.7); };
+/** A click on a machine that has a green ball sends it to the nearest beat. */
+function listenSigns(world, onChange) {
+  const at = event => { const [x, y] = world.toWorld(event); return world.machines.find(m => m.sync && Math.hypot(x - m.x, y - m.y) < 2.1); };
   world.canvas.addEventListener("pointermove", event => world.canvas.style.cursor = at(event) ? "pointer" : "");
-  world.canvas.addEventListener("click", event => { const machine = at(event); if (machine) { machine.sync = machine.sync % 4 + 1; onChange?.(); } });
+  world.canvas.addEventListener("click", event => {
+    const machine = at(event);
+    if (!machine) return;
+    machine.sync = sign === "satellite" ? machine.sync % 4 + 1 : nearestBeat(machine, ...world.toWorld(event), sign);
+    onChange?.();
+  });
 }
 
-const gallery = new World($("gallery"), 31, 6, ["red", "blue", "click", "press", "centrifuge", "accelerator", "bumper"].map((kind, i) => new Machine(kind, 0, 0, 0, [1, 2, 3, 4, 2, 1, 3][i])));
-gallery.hasPorts = true; gallery.fadesAfter = 0.7;
-listenPorts(gallery);
+const gallery = new World($("gallery"), 31, 6, ["red", "blue", "click", "press", "centrifuge", "accelerator"].map((kind, i) => new Machine(kind, 0, 0, 0, [1, 2, 3, 4, 2, 1][i])));
+gallery.hasSigns = true;
+listenSigns(gallery);
 function layGallery() {
-  const width = gallery.canvas.clientWidth, columns = width > 900 ? 7 : width > 520 ? 4 : 2, rows = Math.ceil(7 / columns);
-  gallery.width = columns * 4.5; gallery.height = rows * 4.8;
+  const width = gallery.canvas.clientWidth, columns = width > 760 ? 6 : 3, rows = 6 / columns;
+  gallery.width = columns * 5.4; gallery.height = rows * 5.6;
   gallery.canvas.style.height = Math.round(width / gallery.width * gallery.height) + "px";
-  gallery.machines.forEach((m, i) => { m.x = (i % columns - (columns - 1) / 2) * 4.5 - 0.3; m.y = ((rows - 1) / 2 - Math.floor(i / columns)) * 4.8; });
+  gallery.machines.forEach((m, i) => { m.x = (i % columns - (columns - 1) / 2) * 5.4 - 0.2; m.y = ((rows - 1) / 2 - Math.floor(i / columns)) * 5.6; });
 }
-gallery.strike = (machine) => playNote(gallery, machine);
+gallery.strike = machine => playNote(gallery, machine);
 
 // ---------- 2. The energy ----------
 const CURRENTS = [["auto", "Tout enchaîner"], ["full", "Courant normal"], ["weak", "Trop de machines"], ["cut", "Débranché"]];
-const LOOKS = [
+const ENDINGS = [
   ["today", "Aujourd'hui", "Après 10 min de jeu, 4 machines sur un câble quand le courant manque."],
-  ["dashes", "Pointillés réparés", "Le même dessin, sans sauts. Le moins de travail."],
-  ["line", "Trait qui se ferme", "Part du bas, se ferme en haut. Fermé = prêt."],
-  ["quarters", "Quatre quarts", "Un quart par temps, dans le sens du hublot. Dit aussi quand ça part."],
-  ["level", "Niveau", "La machine se remplit. Se lit de loin."],
-  ["glow", "La machine s'allume", "Plus de jauge : ses propres traits passent de sombre à vif."],
+  ["drain", "Elle se vide", "La version d'avant : le trait recule, puis repart. C'est ce qui casse le mouvement."],
+  ["sweep", "Le balai", "Rien ne recule : l'ancienne charge s'efface dans le même sens, la nouvelle la suit."],
+  ["leave", "Avalée", "L'anneau plein plonge dans le cœur pendant que la boule sort. Le nouveau tour commence déjà."],
+  ["fade", "Le fondu", "L'ancienne charge s'éteint sur place pendant un temps. Le plus calme."],
+  ["needle", "L'aiguille", "Un seul trait qui tourne et ne se vide jamais. Mais on ne voit plus si c'est plein."],
 ];
 let current = "auto", kind = "red";
-const model = new Machine("red", -0.7, 0), viewer = { isVisible: true, balls: [] };
-const lookWorlds = LOOKS.map(([id, name, text]) => {
-  const figure = document.createElement("figure"), canvas = document.createElement("canvas"), button = document.createElement("button"), note = document.createElement("small");
-  canvas.style.height = "230px"; button.textContent = name; button.dataset.look = id; note.textContent = text;
-  if (id === "today") button.disabled = true, button.style.cursor = "default";
-  else button.onclick = () => { look = id; refresh(); };
-  figure.append(canvas, button, note); $("looks").append(figure);
+const model = new Machine("red", -0.7, 0);
+const lookWorlds = ENDINGS.map(([id, name, text]) => {
+  const { canvas, button } = addChoice("endings", name, text, 230, id === "today" ? null : () => ending = id);
   const world = new World(canvas, 6.8, 4.5, id === "today" ? [new Machine("red", -0.7, 0)] : [model]);
-  world.look = id; world.fadesAfter = 0.9;
+  world.ending = id; world.fadesAfter = 0.9;
+  if (id !== "today") button.isOn = () => ending === id;
   return world;
 });
 const [todayWorld, firstLook] = lookWorlds;
 // One model, drawn five times: only the first world moves it
-lookWorlds.slice(2).forEach(world => { world.step = world.onBeat = () => {}; world.isCopy = true; });
+lookWorlds.slice(2).forEach(world => { world.step = world.onBeat = () => {}; });
 
 function currentNow() {
   if (current !== "auto") return current;
@@ -683,7 +815,23 @@ function setKind(next) {
   refresh();
 }
 
-// ---------- 3. The chains ----------
+// ---------- 3. The Press ----------
+for (const [name, text, bites] of [
+  ["Aujourd'hui", "la mâchoire se ferme de 0,07 par boule, on ne le voit presque pas.", false],
+  ["Morsures", "les rouges arrivent quand elles veulent, la mâchoire attend le temps pour mordre.", true],
+]) {
+  const figure = document.createElement("figure"), canvas = document.createElement("canvas"), caption = document.createElement("figcaption");
+  canvas.style.height = "320px"; caption.innerHTML = `<b>${name}</b> : ${text}`; figure.append(canvas, caption); $("presses").append(figure);
+  const world = new World(canvas, 10.5, 6.6, [Object.assign(new Machine("press", 0, 0, 0, 1), { needsBalls: true, bites })], [0.6, 0]);
+  world.fadesAfter = 1.6;
+  world.afterBeat = n => {
+    if (n < 4 || n % 4 === 3) return;
+    const angle = [Math.PI, Math.PI / 2, -Math.PI / 2][n % 4];
+    world.spawn("red", Math.cos(angle) * 3.4, Math.sin(angle) * 3.4, angle + Math.PI, 14);
+  };
+}
+
+// ---------- 4. The chains ----------
 const reds = (...places) => places.map(([x, y, turn, sync], i) => Object.assign(new Machine("red", x, y, turn, sync), { name: places.length > 1 ? "Rouge " + (i + 1) : "Rouge" }));
 const needing = machine => Object.assign(machine, { needsBalls: true });
 const near = (value, decimals = 1) => value.toFixed(decimals).replace(".", ",");
@@ -691,7 +839,7 @@ const near = (value, decimals = 1) => value.toFixed(decimals).replace(".", ",");
 const CHAINS = [
   {
     title: "La file : 3 rouges, puis CRASH",
-    text: "La Presse n'avale qu'une boule à la fois. Avec les vertes, chaque rouge arrive quand la place est libre, et le coup tombe sur le temps fort.",
+    text: "La Presse n'avale qu'une boule à la fois. Avec les vertes, chaque rouge arrive quand la place est libre : elle mord sur 2, 3, 4, et le CRASH tombe sur le 1.",
     make: canvas => {
       const world = new World(canvas, 14.6, 12, [...reds([-4.1, 0, 0, 1], [0, 4.1, -90, 2], [0, -4.1, 90, 3]), needing(new Machine("press", 0, 0, 0, 1))], [0.7, 0]);
       world.holes = [{ x: 4.6, y: 0 }];
@@ -715,28 +863,24 @@ const CHAINS = [
     },
   },
   {
-    height: 260,
-    title: "Le tri : un Bumper qui ne tape qu'un temps sur quatre",
-    text: "Une file mélangée, 3 rouges et 1 bleue. Sans verte le Bumper dévie tout. Avec une verte sur le 4, il ne sort que la bleue.",
+    title: "Le tri : un Bumper qui ne pousse que sa couleur",
+    text: "Le Bumper sort du tempo : il pousse tout de suite, là où il pointe. On lui donne une boule comme on donne la verte aux machines, et il ne pousse plus que cette couleur. Les autres passent. Clique un Bumper pour changer sa couleur.",
+    names: ["Sans couleur", "Avec couleurs"],
     make: canvas => {
-      const world = new World(canvas, 15, 7.4, [new Machine("bumper", 0, 1.9, 0, 4)], [0, -0.3]), bumper = world.machines[0], LANE = 1.5, STEP = 2.7;
-      world.floor = -4.4;
-      const hop = f => (1 - Math.exp(-4 * f)) / (1 - Math.exp(-4));
-      let out = [];
-      world.onBeat = n => {
-        const ball = world.spawn(beatNumber(n + 3) === 4 ? "blue" : "red", -3 * STEP, LANE), arrives = n + 3;
-        ball.drive = ball => { const at = beat - arrives, whole = Math.floor(at); ball.x = (whole + hop(at - whole)) * STEP; };
-        ball.arrives = arrives;
-        for (const other of world.balls) {
-          if (other.arrives !== n || !bumper.playsOn(n)) continue;
-          other.drive = null; other.vy = -22; other.vx = 0; other.x = 0; out = [...out, other.kind].slice(-8);
-          bumper.struckAt = n; playNote(world, bumper);
-        }
+      const bumper = (x, y, turn, color) => Object.assign(new Machine("bumper", x, y, turn), { color });
+      const world = new World(canvas, 15, 9.6, [bumper(-5.2, 0, 90, null), bumper(-2.4, 0.4, 0, "blue"), bumper(0.4, -0.4, 180, "yellow"), bumper(2.2, 0, 90, null)], [0, 0]);
+      const hole = (x, y) => ({ x, y, reach: 1.8, eaten: [] }), COLOR_CHOICES = [null, "red", "blue", "yellow"];
+      world.holes = [hole(6.3, 0), hole(-2.4, -3.8), hole(0.4, 3.8)];
+      world.afterBeat = n => world.spawn(["red", "blue", "red", "yellow"][n % 4], -8.6, 0, 0, 13);
+      world.onEat = (ball, hole) => hole.eaten = [...hole.eaten, ball.kind].slice(-4);
+      world.changeColor = machine => {
+        machine.color = COLOR_CHOICES[(COLOR_CHOICES.indexOf(machine.color) + 1) % COLOR_CHOICES.length];
+        world.balls = []; world.holes.forEach(hole => hole.eaten = []);
       };
-      world.drawUnder = ctx => { ctx.lineWidth = 0.05; ctx.strokeStyle = "#23272f"; ctx.beginPath(); ctx.moveTo(-9, LANE); ctx.lineTo(9, LANE); ctx.moveTo(0, LANE); ctx.lineTo(0, -7); ctx.stroke(); };
       world.result = () => {
-        const blues = out.filter(kind => kind === "blue").length;
-        return !out.length ? "…" : blues === out.length ? "il ne sort que des bleues" : blues ? "les bleues et les rouges sortent ensemble" : "il ne sort que des rouges";
+        const used = world.holes.filter(hole => hole.eaten.length);
+        if (!used.length) return "…";
+        return used.some(hole => new Set(hole.eaten).size > 1) ? "les couleurs se mélangent dans un trou" : "une seule couleur par trou";
       };
       return world;
     },
@@ -766,9 +910,16 @@ for (const chain of CHAINS) {
   section.querySelector("h3").textContent = chain.title; section.querySelector("p").textContent = chain.text;
   $("chains").append(section);
   const [left, right] = [...section.querySelectorAll("canvas")].map(chain.make), captions = section.querySelectorAll("figcaption"), score = section.querySelector(".score");
-  left.machines.forEach(machine => { machine.sync = 0; machine.port.inside = 0; });
-  left.hasPorts = right.hasPorts = true;
-  results.push([left, captions[0], "Sans verte"], [right, captions[1], "Avec vertes"]);
+  const [before, after] = chain.names ?? ["Sans verte", "Avec vertes"];
+  left.machines.forEach(machine => { machine.sync = 0; machine.color = null; });
+  right.hasSigns = true;
+  results.push([left, captions[0], before], [right, captions[1], after]);
+  if (right.changeColor) {
+    const at = event => { const [x, y] = right.toWorld(event); return right.machines.find(m => Math.hypot(x - m.x, y - m.y) < 1.1); };
+    right.canvas.addEventListener("pointermove", event => right.canvas.style.cursor = at(event) ? "pointer" : "");
+    right.canvas.addEventListener("click", event => { const machine = at(event); if (machine) right.changeColor(machine); });
+    continue;
+  }
 
   const buttons = right.machines.map(machine => {
     const label = document.createElement("span"); label.textContent = machine.name; score.append(label);
@@ -779,7 +930,7 @@ for (const chain of CHAINS) {
     b.setAttribute("aria-pressed", on); b.style.background = on ? css(COLORS[kind]) : "";
   }));
   const change = () => { right.restart(); show(); };
-  listenPorts(right, change); change();
+  listenSigns(right, change); change();
   scores.push(buttons);
 }
 
@@ -789,12 +940,12 @@ const choices = (id, list, get, set) => list.forEach(([value, name]) => {
   button.onclick = () => { set(value); refresh(); }; button.isOn = () => get() === value; $(id).append(button);
 });
 choices("speeds", [[1, "×1"], [1.5, "×1,5"], [2, "Jukebox ×2"]], () => speed, v => speed = v);
+choices("shown", [[false, "Vertes au survol ou Alt"], [true, "Toujours visibles"]], () => isAlwaysShown, v => isAlwaysShown = v);
 choices("currents", CURRENTS, () => current, v => current = v);
 choices("kinds", Object.entries(KINDS).filter(([id]) => id !== "bumper").map(([id, k]) => [id, k.name]), () => kind, v => setKind(v));
-function refresh() {
-  document.querySelectorAll(".group button").forEach(b => b.setAttribute("aria-pressed", b.isOn()));
-  document.querySelectorAll("#looks button").forEach(b => b.setAttribute("aria-pressed", b.dataset.look === look));
-}
+function refresh() { document.querySelectorAll("button").forEach(b => b.isOn && b.setAttribute("aria-pressed", b.isOn())); }
+const holdAlt = isDown => event => { if (event.key !== "Alt") return; event.preventDefault(); isAltDown = isDown; };
+addEventListener("keydown", holdAlt(true)); addEventListener("keyup", holdAlt(false)); addEventListener("blur", () => isAltDown = false);
 $("pause").onclick = event => { playing = !playing; event.target.setAttribute("aria-pressed", !playing); };
 $("sound").onclick = event => {
   audio ??= new AudioContext();
@@ -820,18 +971,18 @@ function advance(seconds) {
     for (const world of WORLDS) world.onBeat(n);
   }
 }
-function show() {
+function show(seconds = 0) {
   const now = beatNumber(Math.floor(beat)) - 1;
   [...$("beats").children].forEach((dot, i) => dot.classList.toggle("on", i === now && beat % 1 < 0.35));
   for (const rows of scores) for (const row of rows) row.forEach((b, i) => b.classList.toggle("now", i === now));
   for (const [world, caption, name] of results) { const text = `<b>${name}</b> : ${world.result()}`; if (caption.last !== text) caption.innerHTML = caption.last = text; }
-  for (const world of WORLDS) if (world.isVisible) world.draw();
+  for (const world of WORLDS) if (world.isVisible) { world.reveal(seconds); world.draw(); }
 }
 let last = 0;
 function frame(now) {
   const seconds = Math.min(0.1, (now - last) / 1000); last = now;
   if (playing) advance(seconds * speed);
-  show();
+  show(seconds);
   requestAnimationFrame(frame);
 }
 addEventListener("resize", layGallery);
