@@ -16,9 +16,6 @@ GameObject:
   - component: {fileID: 7033298945974901425}
   - component: {fileID: 3449952808115475155}
   - component: {fileID: 8592524002643497133}
-  - component: {fileID: 5248074344632572241}
-  - component: {fileID: 1004356915937703273}
-  - component: {fileID: 6689614619286220026}
   m_Layer: 9
   m_Name: DefibrillatorMachine
   m_TagString: Untagged
@@ -116,12 +113,42 @@ PolygonCollider2D:
   m_AutoTiling: 0
   m_Points:
     m_Paths:
-    - - {x: 3.0020, y: 0.0000}
-      - {x: 1.5010, y: 2.5998}
-      - {x: -1.5010, y: 2.5998}
-      - {x: -3.0020, y: 0.0000}
-      - {x: -1.5010, y: -2.5998}
-      - {x: 1.5010, y: -2.5998}
+    - - {x: 1.9784, y: 0.0000}
+      - {x: 1.8908, y: 0.3334}
+      - {x: 1.8042, y: 0.6567}
+      - {x: 1.6628, y: 0.9600}
+      - {x: 1.4708, y: 1.2342}
+      - {x: 1.2342, y: 1.4708}
+      - {x: 0.9892, y: 1.7134}
+      - {x: 0.7832, y: 2.1518}
+      - {x: 0.4633, y: 2.6275}
+      - {x: 0.0000, y: 2.7800}
+      - {x: -0.4633, y: 2.6275}
+      - {x: -0.7832, y: 2.1518}
+      - {x: -0.9892, y: 1.7134}
+      - {x: -1.2342, y: 1.4708}
+      - {x: -1.4708, y: 1.2342}
+      - {x: -1.6628, y: 0.9600}
+      - {x: -1.8042, y: 0.6567}
+      - {x: -1.8908, y: 0.3334}
+      - {x: -1.9784, y: 0.0000}
+      - {x: -2.2552, y: -0.3976}
+      - {x: -2.5071, y: -0.9125}
+      - {x: -2.4076, y: -1.3900}
+      - {x: -2.0438, y: -1.7150}
+      - {x: -1.4719, y: -1.7542}
+      - {x: -0.9892, y: -1.7134}
+      - {x: -0.6567, y: -1.8042}
+      - {x: -0.3334, y: -1.8908}
+      - {x: -0.0000, y: -1.9200}
+      - {x: 0.3334, y: -1.8908}
+      - {x: 0.6567, y: -1.8042}
+      - {x: 0.9892, y: -1.7134}
+      - {x: 1.4719, y: -1.7542}
+      - {x: 2.0438, y: -1.7150}
+      - {x: 2.4076, y: -1.3900}
+      - {x: 2.5071, y: -0.9125}
+      - {x: 2.2552, y: -0.3976}
   m_UseDelaunayMesh: 1
 --- !u!114 &1221089627665276014
 MonoBehaviour:
@@ -182,9 +209,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DefibrillatorMachine
   _rotationMode: 1
   _freeRotationSpeed: 2
-  _connectionRadius: 3.5
-  _physicalRadius: 2.9
-  _maxStorage: 40
+  _connectionRadius: 3.3
+  _physicalRadius: 2.7
+  _maxStorage: 30
   _isRunning: 1
   _isBeingDragged: 0
   _currentEnergy: 0
@@ -193,27 +220,21 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
   - {fileID: 11400000, guid: 8d01071631ac25e4fa82dc5636359ba7, type: 2}
   - {fileID: 11400000, guid: b87d463b792347048e114244ef356e71, type: 2}
-  - {fileID: 11400000, guid: d7cdc62acaecd73468aaebc623cf8888, type: 2}
-  - {fileID: 11400000, guid: c7adedeceed543628b29fbb467e28896, type: 2}
-  - {fileID: 11400000, guid: 0421b8b06b6f4673ac5360ef3bb08532, type: 2}
   _blackBallData: {fileID: 11400000, guid: 76f6322c132b4b84a94d4a6e501880f2, type: 2}
   _bodyHolder: {fileID: 1221089627665276014}
   _soulHolders:
   - {fileID: 1863061738932094111}
   - {fileID: 7033298945974901425}
   - {fileID: 8592524002643497133}
-  - {fileID: 5248074344632572241}
-  - {fileID: 1004356915937703273}
-  - {fileID: 6689614619286220026}
   _shockCount: 3
   _shockInterval: 1.4
   _flatlineDelay: 2
-  _fusionDuration: 2.4
+  _fusionDuration: 3.4
   _birthDuration: 1.2
   _ejectionForce: 16
   _sleepDuration: 2
   _inputTransferSpeed: 2
-  _consumptionPerAction: 40
+  _consumptionPerAction: 10
   _screen: {fileID: 1412906571782764221}
 --- !u!1 &5899803365728803339
 GameObject:
@@ -283,7 +304,7 @@ CircleCollider2D:
   m_CompositeOperation: 0
   m_CompositeOrder: 0
   m_Offset: {x: 0, y: 0}
-  m_Radius: 3.15
+  m_Radius: 3.25
 --- !u!114 &4461802708736404863
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -326,7 +347,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 6.6, y: 6.6, z: 1}
+  m_LocalScale: {x: 6.8, y: 6.8, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 785024983632521988}
@@ -389,51 +410,6 @@ MeshRenderer:
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!114 &8592524002643497133
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5471821104077837392}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1f73352f9e2d2a849bec46cbbf696b15, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::BallCaptureHandler
-  _captureMoveDuration: 0.4
-  _captureEase: 6
-  _disableCollisionDuration: 0.5
---- !u!114 &5248074344632572241
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5471821104077837392}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1f73352f9e2d2a849bec46cbbf696b15, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::BallCaptureHandler
-  _captureMoveDuration: 0.4
-  _captureEase: 6
-  _disableCollisionDuration: 0.5
---- !u!114 &1004356915937703273
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5471821104077837392}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1f73352f9e2d2a849bec46cbbf696b15, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::BallCaptureHandler
-  _captureMoveDuration: 0.4
-  _captureEase: 6
-  _disableCollisionDuration: 0.5
---- !u!114 &6689614619286220026
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

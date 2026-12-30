@@ -145,7 +145,7 @@ This document provides a comprehensive technical audit of the "Out-Of-Nothing" p
 | Feature | Details |
 | :--- | :--- |
 | **Purpose** | Turns a BallShit and six balls of different colors into a black ball. |
-| **Logic & Algorithms** | One `BallCaptureHandler` for the body and one for each soul. `IsAtEntry()` only lets a color in by its own side. `OnTickExecuted()` gives `_shockCount` shocks, one for each `_consumptionPerAction`, and `StopHeart()` starts again after `_flatlineDelay` without energy. `Fuse()` then carries the souls to the center, and `GiveBirth()` replaces everything by the black ball. |
+| **Logic & Algorithms** | Holds a BallShit and a red, a blue and a green ball. `Shock()` runs three times and melts one ball each time, `Fuse()` lets the heart beat, `GiveBirth()` makes the black ball. A power cut stops the heart and gives the balls back. |
 | **Exposed Members** | `_shockCount`, `_shockInterval`, `_flatlineDelay`, `_fusionDuration`, `_birthDuration`, `_ejectionForce`, `_sleepDuration`, `_inputTransferSpeed`, `_consumptionPerAction`. |
 | **Dependencies** | `BallCaptureHandler`, `BlackBallBehavior`, `Defibrillator.shader`, `ElectricBursts`, `Shockwaves`. |
 | **Debug Logs** | N/A |
@@ -163,7 +163,7 @@ This document provides a comprehensive technical audit of the "Out-Of-Nothing" p
 | Feature | Details |
 | :--- | :--- |
 | **Purpose** | What happens when the black hole eats a lit Sun. |
-| **Logic & Algorithms** | `Eat()` tears the fire of a close Sun. `Swallow()` plays its end. `Live()` runs the mini game: one ray turns around the hole, the balls fall from everywhere without physics, and the shield stops both. The camera is locked meanwhile. |
+| **Logic & Algorithms** | `Eat()` tears the fire of a close Sun. `Swallow()` plays its end. `Live()` runs the mini game: one ray turns around the hole, the balls fall from everywhere without physics, and the shield stops both. The camera is locked meanwhile. The first time, `Teach()` holds a weak ray until the shield stops it, and shows how with a ghost. |
 | **Exposed Members** | `_reach`, `_pullSpeed`, `_heatLoss`, `_duration`, `_turnSpeed`, `_turnTime`, `_machineLife`, `_rate`, `_ballSpeed`, `_bonus`, `_growth`. |
 | **Dependencies** | `BlackHole`, `SunMachine`, `ShieldMachine`, `QuasarScreen`, `SparkShower`, `CameraController`. |
 | **Debug Logs** | N/A |

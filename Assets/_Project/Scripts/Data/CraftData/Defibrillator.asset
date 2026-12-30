@@ -13,11 +13,9 @@ MonoBehaviour:
   m_Name: Defibrillator
   m_EditorClassIdentifier: Assembly-CSharp::CraftRecipeSO
   requirements:
-  - ballData: {fileID: 11400000, guid: 4cec66ca4a186e640ab24beb347eeb1b, type: 2}
-    count: 4
-  - ballData: {fileID: 11400000, guid: 0421b8b06b6f4673ac5360ef3bb08532, type: 2}
+  - ballData: {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
     count: 2
-  - ballData: {fileID: 11400000, guid: c7adedeceed543628b29fbb467e28896, type: 2}
+  - ballData: {fileID: 11400000, guid: 4cec66ca4a186e640ab24beb347eeb1b, type: 2}
     count: 2
   - ballData: {fileID: 11400000, guid: a767d7307313452ea8965f42905dbad9, type: 2}
     count: 1

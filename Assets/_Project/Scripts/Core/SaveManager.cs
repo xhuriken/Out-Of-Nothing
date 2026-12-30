@@ -94,6 +94,11 @@ public class SaveManager : MonoBehaviour
     {
         _isWorldReady = false;
 
+        // These outlive the scene: a new game after a deleted save must show the titles again
+        SunMachine.HasShownTitle = false;
+        Quasar.HasShownTitle = false;
+        Pulsar.HasShownTitle = false;
+
         switch (_file.Read(out SaveData data))
         {
             case SaveReadResult.Missing:
