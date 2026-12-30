@@ -98,7 +98,11 @@ public class SunMachine : MachineEntity
     // Time before the blast of another Sun sets this one off: right next to it, then what the distance adds
     private const float ChainDelay = 0.25f;
     private const float ChainTravel = 0.55f;
-    private const float EmergeDuration = 1.1f;
+    private const float GlowDuration = 2.6f;
+
+    // A new body is white, then it shows this heat and gets cold
+    private const float BirthHeat = 0.64f;
+    private const float FlashDuration = 0.75f;
 
     // Parts of the radius: the quad leaves room for the black band, and the rays go farther with the heat
     private const float QuadMargin = 0.3f;
@@ -127,6 +131,8 @@ public class SunMachine : MachineEntity
     private BlackHole _hole;
     private float _nextHoleSearch;
     private bool _isEaten;
+    private float _glow; // 1 for a body that just left the fusion machine
+    private float _flash; // It is white when it appears
     private bool _isDoomed; // Nothing can stop its explosion
 
     /// <summary>
@@ -317,6 +323,8 @@ public class SunMachine : MachineEntity
             else if (_isLit && !MeetSun()) MeetHole();
         }
         _pulse = Mathf.MoveTowards(_pulse, 0f, _pulse * 7f * Time.deltaTime + 0.01f * Time.deltaTime);
+        _flash = Mathf.MoveTowards(_flash, 0f, Time.deltaTime / FlashDuration);
+        if (!_isInSequence) _glow = Mathf.MoveTowards(_glow, 0f, Time.deltaTime / GlowDuration);
         ReadRadius();
         Show();
     }
@@ -522,6 +530,7 @@ public class SunMachine : MachineEntity
         _dark = 0f;
         _ignitionTime = -1f;
         transform.localScale = Vector3.one;
+        _glow = 0f;
         _isLit = true;
         _isInSequence = true;
         StartCoroutine(ExplodeAfter(ChainDelay + ChainTravel * distance));
@@ -540,26 +549,24 @@ public class SunMachine : MachineEntity
     }
 
     /// <summary>
-    /// A new body leaves the fusion machine.
+    /// A new body, white with heat. The fusion machine moves it up to EndBirth().
     /// </summary>
-    public void Emerge(Vector2 exit)
-    {
-        StartCoroutine(MoveOut(exit));
-    }
-
-    private IEnumerator MoveOut(Vector2 exit)
+    public void BeginBirth()
     {
         _isInSequence = true;
         _collider.enabled = false;
-        Vector2 start = transform.position;
-        for (float time = 0f; time < EmergeDuration; time += Time.deltaTime)
-        {
-            float part = time / EmergeDuration;
-            transform.position = Vector2.Lerp(start, exit, Mathf.SmoothStep(0f, 1f, part));
-            transform.localScale = Vector3.one * Mathf.Lerp(0.7f, 1f, part);
-            yield return null;
-        }
-        transform.position = exit;
+        _glow = 1f;
+        _flash = 1f;
+    }
+
+    /// <summary>
+    /// It is in its place, and gets cold by itself.
+    /// </summary>
+    public void EndBirth()
+    {
+        // The blast of another Sun can take it on its way
+        if (_isDoomed) return;
+
         transform.localScale = Vector3.one;
         _collider.enabled = true;
         _isInSequence = false;
@@ -591,10 +598,10 @@ public class SunMachine : MachineEntity
 
     private void Show()
     {
-        float heat = ShownHeat;
+        float heat = Mathf.Max(ShownHeat, _glow * BirthHeat);
         float danger = _isLit ? Mathf.InverseLerp(DangerHeat, DangerHeat + 8f, Heat) : 0f;
         float shock = _ignitionTime >= 0f ? Mathf.Exp(-_ignitionTime * 1.15f) : 0f;
-        float white = Mathf.Max(Mathf.InverseLerp(0.55f, 1f, _charge), _collapse * _collapse);
+        float white = Mathf.Max(Mathf.InverseLerp(0.55f, 1f, _charge), _collapse * _collapse, 0.9f * _flash);
         Color light = GetLight(heat);
 
         // The rays: the ground is drawn to the Sun and takes its light

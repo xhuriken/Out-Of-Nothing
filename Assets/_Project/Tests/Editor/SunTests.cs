@@ -17,7 +17,7 @@ public class SunTests : BallPlayModeTests
         FusionMachine machine = Create("Machines/FusionMachine", new Vector2(-6f, 0f)).GetComponent<FusionMachine>();
         yield return Feed(machine, 6, 45f);
         Assert.AreEqual(1, SunMachine.All.Count);
-        yield return Play(2f);
+        yield return Play(4f);
         SunMachine sun = SunMachine.All[0];
         Assert.IsFalse(sun.IsLit);
         Assert.Greater(Vector2.Distance(sun.transform.position, machine.transform.position), 3.5f, "it left the machine");
@@ -32,6 +32,25 @@ public class SunTests : BallPlayModeTests
         FusionMachine machine = Create("Machines/FusionMachine").GetComponent<FusionMachine>();
         yield return Feed(machine, 5, 8f);
         Assert.AreEqual(0f, machine.Fusion);
+    }
+
+    [UnityTest]
+    public IEnumerator Fusion_StillGetsEnergy_WithItsHeart()
+    {
+        yield return CreateWorld();
+        FusionMachine machine = Create("Machines/FusionMachine").GetComponent<FusionMachine>();
+
+        // Close enough for the machine, too far for the heart
+        Create("Machines/GeneratorMachine", new Vector2(7.5f, 0f));
+        Spawn("YellowBallSO", new Vector2(4.2f, 0f));
+        BallEntity heart = Spawn("YellowBallSO", new Vector2(0f, 3.6f));
+        heart.Rb.linearVelocity = Vector2.down * 8f;
+        yield return Play(1f);
+        Assert.IsTrue(heart.IsProcessing, "the machine took the heart");
+
+        machine.CurrentEnergy = 0f;
+        yield return Play(2f);
+        Assert.Greater(machine.CurrentEnergy, 3f);
     }
 
     [UnityTest]
