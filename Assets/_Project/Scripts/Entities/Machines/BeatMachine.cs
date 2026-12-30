@@ -49,6 +49,7 @@ public abstract class BeatMachine : MachineEntity
     private long _armedTick;
     private long _struckBeat = NoBeat;
     private BeatPearl _pearl;
+    private Rigidbody2D _body;
 
     // Green ball in the hand of the player, near the machine. And the one selected with the machine in craft mode
     private BallEntity _guest;
@@ -152,6 +153,12 @@ public abstract class BeatMachine : MachineEntity
     private float TimeBeforeStrike => (float)(_strikeBeat - PowerTickManager.Instance.BeatTime) * PowerTickManager.Instance.BeatDuration;
 
     protected override bool ActsOnTicks => true;
+
+    protected override void Awake()
+    {
+        base.Awake();
+        _body = GetComponent<Rigidbody2D>();
+    }
 
     protected override void OnEnable()
     {
@@ -401,7 +408,7 @@ public abstract class BeatMachine : MachineEntity
     private float GetDistance(BallEntity ball)
     {
         Vector2 position = ball.transform.position;
-        float toBody = Vector2.Distance(position, PhysicsCollider.attachedRigidbody.ClosestPoint(position));
+        float toBody = Vector2.Distance(position, _body.ClosestPoint(position));
         return Mathf.Min(_gauge.GetDistance(position), toBody);
     }
 
