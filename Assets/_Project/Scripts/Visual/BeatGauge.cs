@@ -1,17 +1,18 @@
 using UnityEngine;
 
 /// <summary>
-/// The energy of a machine of the beat, as a ring in four quarters: one for each beat of the measure, clockwise from the top.
+/// The energy of a machine, as a ring in four quarters: one for each beat of the measure, clockwise from the top.
 /// The charge starts from the beat of the last strike and comes back to it: that is when the machine strikes again.
 /// The charge that was paid does not go back. It is swept away while the new one follows it.
 /// The green pearl slides on this ring.
+/// For a machine that does not follow the music, the ring is a plain tank: it fills from the top.
 /// </summary>
 [ExecuteAlways]
 public class BeatGauge : MonoBehaviour
 {
     [SerializeField]
     [Tooltip("Without a machine, the gauge is full.")]
-    private BeatMachine _machine;
+    private MachineEntity _machine;
     [SerializeField]
     [Tooltip("Square that carries the shader of the gauge. Empty for a machine that shows its energy in its own way: the ring only holds the pearl.")]
     private MeshRenderer _renderer;
@@ -34,6 +35,9 @@ public class BeatGauge : MonoBehaviour
 
     // Time to go from gray to the color of the gauge when the current comes
     private const float ColorDuration = 0.35f;
+
+    // Energy that leaves without a strike goes down softly: time for the whole ring
+    private const float DropDuration = 1.2f;
     private const float LookRadius = 4f;
 
     private static readonly int ColorId = Shader.PropertyToID("_Color");
@@ -43,6 +47,7 @@ public class BeatGauge : MonoBehaviour
 
     private MaterialPropertyBlock _block;
     private float _power;
+    private float _charge;
 
     /// <summary>
     /// How much the four quarters are pushed towards the center, on each axis.
@@ -82,12 +87,14 @@ public class BeatGauge : MonoBehaviour
         if (!IsLive || _renderer == null) return;
 
         _power = Mathf.MoveTowards(_power, _machine.IsPowered ? 1f : 0f, Time.deltaTime / ColorDuration);
+        float since = _machine.BeatsSinceStrike;
+        bool isSweeping = since < 1f;
+        _charge = isSweeping ? _machine.Charge : Mathf.Max(_machine.Charge, _charge - Time.deltaTime / DropDuration);
         if (!CameraController.IsInView(transform.position, LookRadius)) return;
 
-        float since = _machine.BeatsSinceStrike;
-        float swept = since < 1f ? 1f - Mathf.Pow(1f - Mathf.Clamp01(since), SweepPower) : 1f;
+        float swept = isSweeping ? 1f - Mathf.Pow(1f - Mathf.Clamp01(since), SweepPower) : 1f;
         Color color = Color.Lerp(Color.gray, _color, Mathf.SmoothStep(0f, 1f, _power));
-        Show(color, (_machine.ChargeStart - 1 + Turns) % PowerTickManager.BeatsPerMeasure, _machine.Charge, swept);
+        Show(color, (_machine.ChargeStart - 1 + Turns) % PowerTickManager.BeatsPerMeasure, _charge, swept);
     }
 
     /// <summary>

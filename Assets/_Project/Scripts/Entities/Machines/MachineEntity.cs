@@ -73,6 +73,26 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     protected float ShownEnergy => PowerTickManager.Smooth(_currentEnergy, LastTransfer);
 
     /// <summary>
+    /// Part of the gauge that is full, from 0 to 1.
+    /// </summary>
+    public float Charge => Mathf.Clamp01(ShownEnergy / _maxStorage);
+
+    /// <summary>
+    /// Quarter of the gauge the charge starts from, from 1 to 4.
+    /// </summary>
+    public virtual int ChargeStart => 1;
+
+    /// <summary>
+    /// Beats since the last strike. Infinite if there was none, or for a machine that does not follow the music.
+    /// </summary>
+    public virtual float BeatsSinceStrike => Mathf.Infinity;
+
+    /// <summary>
+    /// True if the machine receives energy, or needs no more of it.
+    /// </summary>
+    public bool IsPowered => LastTransfer > EnergyNetwork.Tolerance || CurrentEnergy >= _maxStorage - 0.001f;
+
+    /// <summary>
     /// True if the player can see the machine. Its gauge and its animations have nothing to do out of the screen.
     /// </summary>
     protected bool IsOnScreen => CameraController.IsInView(transform.position, LookRadius);

@@ -78,22 +78,9 @@ public abstract class BeatMachine : MachineEntity
     /// <summary>
     /// Beat of the measure the charge started on, from 1 to 4.
     /// </summary>
-    public int ChargeStart => _struckBeat == NoBeat ? PlayedBeat : PowerTickManager.GetBeatInMeasure(_struckBeat);
+    public override int ChargeStart => _struckBeat == NoBeat ? PlayedBeat : PowerTickManager.GetBeatInMeasure(_struckBeat);
 
-    /// <summary>
-    /// Part of the charge the player must see, from 0 to 1.
-    /// </summary>
-    public float Charge => Mathf.Clamp01(ShownEnergy / _maxStorage);
-
-    /// <summary>
-    /// True if the machine receives energy, or needs no more of it.
-    /// </summary>
-    public bool IsPowered => LastTransfer > EnergyNetwork.Tolerance || CurrentEnergy >= _maxStorage - 0.001f;
-
-    /// <summary>
-    /// Beats since the last strike. Infinite if there was none.
-    /// </summary>
-    public float BeatsSinceStrike => _struckBeat == NoBeat ? Mathf.Infinity : (float)(PowerTickManager.Instance.BeatTime - _struckBeat);
+    public override float BeatsSinceStrike => _struckBeat == NoBeat ? Mathf.Infinity : (float)(PowerTickManager.Instance.BeatTime - _struckBeat);
 
     /// <summary>
     /// The green ball the player brings to the machine, or selects with it. Null most of the time.
