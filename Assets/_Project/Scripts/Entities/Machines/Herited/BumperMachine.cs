@@ -68,7 +68,7 @@ public class BumperMachine : MachineEntity
         set
         {
             _filter = value;
-            ShowFilter(value, 0f);
+            FadeTo(value);
         }
     }
 
@@ -82,7 +82,7 @@ public class BumperMachine : MachineEntity
         base.Awake();
         _neutralEdge = _edge.Color;
         _neutralHeart = _heart.Color;
-        ShowFilter(_filter, 0f);
+        (_heart.Color, _edge.Color) = GetColors(_filter);
     }
 
     protected override void OnDrawGizmos()
@@ -171,11 +171,12 @@ public class BumperMachine : MachineEntity
 
     public override bool IsUpgradable => true;
 
-    public override bool CanUpgradeWith(BallEntity ball) => !ball.IsUnmovable;
+    // The first ball is red too, but there is only one
+    public override bool CanUpgradeWith(BallEntity ball) => !ball.IsUnmovable && !(ball.Behavior is FirstBallBehavior);
 
     public override void ShowUpgrade(BallEntity ball)
     {
-        ShowFilter(ball != null ? GetNextFilter(ball.Data) : _filter, ColorDuration);
+        FadeTo(ball != null ? GetNextFilter(ball.Data) : _filter);
     }
 
     /// <summary>
@@ -190,8 +191,7 @@ public class BumperMachine : MachineEntity
     {
         BallDataSO oldFilter = _filter;
         BallDataSO newFilter = GetNextFilter(ball.Data);
-        _filter = newFilter;
-        ShowFilter(newFilter, ColorDuration);
+        Filter = newFilter;
 
         ball.Free();
         ball.Lock();
@@ -226,19 +226,26 @@ public class BumperMachine : MachineEntity
         ball.Throw(side * GiveBackSpeed);
     }
 
-    private void ShowFilter(BallDataSO filter, float duration)
+    private void FadeTo(BallDataSO filter)
     {
-        Color heart = filter != null ? filter.color : _neutralHeart;
-        Color edge = filter != null ? new Color(heart.r * EdgeShade, heart.g * EdgeShade, heart.b * EdgeShade) : _neutralEdge;
+        (Color heart, Color edge) = GetColors(filter);
         Color heartStart = _heart.Color;
         Color edgeStart = _edge.Color;
 
         DOTween.Kill(this);
-        DOVirtual.Float(0f, 1f, duration, progress =>
+        DOVirtual.Float(0f, 1f, ColorDuration, progress =>
         {
             _heart.Color = Color.Lerp(heartStart, heart, progress);
             _edge.Color = Color.Lerp(edgeStart, edge, progress);
         }).SetTarget(this);
+    }
+
+    private (Color Heart, Color Edge) GetColors(BallDataSO filter)
+    {
+        if (filter == null) return (_neutralHeart, _neutralEdge);
+
+        Color color = filter.color;
+        return (color, new Color(color.r * EdgeShade, color.g * EdgeShade, color.b * EdgeShade));
     }
 
     #endregion

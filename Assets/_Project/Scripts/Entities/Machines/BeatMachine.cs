@@ -14,6 +14,9 @@ public abstract class BeatMachine : MachineEntity
     [Tooltip("Ring in four quarters. It shows the energy, and holds the pearl.")]
     private BeatGauge _gauge;
     [SerializeField] private BeatPearl _pearlPrefab;
+    [SerializeField, Range(0, PowerTickManager.BeatsPerMeasure)]
+    [Tooltip("Beat chosen by the pearl. 0: no pearl, the machine strikes on the first beat.")]
+    private int _pearlBeat;
 
     // The tool hits at the end of its wind-up, stays there for a moment, then comes back
     private const float SlamDuration = 0.07f;
@@ -46,7 +49,6 @@ public abstract class BeatMachine : MachineEntity
     private long _strikeBeat = NoBeat;
     private long _armedTick;
     private long _struckBeat = NoBeat;
-    private int _pearlBeat;
     private BeatPearl _pearl;
 
     // Green ball in the hand of the player, near the machine. And the one selected with the machine in craft mode
