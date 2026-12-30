@@ -561,6 +561,7 @@ MonoBehaviour:
   _currentEnergy: 0
   _ballIn: {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
   _ballOut: {fileID: 11400000, guid: 4cec66ca4a186e640ab24beb347eeb1b, type: 2}
+  _ballShitData: {fileID: 11400000, guid: a767d7307313452ea8965f42905dbad9, type: 2}
   _TargetTransformBall: {fileID: 6494625256538357422}
   _head: {fileID: 518776722444989509}
   _headFootprint: {fileID: 9018975768762969033}

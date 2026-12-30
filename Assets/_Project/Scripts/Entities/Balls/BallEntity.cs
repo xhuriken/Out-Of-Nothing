@@ -18,6 +18,9 @@ public class BallEntity : MonoBehaviour, IDraggable
     private const float BirthDuration = 0.45f;
     private const float HoleStart = 0.35f;
 
+    // A ball that stays this close to a place goes nowhere. A bit more than the circle of a green ball and the swing of a blue one
+    private const float IdleDistance = 6f;
+
     [Required]
     [SerializeField] private BallDataSO _data;
 
@@ -68,6 +71,10 @@ public class BallEntity : MonoBehaviour, IDraggable
     private float _originalMass;
     private float _ringThickness;
     private float _openRadius; // Radius the ring gets back at the end of the birth, 0 when there is none
+    private Vector2 _idlePlace;
+    private float _idleStart;
+    private float _freeStart;
+    private float _boostEnd;
 
     /// <summary>
     /// A collider this ball does not collide with for a moment.
@@ -155,7 +162,22 @@ public class BallEntity : MonoBehaviour, IDraggable
     /// </summary>
     public PinballCore Pinball { get; set; }
 
+    /// <summary>
+    /// The fence that holds the ball, null outside.
+    /// </summary>
+    public PenMachine Pen { get; set; }
+
     public CircleCollider2D Collider => _collider;
+
+    /// <summary>
+    /// Time the ball has been going nowhere, in seconds. Starts again when a machine or the player takes it.
+    /// </summary>
+    public float IdleTime => Time.time - _idleStart;
+
+    /// <summary>
+    /// Time since the ball was made, or since the hand, a machine or a duplication let it go, in seconds.
+    /// </summary>
+    public float FreeTime => Time.time - _freeStart;
 
     /// <summary>
     /// Real weight of the ball. The mass of its body is higher for a moment when it leaves a machine or splits.
@@ -184,13 +206,19 @@ public class BallEntity : MonoBehaviour, IDraggable
     public void Step(float time, float deltaTime, float maxSpeed)
     {
         EndExpiredEffects(time);
+        if (_isProcessing || _isDuplicating || _isBeingDragged) _freeStart = time;
+        if (_isProcessing || _isBeingDragged || (_rb.position - _idlePlace).sqrMagnitude > IdleDistance * IdleDistance)
+        {
+            _idlePlace = _rb.position;
+            _idleStart = time;
+        }
 
         // Skip behavior execution if being dragged
         // In a pinball, the core moves the ball
         if (!_isProcessing && !_isBeingDragged && Pinball == null) _behavior?.ExecuteFixedUpdate(this, deltaTime);
 
         if (_behavior != null) maxSpeed = _behavior.GetMaxSpeed(maxSpeed);
-        _passport.ApplyRequests(_isBeingDragged ? Mathf.Infinity : maxSpeed, ColliderRadius);
+        _passport.ApplyRequests(_isBeingDragged || time < _boostEnd ? Mathf.Infinity : maxSpeed, ColliderRadius);
         Jelly.DetectImpact(_passport.TrueVelocity, time);
     }
 
@@ -248,6 +276,10 @@ public class BallEntity : MonoBehaviour, IDraggable
         _isBeingDragged = false;
         IsAttracted = false;
         Pinball = null;
+        Pen = null;
+        _idleStart = Time.time;
+        _freeStart = Time.time;
+        _boostEnd = 0f;
     }
 
     #region Interaction Relay
@@ -411,6 +443,16 @@ public class BallEntity : MonoBehaviour, IDraggable
         _behavior?.OnThrown(this);
         _passport.RequestVelocity(velocity, PhysicsPriority.Machine, VelocityMode.Override);
         if (Pinball != null) Pinball.OnBallThrown(this, velocity);
+    }
+
+    /// <summary>
+    /// Throws the ball faster than the common speed limit, for a moment.
+    /// </summary>
+    /// <param name="boostDuration">Time without the limit, in seconds.</param>
+    public void Throw(Vector2 velocity, float boostDuration)
+    {
+        _boostEnd = Time.time + boostDuration;
+        Throw(velocity);
     }
 
     /// <summary>

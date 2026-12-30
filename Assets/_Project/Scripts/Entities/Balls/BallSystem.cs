@@ -13,6 +13,11 @@ public class BallSystem : MonoBehaviour
     private static readonly List<BallEntity> _balls = new List<BallEntity>();
 
     /// <summary>
+    /// Every active ball.
+    /// </summary>
+    public static IReadOnlyList<BallEntity> Balls => _balls;
+
+    /// <summary>
     /// Speed a free ball never passes.
     /// </summary>
     public static float MaxBallSpeed { get; private set; } = Mathf.Infinity;

@@ -312,6 +312,8 @@ public class CraftingManager : MonoBehaviour
         // Already used by a running craft (even if a machine took the ball since), a machine or its own duplication
         if (OwnsBall(ball) || ball.IsProcessing) return;
         if (ball.Behavior is OrangeBallBehavior orange && orange.IsJackpot) return;
+        if (ball.Behavior is BlackBallBehavior black && black.EatenPoints > 0) return;
+        if (ball.Behavior is BallShitBehavior shit && shit.Level > 0) return;
 
         if (_selectedBalls.Count == 0)
         {

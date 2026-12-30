@@ -23,14 +23,19 @@ public class MachineSaveData
     public float rotationZ;
 
     /// <summary>
-    /// The energy in its internal storage.
+    /// The energy in its internal storage, or the heat of a Sun.
     /// </summary>
     public float currentEnergy;
 
     /// <summary>
-    /// The balls already crushed in a Press, 0 for the others.
+    /// The balls already crushed in a Press or waiting in a laser, 0 for the others.
     /// </summary>
     public int storedBalls;
+
+    /// <summary>
+    /// Whether a ball that is not red spoiled the mix of a Press.
+    /// </summary>
+    public bool isSpoiled;
 
     /// <summary>
     /// The fusions already made by the green ball of an Accelerator, 0 for the others.
@@ -38,7 +43,17 @@ public class MachineSaveData
     public int motorUses;
 
     /// <summary>
-    /// The id of the ball of a test spawner, empty for the others.
+    /// The id of the ball of a test spawner or of a laser, empty for the others.
     /// </summary>
     public string testBallId;
+
+    /// <summary>
+    /// Whether a Sun is lit.
+    /// </summary>
+    public bool isLit;
+
+    /// <summary>
+    /// What a Sun adds to the least power it needs.
+    /// </summary>
+    public float powerOffset;
 }

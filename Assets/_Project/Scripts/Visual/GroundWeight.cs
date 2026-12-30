@@ -71,7 +71,7 @@ public class GroundWeight : MonoBehaviour
     /// <summary>
     /// Distance over which the light fades, from the radius to the body.
     /// </summary>
-    public float LightFade => _lightFade;
+    public float LightFade { get => _lightFade; set => _lightFade = value; }
 
     /// <summary>
     /// How dark the ground gets around the body, under its light.

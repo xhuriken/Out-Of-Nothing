@@ -1451,6 +1451,14 @@ MonoBehaviour:
     mustBeThrown: 0
     trailWidth: 0
     trailDuration: 0
+  - ball: {fileID: 11400000, guid: 0421b8b06b6f4673ac5360ef3bb08532, type: 2}
+    motion: 0
+    speed: 14
+    pointsFactor: 1
+    relights: 0
+    mustBeThrown: 0
+    trailWidth: 0.14
+    trailDuration: 0.25
   - ball: {fileID: 11400000, guid: d7cdc62acaecd73468aaebc623cf8888, type: 2}
     motion: 3
     speed: 18

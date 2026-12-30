@@ -3,6 +3,7 @@ using UnityEngine;
 
 /// <summary>
 /// The ground and the walls of the zone are one elastic sheet: the heavy bodies pull it (see GroundWeight), and each impact on a wall makes it swing.
+/// The beams of the beacons run in it too (see GroundBeam).
 /// Only the picture bends: the balls still bounce on a straight wall. The shaders do it themselves, see ElasticGround.hlsl.
 /// All the bodies are drawn at once in the ground map, a small picture of the view that the background reads. There is no map when there is no body.
 /// Sits on a child of the BallPoolManager.
@@ -34,6 +35,7 @@ public class ElasticGround : MonoBehaviour
 
     // Same number as in ElasticGround.hlsl
     private const int Capacity = 16;
+    private const int BeamCapacity = 16;
 
     // The map is a bit larger than the view: CameraShake moves the picture after it is drawn
     private const float MapMargin = 1.1f;
@@ -45,6 +47,10 @@ public class ElasticGround : MonoBehaviour
         public float StartTime;
     }
 
+    private static readonly int BeamPlacesId = Shader.PropertyToID("_GroundBeamPlaces");
+    private static readonly int BeamShapesId = Shader.PropertyToID("_GroundBeamShapes");
+    private static readonly int BeamLightsId = Shader.PropertyToID("_GroundBeamLights");
+    private static readonly int BeamCutsId = Shader.PropertyToID("_GroundBeamCuts");
     private static readonly int ShockPlacesId = Shader.PropertyToID("_ShockPlaces");
     private static readonly int ShockRadiiId = Shader.PropertyToID("_ShockRadii");
     private static readonly int GroundBodiesId = Shader.PropertyToID("_GroundBodies");
@@ -63,6 +69,12 @@ public class ElasticGround : MonoBehaviour
     private readonly Vector4[] _shockPlaces = new Vector4[Capacity];
     private readonly float[] _shockRadii = new float[Capacity];
     private bool _areWallsStraight;
+
+    private readonly Vector4[] _beamPlaces = new Vector4[BeamCapacity];
+    private readonly Vector4[] _beamShapes = new Vector4[BeamCapacity];
+    private readonly Vector4[] _beamLights = new Vector4[BeamCapacity];
+    private readonly Vector4[] _beamCuts = new Vector4[BeamCapacity];
+    private bool _isBeamless;
 
     private readonly RenderBuffer[] _mapTargets = new RenderBuffer[2];
     private RenderTexture _bendMap;
@@ -87,6 +99,8 @@ public class ElasticGround : MonoBehaviour
         // The shaders keep what they got last, even once the game is stopped
         System.Array.Clear(_shockRadii, 0, Capacity);
         SendShocks();
+        System.Array.Clear(_beamShapes, 0, BeamCapacity);
+        SendBeams();
         Shader.SetGlobalVector(GroundAreaId, Vector4.zero);
         ShowShadow(Vector2.zero, 0f, 0f, 0f);
 
@@ -144,6 +158,10 @@ public class ElasticGround : MonoBehaviour
         if (!areWallsStraight || !_areWallsStraight) SendShocks();
         _areWallsStraight = areWallsStraight;
 
+        bool isBeamless = WriteBeams() == 0;
+        if (!isBeamless || !_isBeamless) SendBeams();
+        _isBeamless = isBeamless;
+
         DrawMap(WriteBodies());
     }
 
@@ -164,6 +182,28 @@ public class ElasticGround : MonoBehaviour
             count++;
         }
         return count;
+    }
+
+    private int WriteBeams()
+    {
+        int count = 0;
+        foreach (GroundBeam beam in GroundBeam.All)
+        {
+            for (int i = 0; i < beam.SegmentCount && count < BeamCapacity; i++)
+            {
+                if (beam.Write(i, out _beamPlaces[count], out _beamShapes[count], out _beamLights[count], out _beamCuts[count])) count++;
+            }
+        }
+        for (int i = count; i < BeamCapacity; i++) _beamShapes[i] = Vector4.zero;
+        return count;
+    }
+
+    private void SendBeams()
+    {
+        Shader.SetGlobalVectorArray(BeamPlacesId, _beamPlaces);
+        Shader.SetGlobalVectorArray(BeamShapesId, _beamShapes);
+        Shader.SetGlobalVectorArray(BeamLightsId, _beamLights);
+        Shader.SetGlobalVectorArray(BeamCutsId, _beamCuts);
     }
 
     private void SendShocks()

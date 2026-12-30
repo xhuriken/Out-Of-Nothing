@@ -66,6 +66,7 @@ public class BallCaptureHandler : MonoBehaviour
     public bool Capture(BallEntity ball, Vector3 targetPosition, System.Action onComplete = null)
     {
         if (!enabled || CapturedBall != null || ball == null || ball.IsProcessing || ball.IsUnmovable) return false;
+        if (ball.Behavior is BlackBallBehavior black && black.IsRaging) return false;
 
         _localHoldPosition = transform.InverseTransformPoint(targetPosition);
         IsCentering = true;

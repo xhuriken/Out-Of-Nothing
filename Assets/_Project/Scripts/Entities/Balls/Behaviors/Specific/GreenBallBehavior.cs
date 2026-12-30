@@ -130,11 +130,25 @@ public class GreenBallBehavior : BallBehavior
     /// </summary>
     public override void OnBallCollisionEnter(BallEntity ball, Collision2D collision)
     {
+        TurnBackFrom(ball, ball.Rb.position - collision.GetContact(0).point);
+    }
+
+    public override void OnFenceImpact(BallEntity ball, Vector2 inward) => TurnBackFrom(ball, inward);
+
+    private void TurnBackFrom(BallEntity ball, Vector2 away)
+    {
         if (_isFree || _cooldownTimer > 0f || ball.IsBeingDragged) return;
 
-        Vector2 away = ball.Rb.position - collision.GetContact(0).point;
         Vector2 forward = GetForward(GetOutward(ball.Rb.position, out _));
         if (Vector2.Dot(forward, away) < 0f) TurnBack();
+    }
+
+    /// <summary>
+    /// Its circle is far away now: it opens a new one.
+    /// </summary>
+    public override void OnTeleported(BallEntity ball)
+    {
+        LeaveCircle();
     }
 
     public override void OnLeavePinball(BallEntity ball, bool isAlive)

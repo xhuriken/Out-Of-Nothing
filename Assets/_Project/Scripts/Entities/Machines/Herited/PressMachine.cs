@@ -4,9 +4,10 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Machine that crushes red balls into a brown ball.
-/// It is open on its four sides. Each red ball closes the jaws by one notch. With enough of them, the jaws slam:
-/// the brown ball leaves by the side that faces its nearest wall, and a shockwave pushes the balls around.
+/// Machine that crushes red balls into a brown ball. It takes other balls too, but a single one
+/// spoils the mix: it gives a BallShit.
+/// It is open on its four sides. Each ball closes the jaws by one notch. With enough of them, the jaws slam:
+/// the new ball leaves by the side that faces its nearest wall, and a shockwave pushes the balls around.
 /// </summary>
 [RequireComponent(typeof(BallCaptureHandler))]
 public class PressMachine : MachineEntity, IEnergyConsumer
@@ -14,6 +15,9 @@ public class PressMachine : MachineEntity, IEnergyConsumer
     [Header("Balls")]
     [SerializeField] private BallDataSO _redBallData;
     [SerializeField] private BallDataSO _brownBallData;
+    [SerializeField]
+    [Tooltip("What comes out when a ball is not the right one.")]
+    private BallDataSO _ballShitData;
 
     [Header("Press Settings")]
     [SerializeField] private int _ballsPerCrush = 3;
@@ -34,14 +38,14 @@ public class PressMachine : MachineEntity, IEnergyConsumer
     private Transform[] _jaws;
     [SerializeField] private Rectangle[] _energyRenderers;
     [SerializeField]
-    [Tooltip("The red balls already crushed, seen as one ball that grows and turns brown.")]
+    [Tooltip("The balls already crushed, seen as one ball that grows and takes the color of the result.")]
     private Disc _core;
     [SerializeField] private Disc _shockwave;
     [SerializeField]
-    [Tooltip("Shows the side the brown ball will take.")]
+    [Tooltip("Shows the side the new ball will take.")]
     private Transform _exitArrow;
     [SerializeField]
-    [Tooltip("How much each red ball closes the jaws.")]
+    [Tooltip("How much each ball closes the jaws.")]
     private float _jawNotch = 0.07f;
     [SerializeField]
     [Tooltip("How much the jaws close when they slam.")]
@@ -57,7 +61,7 @@ public class PressMachine : MachineEntity, IEnergyConsumer
     private const float CoreShake = 0.012f;
     private const float DashSpeed = 0.5f;
 
-    // The capture still moves the brown ball during its first 0.4 second: it must not leave before
+    // The capture still moves the new ball during its first 0.4 second: it must not leave before
     private const float RecoverDuration = 0.45f;
 
     // Without energy at all, the jaws still move a little
@@ -73,16 +77,23 @@ public class PressMachine : MachineEntity, IEnergyConsumer
     private Tween _absorbTween;
     private Tween _crushTween;
 
-    // The brown ball on its way out. The handler keeps it until it leaves
+    // The new ball on its way out. The handler keeps it until it leaves
     private BallEntity _output;
 
     private bool IsCrushing => _crushTween.IsActive();
     private bool IsEjecting => _output != null && _captureHandler.CapturedBall == _output;
 
     /// <summary>
-    /// Red balls already crushed, waiting for the next ones.
+    /// Balls already crushed, waiting for the next ones.
     /// </summary>
     public int StoredBalls { get; set; }
+
+    /// <summary>
+    /// True if one of them was not red.
+    /// </summary>
+    public bool IsSpoiled { get; set; }
+
+    private BallDataSO Result => IsSpoiled ? _ballShitData : _brownBallData;
 
     public float InputTransferSpeed => CurrentEnergy >= MaxStorage - 0.0001f ? 0f : _inputTransferSpeed;
     public float ConsumptionPerAction => _consumptionPerAction;
@@ -116,7 +127,7 @@ public class PressMachine : MachineEntity, IEnergyConsumer
         if (IsBeingDragged || !_isRunning) return;
         if (StoredBalls >= _ballsPerCrush || IsCrushing) return;
 
-        if (partId == "CENTER" && collider.gameObject.TryGetComponent(out BallEntity ball) && ball.Data == _redBallData)
+        if (partId == "CENTER" && collider.gameObject.TryGetComponent(out BallEntity ball) && CanTake(ball))
         {
             _captureHandler.Capture(ball, CapturePosition);
         }
@@ -128,15 +139,22 @@ public class PressMachine : MachineEntity, IEnergyConsumer
     }
 
     /// <summary>
-    /// Crushes the red ball between the jaws and adds it to the core.
+    /// The brown balls bounce back from the wall: they must not go back in.
+    /// </summary>
+    private bool CanTake(BallEntity ball) => ball.Data == _redBallData || (ball.Data != _brownBallData && CanSpoil(ball));
+
+    /// <summary>
+    /// Crushes a ball between the jaws and adds it to the core.
     /// </summary>
     private void Absorb(BallEntity ball)
     {
+        bool spoils = ball.Data != _redBallData;
         _absorbTween = ball.transform.DOScale(Vector3.zero, AbsorbDuration).SetEase(Ease.InBack).SetTarget(ball).OnComplete(() =>
         {
             // The handler lets the ball go by itself
             BallPoolManager.Instance.ReleaseBall(ball);
             StoredBalls++;
+            IsSpoiled |= spoils;
         });
     }
 
@@ -173,23 +191,25 @@ public class PressMachine : MachineEntity, IEnergyConsumer
     }
 
     /// <summary>
-    /// Replaces the core by a brown ball, flat at first.
+    /// Replaces the core by a new ball, flat at first.
     /// </summary>
     private void Slam()
     {
+        BallDataSO result = Result;
         StoredBalls = 0;
+        IsSpoiled = false;
         SendShockwave();
 
-        BallEntity brown = BallPoolManager.Instance.SpawnBall(_brownBallData, CapturePosition);
-        if (brown == null) return;
+        BallEntity output = BallPoolManager.Instance.SpawnBall(result, CapturePosition);
+        if (output == null) return;
 
-        _output = brown;
-        _captureHandler.Capture(brown, CapturePosition);
-        brown.transform.rotation = transform.rotation;
-        brown.transform.localScale = new Vector3(1.5f, 0.5f, 1f);
-        brown.transform.DOScale(Vector3.one, RecoverDuration).SetEase(Ease.OutElastic).SetTarget(brown).OnComplete(() =>
+        _output = output;
+        _captureHandler.Capture(output, CapturePosition);
+        output.transform.rotation = transform.rotation;
+        output.transform.localScale = new Vector3(1.5f, 0.5f, 1f);
+        output.transform.DOScale(Vector3.one, RecoverDuration).SetEase(Ease.OutElastic).SetTarget(output).OnComplete(() =>
         {
-            brown.transform.rotation = Quaternion.identity;
+            output.transform.rotation = Quaternion.identity;
             _captureHandler.EntryDirection = -GetExitDirection();
             _captureHandler.EjectCapturedBall(_ejectionForce);
             _output = null;
@@ -197,7 +217,7 @@ public class PressMachine : MachineEntity, IEnergyConsumer
     }
 
     /// <summary>
-    /// The brown ball goes to its nearest wall: it leaves by the side that faces it.
+    /// A brown ball goes to its nearest wall: every ball leaves by the side that faces it.
     /// </summary>
     private Vector2 GetExitDirection()
     {
@@ -274,7 +294,7 @@ public class PressMachine : MachineEntity, IEnergyConsumer
     }
 
     /// <summary>
-    /// The core grows, turns brown and shakes more with each red ball.
+    /// The core grows, takes the color of the result and shakes more with each ball.
     /// </summary>
     private void ShowCore()
     {
@@ -283,8 +303,8 @@ public class PressMachine : MachineEntity, IEnergyConsumer
         if (!hasCore) return;
 
         float fill = Mathf.Clamp01((float)StoredBalls / _ballsPerCrush);
-        _core.Radius = _brownBallData.radius * Mathf.Lerp(0.5f, 1f, fill);
-        _core.Color = Color.Lerp(_redBallData.color, _brownBallData.color, fill);
+        _core.Radius = Result.radius * Mathf.Lerp(0.5f, 1f, fill);
+        _core.Color = Color.Lerp(_redBallData.color, Result.color, fill);
         _core.transform.localPosition = (Vector3)(Random.insideUnitCircle * (CoreShake * (StoredBalls - 1)));
     }
 }

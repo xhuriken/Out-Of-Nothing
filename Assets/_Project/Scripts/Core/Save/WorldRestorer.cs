@@ -49,6 +49,9 @@ public class WorldRestorer
             MonologueManager.Instance.RestoreState(data.triggeredMonologueEvents, data.hasTriggered20PointsEvent);
         }
 
+        SunMachine.HasShownTitle = data.hasSeenTheSun;
+        Quasar.HasShownTitle = data.hasSeenTheQuasar;
+        Pulsar.HasShownTitle = data.hasSeenThePulsar;
         RestoreBlackHole(data);
         RestoreShop(data);
 
@@ -65,6 +68,10 @@ public class WorldRestorer
 
     private static void ClearBallsAndMachines()
     {
+        // They hold balls and machines
+        if (Pulsar.Current != null) Object.DestroyImmediate(Pulsar.Current.gameObject);
+        if (Quasar.Current != null) Object.DestroyImmediate(Quasar.Current.gameObject);
+
         // Machines first: one that is switched off sends the ball it holds back to the pool
         foreach (MachineEntity machine in Object.FindObjectsByType<MachineEntity>(FindObjectsSortMode.None))
         {
@@ -164,6 +171,8 @@ public class WorldRestorer
         }
 
         if (ball.Behavior is OrangeBallBehavior orange) orange.BonusPoints = data.bonusPoints;
+        if (ball.Behavior is BlackBallBehavior black) black.EatenPoints = data.bonusPoints;
+        if (ball.Behavior is BallShitBehavior shit) shit.Level = data.bonusPoints;
     }
 
     private void RestoreMachine(MachineSaveData data)
@@ -177,11 +186,21 @@ public class WorldRestorer
 
         GameObject machine = Object.Instantiate(prefab, data.position, Quaternion.Euler(0f, 0f, data.rotationZ));
         machine.GetComponent<MachineEntity>().CurrentEnergy = data.currentEnergy;
-        if (machine.TryGetComponent(out PressMachine press)) press.StoredBalls = data.storedBalls;
+        if (machine.TryGetComponent(out PressMachine press))
+        {
+            press.StoredBalls = data.storedBalls;
+            press.IsSpoiled = data.isSpoiled;
+        }
         if (machine.TryGetComponent(out AcceleratorMachine accelerator)) accelerator.MotorUses = data.motorUses;
 
         BallDataSO testBall = _ballTypes.Find(ballType => ballType != null && ballType.id == data.testBallId);
         if (testBall != null && machine.TryGetComponent(out RedMaterialisatorMachine spawner)) spawner.SetTestBall(testBall);
+        if (testBall != null && machine.TryGetComponent(out LaserMachine laser)) laser.Fill(testBall, data.storedBalls);
+        if (machine.TryGetComponent(out SunMachine sun))
+        {
+            sun.IsLit = data.isLit;
+            sun.PowerOffset = data.powerOffset;
+        }
     }
 
     // Destroy waits for the end of the frame: switched off, the object leaves the game at once

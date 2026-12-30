@@ -47,6 +47,22 @@ public class AcceleratorTests : BallPlayModeTests
     }
 
     [UnityTest]
+    public IEnumerator RedAndBlue_GiveAPurpleBall()
+    {
+        yield return CreateMachine(40f);
+        Spawn("GreenBallSO", new Vector2(0f, 1.8f));
+        yield return Play(0.6f);
+        Spawn("RedBallSO", new Vector2(0f, 1.8f));
+        Spawn("BlueBallSO", new Vector2(0f, -1.8f));
+        yield return Play(4f);
+
+        Assert.AreEqual(1, CountBalls("PurpleBall"));
+        Assert.AreEqual(0, CountBalls("RedBall"));
+        Assert.AreEqual(0, CountBalls("BlueBall"));
+        Assert.AreEqual(0, CountBalls("OrangeBall"));
+    }
+
+    [UnityTest]
     public IEnumerator WithoutEnergy_TheBallsWait()
     {
         yield return CreateMachine(0f);

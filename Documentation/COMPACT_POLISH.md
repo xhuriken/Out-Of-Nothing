@@ -40,6 +40,7 @@ C'est codé et testé. Personne n'a encore jugé le résultat en jouant : commen
 - `GroundWeight` se pose sur un corps lourd : la BrownBall, la FirstBall, le Shop et le trou noir. Un `Pull` négatif repousse le sol (le Shop). `ElasticGround`, dans `BallPoolManager`, dessine tous les corps d'un coup dans une petite image de la vue (`GroundMap.shader`), que le fond lit. Le nombre de corps n'a pas de limite. Les chocs restent limités à seize.
 - Aucun objet n'a son propre fond : un nouvel objet qui plie ou éclaire le sol prend un `GroundWeight`, jamais un shader à lui.
 - Le fond (`TextureBackground.shadergraph`) et l'extérieur (`OutsideZone.shader`) se déforment eux-mêmes. `OutsideZone.shader` dessine aussi les murs.
+- `GroundBeam` fait passer un rayon dans le sol (Balise), seize morceaux au plus à l'écran : de petites vagues courent vers l'antenne et les lignes du relief s'éclairent.
 - Chaque choc contre un mur le fait plier, selon le poids et la vitesse de la boule. La collision ne change pas.
 
 **Naissances** (`BallEntity.Appear`, `BlackHoleBirth`)

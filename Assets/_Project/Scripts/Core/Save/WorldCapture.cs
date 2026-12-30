@@ -52,6 +52,9 @@ public static class WorldCapture
             data.shopPosition = shop.transform.position;
         }
 
+        data.hasSeenTheSun = SunMachine.HasShownTitle;
+        data.hasSeenTheQuasar = Quasar.HasShownTitle;
+        data.hasSeenThePulsar = Pulsar.HasShownTitle;
         CaptureBalls(data.balls);
         CaptureMachines(data.machines);
         return data;
@@ -101,7 +104,7 @@ public static class WorldCapture
                 currentEnergy = ball.Behavior is YellowBallBehavior battery ? battery.CurrentEnergy : 0f,
                 circleCenter = green != null ? green.Center : Vector2.zero,
                 circleTurn = green != null ? green.Turn : 0f,
-                bonusPoints = ball.Behavior is OrangeBallBehavior orange ? orange.BonusPoints : 0
+                bonusPoints = ball.Behavior is OrangeBallBehavior orange ? orange.BonusPoints : ball.Behavior is BlackBallBehavior black ? black.EatenPoints : ball.Behavior is BallShitBehavior shit ? shit.Level : 0
             });
         }
     }
@@ -110,15 +113,23 @@ public static class WorldCapture
     {
         foreach (MachineEntity machine in Object.FindObjectsByType<MachineEntity>(FindObjectsSortMode.None))
         {
+            // It only lives with its quasar, which is not saved
+            if (machine is ShieldMachine) continue;
+
+            SunMachine sun = machine as SunMachine;
+            LaserMachine laser = machine as LaserMachine;
             machines.Add(new MachineSaveData
             {
                 prefabName = GetPrefabName(machine.name),
                 position = machine.transform.position,
                 rotationZ = machine.transform.eulerAngles.z,
                 currentEnergy = machine.CurrentEnergy,
-                storedBalls = machine is PressMachine press ? press.StoredBalls : 0,
+                storedBalls = machine is PressMachine press ? press.StoredBalls : laser != null ? laser.StoredBalls : 0,
+                isSpoiled = machine is PressMachine { IsSpoiled: true },
                 motorUses = machine is AcceleratorMachine accelerator ? accelerator.MotorUses : 0,
-                testBallId = machine is RedMaterialisatorMachine spawner && spawner.TestBall != null ? spawner.TestBall.id : string.Empty
+                testBallId = machine is RedMaterialisatorMachine spawner && spawner.TestBall != null ? spawner.TestBall.id : laser != null && laser.StoredData != null ? laser.StoredData.id : string.Empty,
+                isLit = sun != null && sun.IsLit,
+                powerOffset = sun != null ? sun.PowerOffset : 0f
             });
         }
     }

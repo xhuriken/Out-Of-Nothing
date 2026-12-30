@@ -66,6 +66,18 @@ MonoBehaviour:
     ball: {fileID: 11400000, guid: c7adedeceed543628b29fbb467e28896, type: 2}
     prefab: {fileID: 0}
     isMachine: 0
+  - name: Purple ball
+    ball: {fileID: 11400000, guid: 0421b8b06b6f4673ac5360ef3bb08532, type: 2}
+    prefab: {fileID: 0}
+    isMachine: 0
+  - name: Black ball
+    ball: {fileID: 11400000, guid: 76f6322c132b4b84a94d4a6e501880f2, type: 2}
+    prefab: {fileID: 0}
+    isMachine: 0
+  - name: BallShit
+    ball: {fileID: 11400000, guid: a767d7307313452ea8965f42905dbad9, type: 2}
+    prefab: {fileID: 0}
+    isMachine: 0
   - name: Brown ball
     ball: {fileID: 11400000, guid: d7cdc62acaecd73468aaebc623cf8888, type: 2}
     prefab: {fileID: 0}
@@ -113,6 +125,34 @@ MonoBehaviour:
   - name: Accelerator
     ball: {fileID: 0}
     prefab: {fileID: 5471821104077837392, guid: ff09b48b71ed40f6a2dfd0c62a89e52c, type: 3}
+    isMachine: 1
+  - name: Beacon
+    ball: {fileID: 0}
+    prefab: {fileID: 5471821104077837392, guid: 5007d6b879594ce384d91f218a1f0960, type: 3}
+    isMachine: 1
+  - name: Mirror
+    ball: {fileID: 0}
+    prefab: {fileID: 5471821104077837392, guid: 7676f689107243a7a55fdbc857834eda, type: 3}
+    isMachine: 1
+  - name: Pen
+    ball: {fileID: 0}
+    prefab: {fileID: 5471821104077837392, guid: 260c2f26abc848888754e44528767198, type: 3}
+    isMachine: 1
+  - name: Defibrillator
+    ball: {fileID: 0}
+    prefab: {fileID: 5471821104077837392, guid: b6f4db53e203419183fb0f84a4dfe6ff, type: 3}
+    isMachine: 1
+  - name: Fusion
+    ball: {fileID: 0}
+    prefab: {fileID: 5471821104077837392, guid: cf81afe85b28d0a5dd3061056a078e10, type: 3}
+    isMachine: 1
+  - name: Laser
+    ball: {fileID: 0}
+    prefab: {fileID: 5471821104077837392, guid: 78d4607e99f5d8f6b273d45249454193, type: 3}
+    isMachine: 1
+  - name: Cold Sun
+    ball: {fileID: 0}
+    prefab: {fileID: 5471821104077837392, guid: 3ea95d480138d0ced3b3667f3abb6fd4, type: 3}
     isMachine: 1
   - name: Multi selector
     ball: {fileID: 0}

@@ -109,6 +109,25 @@ public class PinballTests : BallPlayModeTests
     }
 
     [UnityTest]
+    public IEnumerator PurpleBall_JumpsInTheCircle_WhenItWinsPoints()
+    {
+        yield return CreateCore();
+        for (int i = 0; i < 6; i++) CreateTarget(Quaternion.Euler(0f, 0f, 30f + 60f * i) * Vector2.right * 4f);
+        BallEntity ball = Spawn("PurpleBallSO", new Vector2(1f, -2f));
+        Vector2 last = ball.Rb.position;
+        float longestStep = 0f;
+        for (float end = Time.time + 4.5f; Time.time < end;)
+        {
+            yield return null;
+            longestStep = Mathf.Max(longestStep, Vector2.Distance(last, ball.Rb.position));
+            last = ball.Rb.position;
+            Assert.Less(last.magnitude, _core.FieldRadius + 0.5f);
+        }
+        Assert.Greater(_core.Score, 0);
+        Assert.Greater(longestStep, 1f);
+    }
+
+    [UnityTest]
     public IEnumerator YellowBall_LightsTheTargets_ButWinsNoPoints()
     {
         yield return CreateCore();

@@ -1,10 +1,13 @@
 using System.Collections;
+using System.Collections.Generic;
+using Shapes;
 using UnityEngine;
 
 /// <summary>
 /// Machine that captures any ball, consumes energy to click it once,
 /// and then ejects it. If the ball duplicates, it waits for mitosis
 /// and ejects the parent ball normally and the child ball downwards.
+/// A purple ball does not leave: the machine turns purple, then the ball vanishes with every ball in the circle.
 /// </summary>
 [RequireComponent(typeof(BallCaptureHandler))]
 public class ClickerMachine : MachineEntity, IEnergyConsumer
@@ -18,6 +21,14 @@ public class ClickerMachine : MachineEntity, IEnergyConsumer
     [SerializeField] private float _inputTransferSpeed = 0.5f;
     [SerializeField] private float _consumptionPerAction = 10f;
 
+    [Header("Teleportation")]
+    [SerializeField]
+    [Tooltip("The free balls this close leave with a purple ball.")]
+    private float _teleportRadius = 3f;
+    [SerializeField]
+    [Tooltip("Grows up to the radius above before the teleportation.")]
+    private Disc _teleportCircle;
+
     [Header("Animation Settings")]
     [SerializeField] private Animator _animator;
     [SerializeField] private string _clickTriggerName = "Click";
@@ -25,6 +36,15 @@ public class ClickerMachine : MachineEntity, IEnergyConsumer
 
     // Time for the two halves of a duplication to stop overlapping
     private const float SiblingIgnoreDuration = 0.5f;
+
+    private const float CircleAlpha = 0.8f;
+    private const float ColorFading = 4f;
+
+    // Colors of the machine, which turns purple before a teleportation
+    private readonly List<(ShapeRenderer shape, Color color)> _shapes = new List<(ShapeRenderer, Color)>();
+    private Color _teleportColor;
+    private float _teleportCharge;
+    private float _teleportChargeSpeed;
 
     private bool _isProcessingAction;
 
@@ -52,6 +72,34 @@ public class ClickerMachine : MachineEntity, IEnergyConsumer
         {
             _animator = GetComponent<Animator>();
         }
+
+        // Its black parts stay black, and the gauge has its own colors
+        foreach (ShapeRenderer shape in GetComponentsInChildren<ShapeRenderer>())
+        {
+            if (shape == _teleportCircle || shape.Color.maxColorComponent < 0.05f || shape.TryGetComponent(out EnergyGauge _)) continue;
+            _shapes.Add((shape, shape.Color));
+        }
+    }
+
+    private void Update()
+    {
+        // Back to normal when nothing is about to leave
+        float speed = _teleportChargeSpeed > 0f ? _teleportChargeSpeed : -ColorFading;
+        float charge = Mathf.Clamp01(_teleportCharge + speed * Time.deltaTime);
+        if (charge == _teleportCharge) return;
+
+        _teleportCharge = charge;
+        foreach ((ShapeRenderer shape, Color color) in _shapes)
+        {
+            shape.Color = Color.Lerp(color, _teleportColor * color.maxColorComponent, charge);
+        }
+
+        // The circle grows with the charge, and fades at full size once the balls are gone
+        _teleportCircle.gameObject.SetActive(charge > 0f);
+        _teleportCircle.Radius = speed > 0f ? _teleportRadius * Mathf.Sqrt(charge) : _teleportRadius;
+        Color circleColor = _teleportColor;
+        circleColor.a = CircleAlpha * charge;
+        _teleportCircle.Color = circleColor;
     }
 
     protected override void OnDisable()
@@ -80,6 +128,7 @@ public class ClickerMachine : MachineEntity, IEnergyConsumer
         }
 
         _isProcessingAction = false;
+        _teleportChargeSpeed = 0f;
     }
 
     public override bool OnDragStart()
@@ -165,8 +214,11 @@ public class ClickerMachine : MachineEntity, IEnergyConsumer
     {
         float efficiency = NetworkEfficiency;
 
-        // 1. Wait 1 second after entering and centering before the click happens, scaled by efficiency
-        yield return new WaitForSeconds(1.0f / efficiency);
+        var purple = ball.Behavior as PurpleBallBehavior;
+
+        // 1. Wait 1 second after entering and centering before the click happens, scaled by efficiency.
+        // Not for a purple ball: its teleportation has a second of its own
+        if (purple == null) yield return new WaitForSeconds(1.0f / efficiency);
         if (_captureHandler.CapturedBall != ball) yield break;
 
         if (_animator != null && ShowsMotion)
@@ -176,6 +228,11 @@ public class ClickerMachine : MachineEntity, IEnergyConsumer
         }
 
         bool mustDuplicate = ball.CountClick();
+        if (purple != null)
+        {
+            _teleportColor = ball.Data.color;
+            _teleportChargeSpeed = efficiency;
+        }
 
         // 2. Wait 1 second after clicking before duplicating or ejecting, scaled by efficiency
         yield return new WaitForSeconds(1.0f / efficiency);
@@ -193,6 +250,13 @@ public class ClickerMachine : MachineEntity, IEnergyConsumer
 
             while (ball.IsDuplicating) yield return null;
             if (_captureHandler.CapturedBall != ball) yield break;
+        }
+
+        if (purple != null)
+        {
+            _captureHandler.ClearReference();
+            purple.Travel(ball, CapturePosition, _teleportRadius);
+            yield break;
         }
 
         // Expel parent ball in opposite direction of entry

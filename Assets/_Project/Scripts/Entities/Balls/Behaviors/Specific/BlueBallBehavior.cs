@@ -91,7 +91,11 @@ public class BlueBallBehavior : BallBehavior
     /// <summary>
     /// Triggers the pause state upon collision.
     /// </summary>
-    public override void OnBallCollisionEnter(BallEntity ball, Collision2D collision)
+    public override void OnBallCollisionEnter(BallEntity ball, Collision2D collision) => Pause();
+
+    public override void OnFenceImpact(BallEntity ball, Vector2 inward) => Pause();
+
+    private void Pause()
     {
         if (!_isPaused)
         {

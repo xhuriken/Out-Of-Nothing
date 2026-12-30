@@ -2,6 +2,7 @@ using UnityEngine;
 
 /// <summary>
 /// Machine that captures a Red ball and converts it into a Blue ball, then ejects it.
+/// Any other ball comes out as a BallShit.
 /// </summary>
 [RequireComponent(typeof(BallCaptureHandler))]
 public class BlueOscillator : MachineEntity, IEnergyConsumer
@@ -9,6 +10,9 @@ public class BlueOscillator : MachineEntity, IEnergyConsumer
     [Header("Oscillator Settings")]
     [SerializeField] private BallDataSO _redBallData;
     [SerializeField] private BallDataSO _blueBallData;
+    [SerializeField]
+    [Tooltip("What comes out when a ball is not the right one.")]
+    private BallDataSO _ballShitData;
     [SerializeField] private Transform _targetCenterTransform;
     [SerializeField] private float _ejectionForce = 6.0f;
     [SerializeField] private float _transformationDuration = 1.0f;
@@ -83,7 +87,8 @@ public class BlueOscillator : MachineEntity, IEnergyConsumer
             _animator.SetTrigger(_convertTriggerName);
         }
 
-        _captureHandler.TransformCapturedBall(_blueBallData, _transformationDuration / NetworkEfficiency,
+        BallDataSO result = _captureHandler.CapturedBall.Data == _redBallData ? _blueBallData : _ballShitData;
+        _captureHandler.TransformCapturedBall(result, _transformationDuration / NetworkEfficiency,
             -_captureHandler.EntryDirection, _ejectionForce, _ => ResetAnimatorSpeed());
     }
 
@@ -94,13 +99,9 @@ public class BlueOscillator : MachineEntity, IEnergyConsumer
         // Capture only when entering the CENTER trigger
         if (partId == "CENTER" && collider.gameObject.TryGetComponent(out BallEntity ball))
         {
-            // Forbid Yellow Balls
-            if ((ball.Data != null && ball.Data.id == "YellowBall") || ball.Behavior is YellowBallBehavior)
-            {
-                return;
-            }
-
-            if (ball.Data == _redBallData && _captureHandler.CapturedBall == null && !_captureHandler.IsTransforming)
+            // It does not take its own blue balls back
+            bool isTaken = ball.Data == _redBallData || (ball.Data != _blueBallData && CanSpoil(ball));
+            if (isTaken && _captureHandler.CapturedBall == null && !_captureHandler.IsTransforming)
             {
                 _captureHandler.Capture(ball, _targetCenterTransform.position);
             }
@@ -119,12 +120,9 @@ public class BlueOscillator : MachineEntity, IEnergyConsumer
         // Synchronized action check on global tick
         if (_captureHandler.CapturedBall != null && !_captureHandler.IsTransforming && !_captureHandler.IsCentering)
         {
-            if (_captureHandler.CapturedBall.Data == _redBallData)
+            if (CurrentEnergy >= _consumptionPerAction - 0.001f)
             {
-                if (CurrentEnergy >= _consumptionPerAction - 0.001f)
-                {
-                    StartTransformation();
-                }
+                StartTransformation();
             }
         }
     }

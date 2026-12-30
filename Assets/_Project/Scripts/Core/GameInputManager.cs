@@ -58,6 +58,11 @@ public class GameInputManager : MonoBehaviour
     public IDraggable CurrentDraggedObject => _draggedObjects.Count == 1 ? _draggedObjects[0].target : null;
 
     /// <summary>
+    /// True while the menu or a rhythm game has the hands of the player.
+    /// </summary>
+    private static bool IsLocked => (MenuController.Instance != null && MenuController.Instance.IsOpen) || Pulsar.TakesInput;
+
+    /// <summary>
     /// Gets the interaction radius around the cursor, in world units.
     /// </summary>
     public float CursorActionRadius => _cursorActionRadius;
@@ -97,7 +102,7 @@ public class GameInputManager : MonoBehaviour
 
     private void Update()
     {
-        if (MenuController.Instance != null && MenuController.Instance.IsOpen)
+        if (IsLocked)
         {
             ReleaseEverything();
             return;
@@ -144,7 +149,7 @@ public class GameInputManager : MonoBehaviour
 
     public void OnClick(InputAction.CallbackContext context)
     {
-        if (MenuController.Instance != null && MenuController.Instance.IsOpen) return;
+        if (IsLocked) return;
         if (_isSelecting || _draggedObjects.Count > 1 || CreativeMode.IsPointerOnPanel) return;
 
         if (context.performed)
@@ -170,7 +175,7 @@ public class GameInputManager : MonoBehaviour
     /// </summary>
     public void OnDrag(InputAction.CallbackContext context)
     {
-        if (MenuController.Instance != null && MenuController.Instance.IsOpen) return;
+        if (IsLocked) return;
 
         // Allow dragging even in crafting mode
         if (context.performed)
@@ -199,7 +204,7 @@ public class GameInputManager : MonoBehaviour
     /// </summary>
     public void OnScroll(InputAction.CallbackContext context)
     {
-        if (MenuController.Instance != null && MenuController.Instance.IsOpen) return;
+        if (IsLocked) return;
         if (CreativeMode.IsPointerOnPanel) return;
 
         if (context.performed)
@@ -228,7 +233,7 @@ public class GameInputManager : MonoBehaviour
 
     public void OnCraft(InputAction.CallbackContext context)
     {
-        if (MenuController.Instance != null && MenuController.Instance.IsOpen) return;
+        if (IsLocked) return;
 
         if (context.performed)
         {
@@ -241,7 +246,7 @@ public class GameInputManager : MonoBehaviour
 
     public void OnCodex(InputAction.CallbackContext context)
     {
-        if (MenuController.Instance != null && MenuController.Instance.IsOpen) return;
+        if (IsLocked) return;
 
         if (context.performed)
         {

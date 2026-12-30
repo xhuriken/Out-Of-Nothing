@@ -124,6 +124,12 @@ public class BlackHolePhysics : MonoBehaviour
                 continue;
             }
 
+            // A lit Sun is too big for it: the quasar deals with it
+            if (!isBall && targetRb.TryGetComponent(out SunMachine sun) && !sun.IsCold)
+            {
+                continue;
+            }
+
             Vector2 direction = center - targetRb.position;
             float distanceToCenter = direction.magnitude;
             float distanceToEdge = Vector2.Distance(center, col.ClosestPoint(center));

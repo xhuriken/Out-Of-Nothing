@@ -43,7 +43,7 @@ public class BallSaveData
     public float circleTurn;
 
     /// <summary>
-    /// The points an Orange Ball won in a pinball, 0 for the others.
+    /// The points an Orange Ball won in a pinball, or the ones a Black Ball ate, or the level of a BallShit. 0 for the others.
     /// </summary>
     public int bonusPoints;
 }

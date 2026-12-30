@@ -13,6 +13,191 @@
 
 
 
+## [2026-12-30] - Shop : boules violette et noire
+**Date** : 2026-12-30
+
+- Le shop vend aussi la violette (400) et la noire (600). Ordre par prix : rouge, bleue, marron, blanche, verte, orange, violette, noire, puis la case verrouillée. La jaune n'est plus vendue.
+
+## [2026-12-30] - PULSAR : deux Soleils trop proches
+**Date** : 2026-12-30
+
+- **Fusion** : deux Soleils allumés à moins de 3,5 l'un de l'autre se fondent (`Pulsar.Dance`). Ils tournent de plus en plus vite avec deux bras de feu, bleuissent, s'effondrent, puis explosent. L'explosion ne détruit rien et lance 84 boules, 14 de chaque couleur.
+- **Jeu de rythme** : cliquer (ou espace) quand le cercle jaune touche l'étoile, 32 battements qui accélèrent. Un bon clic envoie un anneau : chaque boule touchée a 32 % de chance de se dédoubler. L'anneau va plus loin à chaque bon clic d'affilée. Une erreur remet la série à zéro.
+- **Sauvegarde** : le PULSAR et le QUASAR sauvegardent juste avant et dès que le résultat est là (`SaveManager.SaveForEvent`). Entre les deux, rien n'est écrit : quitter pendant l'événement ramène juste avant.
+- **Voix** : c'est Nothing qui dit « Perfect... », « Good... », « Too early... », dans son panneau et avec sa police (`MonologueUI.Say`, sans machine à écrire). Une phrase d'histoire coupée est redite après.
+- **Sans consigne écrite** : la première fois, l'étoile joue seule les 3 premiers battements pour montrer quoi faire.
+- **Points** : chaque boule touchée par un anneau donne ses points sans disparaître. Estimation : 7 000 à 80 % de réussite, comme un QUASAR, 14 000 à 90 %, 26 000 sans erreur. Le total s'affiche à la fin.
+- **Limites** : 20 boules par anneau et 260 par pulsar, pour ne pas laguer. First Ball, boules noires, blanches et BallShit ne se dédoublent pas.
+- **Impact** : le jeu s'assombrit, la caméra se rapproche, les boules autour sont entraînées (pas les jaunes, ce sont des câbles), puis soufflées. Au contact, tout se fige 0,35 s dans un flash. L'explosion a un écho.
+- **Fin** : trois derniers battements de plus en plus faibles, l'étoile rougit et s'effondre, puis une croûte de pierre se referme d'un coup. Un seul Soleil reste, froid. Les lasers doivent le rallumer.
+- **Lasers** : ceux qui chauffaient un Soleil s'éteignent dès qu'il fusionne ou qu'il est avalé (`LaserMachine.Sleep`), sans perdre leurs boules, et repartent à la fin.
+- **Caméra et clics** : la caméra est bloquée, et les clics ne servent qu'au rythme (`Pulsar.TakesInput`).
+- **Sons** : provisoires, faits par le code (`BeatSounds`).
+- **Raccourci** : dans l'éditeur, P allume tous les corps froids.
+- **Vérification** : `PulsarTests`, à lancer dans le Test Runner.
+
+## [2026-12-30] - QUASAR : le trou noir mange un Soleil
+**Date** : 2026-12-30
+
+- **Repas** : un Soleil allumé à moins de 7 du trou noir perd son feu. Il refroidit et se rapproche de plus en plus vite. Ce feu ne donne ni points ni taille au trou noir. Un corps froid est mangé comme une machine.
+- **Avalé** : le Soleil tourne autour du trou noir, s'étire en goutte, se déroule en croissant et casse en morceaux (`Quasar.Swallow`).
+- **QUASAR** (30 s) : un seul rayon tourne, accélère et change de sens. Il s'arrête et clignote juste avant. Il détruit une machine en 0,3 s et crame les boules. Ni le shop, ni la First Ball, ni les Soleils ne craignent rien.
+- **ShieldMachine** (Bouclier) : un morceau du Soleil. Il arrête le rayon de face, pas de côté, et bloque aussi les boules. La molette le tourne. Le trou noir peut l'avaler. Il tombe en poussière à la fin, et n'est ni sauvegardé ni fabricable.
+- **Boules** : elles tombent de tous les côtés vers le trou noir, au-dessus des machines, et donnent 5 fois leurs points. Une boule cramée ne donne rien.
+- **Caméra** : bloquée face au trou noir du repas final jusqu'au score (`CameraController.LockOn`), puis elle revient où elle était.
+- **Raccourci** : dans l'éditeur, K lance le QUASAR tout de suite.
+- **Reste** : les sons, le rayon et les miroirs.
+- **Vérification** : `QuasarTests`, à lancer dans le Test Runner.
+
+## [2026-12-30] - THE SUN : première méga structure
+**Date** : 2026-12-30
+
+- **FusionMachine** (Fusion) : une jaune au cœur, et les six autres couleurs par leurs entrées. Chaque entrée a une jauge qui se vide seule : il faut environ une boule de chaque toutes les 5 s, pendant 30 s. Il en sort un corps froid.
+- **LaserMachine** (Laser) : il brûle une boule toutes les 5 s et garde la couleur de sa première boule jusqu'à être vide. Sa force dépend de la couleur (rouge 1, bleue 2, verte et marron 3, orange et violette 5) et baisse avec la distance. Les miroirs le plient. Le courant se branche sur le réservoir (`Position`), dont les contacts deviennent jaunes.
+- **SunMachine** (Soleil) : les couleurs sont libres, il lui faut assez de force (16 environ, un peu différent à chaque Soleil). Quatre violets suffisent. Trop peu, il meurt et redevient un corps froid. Trop, il bleuit et explose.
+- **Avant l'allumage**, le corps froid se remplit de lumière selon la force reçue : on voit si on est loin ou tout près.
+- **Boules** : un Soleil allumé détruit celles qui le touchent, sans points, et attire lentement celles à moins de 3 de son bord (`_pullReach`, `_pullStrength`). La First Ball ne craint rien. Froid, il ne fait rien.
+- **Allumage** : charge de 2 s, noir d'une demi-seconde, choc, puis le titre « THE SUN » la première fois seulement (`MegaStructureTitle`, gardé dans la sauvegarde).
+- **Explosion** : rayon 14 (`_blastRadius`). Tout y est détruit sauf la First Ball, le trou noir et le shop. 90 vraies boules, 15 par couleur, toujours. Elles passent la limite de vitesse pendant 1,2 s (`BallEntity.Throw(velocity, boostDuration)`).
+- **Réaction en chaîne** : un autre Soleil dans le rayon, allumé ou froid, bleuit et explose à son tour, avec un délai selon la distance (`SunMachine.SetOff`).
+- **Rayons** : le sol est étiré par un `GroundWeight`, comme autour du trou noir.
+- **Recettes** : Fusion 6 jaunes, 2 orange, 2 violettes, 2 vertes. Laser 3 jaunes, 2 bleues, 1 orange.
+- **Mode créatif** : les trois machines, et un bouton « Reset board » qui vide tout sauf le trou noir et la First Ball.
+- **ElasticGround** : propriétés des rayons renommées `_GroundBeam…`, plus besoin de redémarrer Unity.
+- **Reste** : la Fire Ball, les sons, les fiches du Codex, une option pour adoucir le flash (`_flash` de `SunScreen`).
+- **Vérification** : `SunTests`, à lancer dans le Test Runner.
+
+## [2026-12-30] - Grosse BallShit
+**Date** : 2026-12-30
+
+- **Cadavre** : plus la boule noire est grosse quand elle meurt de faim, plus sa BallShit est grosse. Quatre tailles (`BallShitBehavior.Level`, de 0 à 3).
+- **Seuils** : environ 80, 320 et 1040 points mangés. Une boule enragée laisse donc la plus grosse, ou presque.
+- **Clic** : une grosse se casse en 3 de la taille d'en dessous, jusqu'aux normales, qui tombent en poussière. La plus grosse donne 27 normales en tout.
+- **Clicker** : il casse aussi les grosses.
+- **Refusée** par le Défibrillateur et par les recettes tant qu'elle n'est pas de taille normale.
+- **Appât** : une boule noire ne mange pas une grosse BallShit plus large qu'elle.
+- **Un seul monstre par appât** : le plus proche qui peut le manger. S'il abandonne, le suivant y va.
+- **Sauvegarde** : la taille est gardée.
+- **Vérification** : `WrongBallTests` et `BlackBallTests` complétés, à lancer dans le Test Runner.
+
+## [2026-12-30] - Boule noire : patience
+**Date** : 2026-12-30
+
+- **Délai** : elle attend 20 s (`_patience`) avant de manger une boule neuve. Le compte repart à zéro quand la boule se duplique, sort d'une machine ou quitte la main (`BallEntity.FreeTime`).
+- **Même enragée**, elle respecte ce délai.
+- **Clic** : elle ne se dédouble plus, même vide. Sa chair se creuse sous le clic, une onde de lumière court sur sa peau et elle cligne de l'œil. Seul le Défibrillateur en crée.
+- **Exceptions** : l'appât (BallShit) et les boules d'un Enclos, qu'elle mange tout de suite.
+- **Vérification** : `BlackBallTests` complétés, à lancer dans le Test Runner.
+
+## [2026-12-30] - Miroir : prototype
+**Date** : 2026-12-30
+
+- **MirrorMachine** (Miroir) : une plaque qui plie le rayon des Balises, des deux côtés, avec le bon angle.
+- **La longueur ne change pas** : le rayon fait toujours 60 en tout, seule la direction change. Un miroir ne rallonge rien, sinon trois miroirs couvriraient la carte.
+- **Rebonds** : 5 au plus par rayon.
+- **Téléportation** : une violette qui disparaît sur n'importe quel morceau du rayon arrive à l'antenne.
+- **Visée** : par pas de 2,5° (`_turnStep`). Le miroir s'arrête aussi quand le rayon tombe sur un Clicker ou un autre miroir. L'antenne s'arrête maintenant aussi sur les miroirs (`AimSteps`).
+- **Sans énergie**. Pour les boules, c'est un mur.
+- **Coins** : le rayon est coupé le long de la vitre, plus rien ne dépasse derrière un miroir penché (`_BeamCuts` dans `ElasticGround.hlsl`). Un Clicker dans ce coin n'est pas vu non plus.
+- **Rayon** : `GroundBeam` dessine maintenant plusieurs morceaux, 16 au plus à l'écran, toutes Balises comprises.
+- **Recette** : 2 bleues, 2 jaunes, 1 violette.
+- **Reste** : la fiche du Codex.
+- **Vérification** : `BeaconTests` complétés, à lancer dans le Test Runner.
+
+## [2026-12-30] - Défibrillateur : prototype
+**Date** : 2026-12-30
+
+- **DefibrillatorMachine** : elle donne la vie. Une BallShit au centre sert de corps. Six boules (rouge, bleue, verte, brune, orange, violette) forment son âme. Il en sort une noire.
+- **Entrées** : chaque couleur a son côté de l'hexagone et n'entre que par là. La BallShit entre de partout. Les autres boules rebondissent.
+- **Déroulé** : trois décharges de 40 d'énergie, puis les six âmes tournent autour du cœur et fusionnent dans le corps.
+- **Coupure** : sans énergie pendant 2 s entre deux décharges, le cœur s'arrête et on repart de zéro. Les boules restent dedans.
+- **Naissance** : la noire sort vide, du côté de la flèche, et dort 2 s avant de chasser.
+- **Visuel** (`Defibrillator.shader`) : tout est dessiné par un seul shader. Hexagone de 3 de rayon, tubes, moniteur cardiaque enroulé autour du cœur, plasma des six couleurs, éclairs.
+- **Recette** : 4 jaunes, 2 violettes, 2 oranges, 1 BallShit.
+- **Reste** : la fiche du Codex.
+- **Vérification** : `DefibrillatorTests` écrits, à lancer dans le Test Runner.
+
+## [2026-12-30] - BallShit : l'appât
+**Date** : 2026-12-30
+
+- **BallShit** : une boule grise et éteinte, avec la même forme que les autres, qui ne vaut rien. Un clic, à la main ou dans un Clicker, et elle part en poussière dans le vent. Son odeur attire les noires avant tout le reste, de n'importe où dans la zone. Avec elle en vue, une noire va plus vite (`_baitSpeed`).
+- **Toutes les machines qui fabriquent** (Presse, BlueOscillator, Piston, Centrifugeuse, Collisionneur) avalent maintenant n'importe quelle boule. Avec une mauvaise boule, il sort une BallShit. Elles paient la même énergie que d'habitude.
+- **Une machine ne reprend jamais ce qu'elle fabrique**, sinon ses propres boules deviendraient des déchets en rebondissant.
+- **Une bonne boule en trop attend dehors**, comme avant : deux rouges devant un Collisionneur ne font pas une BallShit.
+- **Jamais avalées** : la First Ball, les noires, les BallShit, les jackpots et les jaunes posées (câbles). Une jaune lancée entre. Le Piston refuse aussi les brunes, qui lui donnent son énergie.
+- **Près d'une machine**, une BallShit est protégée comme les autres boules : une usine peut donc l'amener jusqu'à l'Enclos. Dans l'Enclos, elle attire.
+- **En rage**, une noire n'est plus attirée.
+- **But** : automatiser le nettoyage. Un appât entre dans l'Enclos, la noire le suit, on l'éjecte dans le trou noir, puis une nouvelle noire part.
+- **Reste** : l'éjection, la fabrication des noires, la fiche du Codex.
+- **Vérification** : `WrongBallTests` écrits, `PressTests` et `BlackBallTests` complétés, à lancer dans le Test Runner.
+
+## [2026-12-30] - Enclos : prototype
+**Date** : 2026-12-30
+
+- **PenMachine** (Enclos) : une clôture électrique à huit côtés, tenue par un boîtier. Elle garde toutes les boules.
+- **Entrée et sortie** : une boule entre seule, mais ne ressort pas seule. La main la prend et la pose librement. Une téléportation passe à travers, et le trou noir est plus fort que la clôture.
+- **Piège** : des boules dans l'Enclos attirent une noire. Elle entre et reste coincée.
+- **Noire à l'intérieur** : elle ne mange que ce qui est enfermé avec elle, et pas les machines. Depuis l'extérieur, une enragée peut manger le boîtier.
+- **Énergie** : 60 en réserve. À chaque tick, 0,1 pour la clôture, 0,02 par boule, 0,0005 par point d'une noire, doublé en rage. À 1000 points, il faut donc la production d'un Générateur. Au-delà de 3000, l'Enclos ne reçoit plus assez pour la tenir.
+- **Sans courant** : la clôture tombe. Elle revient avec 15 d'énergie.
+- **Déplacement** : les boules enfermées suivent l'Enclos.
+- **Visuel** : un octogone de fils électriques entre huit poteaux. Le côté touché s'allume. La clôture passe à l'orange puis au rouge sous une grosse noire et clignote quand l'énergie est basse.
+- **Recette** : 3 jaunes, 2 bleues, 1 brune.
+- **Reste** : la sortie automatique, la fiche du Codex.
+- **Vérification** : `PenTests` écrits, à lancer dans le Test Runner.
+
+## [2026-12-29] - Boule noire : prototype
+**Date** : 2026-12-29
+
+- **BlackBall** : elle se déplace seule et mange la boule inutile la plus proche. Elle grossit à chaque repas.
+- **Boule inutile** : à plus de 3 du bord d'une machine, seule ou en tas. Près d'une machine, elle devient inutile si elle reste 25 s au même endroit (`_stuckDuration`, `BallEntity.IdleTime`) : c'est qu'elle est coincée. Une jaune posée est un câble : elle n'est jamais coincée. Une jaune qui a de l'énergie est intouchable, même en rage : vide, elle est mangée comme les autres. La First Ball et un jackpot aussi.
+- **Plusieurs noires** : chacune chasse ce qui est plus près d'elle que des autres. Sans proie, elles s'écartent. Si deux se croisent, la plus grosse mange l'autre et prend tous ses points. À égalité, rien ne se passe.
+- **Déplacement** : elle contourne les machines, la boutique et le trou noir. Elle est solide : elle ne passe ni sur ni sous les autres boules. Elle contourne celles qu'elle ne peut pas manger, comme les câbles chargés. Elle garde sa proie jusqu'au bout, sauf si une autre est deux fois plus près. Si elle ne se rapproche pas pendant 2,5 s, elle oublie cet endroit 10 s.
+- **Repas** (`BlackBallMeal`) : un tentacule entoure la proie, la tire, et une bouche avec des dents s'ouvre sur le corps à cet endroit. Une jeune noire tient une proie à la fois, la plus évoluée 8.
+- **Évolution** : lente. À 100 points elle change à peine, à 700 elle rougit, à 1000 (`_ragePoints`) elle entre en rage, à 1500 elle a sa forme finale.
+- **Rage** : elle ne se calme plus. Elle mange les machines et toutes les boules, sauf les jaunes chargées. Aucune machine ne peut la capturer, et les Bumpers ne la repoussent plus. Un repas de machine dure 2,4 s : pendant la première seconde, déplacer la machine la sauve. Elle attend 3 s entre deux machines. La main la tient 1,5 s au plus. Une machine mangée ne donne pas de points.
+- **Faim** : enfermée dans un Enclos, ou coincée 10 s au même endroit, une noire qui ne mange rien pendant 60 s (`_starvationDuration`) meurt. Un repas remet le compteur à zéro. Libre, elle ne meurt jamais de faim. Elle devient grise, maigre et lente, ses yeux se ferment, ses tentacules rentrent et elle rétrécit. Il reste une BallShit. Ses points sont perdus.
+- **Trou noir** : il paie le total des points mangés (`EatenPoints`, sauvegardé dans `bonusPoints`). Le joueur doit l'y jeter lui-même : après un lancer, elle ne chasse plus pendant 1 s.
+- **Clic** : elle ne se dédouble plus (voir plus haut).
+- **Visuel** (`BlackBall.shader`, `BlackBallLook`) : une petite boule ronde avec un œil, qui devient un monstre. Son contour ondule, 9 tentacules poussent un par un, des veines violettes battent sur sa peau et 6 petits yeux s'ouvrent. La forme change en douceur après chaque repas, et chaque boule a la sienne. Le fond s'assombrit autour d'elle (`GroundWeight`). Le collider reste un cercle : les tentacules ne touchent rien.
+- **Recettes** : la Centrifugeuse et la Presse se fabriquent maintenant en jeu.
+- **Reste** : comment l'obtenir en jeu (seulement en mode créatif), les machines qui l'exploitent, la fiche du Codex.
+- **Vérification** : `BlackBallTests` écrits, à lancer dans le Test Runner.
+
+## [2026-12-29] - Balise : prototype
+**Date** : 2026-12-29
+
+- **BeaconMachine** (Balise) : une longue antenne dont le rayon fait 60 de long et 3 de large (`_range`, `_width`). La portée est fixe : le rayon est allumé avec 10 d'énergie ou plus, éteint sinon. Une violette qui disparaît dans ce rayon arrive dans l'antenne avec ses passagères. Dans plusieurs rayons à la fois, la plus proche la prend. Hors des rayons, le saut reste au hasard.
+- **Pour les longues distances** : un trajet coûte 10 d'énergie, quels que soient la distance et le nombre de boules. À courte distance, des Bumpers gratuits restent meilleurs.
+- **Rayon** (`GroundBeam`) : rien n'est posé par-dessus le fond. C'est le relief du sol qui ondule vers l'antenne et dont les lignes prennent une lueur violette. Sans énergie, on ne voit rien. Pendant la visée, la lueur est plus forte et deux traits montrent les bords.
+- **Retour** : la violette sort en premier et plus loin (8 unités, contre 4 pour les autres). Un Clicker placé là la prend seule et la renvoie vers une deuxième Balise.
+- **Sortie** : à l'arrière. Les boules ressortent donc hors du rayon. L'antenne n'est jamais pleine.
+- **Rotation** : par pas de 5° (`_turnStep`). L'antenne s'arrête aussi sur chaque Clicker, sinon un cran sauterait par-dessus à longue distance. Seule l'antenne tourne : le cœur, une grosse boule, reste immobile.
+- **Visuel** : une antenne râteau, un réflecteur courbe derrière, et une lumière qui court de la pointe vers le cœur. Le rayon n'est pas dessiné hors de la zone.
+- **Essayé avant** : attirer toutes les violettes de la carte (un Clicker et une Balise automatisaient tout), puis attraper celles qui réapparaissent dans un cercle (l'arrivée restait un coup de chance), puis une zone de 90° sur 12 de portée (trop courte pour des allers-retours), puis un rayon de 30 (pas mieux que quelques Bumpers), puis un rayon sans fin (plus rien à placer ni à prévoir).
+- **Énergie** : 40 en réserve. Vide, elle n'appelle plus rien.
+- **Recette** : 2 violettes, 2 jaunes, 1 bleue.
+- **Reste** : fiche du Codex.
+- **Vérification** : `BeaconTests` écrits, à lancer dans le Test Runner. Rendu dessiné hors de Unity.
+
+
+## [2026-12-29] - PurpleBall : prototype
+**Date** : 2026-12-29
+
+- **Idée** : la boule est le chaos. Les machines qui viendront autour servent à le dompter.
+- **PurpleBallBehavior** : chaque clic la fait disparaître 0,45 s, puis réapparaître au hasard sur toute la carte. Jamais sur une boule, une machine ou hors de la zone. Pendant son absence, rien ne peut la toucher. 5 clics pour dupliquer, 6 points.
+- **Duplication** : une moitié reste sur place, l'autre disparaît.
+- **Clicker** : accepté, contrairement à l'idée de départ. Après le clic, la machine devient violette et un cercle grandit autour (rayon 3, `_teleportRadius`). Puis la violette disparaît depuis la machine avec toutes les boules libres du cercle.
+- **Effets** : elle tremble, s'amincit en un trait et disparaît. De petits carrés violets tournent autour d'elle, façon Enderman : aspirés à la disparition, projetés au retour. Le retour fait une onde plus forte, pour que l'œil la retrouve.
+- **Flipper** : elle disparaît 0,1 s et revient ailleurs dans le cercle à chaque impact qui rapporte.
+- **Collisionneur** : rouge + bleue donne une violette. La machine prend la première jaune ou bleue qui arrive avec la rouge.
+- **Passagères** : elle emporte les boules libres à moins de 1,2 autour d'elle, sauf les autres violettes. Le groupe garde sa forme à l'arrivée.
+- **Pas de machine Portail** : c'est au joueur de le construire. Un Clicker avec des boules autour envoie tout le groupe, une Balise dont le rayon passe sur le Clicker fixe l'arrivée. Les boules sortent du canon en rafale, une toutes les 0,08 s, la violette en premier. L'antenne recule à chaque tir. Le test `Clicker_AndBeacon_MakeAPortal` garantit que ça reste possible.
+- **Trou noir** : rien ne l'empêche de réapparaître à côté.
+- **Reste** : prix au Shop, fiche à ajouter à la liste du JournalManager.
+- **Vérification** : `PurpleBallTests` écrits, à lancer dans le Test Runner.
+
+
 ## [2026-12-29] - Fusion de l'accélérateur et du nouveau look des machines
 **Date** : 2026-12-29
 

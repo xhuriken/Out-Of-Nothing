@@ -154,6 +154,13 @@ public class MonologueManager : MonoBehaviour
         monologueUI.ShowLine(text, exposureTime);
     }
 
+    /// <summary>
+    /// Makes Nothing say a short word at once, for what cannot wait. See MonologueUI.Say.
+    /// </summary>
+    public void Say(string text, float exposureTime)
+    {
+        if (monologueUI != null) monologueUI.Say(text, exposureTime);
+    }
 
     // --- EVALUATION UTILITIES ---
 

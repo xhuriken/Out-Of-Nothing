@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.TestTools;
 
 /// <summary>
-/// The press: three red balls in, one brown ball out.
+/// The press: three red balls in, one brown ball out. A mix gives a BallShit.
 /// </summary>
 public class PressTests : BallPlayModeTests
 {
@@ -77,12 +77,31 @@ public class PressTests : BallPlayModeTests
     }
 
     [UnityTest]
-    public IEnumerator OtherBalls_DoNotEnter()
+    public IEnumerator AMix_GivesABallShit_ThenTheNextBallIsBrown()
     {
         yield return CreatePress();
-        BallEntity blue = Spawn("BlueBallSO", _press.CapturePosition);
-        yield return Play(0.5f);
-        Assert.IsFalse(blue.IsProcessing);
+        yield return Feed(2);
+        yield return Feed(1, "BlueBallSO");
+        Assert.IsTrue(_press.IsSpoiled);
+        yield return Play(2.5f);
+        Assert.AreEqual(1, CountBalls("BallShit"));
+        Assert.AreEqual(0, CountBalls("BrownBall"));
+        Assert.IsFalse(_press.IsSpoiled);
+
+        _press.CurrentEnergy = _press.ConsumptionPerAction;
+        yield return Feed(3);
+        yield return Play(2.5f);
+        Assert.AreEqual(1, CountBalls("BrownBall"));
+        Assert.AreEqual(0, _press.StoredBalls, "the BallShit does not go back in");
+    }
+
+    [UnityTest]
+    public IEnumerator Cables_RareBalls_AndBallShits_DoNotEnter([Values("YellowBallSO", "BrownBallSO", "WhiteBallSo", "BlackBallSO", "BallShitSO")] string data)
+    {
+        yield return CreatePress();
+        BallEntity ball = Spawn(data, _press.CapturePosition);
+        yield return Play(0.1f);
+        Assert.IsFalse(ball.IsProcessing);
         Assert.AreEqual(0, _press.StoredBalls);
     }
 
@@ -146,15 +165,15 @@ public class PressTests : BallPlayModeTests
     }
 
     /// <summary>
-    /// Puts red balls between the jaws, one after the other.
+    /// Puts balls between the jaws, one after the other.
     /// </summary>
-    private IEnumerator Feed(int count)
+    private IEnumerator Feed(int count, string data = "RedBallSO")
     {
         int target = _press.StoredBalls + count;
         while (_press.StoredBalls < target)
         {
             int stored = _press.StoredBalls;
-            Spawn("RedBallSO", _press.CapturePosition);
+            Spawn(data, _press.CapturePosition);
             float timeout = Time.time + 2f;
             while (_press.StoredBalls == stored && Time.time < timeout) yield return null;
             Assert.AreEqual(stored + 1, _press.StoredBalls);
