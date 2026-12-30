@@ -70,6 +70,26 @@ public class QuasarTests : BallPlayModeTests
     }
 
     [UnityTest]
+    public IEnumerator FirstTime_TheRayWaitsForTheShield()
+    {
+        yield return CreateWorld();
+        Quasar.HasShownTitle = false;
+        BlackHole hole = CreateHole();
+        GameObject target = Create("Machines/ClickMachine", new Vector2(13f, 0f));
+        hole.StartQuasar(null);
+        Quasar quasar = Quasar.Current;
+        yield return Play(12f);
+        Assert.IsFalse(quasar.IsFiring, "it waits");
+        Assert.IsTrue(target != null, "it does not burn yet");
+
+        ShieldMachine shield = Object.FindAnyObjectByType<ShieldMachine>();
+        shield.transform.SetPositionAndRotation(new Vector3(9f, 0f), Quaternion.Euler(0f, 0f, 90f));
+        yield return Play(1f);
+        Assert.IsTrue(quasar.IsFiring);
+        Assert.IsTrue(target != null, "behind the shield");
+    }
+
+    [UnityTest]
     public IEnumerator Quasar_GivesPoints_ThenLeavesEverythingClean()
     {
         yield return CreateWorld();

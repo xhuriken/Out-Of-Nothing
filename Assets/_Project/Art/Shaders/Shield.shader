@@ -7,6 +7,7 @@ Shader "OutOfNothing/Shield"
         _Shape ("x: radius of the arc, y: half of its angle, z: half of its thickness, w: half of the quad", Vector) = (3.4, 0.9, 0.4, 3.2)
         _Heat ("Heat", Range(0, 1)) = 0
         _Hit ("Hit by the ray", Range(0, 1)) = 0
+        _Ghost ("Only yellow dashes, to show a place", Range(0, 1)) = 0
     }
     SubShader
     {
@@ -33,6 +34,7 @@ Shader "OutOfNothing/Shield"
             float4 _Shape;
             float _Heat;
             float _Hit;
+            float _Ghost;
 
             v2f vert (appdata_base v)
             {
@@ -56,6 +58,12 @@ Shader "OutOfNothing/Shield"
                 float edge = max(abs(across) - wide, (abs(along) - 1) * _Shape.x * _Shape.y - 0.02);
                 float alpha = Inside(edge - 0.1, pixel);
                 clip(alpha - 0.002);
+
+                if (_Ghost > 0)
+                {
+                    float dashes = step(0.4, frac(along * 7 - time * 0.8 * sign(across)));
+                    return fixed4(GammaToLinearSpace(float3(1, 0.85, 0.1)), Stroke(edge + 0.02, 0.1, pixel) * dashes * _Ghost);
+                }
 
                 float2 stone = float2(along * 3.1, across);
                 float cracks = Ink(stone, 5, 2 + time * 0.01);

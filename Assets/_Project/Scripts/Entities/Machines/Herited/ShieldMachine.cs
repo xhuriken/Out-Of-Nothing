@@ -26,8 +26,10 @@ public class ShieldMachine : MachineEntity
     private static readonly int ShapeId = Shader.PropertyToID("_Shape");
     private static readonly int HeatId = Shader.PropertyToID("_Heat");
     private static readonly int HitId = Shader.PropertyToID("_Hit");
+    private static readonly int GhostId = Shader.PropertyToID("_Ghost");
 
     private MaterialPropertyBlock _properties;
+    private MeshRenderer _ghost;
     private bool _isArriving;
     private float _heat;
     private float _hitTime = float.NegativeInfinity;
@@ -51,18 +53,17 @@ public class ShieldMachine : MachineEntity
     /// <summary>
     /// Leaves the fire and goes to its place, turning on itself. The player can take it once it is there.
     /// </summary>
-    public void Emerge(Vector2 start, Vector2 end)
+    /// <param name="angle">Its rotation at the end, in degrees.</param>
+    public void Emerge(Vector2 start, Vector2 end, float angle)
     {
-        StartCoroutine(MoveOut(start, end));
+        StartCoroutine(MoveOut(start, end, angle));
     }
 
-    private IEnumerator MoveOut(Vector2 start, Vector2 end)
+    private IEnumerator MoveOut(Vector2 start, Vector2 end, float angle)
     {
         _isArriving = true;
         _heat = 1f;
         PhysicsCollider.enabled = false;
-        Vector2 way = end - start;
-        float angle = Mathf.Atan2(way.y, way.x) * Mathf.Rad2Deg + 90f;
         for (float time = 0f; time < EmergeDuration; time += Time.deltaTime)
         {
             // Fast at first, then it slows down
@@ -134,6 +135,31 @@ public class ShieldMachine : MachineEntity
     public void LightUp()
     {
         _hitTime = Time.time;
+    }
+
+    /// <summary>
+    /// Draws its outline in yellow dashes at another place, to show the player where it can go.
+    /// </summary>
+    /// <param name="strength">0 to hide it.</param>
+    public void ShowGhost(Vector2 place, float angle, float strength)
+    {
+        if (_ghost == null)
+        {
+            _ghost = Instantiate(_renderer);
+            _ghost.transform.localScale = _renderer.transform.lossyScale;
+        }
+        _ghost.transform.SetPositionAndRotation(place, Quaternion.Euler(0f, 0f, angle));
+        _ghost.enabled = strength > 0f;
+        _properties.SetVector(ShapeId, _shape);
+        _properties.SetFloat(GhostId, strength);
+        _ghost.SetPropertyBlock(_properties);
+        _properties.SetFloat(GhostId, 0f);
+    }
+
+    protected override void OnDisable()
+    {
+        if (_ghost != null) Destroy(_ghost.gameObject);
+        base.OnDisable();
     }
 
     /// <summary>

@@ -6,6 +6,7 @@ using UnityEngine;
 /// A lit Sun too close to the black hole. The hole tears fire off it and pulls it closer, then eats it, and becomes a quasar for a while.
 /// The quasar fires one ray that turns around the hole and burns all it touches. A piece of the Sun becomes a shield, which the player holds in the ray
 /// to protect the machines, while balls fall from everywhere to the hole. A burnt ball gives nothing.
+/// The first time, the ray waits, too weak to burn, and a ghost of the shield shows how to stop it. No words.
 /// The black hole creates it, and it goes away by itself. See QuasarScreen for the picture.
 /// </summary>
 public class Quasar : MonoBehaviour
@@ -76,6 +77,8 @@ public class Quasar : MonoBehaviour
 
     // The sequences, in seconds
     private const float FireDuration = 3.3f;
+    private const float SwellBeat = 0.85f;
+    private const int SwellBeatCount = 3;
     private const float DanceDuration = 3.6f;
     private const float TearDuration = 5.2f;
     private const float DarkDuration = 0.7f;
@@ -83,15 +86,37 @@ public class Quasar : MonoBehaviour
     private const float RayStart = 4f;
     private const float RayStartWithTitle = 8f;
     private const float TitleDelay = 1f;
+
+    // The lesson of the first time, in seconds
+    private const float LessonLead = 1.5f;
+    private const float LessonDuration = 20f; // It starts anyway after that
+    private const float LessonEnd = 0.45f;
+    private const float LessonHold = 0.25f;
+    private const float GhostLoop = 2.8f;
+    private const float GhostTravel = 1.1f;
+    private const float GhostFade = 0.35f;
     private const float FadeDuration = 1.6f;
     private const float TurnPause = 0.7f;
     private const float ResultDuration = 3f;
+
+    // Radius of the Sun around the hole, in units of the hole. A smaller one would look ridiculous: it swells first
+    private const float SwellLimit = 1.1f;
+    private const float SwollenRadius = 1.7f;
+    private const float LargestRadius = 1.45f;
 
     // The Sun is eaten from this distance to the edge of the hole
     private const float ContactDistance = 0.5f;
 
     private const float TurnAcceleration = 150f;
-    private const float ShieldDistance = 4.5f;
+
+    // From the edge of the hole. The shield is long: its closest end must stay out of the pull
+    private const float ShieldDistance = 7.5f;
+    private const float ShieldRoom = 2.8f;
+
+    // The machine of the lesson: farther than the shield, but in the view
+    private const float TargetRoom = 1.5f;
+    private const float MaxTargetDistance = 16f;
+    private const float CrowdedPenalty = 100f;
     private const float BallAcceleration = 40f;
     private const float StunDuration = 0.7f;
     private const float BurnDuration = 0.15f;
@@ -137,6 +162,7 @@ public class Quasar : MonoBehaviour
     private float _width;
     private float _warning;
     private float _spawnDebt;
+    private float _start; // When the ray fires
 
     private Color _groundLight;
     private float _groundStrength;
@@ -307,11 +333,14 @@ public class Quasar : MonoBehaviour
         _sun.BeginEaten();
         LockView();
 
+        bool swells = _sunRadius < SwellLimit;
+        if (swells) yield return Swell();
+
         float hole = _hole.GRadius / Unit;
         float startDistance = _sunDistance;
         float startRadius = _sunRadius;
         float startHeat = _sunHeat;
-        float radius = Mathf.Min(startRadius, 1.45f);
+        float radius = swells ? SwollenRadius : Mathf.Min(startRadius, LargestRadius);
         float distance = hole + radius + 0.55f;
         for (float time = 0f; time < DanceDuration; time += Time.deltaTime)
         {
@@ -342,6 +371,44 @@ public class Quasar : MonoBehaviour
         if (_sun != null) Destroy(_sun.gameObject);
         _sun = null;
         yield return Live();
+    }
+
+    /// <summary>
+    /// The hole is much larger than the Sun. The Sun swells in three beats, each one stronger, up to a giant that is worth the meal.
+    /// </summary>
+    private IEnumerator Swell()
+    {
+        float hole = _hole.GRadius / Unit;
+        float startDistance = _sunDistance;
+        float startRadius = _sunRadius;
+        float startHeat = _sunHeat;
+        int lastBeat = -1;
+        for (float time = 0f; time < SwellBeat * SwellBeatCount; time += Time.deltaTime)
+        {
+            int beat = Mathf.Min((int)(time / SwellBeat), SwellBeatCount - 1);
+            float part = time / SwellBeat - beat;
+
+            // Each beat goes a little too far, then comes back
+            float left = Mathf.Min(1f, part / 0.7f) - 1f;
+            float grown = (beat + 1f + left * left * (3.2f * left + 2.2f)) / SwellBeatCount;
+            _sunRadius = Mathf.LerpUnclamped(startRadius, SwollenRadius, grown);
+            _sunDistance = Mathf.Max(startDistance, hole + _sunRadius + 0.3f);
+            _sunHeat = Mathf.Lerp(startHeat, 0.42f, grown) + 0.2f * Mathf.Exp(-part * 5f);
+            _sunAngle += 0.3f * Time.deltaTime;
+            _fire = Mathf.Max(_fire, grown);
+            _fireLength = Mathf.MoveTowards(_fireLength, 1f, Time.deltaTime / FireDuration);
+            ThrowSparks(20f * (beat + 1), false);
+
+            if (beat != lastBeat)
+            {
+                lastBeat = beat;
+                Vector2 place = Center + new Vector2(Mathf.Cos(_sunAngle), Mathf.Sin(_sunAngle)) * (_sunDistance * Unit);
+                Shockwaves.Emit(place, 1.4f + 0.5f * beat, GroundLight);
+                CameraShake.Shake(0.5f + 0.35f * beat, 0.35f);
+            }
+            yield return null;
+        }
+        _sunRadius = SwollenRadius;
     }
 
     /// <summary>
@@ -389,17 +456,20 @@ public class Quasar : MonoBehaviour
 
         float shieldAngle = FindFreeAngle();
         Vector2 shieldSide = GetDirection(shieldAngle);
+
+        // The first time, the shield comes with its thin side to the ray: the player also has to turn it
+        bool hasTitle = !HasShownTitle;
+        bool hasLesson = hasTitle;
+        MachineEntity target = hasLesson ? FindTarget() : null;
+        _angle = target != null ? GetAngle(target.transform.position) : shieldAngle + 180f;
+        float shieldTurn = hasLesson ? _angle : shieldAngle + 90f;
         _shield = Instantiate(_shieldPrefab, Center, Quaternion.identity);
-        _shield.Emerge(Center + shieldSide * _hole.GRadius, Center + shieldSide * (_hole.GRadius + ShieldDistance));
+        _shield.Emerge(Center + shieldSide * _hole.GRadius, GetShieldPlace(shieldSide), shieldTurn);
 
         // The player has time to take the shield and to come
-        _angle = shieldAngle + 180f;
         _side = Random.value < 0.5f ? -1f : 1f;
-        bool hasTitle = !HasShownTitle;
-        float start = hasTitle ? RayStartWithTitle : RayStart;
-        float end = start + _duration;
-        _turnAt = start + Random.Range(_turnTime.x, _turnTime.y);
-        while (_birth < end)
+        SetStart(hasTitle ? RayStartWithTitle : RayStart);
+        while (_birth < _start + _duration)
         {
             if (hasTitle && _birth > TitleDelay)
             {
@@ -408,9 +478,16 @@ public class Quasar : MonoBehaviour
                 MegaStructureTitle.Show(Title, force => CameraShake.Shake(0.55f * force, 0.35f));
             }
 
-            float progress = Mathf.InverseLerp(start, end, _birth);
-            _warning = _birth < start ? Mathf.Clamp01((_birth - start + WarningDuration) * 3f) * (Mathf.Sin(_birth * 22f) > -0.3f ? 1f : 0.25f) : 0f;
-            if (_birth >= start)
+            if (hasLesson && _birth > _start - LessonLead)
+            {
+                hasLesson = false;
+                yield return Teach(target);
+                SetStart(_birth + LessonEnd);
+            }
+
+            float progress = Mathf.InverseLerp(_start, _start + _duration, _birth);
+            _warning = _birth < _start ? Mathf.Clamp01((_birth - _start + WarningDuration) * 3f) * (Mathf.Sin(_birth * 22f) > -0.3f ? 1f : 0.25f) : 0f;
+            if (_birth >= _start)
             {
                 if (_width == 0f) CameraShake.Shake(1.1f, 0.5f);
                 TurnRay(progress);
@@ -420,7 +497,7 @@ public class Quasar : MonoBehaviour
             {
                 _length = RayReach;
             }
-            if (_birth > start - WarningDuration) SpawnBalls(progress);
+            if (_birth > _start - WarningDuration) SpawnBalls(progress);
 
             yield return null;
             _birth += Time.deltaTime;
@@ -446,6 +523,83 @@ public class Quasar : MonoBehaviour
         yield return new WaitForSeconds(ResultDuration);
         Destroy(gameObject);
     }
+
+    private void SetStart(float time)
+    {
+        _start = time;
+        _turnAt = time + Random.Range(_turnTime.x, _turnTime.y);
+    }
+
+    /// <summary>
+    /// The first time only. A weak ray shakes one machine and waits. The ghost of the shield goes into it and turns, again and again,
+    /// until the player does the same. Nothing burns and no ball comes meanwhile.
+    /// </summary>
+    private IEnumerator Teach(MachineEntity target)
+    {
+        Vector2 direction = GetDirection(_angle);
+        float wall = BeaconMachine.CutByWalls(Center, direction, RayReach);
+        Vector2 goal = GetShieldPlace(direction);
+        float end = _birth + LessonDuration;
+        float loop = 0f;
+        float held = 0f;
+        while (_birth < end && held < LessonHold && _shield != null)
+        {
+            float distance = target != null ? Vector2.Distance(Center, target.transform.position) : wall;
+            bool isStopped = _shield.FindHit(Center, direction, FullWidth, out float hit) && hit < distance;
+            held = isStopped ? held + Time.deltaTime : 0f;
+            _length = isStopped ? hit : distance;
+            _warning = 0.75f + 0.25f * Mathf.Sin(_birth * 12f);
+
+            // The shield calls the player, then the machine shows what is in danger
+            if (isStopped || (!_shield.IsBeingDragged && Mathf.Sin(_birth * 6f) > 0f)) _shield.LightUp();
+            if (!isStopped && target != null && Random.value < 12f * Time.deltaTime) _sparks.Burst(target.transform.position, direction * 3f, 3f, 1, 0.08f);
+
+            float part = Mathf.SmoothStep(0f, 1f, loop / GhostTravel);
+            float strength = Mathf.Clamp01(Mathf.Min(loop, GhostLoop - loop) / GhostFade);
+            Vector2 from = _shield.transform.position;
+            _shield.ShowGhost(Vector2.Lerp(from, goal, part), Mathf.LerpAngle(_shield.transform.eulerAngles.z, _angle + 90f, part), strength);
+            loop = (loop + Time.deltaTime) % GhostLoop;
+
+            yield return null;
+            _birth += Time.deltaTime;
+        }
+        if (_shield != null) _shield.ShowGhost(goal, 0f, 0f);
+    }
+
+    /// <summary>
+    /// The closest machine that is farther than the shield, or null. One with nothing at the place of the shield is better.
+    /// </summary>
+    private MachineEntity FindTarget()
+    {
+        MachineEntity best = null;
+        float bestScore = float.PositiveInfinity;
+        ContactFilter2D filter = new ContactFilter2D { useTriggers = false };
+        filter.SetLayerMask(1 << _shieldPrefab.gameObject.layer);
+        foreach (MachineEntity machine in FindObjectsByType<MachineEntity>(FindObjectsSortMode.None))
+        {
+            float distance = Vector2.Distance(machine.transform.position, Center);
+            if (machine is SunMachine || distance > _hole.GRadius + MaxTargetDistance || distance < _hole.GRadius + ShieldDistance + TargetRoom) continue;
+
+            Vector2 place = GetShieldPlace((Vector2)machine.transform.position - Center);
+            float score = distance + (Physics2D.OverlapCircle(place, TargetRoom, filter, _hits) > 0 ? CrowdedPenalty : 0f);
+            if (score >= bestScore) continue;
+
+            best = machine;
+            bestScore = score;
+        }
+        return best;
+    }
+
+    /// <summary>
+    /// Where the shield waits on this side of the hole, inside the zone.
+    /// </summary>
+    private Vector2 GetShieldPlace(Vector2 direction)
+    {
+        Vector2 place = Center + direction.normalized * (_hole.GRadius + ShieldDistance);
+        return GameZone.Instance != null ? (Vector2)GameZone.Instance.Clamp(place, ShieldRoom) : place;
+    }
+
+    private float GetAngle(Vector2 place) => Mathf.Atan2(place.y - Center.y, place.x - Center.x) * Mathf.Rad2Deg;
 
     /// <summary>
     /// The side with the most room for the shield.
@@ -597,7 +751,7 @@ public class Quasar : MonoBehaviour
         }
     }
 
-    private float GetBallSpeed() => Mathf.Lerp(_ballSpeed.x, _ballSpeed.y, Mathf.InverseLerp(RayStart, RayStart + _duration, _birth));
+    private float GetBallSpeed() => Mathf.Lerp(_ballSpeed.x, _ballSpeed.y, Mathf.InverseLerp(_start, _start + _duration, _birth));
 
     private void MoveBalls()
     {

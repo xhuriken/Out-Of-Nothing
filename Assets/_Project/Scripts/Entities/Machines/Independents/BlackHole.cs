@@ -192,6 +192,8 @@ public class BlackHole : MonoBehaviour
         }
         if (Keyboard.current != null && Keyboard.current.kKey.wasPressedThisFrame)
         {
+            // With shift, as if it was the first time
+            if (Keyboard.current.shiftKey.isPressed) Quasar.HasShownTitle = false;
             StartQuasar(null);
         }
     }
