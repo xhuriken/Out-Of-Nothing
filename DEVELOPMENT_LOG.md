@@ -32,6 +32,7 @@
 - Un shader dessine un quart par temps. L'ancienne charge est balayée pendant que la nouvelle la suit : plus de retour en arrière.
 - Le clignotement des lignes à court d'énergie venait des câbles : ils donnent maintenant ce qu'ils viennent de recevoir.
 - La Presse n'a plus quatre petites boîtes, mais une seule jauge répartie sur les quatre mâchoires.
+- Le Beacon et le Pen, qui ne suivent pas le tempo, ont la même jauge en simple réservoir. L'ancienne (`EnergyGauge`) est supprimée.
 
 ### 4. La Presse mord
 - Elle écrase une boule rouge par temps, puis claque sur son temps à elle.
@@ -43,7 +44,7 @@
 - La sauvegarde garde la perle et la couleur.
 
 ### 6. Scène d'essai (`Scenes/TestTempo.unity`)
-- Petites chaînes prêtes à regarder (avant et après les perles, la file, le rendez-vous, le tri, la recette, les Bumpers) et un coin libre avec des machines et des boules. Pas de SaveManager : la sauvegarde du joueur n'est pas touchée.
+- Petites chaînes prêtes à regarder (avant et après les perles, la file, le rendez-vous, le tri, la recette, un Bumper par boule) et un coin libre avec des machines et des boules. Pas de SaveManager : la sauvegarde du joueur n'est pas touchée.
 
 ---
 
