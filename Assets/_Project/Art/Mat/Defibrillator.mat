@@ -25,15 +25,14 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _Beat: 0.8
     - _Energy: 1
-    - _Fusion: 0
     - _Ghost: 0
     - _IsFed: 1
-    - _Life: 0.6
+    - _Life: 0
     - _Shock: 0
     m_Colors:
-    - _FilledA: {r: 1, g: 1, b: 1, a: 1}
-    - _FilledB: {r: 1, g: 1, b: 0, a: 0}
+    - _Balls: {r: 1, g: 1, b: 1, a: 0}
+    - _Lines: {r: 1, g: 1, b: 1, a: 0}
+    - _Since: {r: 3.1, g: 2, b: 0.9, a: -1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

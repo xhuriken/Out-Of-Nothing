@@ -1,17 +1,17 @@
-// The defibrillator: a hexagon with one entry for each color, tubes that bring the souls to the heart, a heart monitor
-// bent around it, and lightning. Everything is drawn here, on one quad. See DefibrillatorMachine.cs. Colors are in gamma space until the end.
+// The defibrillator: a dead ball in the middle, and a round seismograph around it. Each of the three balls has its needle, which writes a line
+// of its color that turns around the body: flat at first, a quake at each shock, then the beats of a heart. Everything is drawn here, on one quad.
 Shader "OutOfNothing/Defibrillator"
 {
     Properties
     {
-        _FilledA ("Balls in the entries 1 to 4", Vector) = (1, 1, 1, 1)
-        _FilledB ("Balls in the entries 5 and 6", Vector) = (1, 1, 0, 0)
+        _Balls ("Red, blue and green ball in their sockets", Vector) = (1, 1, 1, 0)
+        _Lines ("Red, blue and green line awake", Vector) = (1, 1, 1, 0)
         _Energy ("Energy", Range(0, 1)) = 1
         _IsFed ("Receives energy", Range(0, 1)) = 1
-        _Life ("Life", Range(0, 1)) = 0.6
-        _Beat ("Height of the heartbeat", Range(0, 1)) = 0.8
+        _Life ("Life", Range(0, 1)) = 0
+        _Since ("Seconds since each shock, then since the heart beats. -1 before", Vector) = (3.1, 2, 0.9, -1)
         _Shock ("Lightning", Range(0, 1)) = 0
-        _Fusion ("Fusion of the souls", Range(0, 1)) = 0
+        _Merge ("The lines fall in the body", Range(0, 1)) = 0
         _Ghost ("Only a gray shape", Range(0, 1)) = 0
     }
     SubShader
@@ -28,21 +28,19 @@ Shader "OutOfNothing/Defibrillator"
             #pragma fragment frag
             #pragma target 3.0
             #include "UnityCG.cginc"
+            #include "SunInk.hlsl"
 
-            #define PI 3.14159265
+            // Same numbers as in DefibrillatorMachine.cs: half of the quad
+            #define REACH 3.4
 
-            // Same numbers as in DefibrillatorMachine.cs: half of the quad, middle of a side, place of the entries
-            #define REACH 3.3
-            #define SIDE 2.6
-            #define PORT 2.02
+            // Center of the sockets
+            #define PORT 2.0
 
-            static const float3 SOULS[6] =
-            {
-                float3(1, 0.08, 0.08), float3(0.15, 0.42, 1), float3(0.12, 0.9, 0.3),
-                float3(0.72, 0.36, 0.04), float3(1, 0.55, 0.05), float3(0.65, 0.22, 1)
-            };
-            static const float3 BRIGHT = float3(1, 0.16, 0.27);
-            static const float3 DARK = float3(0.42, 0.04, 0.1);
+            // Time that a line needs to go all around, in seconds
+            #define TURN 3.4
+
+            static const float3 COLORS[3] = { float3(1, 0.1, 0.1), float3(0.15, 0.45, 1), float3(0.12, 0.9, 0.3) };
+            static const float3 PALE = float3(0.86, 0.86, 0.92);
 
             struct v2f
             {
@@ -50,14 +48,14 @@ Shader "OutOfNothing/Defibrillator"
                 float2 place : TEXCOORD0;
             };
 
-            float4 _FilledA;
-            float4 _FilledB;
+            float4 _Balls;
+            float4 _Lines;
             float _Energy;
             float _IsFed;
             float _Life;
-            float _Beat;
+            float4 _Since;
             float _Shock;
-            float _Fusion;
+            float _Merge;
             float _Ghost;
 
             v2f vert (appdata_base v)
@@ -68,47 +66,38 @@ Shader "OutOfNothing/Defibrillator"
                 return o;
             }
 
-            float Random (float2 p)
+            // Two shapes that melt together
+            float Melt (float a, float b, float size)
             {
-                float3 q = frac(p.xyx * 0.1031);
-                q += dot(q, q.yzx + 33.33);
-                return frac((q.x + q.y) * q.z);
+                float h = saturate(0.5 + 0.5 * (b - a) / size);
+                return lerp(b, a, h) - size * h * (1 - h);
             }
 
-            float Noise (float2 p)
+            // One beat of a heart, from 0 to 1
+            float GetBeat (float x)
             {
-                float2 cell = floor(p);
-                float2 f = p - cell;
-                f = f * f * (3 - 2 * f);
-                float bottom = lerp(Random(cell), Random(cell + float2(1, 0)), f.x);
-                float top = lerp(Random(cell + float2(0, 1)), Random(cell + 1), f.x);
-                return lerp(bottom, top, f.y);
+                float a = (x - 0.2) / 0.05;
+                float b = (x - 0.325) / 0.026;
+                float c = (x - 0.38) / 0.03;
+                float d = (x - 0.44) / 0.028;
+                float e = (x - 0.64) / 0.06;
+                return 0.14 * exp(-a * a) - 0.22 * exp(-b * b) + exp(-c * c) - 0.5 * exp(-d * d) + 0.2 * exp(-e * e);
             }
 
-            float Inside (float distance, float pixel)
+            float GetBurst (float after)
             {
-                return saturate(0.5 - distance / pixel);
+                return smoothstep(0, 0.12, after) * exp(-max(after, 0) * 3);
             }
 
-            float Stroke (float distance, float width, float pixel)
+            // What a needle wrote this long ago, from -1 to 1. The paper keeps it
+            float GetTrace (float age, float seed)
             {
-                return saturate(0.5 - (abs(distance) - width * 0.5) / pixel);
-            }
-
-            float Peak (float x, float center, float width)
-            {
-                float d = (x - center) / width;
-                return exp(-d * d);
-            }
-
-            // One bolt from the heart to an entry. It jumps to another way many times each second
-            float Bolt (float along, float across, float seed, float tick)
-            {
-                float way = 0.68 * (Noise(float2(along * 3.1 + tick * 7.3 + seed, tick + seed)) - 0.5);
-                way += 0.34 * (Noise(float2(along * 9 + tick * 3 + seed * 1.7, tick * 2 + seed)) - 0.5);
-                way *= smoothstep(0, 0.4, along) * smoothstep(PORT, PORT - 0.3, along);
-                float d = abs(across - way);
-                return (1.1 * exp(-d * 22) + 0.22 * exp(-d * 6)) * step(0.1, along) * step(along, PORT);
+                float written = _Since.x - age;
+                float3 after = _Since.xyz - age;
+                float strength = GetBurst(after.x) + GetBurst(after.y) + GetBurst(after.z);
+                float needles = sin(written * 52 + seed) * (0.45 + 0.9 * InkNoise(float2(written * 9, seed))) + 0.22 * sin(written * 83 + seed * 2);
+                float heart = GetBeat(frac((_Since.w - age) * 1.3)) * step(0, _Since.w - age);
+                return min(strength, 1.1) * needles * 0.85 + heart * 1.25;
             }
 
             fixed4 frag (v2f i) : SV_Target
@@ -118,102 +107,82 @@ Shader "OutOfNothing/Defibrillator"
                 float pixel = max(fwidth(p.x) * 1.3, 0.0001);
                 float r = length(p);
                 float angle = atan2(p.y, p.x);
+                float pulse = _Life * exp(-5 * frac(_Since.w * 1.3 + 0.62));
 
-                // Each sixth of the machine belongs to one color. The place is along its entry, then across
-                float sector = floor(angle / (PI / 3));
-                int soul = (int)fmod(sector + 6, 6);
-                float turn = (sector + 0.5) * PI / 3;
-                float along = p.x * cos(turn) + p.y * sin(turn);
-                float across = p.y * cos(turn) - p.x * sin(turn);
-                float3 light = SOULS[soul];
-                float filled = soul < 4 ? _FilledA[soul] : _FilledB[soul - 4];
-
-                float border = along - SIDE;
-                float alpha = Inside(border, pixel);
-                clip(alpha - 0.002);
-                float3 color = 0;
-
-                // Veins in the flesh of the machine
-                float flesh = Noise(float2(p.x * 2.2 + time * 0.15 + 2 * Noise(float2(p.x * 1.5, p.y * 1.5 + time * 0.1)), p.y * 2.2 + 7));
-                color += DARK * (smoothstep(0.8, 1, 1 - abs(2 * flesh - 1)) * (0.35 + 0.9 * _Life) * (0.6 + 0.4 * sin(time * 3 - r * 3)) * saturate(-border * 3));
-
-                // Tubes from the entries to the heart, with the souls that flow in them
-                float bend = across - 0.05 * sin(along * 7 - time * 3 + sector * 2);
-                float isTube = step(0.8, along) * step(along, PORT);
-                color *= 1 - Stroke(bend, 0.34, pixel) * isTube;
-                color += light * (0.3 * isTube * (Stroke(bend - 0.15, 0.045, pixel) + Stroke(bend + 0.15, 0.045, pixel)));
-                float flow = frac(along * 1.4 + time * 1.2 + 2 * _Fusion + soul * 0.37);
-                float drop = smoothstep(0.32, 0, length(float2((flow - 0.5) * 0.7, bend * 2.1)));
-                color += light * (1.5 * drop * isTube * filled * (0.25 + 0.75 * max(_Life, _Fusion)));
-
-                // Entries
-                float2 fromPort = float2(along - PORT, across);
-                float port = length(fromPort);
-                color *= 1 - Inside(port - 0.5, pixel);
-                color += light * (Stroke(port - 0.46, 0.08, pixel) * (0.35 + 0.65 * filled));
-                color += light * (smoothstep(0.8, 0.46, port) * step(0.5, port) * filled * 0.25 * (1 + 0.4 * sin(time * 4 + sector)));
-                float dashes = step(0.5, frac((atan2(fromPort.y, fromPort.x) + time * 0.8) / (2 * PI) * 10));
-                color += light * (Stroke(port - 0.6, 0.05, pixel) * dashes * (0.25 + 0.5 * filled));
-
-                // An empty entry calls its color
-                for (int k = 0; k < 2; k++)
+                // A soft body with three sockets, that swells with the heart
+                float shape = r - 1.92 - 0.07 * pulse - 0.05 * _Shock;
+                float2 sockets[3];
+                float ports = 9;
+                [unroll]
+                for (int n = 0; n < 3; n++)
                 {
-                    float arrow = along - 2.3 - 0.13 * k - 0.8 * abs(across);
-                    color += light * (Stroke(arrow, 0.05, pixel) * step(abs(across), 0.24) * step(PORT + 0.2, along) * (1 - filled) * (0.65 + 0.35 * sin(time * 5 + k * 1.5)));
+                    float turn = PI * 0.5 + n * PI * 2 / 3;
+                    sockets[n] = p - float2(cos(turn), sin(turn)) * PORT;
+                    float port = length(sockets[n]);
+                    ports = min(ports, port);
+                    shape = Melt(shape, port - 0.78, 0.55);
+                }
+                float alpha = Inside(shape, pixel);
+                float3 color = 0.004;
+
+                // The three lines, from the last word of the needle to the oldest
+                float room = 1 - _Merge * _Merge;
+                [unroll]
+                for (int k = 0; k < 3; k++)
+                {
+                    float lit = k == 0 ? _Lines.x : k == 1 ? _Lines.y : _Lines.z;
+                    float needleTurn = PI * 0.5 + k * PI * 2 / 3;
+                    float place = frac((angle - needleTurn) / (2 * PI) + 2);
+                    float rest = lerp(0.3, 0.78 + 0.225 * k, room);
+                    float size = 0.2 * room * (0.45 + 0.55 * lit);
+                    float away = r - rest - size * GetTrace(place * TURN, k * 5);
+                    float slope = length(float2(ddx(away), ddy(away))) / max(fwidth(p.x), 0.0001);
+                    float d = abs(away) / max(slope, 1);
+                    float fresh = pow(1 - place, 1.4);
+                    float3 tint = COLORS[k];
+                    color += tint * (0.12 * lit * (0.3 + fresh) * exp(-d * 13));
+                    color = lerp(color, lerp(tint * 0.38, lerp(tint * 0.5, lerp(tint, 1, 0.25), fresh), lit), Inside(d - 0.013 - 0.012 * lit, pixel));
+
+                    // The needle: from its socket to the line
+                    float2 way = float2(cos(needleTurn), sin(needleTurn));
+                    float along = dot(p, way);
+                    float across = abs(p.y * way.x - p.x * way.y);
+                    float tip = rest + size * GetTrace(0, k * 5);
+                    float needle = max(across - 0.055 * saturate((along - tip) * 4), max(tip - along, along - 1.5));
+                    color = lerp(color, 0, Inside(needle - 0.05, pixel));
+                    color = lerp(color, lerp(PALE * 0.55, PALE, lit), Inside(needle, pixel));
+                    color = lerp(color, lerp(tint, 1, 0.5 * lit), Inside(length(p - way * tip) - 0.06, pixel));
                 }
 
-                // Heart monitor: a line bent around the heart. Flat when the body is dead
-                float beatPlace = frac(angle / (2 * PI) * 3);
-                float beat = 0.09 * Peak(beatPlace, 0.3, 0.04) - 0.1 * Peak(beatPlace, 0.42, 0.018) + 0.42 * Peak(beatPlace, 0.47, 0.02)
-                    - 0.2 * Peak(beatPlace, 0.53, 0.02) + 0.1 * Peak(beatPlace, 0.7, 0.05);
-                float monitor = r - 1.16;
-                float curve = monitor - _Beat * beat;
-                float slope = length(float2(ddx(curve), ddy(curve))) / max(fwidth(p.x), 0.0001);
-                float curveDistance = abs(curve) / max(slope, 1);
-                float tail = pow(frac(angle / (2 * PI) - frac(time * 0.32)), 2.2);
-                color *= 1 - 0.75 * Inside(abs(monitor) - 0.2, pixel);
-                color += BRIGHT * (Inside(curveDistance - 0.022, pixel) * (0.25 + 0.95 * tail) + 0.45 * exp(-curveDistance * 16) * tail);
-
-                // The heart, where the souls turn into one
-                float heart = r / (1 + 0.05 * _Beat * exp(-6 * frac(time * 1.1)));
-                color *= 1 - Inside(heart - 0.84, pixel);
-                float swirl = angle + 3.2 * log(heart + 0.12) - time * 1.5 - 9 * _Fusion;
-                float band = frac(swirl / (2 * PI)) * 6;
-                int first = (int)fmod(floor(band), 6);
-                int second = (int)fmod(floor(band) + 1, 6);
-                float3 plasma = lerp(SOULS[first], SOULS[second], smoothstep(0.25, 0.75, frac(band)));
-                float strength = (0.12 * _Life + 1.05 * _Fusion) * (1 - 0.55 * smoothstep(0.5, 0.1, heart) * (1 - _Fusion));
-                color += plasma * ((0.55 + 0.45 * Noise(float2(heart * 5 - time * 2, frac(swirl / (2 * PI)) * 15))) * saturate((0.8 - heart) * 6) * strength);
-                float ring = Stroke(heart - 0.84, 0.1, pixel);
-                color = lerp(color, lerp(DARK, BRIGHT, _Life), ring);
-
-                // Energy: dashes along the border. The gaps close as it goes up
-                float dash = step(frac((across / (SIDE * 1.1547) + 0.5) * 9), max(_Energy, 0.12) * 0.98 + 0.02);
-                color += lerp(float3(0.5, 0.5, 0.5), float3(1, 0.9, 0), _IsFed) * (0.9 * Stroke(border + 0.27, 0.07, pixel) * dash * step(abs(across), 1.36) * step(0.62, port));
-
-                color = lerp(color, DARK * (1 + 0.5 * _Life), Stroke(border + 0.075, 0.15, pixel));
-                color += BRIGHT * (Stroke(border + 0.17, 0.025, pixel) * (0.4 + 0.6 * _Life));
-
-                // Exit
-                color *= 1 - saturate((p.x - 2.2) * 8) * step(abs(p.y), 0.42) * saturate(-border * 20);
-                float exitArrow = p.x - 2.62 + abs(p.y) * 0.75;
-                color += BRIGHT * ((Stroke(exitArrow, 0.07, pixel) + Stroke(exitArrow + 0.17, 0.07, pixel)) * step(abs(p.y), 0.22) * (0.5 + 0.5 * _Life));
-
-                if (_Shock > 0.001)
+                // The sockets wait for their color
+                [unroll]
+                for (int m = 0; m < 3; m++)
                 {
-                    float tick = floor(frac(time * 0.05) * 480);
-                    float bolts = 0;
-                    for (int j = 0; j < 6; j++)
-                    {
-                        float boltTurn = (j + 0.5) * PI / 3;
-                        float2 forward = float2(cos(boltTurn), sin(boltTurn));
-                        float boltAlong = dot(p, forward);
-                        float boltAcross = dot(p, float2(-forward.y, forward.x));
-                        bolts += Bolt(boltAlong, boltAcross, j * 9, tick) + 0.6 * Bolt(boltAlong, boltAcross, j * 9 + 31, tick);
-                    }
-                    color += float3(0.75, 0.88, 1) * (bolts * _Shock) + float3(0.6, 0.75, 1) * (0.9 * _Shock * exp(-r * 1.6));
+                    float port = length(sockets[m]);
+                    float full = m == 0 ? _Balls.x : m == 1 ? _Balls.y : _Balls.z;
+                    float used = m == 0 ? _Lines.x : m == 1 ? _Lines.y : _Lines.z;
+                    float3 tint = COLORS[m];
+                    color *= 1 - Inside(port - 0.55, pixel);
+                    float dash = step(0.4, frac(atan2(sockets[m].y, sockets[m].x) / (2 * PI) * 10 + time * 0.25));
+                    color = lerp(color, tint * lerp(0.75, 1, full), Stroke(port - 0.5, 0.065, pixel) * max(dash, max(full, used)));
                 }
 
+                // Lightning, from the sockets to the body
+                float tick = floor(time * 24);
+                for (int j = 0; j < 3; j++)
+                {
+                    float turn = PI * 0.5 + j * PI * 2 / 3;
+                    float2 way = float2(cos(turn), sin(turn));
+                    float along = dot(p, way);
+                    float bolt = p.y * way.x - p.x * way.y - 0.9 * (InkNoise(float2(along * 4 + j * 9, tick * 3.7)) - 0.5) * smoothstep(0.2, 0.7, along) * smoothstep(1.6, 1.1, along);
+                    color = lerp(color, float3(0.85, 0.95, 1), Stroke(bolt, 0.13 * _Shock, pixel) * step(0.35, along) * step(along, 1.5) * step(0.12, _Shock));
+                }
+
+                // Energy along the edge, then the thick outline
+                float dashes = step(frac(angle / (2 * PI) * 36), max(_Energy, 0.12) * 0.65);
+                color = lerp(color, lerp(0.5, float3(1, 0.9, 0), _IsFed), Stroke(shape + 0.25, 0.06, pixel) * dashes * step(0.98, ports));
+                color = lerp(color, 0.012, Stroke(shape + 0.07, 0.15, pixel));
+                color = lerp(color, PALE * lerp(0.42, 1, max(_Shock, pulse)), Stroke(shape + 0.13, 0.035, pixel));
                 color = saturate(color);
                 float gray = 0.62 * saturate(1.4 * max(color.r, max(color.g, color.b)));
                 color = lerp(color, gray, _Ghost);

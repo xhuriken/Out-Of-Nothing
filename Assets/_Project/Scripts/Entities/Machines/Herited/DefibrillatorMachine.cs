@@ -2,8 +2,9 @@ using DG.Tweening;
 using UnityEngine;
 
 /// <summary>
-/// Gives life to a BallShit. It is the body, in the center. Six other balls, one of each color, make its soul: each one has its own entry.
-/// The machine shocks the body three times, then the six souls turn faster and faster and merge into it: a black ball wakes up.
+/// Gives life to a BallShit. It is the body, in the center. A red, a blue and a green ball make its soul: each one has its own side.
+/// The machine is a round seismograph. It shocks the body three times: each shock melts one ball, whose needle starts to write.
+/// Then the heart beats, the lines fall in the body and a black ball wakes up.
 /// If the energy is cut between two shocks, the heart stops and everything starts again. The balls inside are not lost.
 /// </summary>
 public class DefibrillatorMachine : MachineEntity, IEnergyConsumer
@@ -13,7 +14,7 @@ public class DefibrillatorMachine : MachineEntity, IEnergyConsumer
     [Tooltip("The body.")]
     private BallDataSO _bodyData;
     [SerializeField]
-    [Tooltip("The six souls, in the order of their entries: from the right side, counterclockwise. The colors are also in Defibrillator.shader.")]
+    [Tooltip("The souls, in the order of their entries: from the top, counterclockwise. The colors are also in Defibrillator.shader.")]
     private BallDataSO[] _soulData;
     [SerializeField] private BallDataSO _blackBallData;
 
@@ -31,7 +32,9 @@ public class DefibrillatorMachine : MachineEntity, IEnergyConsumer
     [SerializeField]
     [Tooltip("Time without energy before the heart stops, in seconds.")]
     private float _flatlineDelay = 2f;
-    [SerializeField] private float _fusionDuration = 2.4f;
+    [SerializeField]
+    [Tooltip("Time the heart beats before the ball wakes up, in seconds.")]
+    private float _fusionDuration = 3.4f;
     [SerializeField]
     [Tooltip("Time the new ball stays in the heart, in seconds.")]
     private float _birthDuration = 1.2f;
@@ -44,7 +47,7 @@ public class DefibrillatorMachine : MachineEntity, IEnergyConsumer
     [SerializeField] private float _inputTransferSpeed = 2f;
     [SerializeField]
     [Tooltip("Energy of one shock.")]
-    private float _consumptionPerAction = 40f;
+    private float _consumptionPerAction = 10f;
 
     [Header("Visuals")]
     [SerializeField]
@@ -52,33 +55,35 @@ public class DefibrillatorMachine : MachineEntity, IEnergyConsumer
     private MeshRenderer _screen;
 
     // Same number as in Defibrillator.shader
-    private const float EntryDistance = 2.02f;
+    private const float EntryDistance = 2f;
 
-    // Each color has a sixth of the machine
-    private const float EntryAngle = 60f;
+    // Each color has a third of the machine
+    private const float FirstEntryAngle = 90f;
+    private const float EntryAngle = 120f;
 
-    private const float FusionTurns = 1.75f;
-    private const float FusedScale = 0.25f;
+    // The lines fall in the body at this part of the fusion
+    private const float MergeStart = 0.76f;
+    private const float MeltDuration = 0.4f;
+    private const float NeverSince = -1f;
     private const float ShockDuration = 0.5f;
     private const float ShockWave = 1.4f;
     private const float BirthWave = 2.2f;
     private const float JoltScale = 0.45f;
     private const float JoltDuration = 0.4f;
     private const float Tremble = 0.05f;
-    private const float WeakBeat = 0.3f;
     private const float FadeSpeed = 5f;
     private static readonly Color ShockColor = new Color(0.7f, 0.85f, 1f);
-    private static readonly Color LifeColor = new Color(1f, 0.16f, 0.27f);
+    private static readonly Color LifeColor = new Color(0.86f, 0.86f, 0.92f);
     private static readonly Color LivingColor = new Color(0.08f, 0.04f, 0.08f);
 
-    private static readonly int FilledAId = Shader.PropertyToID("_FilledA");
-    private static readonly int FilledBId = Shader.PropertyToID("_FilledB");
+    private static readonly int BallsId = Shader.PropertyToID("_Balls");
+    private static readonly int LinesId = Shader.PropertyToID("_Lines");
+    private static readonly int SinceId = Shader.PropertyToID("_Since");
     private static readonly int EnergyId = Shader.PropertyToID("_Energy");
     private static readonly int IsFedId = Shader.PropertyToID("_IsFed");
     private static readonly int LifeId = Shader.PropertyToID("_Life");
-    private static readonly int BeatId = Shader.PropertyToID("_Beat");
     private static readonly int ShockId = Shader.PropertyToID("_Shock");
-    private static readonly int FusionId = Shader.PropertyToID("_Fusion");
+    private static readonly int MergeId = Shader.PropertyToID("_Merge");
 
     private MaterialPropertyBlock _properties;
     private int _shocks;
@@ -89,10 +94,14 @@ public class DefibrillatorMachine : MachineEntity, IEnergyConsumer
     private float _fusion; // From 0 to 1
     private BallEntity _newborn; // The body holder keeps it until it leaves
 
-    // What the screen shows, a little late
-    private readonly float[] _filled = new float[6];
+    // Each soul melts at its shock, and comes back if the heart stops
+    private readonly float[] _melted = new float[3];
+
+    // When the needles wrote something: the paper still shows it after the heart stops
+    private readonly float[] _shockTimes = { float.NegativeInfinity, float.NegativeInfinity, float.NegativeInfinity };
+    private float _heartTime = float.NegativeInfinity;
     private float _life;
-    private float _beat;
+    private float _merge;
 
     private bool IsGivingBirth => _newborn != null && _bodyHolder.CapturedBall == _newborn;
 
@@ -130,7 +139,11 @@ public class DefibrillatorMachine : MachineEntity, IEnergyConsumer
     public override void ReleaseCapturedBall()
     {
         StopHeart();
-        foreach (BallCaptureHandler holder in _soulHolders) holder.ReleaseCapturedBall();
+        foreach (BallCaptureHandler holder in _soulHolders)
+        {
+            if (holder.CapturedBall != null && !holder.IsCentering) holder.CapturedBall.transform.localScale = Vector3.one;
+            holder.ReleaseCapturedBall();
+        }
         base.ReleaseCapturedBall();
     }
 
@@ -171,17 +184,18 @@ public class DefibrillatorMachine : MachineEntity, IEnergyConsumer
     private bool IsAtEntry(BallEntity ball, int entry)
     {
         Vector2 local = transform.InverseTransformPoint(ball.Passport.TruePosition);
-        return Vector2.Angle(local, GetDirection(entry * EntryAngle + EntryAngle * 0.5f)) <= EntryAngle * 0.5f;
+        return Vector2.Angle(local, GetEntryDirection(entry)) <= EntryAngle * 0.5f;
     }
 
-    private static Vector2 GetDirection(float angle)
+    private static Vector2 GetEntryDirection(int entry)
     {
-        return new Vector2(Mathf.Cos(angle * Mathf.Deg2Rad), Mathf.Sin(angle * Mathf.Deg2Rad));
+        float angle = (FirstEntryAngle + entry * EntryAngle) * Mathf.Deg2Rad;
+        return new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
     }
 
     private Vector3 GetEntryPosition(int entry)
     {
-        return transform.TransformPoint(GetDirection(entry * EntryAngle + EntryAngle * 0.5f) * EntryDistance);
+        return transform.TransformPoint(GetEntryDirection(entry) * EntryDistance);
     }
 
     private static bool IsReady(BallCaptureHandler holder) => holder.CapturedBall != null && !holder.IsCentering;
@@ -206,13 +220,18 @@ public class DefibrillatorMachine : MachineEntity, IEnergyConsumer
         else if (Time.time > _lastFedTime + _flatlineDelay) StopHeart();
 
         if (Time.time < _nextShock) return;
-        if (_shocks >= _shockCount) _isFusing = true;
+        if (_shocks >= _shockCount)
+        {
+            _isFusing = true;
+            _heartTime = Time.time;
+        }
         else if (canShock) Shock();
     }
 
     private void Shock()
     {
         CurrentEnergy = Mathf.Max(0f, CurrentEnergy - _consumptionPerAction);
+        if (_shocks < _shockTimes.Length) _shockTimes[_shocks] = Time.time;
         _shocks++;
         _nextShock = Time.time + _shockInterval;
         _shockTime = Time.time;
@@ -221,7 +240,6 @@ public class DefibrillatorMachine : MachineEntity, IEnergyConsumer
         body.DOPunchScale(Vector3.one * JoltScale, JoltDuration, 6).SetTarget(_bodyHolder.CapturedBall);
         Shockwaves.Emit(transform.position, ShockWave, ShockColor);
         ElectricBursts.Emit(transform.position, _bodyHolder.CapturedBall.Collider.radius, 1f);
-        for (int i = 0; i < _soulHolders.Length; i++) ElectricBursts.Emit(GetEntryPosition(i), 0.2f, 0.4f);
     }
 
     /// <summary>
@@ -232,11 +250,12 @@ public class DefibrillatorMachine : MachineEntity, IEnergyConsumer
         _shocks = 0;
         _isFusing = false;
         _fusion = 0f;
+        _heartTime = float.NegativeInfinity;
         if (_bodyHolder.CapturedBall != null && !IsGivingBirth) Tint(_bodyHolder.CapturedBall, 0f);
     }
 
     /// <summary>
-    /// The souls leave their entries, turn faster and faster around the heart and fall in it.
+    /// The heart beats, then its lines fall in the body.
     /// </summary>
     private void Fuse()
     {
@@ -247,13 +266,6 @@ public class DefibrillatorMachine : MachineEntity, IEnergyConsumer
         }
 
         _fusion = Mathf.Min(_fusion + Time.deltaTime / _fusionDuration, 1f);
-        float progress = _fusion * _fusion;
-        for (int i = 0; i < _soulHolders.Length; i++)
-        {
-            Vector2 direction = GetDirection(i * EntryAngle + EntryAngle * 0.5f + 360f * FusionTurns * progress);
-            _soulHolders[i].CarryTo(transform.TransformPoint(direction * (EntryDistance * (1f - progress))));
-            _soulHolders[i].CapturedBall.transform.localScale = Vector3.one * Mathf.Lerp(1f, FusedScale, progress);
-        }
         if (_fusion >= 1f) GiveBirth();
     }
 
@@ -278,7 +290,10 @@ public class DefibrillatorMachine : MachineEntity, IEnergyConsumer
         {
             _shocks = 0;
             _newborn = null;
-            _bodyHolder.EntryDirection = -transform.right;
+            _heartTime = float.NegativeInfinity;
+
+            // It leaves between the blue and the green side
+            _bodyHolder.EntryDirection = transform.up;
             _bodyHolder.EjectCapturedBall(_ejectionForce);
             ((BlackBallBehavior)newborn.Behavior).Sleep(_sleepDuration);
         });
@@ -291,11 +306,24 @@ public class DefibrillatorMachine : MachineEntity, IEnergyConsumer
     private void Update()
     {
         if (_isFusing) Fuse();
+        MeltSouls();
         if (!IsOnScreen) return;
 
         float shock = 1f - Mathf.Clamp01((Time.time - _shockTime) / ShockDuration);
         ShowBody(shock);
         ShowScreen(shock);
+    }
+
+    /// <summary>
+    /// The balls of the shocks already done are gone in their lines. The holders keep them until the birth.
+    /// </summary>
+    private void MeltSouls()
+    {
+        for (int i = 0; i < _melted.Length; i++)
+        {
+            _melted[i] = Mathf.MoveTowards(_melted[i], i < _shocks ? 1f : 0f, Time.deltaTime / MeltDuration);
+            if (IsReady(_soulHolders[i])) _soulHolders[i].CapturedBall.transform.localScale = Vector3.one * (1f - _melted[i]);
+        }
     }
 
     /// <summary>
@@ -323,24 +351,26 @@ public class DefibrillatorMachine : MachineEntity, IEnergyConsumer
     private void ShowScreen(float shock)
     {
         float fade = 1f - Mathf.Exp(-FadeSpeed * Time.deltaTime);
-        for (int i = 0; i < _filled.Length; i++) _filled[i] = Mathf.Lerp(_filled[i], _soulHolders[i].CapturedBall != null ? 1f : 0f, fade);
+        _life = Mathf.Lerp(_life, _isFusing ? 1f : 0f, fade);
+        _merge = _isFusing ? Mathf.InverseLerp(MergeStart, 1f, _fusion) : IsGivingBirth ? 1f : Mathf.MoveTowards(_merge, 0f, Time.deltaTime);
 
-        // Flat, then one jump at each shock, then a real heart
-        bool isAlive = _isFusing || IsGivingBirth;
-        _life = Mathf.Lerp(_life, isAlive ? 1f : (float)_shocks / _shockCount * 0.8f, fade);
-        float beat = isAlive ? 1f : WeakBeat * _shocks / _shockCount;
-        _beat = Mathf.Max(Mathf.Lerp(_beat, beat, fade), shock);
-
-        _properties.SetVector(FilledAId, new Vector4(_filled[0], _filled[1], _filled[2], _filled[3]));
-        _properties.SetVector(FilledBId, new Vector4(_filled[4], _filled[5], 0f, 0f));
+        _properties.SetVector(BallsId, new Vector4(GetFilled(0), GetFilled(1), GetFilled(2), 0f));
+        _properties.SetVector(LinesId, new Vector4(_melted[0], _melted[1], _melted[2], 0f));
+        _properties.SetVector(SinceId, new Vector4(GetSince(_shockTimes[0]), GetSince(_shockTimes[1]), GetSince(_shockTimes[2]), GetSince(_heartTime)));
         _properties.SetFloat(EnergyId, Mathf.Clamp01(ShownEnergy / _maxStorage));
         _properties.SetFloat(IsFedId, LastTransfer > EnergyNetwork.Tolerance || CurrentEnergy >= MaxStorage - 0.001f ? 1f : 0f);
         _properties.SetFloat(LifeId, _life);
-        _properties.SetFloat(BeatId, _beat);
         _properties.SetFloat(ShockId, shock * shock);
-        _properties.SetFloat(FusionId, _isFusing ? _fusion : IsGivingBirth ? 1f : 0f);
+        _properties.SetFloat(MergeId, Mathf.SmoothStep(0f, 1f, _merge));
         _screen.SetPropertyBlock(_properties);
     }
+
+    private float GetFilled(int entry) => IsReady(_soulHolders[entry]) ? 1f - _melted[entry] : 0f;
+
+    /// <summary>
+    /// Seconds since this moment, or a negative number if it never came.
+    /// </summary>
+    private static float GetSince(float time) => float.IsNegativeInfinity(time) ? NeverSince : Time.time - time;
 
     #endregion
 }

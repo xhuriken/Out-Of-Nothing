@@ -13,6 +13,47 @@
 
 
 
+## [2026-12-30] - Défibrillateur : plus simple, faisable tôt
+**Date** : 2026-12-30
+
+- **But** : la noire est un robot de nettoyage, il faut pouvoir en fabriquer tôt. Avant, il fallait les six couleurs.
+- **Dedans** : une BallShit au centre, une rouge, une bleue et une verte. Chaque couleur a son tiers de la machine.
+- **Énergie** : trois décharges de 10 (avant 40), réserve de 30.
+- **Recette** : 2 rouges, 2 jaunes, 1 BallShit.
+- **Visuel** (`Defibrillator.shader`) : une machine noire et ronde, avec un sismographe enroulé autour du corps. Chaque boule a son aiguille, qui écrit une ligne de sa couleur. Le tracé tourne et pâlit : plat, un séisme à chaque décharge, puis de vrais battements.
+- **Décharges** : chacune fait fondre une boule. Si le courant coupe, elles réapparaissent.
+- **Naissance** : les lignes tombent dans le corps, et la noire sort entre le bleu et le vert.
+- **Vérification** : `DefibrillatorTests` mis à jour, à lancer dans le Test Runner.
+
+## [2026-12-30] - QUASAR : mini tuto
+**Date** : 2026-12-30
+
+- **La première fois seulement**, sans texte (`Quasar.Teach`) : le rayon attend, trop faible pour brûler, et vise une machine. Un fantôme du bouclier en pointillés part du bouclier, se met devant et se tourne, en boucle.
+- Dès que le bouclier arrête le rayon, le QUASAR démarre. Sinon il démarre seul au bout de 20 s. Aucune boule ne tombe pendant ce temps.
+- Le bouclier arrive de profil : il faut aussi le tourner. Il s'arrête à 7,5 du bord du trou noir (avant 4,5 : de profil, son bout était déjà aspiré).
+- **Raccourci** : dans l'éditeur, Maj + K lance le QUASAR comme si c'était la première fois.
+- Test : `FirstTime_TheRayWaitsForTheShield`.
+
+## [2026-12-30] - Machine à fusion : une vraie sortie
+**Date** : 2026-12-30
+
+- **Sortie visible** : trois mâchoires dorées, les mêmes que celles du cœur, attendent le corps à droite de la machine. La sortie tourne avec la machine.
+- **Naissance** (`GiveBirth`, environ 3,7 s) : les six couleurs sont aspirées dans le cœur, la coque se fend entre ses six quartiers, puis ils s'écartent comme une fleur. Les mâchoires du cœur serrent le corps comme un ressort, il saute par-dessus la machine en laissant des anneaux, et les quartiers se referment un par un. Les mâchoires de la sortie se ferment sur lui. Il refroidit en 2,6 s.
+- C'est la machine qui déplace le corps (`Carry`). Détruite en pleine naissance, elle le laisse où il est.
+- **Sortie occupée** : la machine attend, prête, qu'elle soit libre.
+- La machine ne se déplace pas pendant la naissance.
+
+## [2026-12-30] - Machine à fusion sans électricité
+**Date** : 2026-12-30
+
+- La boule jaune du cœur restait un câble. Une machine se branche sur son câble le plus proche : elle se branchait donc sur son propre cœur, trop loin des vrais câbles. Le cœur est maintenant retiré du réseau, comme dans l'Accélérateur et la Centrifugeuse.
+- Test : `Fusion_StillGetsEnergy_WithItsHeart`.
+
+## [2026-12-30] - Titres après une sauvegarde effacée
+**Date** : 2026-12-30
+
+- THE SUN, QUASAR et PULSAR s'affichent à nouveau dans une nouvelle partie : `SaveManager.LoadGame` remet les trois `HasShownTitle` à zéro. Avant, ils restaient « déjà vus » jusqu'à la fermeture du jeu.
+
 ## [2026-12-30] - Shop : boules violette et noire
 **Date** : 2026-12-30
 
@@ -41,6 +82,7 @@
 
 - **Repas** : un Soleil allumé à moins de 7 du trou noir perd son feu. Il refroidit et se rapproche de plus en plus vite. Ce feu ne donne ni points ni taille au trou noir. Un corps froid est mangé comme une machine.
 - **Avalé** : le Soleil tourne autour du trou noir, s'étire en goutte, se déroule en croissant et casse en morceaux (`Quasar.Swallow`).
+- **Gros trou noir** : si le Soleil est bien plus petit que lui, il gonfle d'abord en trois battements jusqu'à devenir une géante (`Quasar.Swell`). Ce n'est que visuel : les machines dessous ne craignent rien.
 - **QUASAR** (30 s) : un seul rayon tourne, accélère et change de sens. Il s'arrête et clignote juste avant. Il détruit une machine en 0,3 s et crame les boules. Ni le shop, ni la First Ball, ni les Soleils ne craignent rien.
 - **ShieldMachine** (Bouclier) : un morceau du Soleil. Il arrête le rayon de face, pas de côté, et bloque aussi les boules. La molette le tourne. Le trou noir peut l'avaler. Il tombe en poussière à la fin, et n'est ni sauvegardé ni fabricable.
 - **Boules** : elles tombent de tous les côtés vers le trou noir, au-dessus des machines, et donnent 5 fois leurs points. Une boule cramée ne donne rien.
