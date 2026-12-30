@@ -83,6 +83,51 @@ public class WrongBallTests : BallPlayModeTests
     }
 
     [UnityTest]
+    public IEnumerator ABigBallShit_BreaksInThree_DownToTheNormalSize()
+    {
+        BallEntity big = Spawn("BallShitSO");
+        float radius = big.Collider.radius;
+        ((BallShitBehavior)big.Behavior).Level = 2;
+        Assert.Greater(big.Collider.radius, radius * 2f);
+        for (int level = 1; level >= 0; level--)
+        {
+            yield return null;
+            FindBallShit().ReceiveClick();
+            yield return Play(1f);
+            Assert.AreEqual(level == 1 ? 3 : 5, CountBalls("BallShit"));
+        }
+
+        // The normal ones still turn into dust
+        BallEntity small = FindBallShit();
+        Assert.AreEqual(radius, small.Collider.radius, 0.001f);
+        small.ReceiveClick();
+        yield return Play(2f);
+        Assert.AreEqual(4, CountBalls("BallShit"));
+
+        // The last one made
+        static BallEntity FindBallShit()
+        {
+            BallEntity smallest = null;
+            foreach (BallEntity ball in BallSystem.Balls)
+            {
+                if (smallest == null || ball.Collider.radius < smallest.Collider.radius) smallest = ball;
+            }
+            return smallest;
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator Clicker_BreaksABigBallShit()
+    {
+        MachineEntity clicker = CreateMachine("ClickMachine");
+        ((BallShitBehavior)Spawn("BallShitSO", clicker.CapturePosition).Behavior).Level = 1;
+        float end = Time.time + 6f;
+        while (CountBalls("BallShit") == 1 && Time.time < end) yield return null;
+        yield return null;
+        Assert.AreEqual(3, CountBalls("BallShit"));
+    }
+
+    [UnityTest]
     public IEnumerator Clicker_TurnsABallShitIntoDust_AndIsReadyAgain()
     {
         MachineEntity clicker = CreateMachine("ClickMachine");

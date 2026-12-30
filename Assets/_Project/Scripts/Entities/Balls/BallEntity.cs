@@ -69,6 +69,7 @@ public class BallEntity : MonoBehaviour, IDraggable
     private float _originalMass;
     private Vector2 _idlePlace;
     private float _idleStart;
+    private float _freeStart;
 
     /// <summary>
     /// A collider this ball does not collide with for a moment.
@@ -164,6 +165,11 @@ public class BallEntity : MonoBehaviour, IDraggable
     public float IdleTime => Time.time - _idleStart;
 
     /// <summary>
+    /// Time since the ball was made, or since the hand, a machine or a duplication let it go, in seconds.
+    /// </summary>
+    public float FreeTime => Time.time - _freeStart;
+
+    /// <summary>
     /// Real weight of the ball. The mass of its body is higher for a moment when it leaves a machine or splits.
     /// </summary>
     public float Weight => _originalMass;
@@ -189,6 +195,7 @@ public class BallEntity : MonoBehaviour, IDraggable
     public void Step(float time, float deltaTime, float maxSpeed)
     {
         EndExpiredEffects(time);
+        if (_isProcessing || _isDuplicating || _isBeingDragged) _freeStart = time;
         if (_isProcessing || _isBeingDragged || (_rb.position - _idlePlace).sqrMagnitude > IdleDistance * IdleDistance)
         {
             _idlePlace = _rb.position;
@@ -260,6 +267,7 @@ public class BallEntity : MonoBehaviour, IDraggable
         Pinball = null;
         Pen = null;
         _idleStart = Time.time;
+        _freeStart = Time.time;
     }
 
     #region Interaction Relay

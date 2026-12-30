@@ -14,6 +14,10 @@ float _ShockRadii[GROUND_PLACES];
 float4 _BeamPlaces[GROUND_BEAMS]; // xy: start, zw: end
 float4 _BeamShapes[GROUND_BEAMS]; // x: half width (0 when not used), y: strength from 0 to 1, z: phase of the waves from 0 to 1, w: length of the beam before this part
 float4 _BeamLights[GROUND_BEAMS]; // rgb: light on the ground, a: strength
+float4 _BeamCuts[GROUND_BEAMS];   // Mirrors at the ends, from the glass to the side of the beam. xy: at the start, zw: at the end, 0 without a mirror
+
+// A beam goes this far past its middle line to reach the corners of a tilted mirror. A bit more than half of the glass
+#define BEAM_CORNER 1.9
 
 // 1 in the center, 0 from the radius on, with no visible edge
 float GroundFalloff (float2 offset, float radius)
@@ -41,15 +45,22 @@ float3 GetWayOffset (float2 fromBody, float2 trail, float radius)
     return float3(fromBody + trail * back, 1 - back * saturate(length(trail) / radius));
 }
 
+// Fades an end of a beam, or cuts it along the glass of a mirror. Along: distance from that end, positive inside the beam
+float GetBeamEnd (float2 fromEnd, float along, float2 cut, float fade)
+{
+    if (dot(cut, cut) < 0.5) return smoothstep(0, fade, along);
+    return smoothstep(0, 0.2, dot(fromEnd, cut)) * smoothstep(-BEAM_CORNER, -BEAM_CORNER * 0.6, along);
+}
+
 // Place in a beam. x: distance from its start, y: distance from its middle line, z: 1 on that line, 0 on the sides and at both ends
-float3 GetBeamPlace (float2 world, float4 beam, float4 shape, out float2 forward)
+float3 GetBeamPlace (float2 world, float4 beam, float4 shape, float4 cuts, out float2 forward)
 {
     float2 path = beam.zw - beam.xy;
     float size = max(length(path), 0.0001);
     forward = path / size;
     float2 offset = world - beam.xy;
     float2 place = float2(dot(offset, forward), dot(offset, float2(-forward.y, forward.x)));
-    float ends = smoothstep(0, shape.w > 0 ? 0.3 : 2.5, place.x) * smoothstep(0, 0.4, size - place.x);
+    float ends = GetBeamEnd(offset, place.x, cuts.xy, 2.5) * GetBeamEnd(world - beam.zw, size - place.x, cuts.zw, 0.4);
     return float3(place, GroundFalloff(float2(0, place.y), shape.x) * ends * shape.y);
 }
 
@@ -79,7 +90,7 @@ void BendGround_float (float3 World, float Size, out float2 UV)
         if (_BeamShapes[j].x <= 0) continue;
 
         float2 forward;
-        float3 beam = GetBeamPlace(World.xy, _BeamPlaces[j], _BeamShapes[j], forward);
+        float3 beam = GetBeamPlace(World.xy, _BeamPlaces[j], _BeamShapes[j], _BeamCuts[j], forward);
         float wave = 0.28 * sin(6.2831853 * ((beam.x + _BeamShapes[j].w) / 3 + _BeamShapes[j].z));
         place += (forward * wave + float2(-forward.y, forward.x) * (0.5 * beam.y)) * beam.z;
     }
@@ -110,7 +121,7 @@ void LightGround_float (float3 World, float Hills, float3 Color, out float3 Out)
         if (_BeamShapes[j].x <= 0) continue;
 
         float2 forward;
-        float3 beam = GetBeamPlace(World.xy, _BeamPlaces[j], _BeamShapes[j], forward);
+        float3 beam = GetBeamPlace(World.xy, _BeamPlaces[j], _BeamShapes[j], _BeamCuts[j], forward);
         float pulse = 0.5 + 0.5 * sin(6.2831853 * ((beam.x + _BeamShapes[j].w) / 12 + _BeamShapes[j].z));
         float light = (sides + 0.05 * relief) * lerp(0.15, 1, pulse * pulse);
         Out = lerp(Out, _BeamLights[j].rgb, saturate(light * beam.z * _BeamLights[j].a));

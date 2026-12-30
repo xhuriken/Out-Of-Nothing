@@ -8,7 +8,8 @@ using Random = UnityEngine.Random;
 /// The black ball: it moves by itself to the nearest useless ball and eats it. It goes around the machines and the black hole,
 /// and leaves the balls that work near a machine, but not the ones that got stuck there, and the yellow balls with energy. It also goes around the balls that it cannot eat.
 /// Several black balls share the zone: each one hunts what is closer to it than to the others.
-/// A BallShit attracts it before anything else, from anywhere.
+/// It leaves the new balls alone for a while, even out of control: the player has time to use them.
+/// A BallShit attracts it before anything else, from anywhere, and at once.
 /// It holds its preys with tentacles, and opens a mouth where each one arrives (see BlackBallMeal).
 /// It gets bigger and more monstrous with each meal.
 /// In a pen, it only eats what is inside with it, and leaves the machines alone. Balls in a pen attract it: it enters, and stays there.
@@ -16,7 +17,7 @@ using Random = UnityEngine.Random;
 /// Thrown in the black hole, it gives the points of everything it ate.
 /// Too big, it gets out of control for good: it hunts every ball, chews the machines and slips out of the hand.
 /// Its eyes and its veins turn red before that.
-/// Trapped without food, it starves: it gets gray and weak, then dies and leaves a BallShit. Its points are lost.
+/// Trapped without food, it starves: it gets gray and weak, then dies and leaves a BallShit, a big one if it was big. Its points are lost.
 /// </summary>
 [Serializable]
 public class BlackBallBehavior : BallBehavior
@@ -44,6 +45,9 @@ public class BlackBallBehavior : BallBehavior
     [SerializeField]
     [Tooltip("Near a machine, a ball that goes nowhere for this long is stuck: it is useless too. In seconds. Longer than the slowest machine.")]
     private float _stuckDuration = 25f;
+    [SerializeField]
+    [Tooltip("It leaves a new ball alone for this long, in seconds. The same after the hand, a machine or a duplication lets a ball go.")]
+    private float _patience = 20f;
 
     [Header("Growth")]
     [SerializeField]
@@ -141,6 +145,7 @@ public class BlackBallBehavior : BallBehavior
     private const float BitePunch = 0.2f;
     private const float BitePunchDuration = 0.25f;
     private const float BiteWave = 0.35f;
+    private const float PokeWave = 0.25f;
 
     // It holds a machine from this close, and loses it a little farther
     private const float HoldDistance = 0.25f;
@@ -149,6 +154,7 @@ public class BlackBallBehavior : BallBehavior
     private const float RageWave = 2f;
     private const float EscapeSpeed = 8f;
     private const float RageStunDuration = 0.4f;
+    private static readonly Color PokeColor = new Color(0.42f, 0.13f, 0.62f);
     private static readonly Color RageColor = new Color(1f, 0.15f, 0.1f);
 
     // It is trapped in a pen, or when it goes nowhere for this long
@@ -344,12 +350,20 @@ public class BlackBallBehavior : BallBehavior
     public override int GetPointValue(BallEntity ball) => base.GetPointValue(ball) + EatenPoints;
 
     /// <summary>
-    /// Only an empty ball splits: the points would count twice.
+    /// A click only makes it react, where the hand touches it.
     /// </summary>
-    public override void OnDuplicate(BallEntity ball)
+    public override void OnClick(BallEntity ball)
     {
-        if (EatenPoints == 0) base.OnDuplicate(ball);
+        Vector2 offset = Vector2.zero;
+        if (!ball.IsProcessing && GameInputManager.Instance != null) offset = GameInputManager.Instance.GetCursorWorldPosition() - (Vector2)ball.transform.position;
+        _look.Poke(offset);
+        Shockwaves.Emit(ball.transform.position, PokeWave, IsRaging ? RageColor : PokeColor);
     }
+
+    /// <summary>
+    /// It never splits: only the defibrillator makes one.
+    /// </summary>
+    public override void OnDuplicate(BallEntity ball) { }
 
     public override void OnDragEnd(BallEntity ball) => Stun();
 
@@ -595,6 +609,7 @@ public class BlackBallBehavior : BallBehavior
         if (ball.Behavior is FirstBallBehavior || ball.IsUnmovable) return false;
         if (ball.Behavior is BlackBallBehavior rival) return rival._eatenPoints < _eatenPoints;
         if (ball.Behavior is OrangeBallBehavior orange && orange.IsJackpot) return false;
+        if (ball.Behavior is BallShitBehavior shit && shit.Level > 0 && ball.Collider.radius > _me.Collider.radius) return false; // Too big for its mouth
 
         // Electricity keeps it away, even out of control
         if (ball.Behavior is YellowBallBehavior yellow && yellow.CurrentEnergy > EnergyNetwork.Tolerance) return false;
@@ -602,11 +617,14 @@ public class BlackBallBehavior : BallBehavior
     }
 
     /// <summary>
-    /// Tells if a ball works for no machine, or is stuck next to one. A black ball and the balls of a pen never do, and out of control nothing is protected.
+    /// Tells if a ball works for no machine, or is stuck next to one. The balls of a pen are its food.
+    /// Out of control, only the new balls are protected.
     /// </summary>
     private bool IsUseless(BallEntity ball)
     {
-        if (IsRaging || ball.Pen != null || ball.Behavior is BlackBallBehavior) return true;
+        if (ball.Pen != null) return true;
+        if (ball.FreeTime < _patience && !(ball.Behavior is BallShitBehavior)) return false;
+        if (IsRaging || ball.Behavior is BlackBallBehavior) return true;
 
         // A cable never moves: it is not stuck
         if (ball.IdleTime >= _stuckDuration && !(ball.Behavior is YellowBallBehavior)) return true;
@@ -849,7 +867,7 @@ public class BlackBallBehavior : BallBehavior
     }
 
     /// <summary>
-    /// Its tentacles go back in, its eyes close and it shrinks. A BallShit is all that is left.
+    /// Its tentacles go back in, its eyes close and it shrinks. A BallShit is all that is left: the bigger the monster, the bigger the BallShit.
     /// </summary>
     private void Die()
     {
@@ -859,17 +877,22 @@ public class BlackBallBehavior : BallBehavior
 
         float radius = _me.Collider.radius;
         float evolution = _evolution;
+        int level = BallShitBehavior.FindLevel(_me.Renderer.Radius / _corpseData.radius);
+        float corpseRadius = _corpseData.radius * BallShitBehavior.GetSize(level) + _me.Renderer.Thickness * 0.5f;
         DOVirtual.Float(0f, 1f, DeathDuration, progress =>
         {
             _look.Death = progress;
-            _look.SetGrowth(Mathf.Lerp(radius, _me.ColliderRadius, progress * progress), Mathf.Lerp(evolution, 0f, progress));
+            _look.SetGrowth(Mathf.Lerp(radius, corpseRadius, progress * progress), Mathf.Lerp(evolution, 0f, progress));
         }).SetTarget(_me).OnComplete(() =>
         {
             Vector2 place = _me.transform.position;
             Shockwaves.Emit(place, DeathWave, _corpseData.color);
             BallPoolManager.Instance.ReleaseBall(_me);
             BallEntity corpse = BallPoolManager.Instance.SpawnBall(_corpseData, place);
-            if (corpse != null) corpse.PlayDuplicationParticles();
+            if (corpse == null) return;
+
+            ((BallShitBehavior)corpse.Behavior).Level = level;
+            corpse.PlayDuplicationParticles();
         });
     }
 

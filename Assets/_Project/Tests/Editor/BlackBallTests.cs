@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -9,6 +10,34 @@ using UnityEngine.TestTools;
 public class BlackBallTests : BallPlayModeTests
 {
     private const string Black = "BlackBallSO";
+
+    /// <summary>
+    /// Its black balls do not wait before they eat a new ball: the tests are shorter.
+    /// </summary>
+    private static new BallEntity Spawn(string data, Vector2 position = default)
+    {
+        BallEntity ball = BallPlayModeTests.Spawn(data, position);
+        if (data == Black) typeof(BlackBallBehavior).GetField("_patience", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(ball.Behavior, 0f);
+        return ball;
+    }
+
+    [UnityTest]
+    public IEnumerator ANewBall_IsSafeForAWhile([Values(0, 1200)] int points)
+    {
+        BallEntity ball = BallPlayModeTests.Spawn(Black);
+        BallEntity red = Spawn("RedBallSO", new Vector2(4f, 0f));
+        yield return null;
+        ((BlackBallBehavior)ball.Behavior).EatenPoints = points;
+        yield return Play(17f);
+        Assert.AreEqual(1, CountBalls("RedBall"));
+
+        // Both halves are new again
+        red.PerformDefaultDuplicate();
+        yield return Play(17f);
+        Assert.AreEqual(2, CountBalls("RedBall"));
+        yield return Play(20f);
+        Assert.AreEqual(0, CountBalls("RedBall"));
+    }
 
     [UnityTest]
     public IEnumerator It_EatsALonelyBall_AndGrows()
@@ -126,11 +155,11 @@ public class BlackBallTests : BallPlayModeTests
     }
 
     [UnityTest]
-    public IEnumerator Full_ItDoesNotSplit_AndANewOneIsEmpty()
+    public IEnumerator Clicked_ItDoesNotSplit_AndANewOneIsEmpty([Values(0, 12)] int points)
     {
         BallEntity ball = Spawn(Black);
         yield return null;
-        ((BlackBallBehavior)ball.Behavior).EatenPoints = 12;
+        ((BlackBallBehavior)ball.Behavior).EatenPoints = points;
         ball.CurrentClickCount = ball.Data.clicksRequiredForDuplication - 1;
         ball.ReceiveClick();
         yield return Play(1.5f);
@@ -260,6 +289,36 @@ public class BlackBallTests : BallPlayModeTests
         yield return Play(38f);
         Assert.AreEqual(0, CountBalls("BlackBall"));
         Assert.AreEqual(1, CountBalls("BallShit"));
+    }
+
+    [UnityTest]
+    public IEnumerator ABigOne_LeavesABigBallShit()
+    {
+        PenMachine pen = Create("Machines/PenMachine").GetComponent<PenMachine>();
+        BallEntity ball = Spawn(Black, pen.Center);
+        yield return null;
+        ((BlackBallBehavior)ball.Behavior).EatenPoints = 500;
+        float end = Time.time + 75f;
+        while (CountBalls("BallShit") == 0 && Time.time < end)
+        {
+            pen.CurrentEnergy = pen.MaxStorage;
+            yield return null;
+        }
+        foreach (BallEntity other in BallSystem.Balls) Assert.AreEqual(2, ((BallShitBehavior)other.Behavior).Level);
+        Assert.AreEqual(1, CountBalls("BallShit"));
+    }
+
+    [UnityTest]
+    public IEnumerator ABallShitBiggerThanIt_IsNotFood()
+    {
+        BallEntity ball = Spawn(Black);
+        ((BallShitBehavior)Spawn("BallShitSO", new Vector2(5f, 0f)).Behavior).Level = 3;
+        yield return Play(4f);
+        Assert.AreEqual(1, CountBalls("BallShit"));
+
+        ((BlackBallBehavior)ball.Behavior).EatenPoints = 1500;
+        yield return Play(8f);
+        Assert.AreEqual(0, CountBalls("BallShit"));
     }
 
     [UnityTest]

@@ -147,6 +147,9 @@ public class DefibrillatorMachine : MachineEntity, IEnergyConsumer
         if (IsBeingDragged || IsAttracted || !_isRunning || _isFusing || IsGivingBirth) return;
         if (partId != "CENTER" || !collider.gameObject.TryGetComponent(out BallEntity ball)) return;
 
+        // A big BallShit does not fit
+        if (ball.Behavior is BallShitBehavior shit && shit.Level > 0) return;
+
         if (ball.Data == _bodyData)
         {
             _bodyHolder.Capture(ball, transform.position);

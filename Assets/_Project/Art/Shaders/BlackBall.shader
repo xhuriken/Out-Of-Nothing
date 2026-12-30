@@ -24,6 +24,7 @@ Shader "OutOfNothing/BlackBall"
         [PerRendererData] _Death ("Death", Range(0, 1)) = 0
         [PerRendererData] _Reach ("Half of the quad", Float) = 2.2
         [PerRendererData] _Look ("Where it looks", Vector) = (0, 0, 0, 0)
+        [PerRendererData] _Poke ("Click. xy: place, z: age", Vector) = (0, 0, 1, 0)
     }
     SubShader
     {
@@ -76,6 +77,7 @@ Shader "OutOfNothing/BlackBall"
             float _Death;
             float4 _RageColor;
             float4 _Look;
+            float4 _Poke; // xy: place of the last click, z: its age from 0 to 1 (over)
 
             v2f vert (appdata_base v)
             {
@@ -210,7 +212,16 @@ Shader "OutOfNothing/BlackBall"
                 float2 place = i.place + 0.03 * (1 + 2 * _Evolution) * float2(sin(3.1 * i.place.y + 1.7 * time + _Seed), sin(2.7 * i.place.x - 1.3 * time + _Seed * 2));
                 place += 0.05 * sin(PI_ * _Death) * float2(sin(43 * time), sin(51 * time + 2));
                 place += 0.025 * _Rage * (1 - _Hunger) * float2(sin(31 * time), sin(37 * time + 1));
+
+                // A click makes a dent in the flesh, and a wave of light runs from there
+                float2 fromPoke = i.place - _Poke.xy;
+                float pokeDistance = length(fromPoke);
+                float poke = 1 - _Poke.z;
+                float pokeGap = (pokeDistance - 2.4 * _Poke.z) / 0.17;
+                float pokeWave = poke * exp(-pokeGap * pokeGap);
+                place += fromPoke / max(pokeDistance, 0.05) * (0.07 * pokeWave);
                 float body = GetBody(place, time);
+                body += 0.17 * poke * poke * cos(11 * _Poke.z) * smoothstep(0.95, 0, pokeDistance) * smoothstep(0.2, 0.9, length(place));
 
                 // The main eye goes to the other side of the mouths
                 float teeth = 0;
@@ -245,6 +256,8 @@ Shader "OutOfNothing/BlackBall"
                 float beat = 0.55 + 0.45 * sin(2.4 * time - 3 * length(place)) + _Bite + 0.35 * _Rage * sin(9 * time);
                 float3 color = lerp(_Vein.rgb, _RageColor.rgb * 0.8, _Rage) * (0.08 * _Evolution * smoothstep(0.35, 0.75, grain) + vein * beat * _VeinStrength);
 
+                color += lerp(_Vein.rgb, _RageColor.rgb, _Rage) * (1.1 * pokeWave * (0.45 + grain));
+
                 float rim = smoothstep(-_RimWidth * 1.4, -_RimWidth * 0.6, body * _Radius);
                 color = lerp(color, lerp(_YoungRim.rgb, _OldRim.rgb, _Evolution) * lerp(1, float3(1.3, 0.35, 0.3), _Rage), rim);
                 color = lerp(color, _Gum.rgb, gums * 0.8);
@@ -266,6 +279,7 @@ Shader "OutOfNothing/BlackBall"
 
                 float mainBlink = smoothstep(0, 0.03, abs(frac(time * 0.17 + _Seed) - 0.5));
                 float open = mainBlink * (1 - 0.25 * smoothstep(0.4, 0.9, _Evolution)) * saturate(1 - 0.55 * _Hunger) * saturate(1.6 - 2 * _Death);
+                open *= smoothstep(0.04, 0.16, abs(_Poke.z - 0.2)); // It blinks
                 color = DrawEye(color, place, _Look.xy * 0.38 + eyeShift, 0.27, open, smoothstep(0.15, 0.5, _Evolution), mainEye, pixel);
                 // No blood left. Dead, it has the gray of a BallShit
                 float gray = dot(color, float3(0.3, 0.5, 0.2));

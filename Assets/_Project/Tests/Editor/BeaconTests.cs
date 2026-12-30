@@ -57,8 +57,8 @@ public class BeaconTests : BallPlayModeTests
         BeaconMachine full = CreateBeacon(Vector2.zero, 40f);
         BeaconMachine empty = CreateBeacon(new Vector2(0f, 6f), 0f);
         yield return Play(0.6f);
-        full.GetComponent<GroundBeam>().Write(0, out Vector4 _, out Vector4 fullShape, out Vector4 _);
-        empty.GetComponent<GroundBeam>().Write(0, out Vector4 _, out Vector4 emptyShape, out Vector4 _);
+        full.GetComponent<GroundBeam>().Write(0, out Vector4 _, out Vector4 fullShape, out Vector4 _, out Vector4 _);
+        empty.GetComponent<GroundBeam>().Write(0, out Vector4 _, out Vector4 emptyShape, out Vector4 _, out Vector4 _);
         Assert.AreEqual(1f, fullShape.y, 0.01f);
         Assert.AreEqual(0f, emptyShape.y, 0.01f);
     }
@@ -94,6 +94,7 @@ public class BeaconTests : BallPlayModeTests
         Assert.IsFalse(beacon.Watches(new Vector2(-30f, 0f)), "behind the mirror");
         Assert.IsTrue(beacon.Watches(new Vector2(-25f, 34f)));
         Assert.IsFalse(beacon.Watches(new Vector2(-25f, 36f)), "25 + 35 = 60");
+        Assert.IsFalse(beacon.Watches(new Vector2(-24.5f, -1.2f)), "the corner behind the glass");
 
         // The other side of the glass is a mirror too
         mirror.rotation = Quaternion.Euler(0f, 0f, 45f);

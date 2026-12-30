@@ -141,6 +141,9 @@ public class BeaconMachine : MachineEntity, IEnergyConsumer
             Vector2 offset = position - segment.Start;
             float along = Vector2.Dot(offset, forward);
             float across = Vector2.Dot(offset, Vector2.Perpendicular(forward));
+
+            // The corners behind a tilted mirror are not in the beam
+            if (Vector2.Dot(offset, segment.StartNormal) < 0f || Vector2.Dot(position - segment.End, segment.EndNormal) < 0f) continue;
             if (along >= 0f && along <= way.magnitude && Mathf.Abs(across) <= _width * 0.5f) return true;
         }
         return false;
@@ -159,12 +162,19 @@ public class BeaconMachine : MachineEntity, IEnergyConsumer
         Vector2 direction = -transform.right;
         float travelled = 0f;
         MirrorMachine mirror = null;
+        Vector2 startNormal = Vector2.zero;
         for (int i = 0; i <= MaxBounces; i++)
         {
             mirror = MirrorMachine.FindFirst(place, direction, _range - travelled, mirror, out float length);
             float visibleLength = CutByWalls(place, direction, length);
-            _path.Add(new BeamSegment { Start = place, End = place + direction * visibleLength, Distance = travelled });
-            if (mirror == null || visibleLength < length) return;
+            bool isReflected = mirror != null && visibleLength >= length;
+
+            // Both faces are mirrors: takes the side the beam comes from
+            Vector2 endNormal = isReflected ? -mirror.Normal * Mathf.Sign(Vector2.Dot(direction, mirror.Normal)) : Vector2.zero;
+            _path.Add(new BeamSegment { Start = place, End = place + direction * visibleLength, Distance = travelled, StartNormal = startNormal, EndNormal = endNormal });
+            if (!isReflected) return;
+
+            startNormal = endNormal;
 
             place += direction * length;
             travelled += length;

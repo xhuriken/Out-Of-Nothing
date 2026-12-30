@@ -13,6 +13,27 @@
 
 
 
+## [2026-12-30] - Grosse BallShit
+**Date** : 2026-12-30
+
+- **Cadavre** : plus la boule noire est grosse quand elle meurt de faim, plus sa BallShit est grosse. Quatre tailles (`BallShitBehavior.Level`, de 0 à 3).
+- **Seuils** : environ 80, 320 et 1040 points mangés. Une boule enragée laisse donc la plus grosse, ou presque.
+- **Clic** : une grosse se casse en 3 de la taille d'en dessous, jusqu'aux normales, qui tombent en poussière. La plus grosse donne 27 normales en tout.
+- **Clicker** : il casse aussi les grosses.
+- **Refusée** par le Défibrillateur et par les recettes tant qu'elle n'est pas de taille normale.
+- **Appât** : une boule noire ne mange pas une grosse BallShit plus large qu'elle.
+- **Sauvegarde** : la taille est gardée.
+- **Vérification** : `WrongBallTests` et `BlackBallTests` complétés, à lancer dans le Test Runner.
+
+## [2026-12-30] - Boule noire : patience
+**Date** : 2026-12-30
+
+- **Délai** : elle attend 20 s (`_patience`) avant de manger une boule neuve. Le compte repart à zéro quand la boule se duplique, sort d'une machine ou quitte la main (`BallEntity.FreeTime`).
+- **Même enragée**, elle respecte ce délai.
+- **Clic** : elle ne se dédouble plus, même vide. Sa chair se creuse sous le clic, une onde de lumière court sur sa peau et elle cligne de l'œil. Seul le Défibrillateur en crée.
+- **Exceptions** : l'appât (BallShit) et les boules d'un Enclos, qu'elle mange tout de suite.
+- **Vérification** : `BlackBallTests` complétés, à lancer dans le Test Runner.
+
 ## [2026-12-30] - Miroir : prototype
 **Date** : 2026-12-30
 
@@ -22,6 +43,7 @@
 - **Téléportation** : une violette qui disparaît sur n'importe quel morceau du rayon arrive à l'antenne.
 - **Visée** : par pas de 2,5° (`_turnStep`). Le miroir s'arrête aussi quand le rayon tombe sur un Clicker ou un autre miroir. L'antenne s'arrête maintenant aussi sur les miroirs (`AimSteps`).
 - **Sans énergie**. Pour les boules, c'est un mur.
+- **Coins** : le rayon est coupé le long de la vitre, plus rien ne dépasse derrière un miroir penché (`_BeamCuts` dans `ElasticGround.hlsl`). Un Clicker dans ce coin n'est pas vu non plus.
 - **Rayon** : `GroundBeam` dessine maintenant plusieurs morceaux, 16 au plus à l'écran, toutes Balises comprises.
 - **Recette** : 2 bleues, 2 jaunes, 1 violette.
 - **Reste** : la fiche du Codex.
@@ -81,7 +103,7 @@
 - **Rage** : elle ne se calme plus. Elle mange les machines et toutes les boules, sauf les jaunes chargées. Aucune machine ne peut la capturer, et les Bumpers ne la repoussent plus. Un repas de machine dure 2,4 s : pendant la première seconde, déplacer la machine la sauve. Elle attend 3 s entre deux machines. La main la tient 1,5 s au plus. Une machine mangée ne donne pas de points.
 - **Faim** : enfermée dans un Enclos, ou coincée 10 s au même endroit, une noire qui ne mange rien pendant 60 s (`_starvationDuration`) meurt. Un repas remet le compteur à zéro. Libre, elle ne meurt jamais de faim. Elle devient grise, maigre et lente, ses yeux se ferment, ses tentacules rentrent et elle rétrécit. Il reste une BallShit. Ses points sont perdus.
 - **Trou noir** : il paie le total des points mangés (`EatenPoints`, sauvegardé dans `bonusPoints`). Le joueur doit l'y jeter lui-même : après un lancer, elle ne chasse plus pendant 1 s.
-- **Clic** : vide, elle se dédouble en 8 clics. Avec des points, jamais, sinon ils compteraient deux fois.
+- **Clic** : elle ne se dédouble plus (voir plus haut).
 - **Visuel** (`BlackBall.shader`, `BlackBallLook`) : une petite boule ronde avec un œil, qui devient un monstre. Son contour ondule, 9 tentacules poussent un par un, des veines violettes battent sur sa peau et 6 petits yeux s'ouvrent. La forme change en douceur après chaque repas, et chaque boule a la sienne. Le fond s'assombrit autour d'elle (`GroundWeight`). Le collider reste un cercle : les tentacules ne touchent rien.
 - **Recettes** : la Centrifugeuse et la Presse se fabriquent maintenant en jeu.
 - **Reste** : comment l'obtenir en jeu (seulement en mode créatif), les machines qui l'exploitent, la fiche du Codex.

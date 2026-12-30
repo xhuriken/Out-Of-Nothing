@@ -162,6 +162,7 @@ public class WorldRestorer
 
         if (ball.Behavior is OrangeBallBehavior orange) orange.BonusPoints = data.bonusPoints;
         if (ball.Behavior is BlackBallBehavior black) black.EatenPoints = data.bonusPoints;
+        if (ball.Behavior is BallShitBehavior shit) shit.Level = data.bonusPoints;
     }
 
     private void RestoreMachine(MachineSaveData data)

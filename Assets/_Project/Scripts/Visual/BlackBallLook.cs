@@ -17,6 +17,10 @@ public class BlackBallLook : MonoBehaviour
     [Tooltip("Time the flesh shakes after a bite, in seconds.")]
     private float _biteDuration = 0.6f;
 
+    [SerializeField]
+    [Tooltip("Time of the effect of a click, in seconds.")]
+    private float _pokeDuration = 0.7f;
+
     // Half of the quad in parts of the radius: it leaves room for the tentacles. It gets larger to reach a prey
     private const float Reach = 2.2f;
     private const float GrabMargin = 0.3f;
@@ -35,6 +39,7 @@ public class BlackBallLook : MonoBehaviour
     private static readonly int GrabsId = Shader.PropertyToID("_Grabs");
     private static readonly int MouthsId = Shader.PropertyToID("_Mouths");
     private static readonly int LookId = Shader.PropertyToID("_Look");
+    private static readonly int PokeId = Shader.PropertyToID("_Poke");
 
     private MeshRenderer _renderer;
     private MaterialPropertyBlock _properties;
@@ -51,6 +56,7 @@ public class BlackBallLook : MonoBehaviour
     private int _grabCount;
     private float _reach = Reach;
     private Vector2 _look;
+    private Vector3 _poke = Vector3.forward; // xy: place of the click, z: its age, 1 when it is over
 
     /// <summary>
     /// Where the eyes look, with a length of 1 at most.
@@ -79,6 +85,7 @@ public class BlackBallLook : MonoBehaviour
     {
         _seed = Random.Range(0f, 100f);
         _bite = 0f;
+        _poke = Vector3.forward;
         _look = Vector2.zero;
         Target = Vector2.zero;
         _shownRadius = _radius;
@@ -103,6 +110,15 @@ public class BlackBallLook : MonoBehaviour
     public void Bite()
     {
         _bite = 1f;
+    }
+
+    /// <summary>
+    /// Reacts to a click: a dent, a wave of light on the skin and a blink.
+    /// </summary>
+    /// <param name="offset">Place of the click from the center of the ball.</param>
+    public void Poke(Vector2 offset)
+    {
+        _poke = _shownRadius > 0f ? Vector2.ClampMagnitude(offset / _shownRadius, 1f) : Vector2.zero;
     }
 
     /// <summary>
@@ -142,6 +158,7 @@ public class BlackBallLook : MonoBehaviour
         _shownHunger = Mathf.Lerp(_shownHunger, Hunger, growth);
         _look = Vector2.Lerp(_look, Target, 1f - Mathf.Exp(-_eyeSpeed * deltaTime));
         _bite = Mathf.MoveTowards(_bite, 0f, deltaTime / _biteDuration);
+        _poke.z = Mathf.MoveTowards(_poke.z, 1f, deltaTime / _pokeDuration);
         if (!CameraController.IsInView(transform.position, _shownRadius * _reach)) return;
 
         if (_renderer == null)
@@ -166,6 +183,7 @@ public class BlackBallLook : MonoBehaviour
         _properties.SetVectorArray(GrabsId, _grabs);
         _properties.SetFloatArray(MouthsId, _mouths);
         _properties.SetVector(LookId, _look);
+        _properties.SetVector(PokeId, _poke);
         _renderer.SetPropertyBlock(_properties);
     }
 }

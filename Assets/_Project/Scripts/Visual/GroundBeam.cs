@@ -13,6 +13,12 @@ public struct BeamSegment
     /// Length of the beam before this part.
     /// </summary>
     public float Distance;
+
+    /// <summary>
+    /// Direction out of the mirror at each end, on the side of the beam. Zero without a mirror.
+    /// </summary>
+    public Vector2 StartNormal;
+    public Vector2 EndNormal;
 }
 
 /// <summary>
@@ -78,13 +84,14 @@ public class GroundBeam : MonoBehaviour
     /// Gives what the shaders need for one part, as ElasticGround.hlsl reads it.
     /// </summary>
     /// <returns>False if nothing of it can be seen.</returns>
-    public bool Write(int index, out Vector4 place, out Vector4 shape, out Vector4 light)
+    public bool Write(int index, out Vector4 place, out Vector4 shape, out Vector4 light, out Vector4 cuts)
     {
         BeamSegment segment = _segments[index];
         Color color = _light.linear;
         place = new Vector4(segment.Start.x, segment.Start.y, segment.End.x, segment.End.y);
         shape = new Vector4(_width * 0.5f, _strength, Mathf.Repeat(Time.time / _period, 1f), segment.Distance);
         light = new Vector4(color.r, color.g, color.b, _isAiming ? _aimLightStrength : _lightStrength);
+        cuts = new Vector4(segment.StartNormal.x, segment.StartNormal.y, segment.EndNormal.x, segment.EndNormal.y);
         return _strength > 0f && CameraController.IsInView((segment.Start + segment.End) * 0.5f, Vector2.Distance(segment.Start, segment.End) * 0.5f + _width);
     }
 }

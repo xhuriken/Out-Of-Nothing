@@ -5141,6 +5141,7 @@ MonoBehaviour:
   _baitSpeed: 6
   _factoryDistance: 3
   _stuckDuration: 25
+  _patience: 20
   _growth: 0.025
   _maxSize: 7
   _mealDuration: 0.55

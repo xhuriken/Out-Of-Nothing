@@ -101,7 +101,7 @@ public static class WorldCapture
                 currentEnergy = ball.Behavior is YellowBallBehavior battery ? battery.CurrentEnergy : 0f,
                 circleCenter = green != null ? green.Center : Vector2.zero,
                 circleTurn = green != null ? green.Turn : 0f,
-                bonusPoints = ball.Behavior is OrangeBallBehavior orange ? orange.BonusPoints : ball.Behavior is BlackBallBehavior black ? black.EatenPoints : 0
+                bonusPoints = ball.Behavior is OrangeBallBehavior orange ? orange.BonusPoints : ball.Behavior is BlackBallBehavior black ? black.EatenPoints : ball.Behavior is BallShitBehavior shit ? shit.Level : 0
             });
         }
     }

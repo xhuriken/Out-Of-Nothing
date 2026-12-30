@@ -39,6 +39,7 @@ public class ElasticGround : MonoBehaviour
     private static readonly int BeamPlacesId = Shader.PropertyToID("_BeamPlaces");
     private static readonly int BeamShapesId = Shader.PropertyToID("_BeamShapes");
     private static readonly int BeamLightsId = Shader.PropertyToID("_BeamLights");
+    private static readonly int BeamCutsId = Shader.PropertyToID("_BeamCuts");
     private static readonly int ShockPlacesId = Shader.PropertyToID("_ShockPlaces");
     private static readonly int ShockRadiiId = Shader.PropertyToID("_ShockRadii");
 
@@ -53,6 +54,7 @@ public class ElasticGround : MonoBehaviour
     private readonly Vector4[] _beamPlaces = new Vector4[BeamCapacity];
     private readonly Vector4[] _beamShapes = new Vector4[BeamCapacity];
     private readonly Vector4[] _beamLights = new Vector4[BeamCapacity];
+    private readonly Vector4[] _beamCuts = new Vector4[BeamCapacity];
     private bool _isFlat;
 
     private void Awake()
@@ -146,7 +148,7 @@ public class ElasticGround : MonoBehaviour
         {
             for (int i = 0; i < beam.SegmentCount && count < BeamCapacity; i++)
             {
-                if (beam.Write(i, out _beamPlaces[count], out _beamShapes[count], out _beamLights[count])) count++;
+                if (beam.Write(i, out _beamPlaces[count], out _beamShapes[count], out _beamLights[count], out _beamCuts[count])) count++;
             }
         }
         for (int i = count; i < BeamCapacity; i++) _beamShapes[i] = Vector4.zero;
@@ -163,5 +165,6 @@ public class ElasticGround : MonoBehaviour
         Shader.SetGlobalVectorArray(BeamPlacesId, _beamPlaces);
         Shader.SetGlobalVectorArray(BeamShapesId, _beamShapes);
         Shader.SetGlobalVectorArray(BeamLightsId, _beamLights);
+        Shader.SetGlobalVectorArray(BeamCutsId, _beamCuts);
     }
 }
