@@ -10231,6 +10231,7 @@ MonoBehaviour:
   _growthSpeed: 4
   _eyeSpeed: 8
   _biteDuration: 0.6
+  _pokeDuration: 0.7
 --- !u!33 &3386260661184516773
 MeshFilter:
   m_ObjectHideFlags: 0

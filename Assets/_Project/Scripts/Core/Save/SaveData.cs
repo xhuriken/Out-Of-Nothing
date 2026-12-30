@@ -74,6 +74,21 @@ public class SaveData
     public List<string> triggeredMonologueEvents = new List<string>();
 
     /// <summary>
+    /// Whether the player already saw the title of the Sun.
+    /// </summary>
+    public bool hasSeenTheSun;
+
+    /// <summary>
+    /// Whether the player already saw the title of the quasar.
+    /// </summary>
+    public bool hasSeenTheQuasar;
+
+    /// <summary>
+    /// Whether the player already saw the title of the pulsar.
+    /// </summary>
+    public bool hasSeenThePulsar;
+
+    /// <summary>
     /// Every ball of the world.
     /// </summary>
     public List<BallSaveData> balls = new List<BallSaveData>();

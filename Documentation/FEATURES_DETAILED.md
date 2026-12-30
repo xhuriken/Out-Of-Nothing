@@ -136,7 +136,7 @@ This document provides a comprehensive technical audit of the "Out-Of-Nothing" p
 | Feature | Details |
 | :--- | :--- |
 | **Purpose** | A ball that moves by itself and eats the balls left alone. |
-| **Logic & Algorithms** | Each half second, `Search()` picks the nearest ball of `BallSystem.Balls` that is edible, useless (far from every machine, or stuck next to one for `_stuckDuration`), free for `_patience` seconds (`BallEntity.FreeTime`) and closer to it than to the other black balls. `FindBait()` comes first: a useless `BallShit` attracts it from anywhere. It keeps its prey until it eats it or stops getting closer. It turns around the balls that it cannot eat (`_ballsInTheWay`). A bigger black ball eats a smaller one that it meets. `AvoidObstacles()` turns it around the machines, the shop and the black hole. `EatenPoints` sets its size, its stage and what the black hole pays. From `_ragePoints`, `IsRaging`: `SearchMachine()` and `Attack()` make it eat the nearest machine, and `BallCaptureHandler` and `BumperMachine` do nothing to it. `GrabBalls()` holds up to `MaxMeals` balls at once, and one `BlackBallMeal` moves each prey to its mouth. `Starve()` counts the time without food while it is trapped, and `Die()` leaves a BallShit of its size. `BlackBallLook` sends the stage to `BlackBall.shader`, which draws the whole ball on one quad: waves, tentacles, veins and eyes. |
+| **Logic & Algorithms** | Each half second, `Search()` picks the nearest ball of `BallSystem.Balls` that is edible, useless (far from every machine, or stuck next to one for `_stuckDuration`), free for `_patience` seconds (`BallEntity.FreeTime`) and closer to it than to the other black balls. `FindBait()` comes first: a useless `BallShit` attracts it from anywhere, if it is the nearest one that can eat it (`IsBaitForMe()`). It keeps its prey until it eats it or stops getting closer. It turns around the balls that it cannot eat (`_ballsInTheWay`). A bigger black ball eats a smaller one that it meets. `AvoidObstacles()` turns it around the machines, the shop and the black hole. `EatenPoints` sets its size, its stage and what the black hole pays. From `_ragePoints`, `IsRaging`: `SearchMachine()` and `Attack()` make it eat the nearest machine, and `BallCaptureHandler` and `BumperMachine` do nothing to it. `GrabBalls()` holds up to `MaxMeals` balls at once, and one `BlackBallMeal` moves each prey to its mouth. `Starve()` counts the time without food while it is trapped, and `Die()` leaves a BallShit of its size. `BlackBallLook` sends the stage to `BlackBall.shader`, which draws the whole ball on one quad: waves, tentacles, veins and eyes. |
 | **Exposed Members** | `_speed`, `_calmSpeed`, `_acceleration`, `_stunDuration`, `_baitSpeed`, `_factoryDistance`, `_stuckDuration`, `_patience`, `_growth`, `_maxSize`, `_ragePoints`, `_warningPoints`, `_rageSpeed`, `_mealDuration`, `_maxMeals`, `_machineMealDuration`, `_digestionDuration`, `_maxHoldDuration`, `_starvationDuration`. |
 | **Dependencies** | `BlackBallLook`, `BallSystem`, `EnergyNetwork`, `GroundWeight`, `BlackHole`, `Shop`. |
 | **Debug Logs** | N/A |
@@ -148,6 +148,60 @@ This document provides a comprehensive technical audit of the "Out-Of-Nothing" p
 | **Logic & Algorithms** | One `BallCaptureHandler` for the body and one for each soul. `IsAtEntry()` only lets a color in by its own side. `OnTickExecuted()` gives `_shockCount` shocks, one for each `_consumptionPerAction`, and `StopHeart()` starts again after `_flatlineDelay` without energy. `Fuse()` then carries the souls to the center, and `GiveBirth()` replaces everything by the black ball. |
 | **Exposed Members** | `_shockCount`, `_shockInterval`, `_flatlineDelay`, `_fusionDuration`, `_birthDuration`, `_ejectionForce`, `_sleepDuration`, `_inputTransferSpeed`, `_consumptionPerAction`. |
 | **Dependencies** | `BallCaptureHandler`, `BlackBallBehavior`, `Defibrillator.shader`, `ElectricBursts`, `Shockwaves`. |
+| **Debug Logs** | N/A |
+
+#### **Pulsar.cs**
+| Feature | Details |
+| :--- | :--- |
+| **Purpose** | What happens when two lit Suns are too close. |
+| **Logic & Algorithms** | `Dance()` melts them, `Burst()` throws the balls, `Play()` runs the rhythm game, `CoolDown()` leaves one cold Sun. `Tap()` judges a click on the next beat. Each good one sends a ring that splits some of the balls it passes over, within a limit. |
+| **Exposed Members** | `_count`, `_speed`, `_beatCount`, `_beatTime`, `_acceleration`, `_tolerance`, `_reach`, `_splitChance`, `_maxSplits`. |
+| **Dependencies** | `SunMachine`, `PulsarScreen`, `RhythmText`, `BeatSounds`, `SparkShower`, `CameraController`. |
+| **Debug Logs** | N/A |
+
+#### **Quasar.cs**
+| Feature | Details |
+| :--- | :--- |
+| **Purpose** | What happens when the black hole eats a lit Sun. |
+| **Logic & Algorithms** | `Eat()` tears the fire of a close Sun. `Swallow()` plays its end. `Live()` runs the mini game: one ray turns around the hole, the balls fall from everywhere without physics, and the shield stops both. The camera is locked meanwhile. |
+| **Exposed Members** | `_reach`, `_pullSpeed`, `_heatLoss`, `_duration`, `_turnSpeed`, `_turnTime`, `_machineLife`, `_rate`, `_ballSpeed`, `_bonus`, `_growth`. |
+| **Dependencies** | `BlackHole`, `SunMachine`, `ShieldMachine`, `QuasarScreen`, `SparkShower`, `CameraController`. |
+| **Debug Logs** | N/A |
+
+#### **ShieldMachine.cs**
+| Feature | Details |
+| :--- | :--- |
+| **Purpose** | Stops the ray of the quasar. |
+| **Logic & Algorithms** | A crescent. `FindHit()` cuts the ray on its arc, unless it is seen from the side. `Bounce()` sends back the balls that physics does not move. |
+| **Exposed Members** | `_shape`. |
+| **Dependencies** | `Quasar`. |
+| **Debug Logs** | N/A |
+
+#### **SunMachine.cs**
+| Feature | Details |
+| :--- | :--- |
+| **Purpose** | The first mega structure. |
+| **Logic & Algorithms** | `GetPower()` adds the power of the `LaserMachine` that aim at it. `Ignite()` and `Explode()` play the sequences. `Heat` is saved as `CurrentEnergy`. `SunScreen` draws the big moments over the whole view, destroys what is in the blast and throws the balls. |
+| **Exposed Members** | `_minPower`, `_powerRange`, `_powerVariation`, `_ignitionHeat`, `_stableHeat`, `_heatingSpeed`, `_overheatSpeed`, `_coolingSpeed`, `_radius`, `_blastRadius`. |
+| **Dependencies** | `LaserMachine`, `SunScreen`, `GroundWeight`, `MegaStructureTitle`. |
+| **Debug Logs** | N/A |
+
+#### **LaserMachine.cs** (Consumer)
+| Feature | Details |
+| :--- | :--- |
+| **Purpose** | Burns balls to heat the Sun. |
+| **Logic & Algorithms** | `FindPath()` follows the beam from mirror to mirror. `Power` depends on the color and on the length of the beam. The tank keeps one color until it is empty. |
+| **Exposed Members** | `_powers`, `_maxBalls`, `_burnDuration`, `_range`, `_nearPower`, `_distanceLoss`, `_powerLimits`, `_turnStep`. |
+| **Dependencies** | `SunMachine`, `MirrorMachine`, `AimSteps`. |
+| **Debug Logs** | N/A |
+
+#### **FusionMachine.cs** (Consumer)
+| Feature | Details |
+| :--- | :--- |
+| **Purpose** | Makes the cold body of the Sun. |
+| **Logic & Algorithms** | Each entry has a gauge that empties by itself. The fusion goes on while the six gauges hold something, with a yellow ball in the heart and energy, and goes back slowly without. |
+| **Exposed Members** | `_fusionDuration`, `_ballDuration`, `_gaugeSize`, `_lossSpeed`. |
+| **Dependencies** | `SunMachine`, `BallCaptureHandler`. |
 | **Debug Logs** | N/A |
 
 #### **MirrorMachine.cs**

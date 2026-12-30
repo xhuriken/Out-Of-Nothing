@@ -91,7 +91,7 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     private bool UsesEnergy => this is IEnergyConsumer || this is IEnergyProducer;
 
     #region IEnergyNode Implementation
-    public Vector2 Position => transform.position;
+    public virtual Vector2 Position => transform.position;
     public float ConnectionRadius => _connectionRadius;
     public float PhysicalRadius => _physicalRadius;
     public EnergyNetwork CurrentNetwork { get; set; }

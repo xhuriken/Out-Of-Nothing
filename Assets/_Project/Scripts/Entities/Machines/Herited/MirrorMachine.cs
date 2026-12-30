@@ -4,7 +4,7 @@ using Shapes;
 using UnityEngine;
 
 /// <summary>
-/// A flat mirror that bends the beams of the beacons, on both sides, like light. The beam keeps its length: it only goes on in another direction.
+/// A flat mirror that bends the beams of the beacons and of the lasers, on both sides, like light. The beam keeps its length: it only goes on in another direction.
 /// Needs no energy. For the balls it is a plain wall.
 /// </summary>
 public class MirrorMachine : MachineEntity
@@ -122,6 +122,7 @@ public class MirrorMachine : MachineEntity
 
         _stops.Clear();
         BeaconMachine.FindMirrorStops(this, _stops);
+        LaserMachine.FindMirrorStops(this, _stops);
 
         // Both sides are the same: half a turn changes nothing
         _aim = AimSteps.GetNext(_aim, Mathf.Sign(scrollDelta), _turnStep, _stops, 180f);

@@ -70,6 +70,7 @@ public class BallEntity : MonoBehaviour, IDraggable
     private Vector2 _idlePlace;
     private float _idleStart;
     private float _freeStart;
+    private float _boostEnd;
 
     /// <summary>
     /// A collider this ball does not collide with for a moment.
@@ -207,7 +208,7 @@ public class BallEntity : MonoBehaviour, IDraggable
         if (!_isProcessing && !_isBeingDragged && Pinball == null) _behavior?.ExecuteFixedUpdate(this, deltaTime);
 
         if (_behavior != null) maxSpeed = _behavior.GetMaxSpeed(maxSpeed);
-        _passport.ApplyRequests(_isBeingDragged ? Mathf.Infinity : maxSpeed);
+        _passport.ApplyRequests(_isBeingDragged || time < _boostEnd ? Mathf.Infinity : maxSpeed);
         Jelly.DetectImpact(_passport.TrueVelocity, time);
     }
 
@@ -268,6 +269,7 @@ public class BallEntity : MonoBehaviour, IDraggable
         Pen = null;
         _idleStart = Time.time;
         _freeStart = Time.time;
+        _boostEnd = 0f;
     }
 
     #region Interaction Relay
@@ -431,6 +433,16 @@ public class BallEntity : MonoBehaviour, IDraggable
         _behavior?.OnThrown(this);
         _passport.RequestVelocity(velocity, PhysicsPriority.Machine, VelocityMode.Override);
         if (Pinball != null) Pinball.OnBallThrown(this, velocity);
+    }
+
+    /// <summary>
+    /// Throws the ball faster than the common speed limit, for a moment.
+    /// </summary>
+    /// <param name="boostDuration">Time without the limit, in seconds.</param>
+    public void Throw(Vector2 velocity, float boostDuration)
+    {
+        _boostEnd = Time.time + boostDuration;
+        Throw(velocity);
     }
 
     /// <summary>

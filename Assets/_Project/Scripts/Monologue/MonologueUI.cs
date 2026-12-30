@@ -37,6 +37,11 @@ public class MonologueUI : MonoBehaviour
     private Queue<QueueItem> _dialogueQueue = new Queue<QueueItem>();
     private bool _isDisplaying = false;
 
+    // The line on the screen, null when there is none
+    private QueueItem? _current;
+
+    private const float HideDuration = 0.4f;
+
     /// <summary>
     /// Drops the waiting lines: a disabled panel stops its coroutines.
     /// </summary>
@@ -47,6 +52,7 @@ public class MonologueUI : MonoBehaviour
             _dialogueQueue.Clear();
         }
         _isDisplaying = false;
+        _current = null;
     }
 
     /// <summary>
@@ -118,6 +124,53 @@ public class MonologueUI : MonoBehaviour
     }
 
     /// <summary>
+    /// Says a short word at once, without typing it. It takes the place of what is on the screen.
+    /// A line that it cuts is told again after it.
+    /// </summary>
+    /// <param name="exposureTime">Time before the word leaves, if no other one comes.</param>
+    public void Say(string text, float exposureTime)
+    {
+        if (monologuePanel == null) return;
+
+        StopAllCoroutines();
+        if (_current.HasValue)
+        {
+            Queue<QueueItem> waiting = _dialogueQueue;
+            _dialogueQueue = new Queue<QueueItem>();
+            _dialogueQueue.Enqueue(_current.Value);
+            foreach (QueueItem item in waiting) _dialogueQueue.Enqueue(item);
+            _current = null;
+        }
+        _isDisplaying = true;
+        StartCoroutine(Co_Say(text, exposureTime));
+    }
+
+    private IEnumerator Co_Say(string text, float exposureTime)
+    {
+        monologuePanel.SetActive(true);
+        string formattedText = AddMysteriousTags(text);
+        if (typewriter != null)
+        {
+            typewriter.StopDisappearingText();
+            typewriter.ShowText(formattedText);
+            typewriter.SkipTypewriter();
+        }
+        else if (textMeshPro != null)
+        {
+            textMeshPro.text = formattedText;
+        }
+        yield return new WaitForSeconds(exposureTime);
+
+        if (typewriter != null)
+        {
+            typewriter.StartDisappearingText();
+            yield return new WaitForSeconds(HideDuration);
+        }
+        monologuePanel.SetActive(false);
+        StartCoroutine(Co_ProcessQueue());
+    }
+
+    /// <summary>
     /// Processes the monologue queue sequentially.
     /// </summary>
     private IEnumerator Co_ProcessQueue()
@@ -127,7 +180,9 @@ public class MonologueUI : MonoBehaviour
         while (_dialogueQueue.Count > 0)
         {
             QueueItem nextItem = _dialogueQueue.Dequeue();
+            _current = nextItem;
             yield return StartCoroutine(Co_ShowLine(nextItem.text, nextItem.exposureTime));
+            _current = null;
         }
 
         _isDisplaying = false;
@@ -141,16 +196,7 @@ public class MonologueUI : MonoBehaviour
         monologuePanel.SetActive(true);
         _isTypingFinished = false;
 
-        string formattedText = text;
-        if (applyMysteriousTags)
-        {
-            // Only wrap if it doesn't already contain formatting tags for movement/effects
-            bool hasEffects = text.Contains("<wiggle") || text.Contains("<glitch") || text.Contains("<shake") || text.Contains("<wave") || text.Contains("<bounce") || text.Contains("<rain");
-            if (!hasEffects)
-            {
-                formattedText = $"<wiggle a=0.08 b=12><i>{text}</i></wiggle>";
-            }
-        }
+        string formattedText = AddMysteriousTags(text);
 
         if (typewriter != null)
         {
@@ -203,6 +249,18 @@ public class MonologueUI : MonoBehaviour
         {
             monologuePanel.SetActive(false);
         }
+    }
+
+    /// <summary>
+    /// Gives a text the voice of Nothing, unless it already has its own effects.
+    /// </summary>
+    private string AddMysteriousTags(string text)
+    {
+        if (!applyMysteriousTags) return text;
+
+        // Only wrap if it doesn't already contain formatting tags for movement/effects
+        bool hasEffects = text.Contains("<wiggle") || text.Contains("<glitch") || text.Contains("<shake") || text.Contains("<wave") || text.Contains("<bounce") || text.Contains("<rain");
+        return hasEffects ? text : $"<wiggle a=0.08 b=12><i>{text}</i></wiggle>";
     }
 
     /// <summary>

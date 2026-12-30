@@ -36,10 +36,10 @@ public class ElasticGround : MonoBehaviour
     private static readonly int WeightPlacesId = Shader.PropertyToID("_WeightPlaces");
     private static readonly int WeightShapesId = Shader.PropertyToID("_WeightShapes");
     private static readonly int WeightLightsId = Shader.PropertyToID("_WeightLights");
-    private static readonly int BeamPlacesId = Shader.PropertyToID("_BeamPlaces");
-    private static readonly int BeamShapesId = Shader.PropertyToID("_BeamShapes");
-    private static readonly int BeamLightsId = Shader.PropertyToID("_BeamLights");
-    private static readonly int BeamCutsId = Shader.PropertyToID("_BeamCuts");
+    private static readonly int BeamPlacesId = Shader.PropertyToID("_GroundBeamPlaces");
+    private static readonly int BeamShapesId = Shader.PropertyToID("_GroundBeamShapes");
+    private static readonly int BeamLightsId = Shader.PropertyToID("_GroundBeamLights");
+    private static readonly int BeamCutsId = Shader.PropertyToID("_GroundBeamCuts");
     private static readonly int ShockPlacesId = Shader.PropertyToID("_ShockPlaces");
     private static readonly int ShockRadiiId = Shader.PropertyToID("_ShockRadii");
 

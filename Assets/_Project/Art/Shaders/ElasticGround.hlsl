@@ -11,10 +11,10 @@ float4 _WeightShapes[GROUND_PLACES]; // x: radius, y: how much it pulls the grou
 float4 _WeightLights[GROUND_PLACES]; // rgb: light on the ground, a: strength
 float4 _ShockPlaces[GROUND_PLACES];  // xy: place of the impact, zw: how far the sheet is pushed there
 float _ShockRadii[GROUND_PLACES];
-float4 _BeamPlaces[GROUND_BEAMS]; // xy: start, zw: end
-float4 _BeamShapes[GROUND_BEAMS]; // x: half width (0 when not used), y: strength from 0 to 1, z: phase of the waves from 0 to 1, w: length of the beam before this part
-float4 _BeamLights[GROUND_BEAMS]; // rgb: light on the ground, a: strength
-float4 _BeamCuts[GROUND_BEAMS];   // Mirrors at the ends, from the glass to the side of the beam. xy: at the start, zw: at the end, 0 without a mirror
+float4 _GroundBeamPlaces[GROUND_BEAMS]; // xy: start, zw: end
+float4 _GroundBeamShapes[GROUND_BEAMS]; // x: half width (0 when not used), y: strength from 0 to 1, z: phase of the waves from 0 to 1, w: length of the beam before this part
+float4 _GroundBeamLights[GROUND_BEAMS]; // rgb: light on the ground, a: strength
+float4 _GroundBeamCuts[GROUND_BEAMS];   // Mirrors at the ends, from the glass to the side of the beam. xy: at the start, zw: at the end, 0 without a mirror
 
 // A beam goes this far past its middle line to reach the corners of a tilted mirror. A bit more than half of the glass
 #define BEAM_CORNER 1.9
@@ -87,11 +87,11 @@ void BendGround_float (float3 World, float Size, out float2 UV)
     // A beam makes small waves that run to its start, and pinches the ground to its middle line
     for (int j = 0; j < GROUND_BEAMS; j++)
     {
-        if (_BeamShapes[j].x <= 0) continue;
+        if (_GroundBeamShapes[j].x <= 0) continue;
 
         float2 forward;
-        float3 beam = GetBeamPlace(World.xy, _BeamPlaces[j], _BeamShapes[j], _BeamCuts[j], forward);
-        float wave = 0.28 * sin(6.2831853 * ((beam.x + _BeamShapes[j].w) / 3 + _BeamShapes[j].z));
+        float3 beam = GetBeamPlace(World.xy, _GroundBeamPlaces[j], _GroundBeamShapes[j], _GroundBeamCuts[j], forward);
+        float wave = 0.28 * sin(6.2831853 * ((beam.x + _GroundBeamShapes[j].w) / 3 + _GroundBeamShapes[j].z));
         place += (forward * wave + float2(-forward.y, forward.x) * (0.5 * beam.y)) * beam.z;
     }
     UV = place / Size + 0.5;
@@ -118,13 +118,13 @@ void LightGround_float (float3 World, float Hills, float3 Color, out float3 Out)
     float sides = smoothstep(0.24, 0.34, Hills) * (1 - smoothstep(0.34, 0.5, Hills));
     for (int j = 0; j < GROUND_BEAMS; j++)
     {
-        if (_BeamShapes[j].x <= 0) continue;
+        if (_GroundBeamShapes[j].x <= 0) continue;
 
         float2 forward;
-        float3 beam = GetBeamPlace(World.xy, _BeamPlaces[j], _BeamShapes[j], _BeamCuts[j], forward);
-        float pulse = 0.5 + 0.5 * sin(6.2831853 * ((beam.x + _BeamShapes[j].w) / 12 + _BeamShapes[j].z));
+        float3 beam = GetBeamPlace(World.xy, _GroundBeamPlaces[j], _GroundBeamShapes[j], _GroundBeamCuts[j], forward);
+        float pulse = 0.5 + 0.5 * sin(6.2831853 * ((beam.x + _GroundBeamShapes[j].w) / 12 + _GroundBeamShapes[j].z));
         float light = (sides + 0.05 * relief) * lerp(0.15, 1, pulse * pulse);
-        Out = lerp(Out, _BeamLights[j].rgb, saturate(light * beam.z * _BeamLights[j].a));
+        Out = lerp(Out, _GroundBeamLights[j].rgb, saturate(light * beam.z * _GroundBeamLights[j].a));
     }
 }
 

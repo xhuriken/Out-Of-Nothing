@@ -13,6 +13,53 @@
 
 
 
+## [2026-12-30] - PULSAR : deux Soleils trop proches
+**Date** : 2026-12-30
+
+- **Fusion** : deux Soleils allumés à moins de 3,5 l'un de l'autre se fondent (`Pulsar.Dance`). Ils tournent de plus en plus vite avec deux bras de feu, bleuissent, s'effondrent, puis explosent. L'explosion ne détruit rien et lance 84 boules, 14 de chaque couleur.
+- **Jeu de rythme** : cliquer (ou espace) quand le cercle jaune touche l'étoile, 32 battements qui accélèrent. Un bon clic envoie un anneau : chaque boule touchée a 32 % de chance de se dédoubler. L'anneau va plus loin à chaque bon clic d'affilée. Une erreur remet la série à zéro.
+- **Sauvegarde** : le PULSAR et le QUASAR sauvegardent juste avant et dès que le résultat est là (`SaveManager.SaveForEvent`). Entre les deux, rien n'est écrit : quitter pendant l'événement ramène juste avant.
+- **Voix** : c'est Nothing qui dit « Perfect... », « Good... », « Too early... », dans son panneau et avec sa police (`MonologueUI.Say`, sans machine à écrire). Une phrase d'histoire coupée est redite après.
+- **Sans consigne écrite** : la première fois, l'étoile joue seule les 3 premiers battements pour montrer quoi faire.
+- **Points** : chaque boule touchée par un anneau donne ses points sans disparaître. Estimation : 7 000 à 80 % de réussite, comme un QUASAR, 14 000 à 90 %, 26 000 sans erreur. Le total s'affiche à la fin.
+- **Limites** : 20 boules par anneau et 260 par pulsar, pour ne pas laguer. First Ball, boules noires, blanches et BallShit ne se dédoublent pas.
+- **Impact** : le jeu s'assombrit, la caméra se rapproche, les boules autour sont entraînées (pas les jaunes, ce sont des câbles), puis soufflées. Au contact, tout se fige 0,35 s dans un flash. L'explosion a un écho.
+- **Fin** : trois derniers battements de plus en plus faibles, l'étoile rougit et s'effondre, puis une croûte de pierre se referme d'un coup. Un seul Soleil reste, froid. Les lasers doivent le rallumer.
+- **Lasers** : ceux qui chauffaient un Soleil s'éteignent dès qu'il fusionne ou qu'il est avalé (`LaserMachine.Sleep`), sans perdre leurs boules, et repartent à la fin.
+- **Caméra et clics** : la caméra est bloquée, et les clics ne servent qu'au rythme (`Pulsar.TakesInput`).
+- **Sons** : provisoires, faits par le code (`BeatSounds`).
+- **Raccourci** : dans l'éditeur, P allume tous les corps froids.
+- **Vérification** : `PulsarTests`, à lancer dans le Test Runner.
+
+## [2026-12-30] - QUASAR : le trou noir mange un Soleil
+**Date** : 2026-12-30
+
+- **Repas** : un Soleil allumé à moins de 7 du trou noir perd son feu. Il refroidit et se rapproche de plus en plus vite. Ce feu ne donne ni points ni taille au trou noir. Un corps froid est mangé comme une machine.
+- **Avalé** : le Soleil tourne autour du trou noir, s'étire en goutte, se déroule en croissant et casse en morceaux (`Quasar.Swallow`).
+- **QUASAR** (30 s) : un seul rayon tourne, accélère et change de sens. Il s'arrête et clignote juste avant. Il détruit une machine en 0,3 s et crame les boules. Ni le shop, ni la First Ball, ni les Soleils ne craignent rien.
+- **ShieldMachine** (Bouclier) : un morceau du Soleil. Il arrête le rayon de face, pas de côté, et bloque aussi les boules. La molette le tourne. Le trou noir peut l'avaler. Il tombe en poussière à la fin, et n'est ni sauvegardé ni fabricable.
+- **Boules** : elles tombent de tous les côtés vers le trou noir, au-dessus des machines, et donnent 5 fois leurs points. Une boule cramée ne donne rien.
+- **Caméra** : bloquée face au trou noir du repas final jusqu'au score (`CameraController.LockOn`), puis elle revient où elle était.
+- **Raccourci** : dans l'éditeur, K lance le QUASAR tout de suite.
+- **Reste** : les sons, le rayon et les miroirs.
+- **Vérification** : `QuasarTests`, à lancer dans le Test Runner.
+
+## [2026-12-30] - THE SUN : première méga structure
+**Date** : 2026-12-30
+
+- **FusionMachine** (Fusion) : une jaune au cœur, et les six autres couleurs par leurs entrées. Chaque entrée a une jauge qui se vide seule : il faut environ une boule de chaque toutes les 5 s, pendant 30 s. Il en sort un corps froid.
+- **LaserMachine** (Laser) : il brûle une boule toutes les 5 s et garde la couleur de sa première boule jusqu'à être vide. Sa force dépend de la couleur (rouge 1, bleue 2, verte et marron 3, orange et violette 5) et baisse avec la distance. Les miroirs le plient. Le courant se branche sur le réservoir (`Position`), dont les contacts deviennent jaunes.
+- **SunMachine** (Soleil) : les couleurs sont libres, il lui faut assez de force (16 environ, un peu différent à chaque Soleil). Quatre violets suffisent. Trop peu, il meurt et redevient un corps froid. Trop, il bleuit et explose.
+- **Avant l'allumage**, le corps froid se remplit de lumière selon la force reçue : on voit si on est loin ou tout près.
+- **Allumage** : charge de 2 s, noir d'une demi-seconde, choc, puis le titre « THE SUN » la première fois seulement (`MegaStructureTitle`, gardé dans la sauvegarde).
+- **Explosion** : rayon 14 (`_blastRadius`). Tout y est détruit sauf la First Ball, le trou noir et le shop. 90 vraies boules, 15 par couleur, toujours. Elles passent la limite de vitesse pendant 1,2 s (`BallEntity.Throw(velocity, boostDuration)`).
+- **Rayons** : le sol est étiré par un `GroundWeight`, comme autour du trou noir.
+- **Recettes** : Fusion 6 jaunes, 2 orange, 2 violettes, 2 vertes. Laser 3 jaunes, 2 bleues, 1 orange.
+- **Mode créatif** : les trois machines, et un bouton « Reset board » qui vide tout sauf le trou noir et la First Ball.
+- **ElasticGround** : propriétés des rayons renommées `_GroundBeam…`, plus besoin de redémarrer Unity.
+- **Reste** : la Fire Ball, les sons, les fiches du Codex, une option pour adoucir le flash (`_flash` de `SunScreen`).
+- **Vérification** : `SunTests`, à lancer dans le Test Runner.
+
 ## [2026-12-30] - Grosse BallShit
 **Date** : 2026-12-30
 
@@ -22,6 +69,7 @@
 - **Clicker** : il casse aussi les grosses.
 - **Refusée** par le Défibrillateur et par les recettes tant qu'elle n'est pas de taille normale.
 - **Appât** : une boule noire ne mange pas une grosse BallShit plus large qu'elle.
+- **Un seul monstre par appât** : le plus proche qui peut le manger. S'il abandonne, le suivant y va.
 - **Sauvegarde** : la taille est gardée.
 - **Vérification** : `WrongBallTests` et `BlackBallTests` complétés, à lancer dans le Test Runner.
 

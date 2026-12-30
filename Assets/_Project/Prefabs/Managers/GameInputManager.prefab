@@ -568,6 +568,24 @@ MonoBehaviour:
     icon: {fileID: 2303698143195071696, guid: 3e015f5f9c4a4b45aa9389ac92fb59cf, type: 3}
     iconScale: 0
     isMachine: 1
+  - name: Fusion
+    ball: {fileID: 0}
+    prefab: {fileID: 5471821104077837392, guid: cf81afe85b28d0a5dd3061056a078e10, type: 3}
+    icon: {fileID: 2303698143195071696, guid: 6ee1aaf74ef33fcd01434bb1050cde4c, type: 3}
+    iconScale: 0
+    isMachine: 1
+  - name: Laser
+    ball: {fileID: 0}
+    prefab: {fileID: 5471821104077837392, guid: 78d4607e99f5d8f6b273d45249454193, type: 3}
+    icon: {fileID: 2303698143195071696, guid: 783451ba57e496436eca496cadaed3e1, type: 3}
+    iconScale: 0
+    isMachine: 1
+  - name: Cold Sun
+    ball: {fileID: 0}
+    prefab: {fileID: 5471821104077837392, guid: 3ea95d480138d0ced3b3667f3abb6fd4, type: 3}
+    icon: {fileID: 2303698143195071696, guid: 8ebce81ca82eb781eedf769bd99f2e43, type: 3}
+    iconScale: 0
+    isMachine: 1
   - name: Multi selector
     ball: {fileID: 0}
     prefab: {fileID: 746673261679251023, guid: daee87a5d1e479e4c950bf52890cc738, type: 3}

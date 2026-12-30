@@ -101,6 +101,11 @@ public class BlackHole : MonoBehaviour
     [Tooltip("Frequency of the GRadius shake during Phase 2 and 3.")]
     private float _shakeFrequency = 50f;
 
+    [Header("Quasar")]
+    [SerializeField]
+    [Tooltip("What the hole becomes when it eats a lit Sun.")]
+    private Quasar _quasarPrefab;
+
     private Disc _disc;
     private Color _baseColor;
     private Color _currentColor;
@@ -177,7 +182,7 @@ public class BlackHole : MonoBehaviour
 
 #if UNITY_EDITOR
     /// <summary>
-    /// Lets a developer start the implosion with the I key, in the editor only.
+    /// Lets a developer start the implosion with the I key and the quasar with the K key, in the editor only.
     /// </summary>
     private void Update()
     {
@@ -185,8 +190,23 @@ public class BlackHole : MonoBehaviour
         {
             ImploseNothing();
         }
+        if (Keyboard.current != null && Keyboard.current.kKey.wasPressedThisFrame)
+        {
+            StartQuasar(null);
+        }
     }
 #endif
+
+    /// <summary>
+    /// Starts to eat a lit Sun, if it is close enough. Without a Sun, the hole becomes a quasar at once.
+    /// Nothing happens while there is already one.
+    /// </summary>
+    public void StartQuasar(SunMachine sun)
+    {
+        if (Quasar.Current != null || Pulsar.Current != null || IsImploding || (sun != null && !_quasarPrefab.Reaches(this, sun))) return;
+
+        Instantiate(_quasarPrefab).Begin(this, sun);
+    }
 
     /// <summary>
     /// Destroys or recycles the entity and triggers the black hole growth.

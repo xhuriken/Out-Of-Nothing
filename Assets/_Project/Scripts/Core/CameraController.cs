@@ -39,6 +39,8 @@ public class CameraController : MonoBehaviour
     [Tooltip("How many notches one notch counts for when holding Control.")]
     [SerializeField] private float _ctrlZoomMultiplier = 5f;
 
+    private const float UnlockDuration = 1.2f;
+
     private Camera _camera;
     private float _targetOrthoSize;
 
@@ -46,6 +48,11 @@ public class CameraController : MonoBehaviour
     private Vector2 _dragStartMousePos;
     private Vector3 _dragStartCameraPos;
     private bool _isPanning;
+
+    // The view of the player, to come back to when the lock ends
+    private bool _isLocked;
+    private float _freeSize;
+    private Vector2 _freePosition;
 
     // Part of the world on the screen
     private Rect _view;
@@ -99,7 +106,7 @@ public class CameraController : MonoBehaviour
 
     private void Update()
     {
-        HandlePanning();
+        if (!_isLocked) HandlePanning();
     }
 
     private void LateUpdate()
@@ -153,7 +160,7 @@ public class CameraController : MonoBehaviour
     /// <param name="focusPoint">World point that stays at the same place on the screen during the zoom.</param>
     public void AdjustZoom(float notches, Vector2 focusPoint)
     {
-        if (_camera == null) return;
+        if (_camera == null || _isLocked) return;
         if (Mathf.Approximately(notches, 0f)) return;
 
         // Calculate the maximum dezoom limit based on the current GameZone size and camera aspect ratio
@@ -194,12 +201,41 @@ public class CameraController : MonoBehaviour
     /// <param name="viewSize">Orthographic size of the view at the end.</param>
     public void ZoomOn(Vector2 place, float radius, float viewSize, float duration)
     {
-        if (_camera == null || _targetOrthoSize <= viewSize) return;
+        if (_camera == null || _isLocked || _targetOrthoSize <= viewSize) return;
 
         Vector2 position = place + ((Vector2)transform.position - place) * (viewSize / _camera.orthographicSize);
         Vector2 room = Vector2.Max(new Vector2(viewSize * _camera.aspect, viewSize) - Vector2.one * radius, Vector2.zero);
         position = Vector2.Max(place - room, Vector2.Min(place + room, position));
         MoveView(viewSize, position, duration, Ease.OutCubic);
+    }
+
+    /// <summary>
+    /// Brings the view to a place and holds it there: the player cannot move it or zoom until Unlock().
+    /// </summary>
+    /// <param name="viewSize">Orthographic size of the view.</param>
+    public void LockOn(Vector2 place, float viewSize, float duration)
+    {
+        if (_camera == null) return;
+
+        if (!_isLocked)
+        {
+            _freeSize = _targetOrthoSize;
+            _freePosition = transform.position;
+        }
+        _isLocked = true;
+        _isPanning = false;
+        MoveView(Mathf.Clamp(viewSize, _maxZoomSize, Mathf.Max(_maxZoomSize, MaxDezoomSize)), place, duration, Ease.InOutSine);
+    }
+
+    /// <summary>
+    /// Gives the view back to the player, where it was before the lock.
+    /// </summary>
+    public void Unlock()
+    {
+        if (!_isLocked) return;
+
+        _isLocked = false;
+        if (_camera != null) MoveView(_freeSize, _freePosition, UnlockDuration, Ease.InOutSine);
     }
 
     /// <summary>
@@ -367,7 +403,7 @@ public class CameraController : MonoBehaviour
     /// </summary>
     public void AnimateOrthoSize(float targetSize, float duration, Ease ease = Ease.OutQuad, float easeAmplitude = -1f, float easePeriod = -1f)
     {
-        if (_camera == null) return;
+        if (_camera == null || _isLocked) return;
 
         _targetOrthoSize = targetSize;
         DOTween.Kill(_camera);

@@ -333,7 +333,7 @@ public class BeaconMachine : MachineEntity, IEnergyConsumer
     /// <summary>
     /// Length of a part of the beam inside the zone.
     /// </summary>
-    private static float CutByWalls(Vector2 place, Vector2 direction, float length)
+    public static float CutByWalls(Vector2 place, Vector2 direction, float length)
     {
         GameZone zone = GameZone.Instance;
         if (zone == null) return length;

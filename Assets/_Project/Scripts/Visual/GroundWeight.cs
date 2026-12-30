@@ -37,6 +37,21 @@ public class GroundWeight : MonoBehaviour
     /// </summary>
     public float Radius { get => _radius; set => _radius = value; }
 
+    /// <summary>
+    /// Color of its light.
+    /// </summary>
+    public Color Light { get => _light; set => _light = value; }
+
+    /// <summary>
+    /// Strength of its light, 0 for none.
+    /// </summary>
+    public float LightStrength { get => _lightStrength; set => _lightStrength = value; }
+
+    /// <summary>
+    /// Distance over which the light fades, from the radius to the body.
+    /// </summary>
+    public float LightFade { get => _lightFade; set => _lightFade = value; }
+
     private void OnEnable()
     {
         _groundPosition = transform.position;

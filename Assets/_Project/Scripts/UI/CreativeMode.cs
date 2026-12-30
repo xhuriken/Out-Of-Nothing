@@ -277,6 +277,40 @@ public class CreativeMode : MonoBehaviour
 
     #region World
 
+    /// <summary>
+    /// Empties the zone. Only the black hole and the First Ball stay.
+    /// </summary>
+    private void ResetBoard()
+    {
+        if (_held != null) GameInputManager.Instance.ForceDrop(_held);
+        _held = null;
+
+        // They give their balls and their Suns back, which go with the others
+        if (Pulsar.Current != null) DestroyImmediate(Pulsar.Current.gameObject);
+        if (Quasar.Current != null) DestroyImmediate(Quasar.Current.gameObject);
+        foreach (SunScreen screen in FindObjectsByType<SunScreen>(FindObjectsSortMode.None)) Destroy(screen.gameObject);
+        foreach (MachineEntity machine in FindObjectsByType<MachineEntity>(FindObjectsSortMode.None))
+        {
+            // It could hold the First Ball
+            machine.ReleaseCapturedBall();
+            Remove(machine);
+        }
+
+        // A copy: the list changes while the balls leave
+        foreach (BallEntity ball in new List<BallEntity>(BallSystem.Balls))
+        {
+            if (!(ball.Behavior is FirstBallBehavior)) Remove(ball);
+        }
+
+        Shop shop = FindAnyObjectByType<Shop>();
+        if (shop == null) return;
+
+        // The visuals of the shop are next to it, under the same parent
+        GameObject whole = shop.transform.parent != null ? shop.transform.parent.gameObject : shop.gameObject;
+        whole.SetActive(false);
+        Destroy(whole);
+    }
+
     private static IDraggable Spawn(Item item, Vector2 position)
     {
         if (item.ball != null) return BallPoolManager.Instance.SpawnBall(item.ball, position);
@@ -416,6 +450,8 @@ public class CreativeMode : MonoBehaviour
         AddText("Creative", 60f, Margin, y, TextAlignmentOptions.Left);
         AddDisc(_panel, new Vector2(PanelWidth - Margin - 25f, -y), DiscType.Disc, 25f, _accentColor);
 
+        AddTextButton("Reset board", new Vector2(PanelWidth - Margin - 150f, -y), new Vector2(170f, 44f), ResetBoard);
+
         y = AddSlots("Balls", Array.FindAll(_items, item => !item.isMachine), y + 65f);
         y = AddSlots("Machines", Array.FindAll(_items, item => item.isMachine), y + 25f);
         y = AddSlots("Test spawners", GetSpawners(), y + 25f);
@@ -502,6 +538,24 @@ public class CreativeMode : MonoBehaviour
         AddDisc(rect, Vector2.zero, DiscType.Ring, ButtonRadius, Color.white);
         AddImage("Bar", rect, Color.white).sizeDelta = new Vector2(18f, 3f);
         if (isPlus) AddImage("Bar", rect, Color.white).sizeDelta = new Vector2(3f, 18f);
+        _buttons.Add(new Button { Rect = rect, Press = press });
+    }
+
+    /// <summary>
+    /// Adds a button with a word in a colored frame.
+    /// </summary>
+    private void AddTextButton(string content, Vector2 position, Vector2 size, Action press)
+    {
+        const float frame = 3f;
+        RectTransform rect = AddRect(content, _panel, position, size);
+        AddImage("Frame", rect, _accentColor).sizeDelta = size;
+        AddImage("Inside", rect, Color.black).sizeDelta = size - Vector2.one * frame * 2f;
+
+        TMP_Text text = AddText(content, 24f, 0f, 0f, TextAlignmentOptions.Center);
+        text.rectTransform.SetParent(rect, false);
+        text.rectTransform.anchorMin = text.rectTransform.anchorMax = Vector2.one * 0.5f;
+        text.rectTransform.anchoredPosition = Vector2.zero;
+        text.rectTransform.sizeDelta = size;
         _buttons.Add(new Button { Rect = rect, Press = press });
     }
 

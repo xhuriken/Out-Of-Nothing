@@ -254,6 +254,32 @@ public class BlackBallTests : BallPlayModeTests
     }
 
     [UnityTest]
+    public IEnumerator ABallShit_AttractsOnlyTheNearestOne()
+    {
+        BallEntity far = Spawn(Black, new Vector2(-6f, 0f));
+        Spawn(Black);
+        BallEntity bait = Spawn("BallShitSO", new Vector2(10f, 0f));
+        float end = Time.time + 5f;
+        while (CountBalls("BallShit") > 0 && Time.time < end)
+        {
+            Assert.Greater(Vector2.Distance(far.Rb.position, bait.Rb.position), 11f, "the other one does not come");
+            yield return null;
+        }
+        Assert.AreEqual(0, CountBalls("BallShit"));
+    }
+
+    [UnityTest]
+    public IEnumerator ABallShit_TheNearestCannotEat_AttractsTheNextOne()
+    {
+        Spawn(Black, new Vector2(6f, 4f)); // Too small
+        BallEntity big = Spawn(Black);
+        ((BlackBallBehavior)big.Behavior).EatenPoints = 600;
+        ((BallShitBehavior)Spawn("BallShitSO", new Vector2(10f, 4f)).Behavior).Level = 2;
+        yield return Play(5f);
+        Assert.AreEqual(0, CountBalls("BallShit"));
+    }
+
+    [UnityTest]
     public IEnumerator AYellowBall_IsSafe_AsLongAsItHasEnergy([Values(0, 1200)] int points)
     {
         BallEntity ball = Spawn(Black);

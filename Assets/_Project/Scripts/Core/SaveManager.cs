@@ -129,6 +129,19 @@ public class SaveManager : MonoBehaviour
     }
 
     /// <summary>
+    /// Saves around a big event, a quasar or a pulsar: just before it, and as soon as its result is there.
+    /// Between the two nothing is saved, so a player who quits during the event finds the world of before.
+    /// </summary>
+    /// <param name="showsIndicator">False to leave the start of the event clean.</param>
+    public void SaveForEvent(bool showsIndicator)
+    {
+        if (!_enableAutosave || !CanSave()) return;
+
+        _autosaveTimer = 0f;
+        SaveGame(showsIndicator);
+    }
+
+    /// <summary>
     /// Saves the world, unless it is in a state that a save cannot hold.
     /// </summary>
     public void SaveGame(bool isAutoSave = false)
@@ -160,6 +173,12 @@ public class SaveManager : MonoBehaviour
     private bool CanSave()
     {
         if (!_isWorldReady || _nightmare.IsRunning)
+        {
+            return false;
+        }
+
+        // Their Suns, their balls and their shield only mean something with them
+        if (Quasar.IsRunning || Pulsar.IsRunning)
         {
             return false;
         }

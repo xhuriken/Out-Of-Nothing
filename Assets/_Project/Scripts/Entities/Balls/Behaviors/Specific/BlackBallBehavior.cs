@@ -9,7 +9,7 @@ using Random = UnityEngine.Random;
 /// and leaves the balls that work near a machine, but not the ones that got stuck there, and the yellow balls with energy. It also goes around the balls that it cannot eat.
 /// Several black balls share the zone: each one hunts what is closer to it than to the others.
 /// It leaves the new balls alone for a while, even out of control: the player has time to use them.
-/// A BallShit attracts it before anything else, from anywhere, and at once.
+/// A BallShit attracts the nearest black ball, and only that one, before anything else, from anywhere and at once.
 /// It holds its preys with tentacles, and opens a mouth where each one arrives (see BlackBallMeal).
 /// It gets bigger and more monstrous with each meal.
 /// In a pen, it only eats what is inside with it, and leaves the machines alone. Balls in a pen attract it: it enters, and stays there.
@@ -414,6 +414,8 @@ public class BlackBallBehavior : BallBehavior
         float freeDistance = float.MaxValue;
         foreach (BallEntity other in BallSystem.Balls)
         {
+            if (!IsRaging && other.Behavior is BallShitBehavior) continue; // FindBait() already chose
+
             float distance = (other.Rb.position - position).sqrMagnitude;
             if (distance >= mineDistance || other.Behavior is BlackBallBehavior || !IsEdible(other) || !IsUseless(other) || IsLost(other)) continue;
 
@@ -445,7 +447,7 @@ public class BlackBallBehavior : BallBehavior
     }
 
     /// <summary>
-    /// Finds the nearest BallShit, even if another black ball is closer to it. Near a machine, it is protected like the other balls:
+    /// Finds the nearest BallShit that attracts this ball and no other one. Near a machine, it is protected like the other balls:
     /// a factory can carry it to a pen.
     /// </summary>
     private BallEntity FindBait(Vector2 position)
@@ -457,12 +459,33 @@ public class BlackBallBehavior : BallBehavior
             if (!(ball.Behavior is BallShitBehavior)) continue;
 
             float distance = (ball.Rb.position - position).sqrMagnitude;
-            if (distance >= baitDistance || !IsEdible(ball) || !IsUseless(ball) || IsLost(ball)) continue;
+            if (distance >= baitDistance || !IsEdible(ball) || !IsUseless(ball) || IsLost(ball) || !IsBaitForMe(ball, distance)) continue;
 
             bait = ball;
             baitDistance = distance;
         }
         return bait;
+    }
+
+    /// <summary>
+    /// Only the nearest black ball that can eat a bait goes to it. It keeps it, even if another one comes closer.
+    /// </summary>
+    private bool IsBaitForMe(BallEntity bait, float sqrDistance)
+    {
+        if (bait == _prey) return true;
+        if (IsHunted(bait)) return false;
+
+        foreach (BlackBallBehavior other in _all)
+        {
+            if (other != this && other.CanSmell(bait) && (other._me.Rb.position - bait.Rb.position).sqrMagnitude < sqrDistance) return false;
+        }
+        return true;
+    }
+
+    private bool CanSmell(BallEntity bait)
+    {
+        if (IsRaging || Time.time < _stunEnd || _me.IsProcessing || _me.IsBeingDragged || _me.IsAttracted) return false;
+        return IsEdible(bait) && !IsLost(bait);
     }
 
     /// <summary>
@@ -599,7 +622,8 @@ public class BlackBallBehavior : BallBehavior
 
     private static bool IsMachineEdible(MachineEntity machine)
     {
-        return machine != null && machine.isActiveAndEnabled && !machine.IsBeingDragged && !machine.IsAttracted;
+        // Nothing eats the Sun
+        return machine != null && !(machine is SunMachine) && machine.isActiveAndEnabled && !machine.IsBeingDragged && !machine.IsAttracted;
     }
 
     private bool IsEdible(BallEntity ball)
