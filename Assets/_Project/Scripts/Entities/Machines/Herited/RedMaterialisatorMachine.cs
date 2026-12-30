@@ -10,6 +10,9 @@ public class RedMaterialisatorMachine : GridMachine
     [Header("Materialisator Settings")]
     [SerializeField] private float _ejectionForce = 5f;
     [SerializeField] private BallDataSO _redBallData;
+    [SerializeField]
+    [Tooltip("Turns the machine into a test spawner of this ball, which needs no energy. Empty for the real machine.")]
+    private BallDataSO _testBall;
 
     [Header("Parts")]
     [SerializeField]
@@ -35,7 +38,7 @@ public class RedMaterialisatorMachine : GridMachine
     /// <summary>
     /// Ball of a test spawner of the creative mode, which needs no energy. Null for the real machine.
     /// </summary>
-    public BallDataSO TestBall { get; private set; }
+    public BallDataSO TestBall => _testBall;
 
     /// <summary>
     /// Color of the balls it makes, and of the machine in a darker shade.
@@ -52,6 +55,7 @@ public class RedMaterialisatorMachine : GridMachine
         base.Awake();
         _pistonRests = System.Array.ConvertAll(_pistons, piston => piston.localPosition);
         _arrowRest = _exitArrow.localPosition;
+        if (_testBall != null) SetTestBall(_testBall);
     }
 
     /// <summary>
@@ -61,7 +65,7 @@ public class RedMaterialisatorMachine : GridMachine
     {
         Recolor(transform, BallColor, ball.color);
         _redBallData = ball;
-        TestBall = ball;
+        _testBall = ball;
         CurrentEnergy = MaxStorage;
     }
 

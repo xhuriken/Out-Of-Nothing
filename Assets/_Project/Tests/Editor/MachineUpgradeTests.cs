@@ -124,6 +124,11 @@ public class MachineUpgradeTests : InputPlayModeBench
         Assert.AreEqual(3, click.pearlBeat);
         Assert.AreEqual("BlueBall", data.machines.Find(machine => machine.prefabName == "Bumper").filterBallId);
         Assert.AreEqual(string.Empty, click.filterBallId);
+
+        SaveWorldTests.NewRestorer().Restore(data);
+        yield return null;
+        Assert.AreEqual(3, Object.FindAnyObjectByType<ClickerMachine>().PearlBeat);
+        Assert.AreEqual("BlueBall", Object.FindAnyObjectByType<BumperMachine>().Filter.id);
     }
 
     /// <summary>
