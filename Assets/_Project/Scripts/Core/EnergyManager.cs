@@ -117,7 +117,7 @@ public class EnergyManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Gives the positions of the nodes to the topology.
+    /// Gives the positions of the nodes to the topology, and the generators that are off.
     /// </summary>
     private void ReadNodes()
     {
@@ -131,6 +131,7 @@ public class EnergyManager : MonoBehaviour
             _isDragging |= isDragged;
             _haveNodesMoved |= position != _topology.GetNode(i).Position;
             _topology.Move(i, position, isDragged);
+            if (_topology.GetNode(i).Kind == EnergyTopology.Kind.Generator) _topology.SetOff(i, !((IEnergyProducer)node).HasSpark);
         }
     }
 
@@ -258,9 +259,8 @@ public class EnergyManager : MonoBehaviour
 
     private bool IsPowered(int index)
     {
-        // A machine in the player's hand has no network: only a generator still has energy to give
-        ref readonly EnergyTopology.Node node = ref _topology.GetNode(index);
-        if (node.IsDetached) return node.Kind == EnergyTopology.Kind.Generator;
+        // A machine in the player's hand has no network: only a generator that is on still has energy to give
+        if (_topology.GetNode(index).IsDetached) return _nodes[index] is IEnergyProducer { HasSpark: true };
 
         EnergyNetwork network = _nodes[index].CurrentNetwork;
         return network != null && network.HasProducers;

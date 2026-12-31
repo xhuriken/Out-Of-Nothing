@@ -121,6 +121,16 @@ public class BlueBallBehavior : BallBehavior
     }
 
     /// <summary>
+    /// The ball gets its normal size back, and its wave starts again from zero.
+    /// </summary>
+    public override void OnFrozen(BallEntity ball)
+    {
+        DOTween.Kill(this);
+        Initialize(ball);
+        ball.Renderer.Radius = _originalRadius;
+    }
+
+    /// <summary>
     /// The drag as started ?
     /// </summary>
     public override void OnDragStart(BallEntity ball)

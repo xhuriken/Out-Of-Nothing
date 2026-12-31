@@ -9,6 +9,9 @@ using DG.Tweening;
 [Serializable]
 public class WhiteBallBehavior : BallBehavior
 {
+    // The zone grows by a quarter
+    private const float ZoneGrowth = 1.25f;
+
     [SerializeField] private float _expansionDuration = 1.5f;
 
     [Tooltip("Strength of the shockwave when the zone grows: 1 for the hardest impact of a normal ball.")]
@@ -24,23 +27,38 @@ public class WhiteBallBehavior : BallBehavior
     [Tooltip("The frequency of bounces in the elastic camera animation (if using an elastic ease).")]
     [SerializeField] private float _cameraElasticPeriod = 0.3f;
 
-    public override void ExecuteFixedUpdate(BallEntity ball, float fixedDeltaTime)
+    // Its growth is already in the zone: only its animation is left
+    private bool _isUsed;
+
+    /// <summary>
+    /// Counts the white balls in the game, and the ones that already made the zone larger, from its size.
+    /// </summary>
+    public static int CountAll()
     {
-        if (ball.IsBeingDragged || ball.IsProcessing) return;
-        // No special physics behavior required
+        int count = GameZone.Instance == null ? 0 : Mathf.Max(0, Mathf.RoundToInt(Mathf.Log(GameZone.Instance.Growth, ZoneGrowth)));
+        foreach (BallEntity ball in BallSystem.Balls)
+        {
+            if (ball.Behavior is WhiteBallBehavior { _isUsed: false }) count++;
+        }
+        return count;
+    }
+
+    public override void Initialize(BallEntity ball)
+    {
+        _isUsed = false;
     }
 
     public override void OnDuplicate(BallEntity ball)
     {
+        _isUsed = true;
         if (GameZone.Instance != null)
         {
-            // Expand by 25% (1.25x) instead of doubling (2.0x)
-            GameZone.Instance.ExpandScale(1.25f, _expansionDuration);
+            GameZone.Instance.ExpandScale(ZoneGrowth, _expansionDuration);
 
             // Expel the camera at the same speed/duration to fit the new GameZone size
             if (CameraController.Instance != null)
             {
-                float targetOrtho = CameraController.Instance.ZoneViewSize * 1.25f;
+                float targetOrtho = CameraController.Instance.ZoneViewSize * ZoneGrowth;
                 CameraController.Instance.AnimateOrthoSize(targetOrtho, _expansionDuration, _cameraEaseType, _cameraElasticAmplitude, _cameraElasticPeriod);
             }
         }

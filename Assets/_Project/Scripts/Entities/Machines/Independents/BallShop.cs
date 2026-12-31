@@ -19,6 +19,9 @@ public class BallShop : MonoBehaviour
         [Tooltip("The price in points required to purchase this ball.")]
         public double Price;
 
+        [Tooltip("What the price is multiplied by for each white ball in the game, and for each one that already made the zone larger. 1 for a price that does not move.")]
+        [Min(1f)] public float PriceGrowth = 1f;
+
         [Tooltip("The data configuration asset for this ball type.")]
         public BallDataSO BallData;
     }
@@ -60,6 +63,7 @@ public class BallShop : MonoBehaviour
     private float _warmth; // 0 for the grey ball of a hint, 1 for its colors
     private float _light = 1f;
     private float _flash;
+    private double _shownPrice;
 
     // Over the black disc of the slot
     private const int LookOrder = 2;
@@ -115,6 +119,11 @@ public class BallShop : MonoBehaviour
     private Color RestPriceColor => _state == Knowledge.Known ? _priceColor : _state == Knowledge.Hinted ? Color.gray : RuneColor;
 
     /// <summary>
+    /// Gets the price of the ball now, in points.
+    /// </summary>
+    public double Price => _identity.PriceGrowth > 1f ? _identity.Price * System.Math.Pow(_identity.PriceGrowth, WhiteBallBehavior.CountAll()) : _identity.Price;
+
+    /// <summary>
     /// Gets the identity configuration for this shop slot.
     /// </summary>
     public BallIdentityData identity => _identity;
@@ -161,9 +170,10 @@ public class BallShop : MonoBehaviour
     private void Show(Knowledge state)
     {
         _state = state;
+        _shownPrice = Price;
         _look.gameObject.SetActive(state != Knowledge.Hidden);
         _emptyRing.gameObject.SetActive(state == Knowledge.Hidden);
-        if (_priceText != null && state != Knowledge.Hidden) _priceText.text = ShortNumber.Format(_identity.Price);
+        if (_priceText != null && state != Knowledge.Hidden) _priceText.text = ShortNumber.Format(_shownPrice);
     }
 
     /// <summary>
@@ -395,6 +405,7 @@ public class BallShop : MonoBehaviour
     {
         Knowledge state = WishManager.GetSlotKnowledge(_identity.BallData);
         if (state != _state) Change(state);
+        else if (Price != _shownPrice) Show(state); // A white ball can come or leave while the shop is open
         UpdateLight();
         if (_state != Knowledge.Hidden || _priceText == null || Time.time < _nextRuneChangeTime) return;
 

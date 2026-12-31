@@ -4,7 +4,8 @@ using UnityEngine;
 /// <summary>
 /// Knows which energy nodes are linked, in which network they are, and how far they are from a generator.
 /// Only distances count: no physics, no collider. It allocates nothing once its arrays are large enough.
-/// A node only links to those right around it: the energy goes from one to the next, and no arc crosses a ball.
+/// A node only links to those right around it: the energy goes from one to the next, and no arc between them crosses a ball.
+/// Only a consumer goes straight to its generator, even over a ball.
 /// Links always point to living nodes: removing a node drops its links at once. New links only appear in Step().
 /// </summary>
 public sealed class EnergyTopology
@@ -18,7 +19,7 @@ public sealed class EnergyTopology
         /// <summary>Gives energy, links to cables and consumers.</summary>
         Generator,
 
-        /// <summary>Takes energy, links only to its nearest cable or generator.</summary>
+        /// <summary>Takes energy, links only to its nearest generator that is on, or to the nearest node without one.</summary>
         Consumer
     }
 
@@ -40,10 +41,13 @@ public sealed class EnergyTopology
         /// <summary>True while the player holds the node.</summary>
         public bool IsDragged;
 
+        /// <summary>True for a generator that gives nothing. It keeps its links, but the energy does not come from it.</summary>
+        public bool IsOff;
+
         /// <summary>Network of the node, from 0 to NetworkCount - 1. Valid after a Step().</summary>
         public int Network;
 
-        /// <summary>Number of links to the nearest generator, or NoSource. Valid after a Step().</summary>
+        /// <summary>Number of links to the nearest generator that is on, or NoSource. Valid after a Step().</summary>
         public int DistanceToSource;
 
         /// <summary>A machine in the player's hand is out of the grid. A cable stays linked while it moves.</summary>
@@ -97,7 +101,7 @@ public sealed class EnergyTopology
 
     private Node[] _nodes = new Node[64];
     private Vector2[] _linkedPositions = new Vector2[64];
-    private int[] _nearest = new int[64];
+    private int[] _suppliers = new int[64];
 
     private Cell[] _cells = new Cell[64];
     private int[] _around = new int[64];
@@ -193,8 +197,20 @@ public sealed class EnergyTopology
     }
 
     /// <summary>
+    /// Tells if a generator is off.
+    /// </summary>
+    public void SetOff(int index, bool isOff)
+    {
+        ref Node node = ref _nodes[index];
+        if (node.IsOff == isOff) return;
+
+        node.IsOff = isOff;
+        _nodesChanged = true;
+    }
+
+    /// <summary>
     /// Updates links, networks and distances. Call it once per tick.
-    /// Returns true when the networks must be filled again: a link or a node appeared, disappeared or was picked up.
+    /// Returns true when the networks must be filled again: a link or a node appeared, disappeared or was picked up, or a generator was turned on or off.
     /// </summary>
     public bool Step()
     {
@@ -269,7 +285,7 @@ public sealed class EnergyTopology
         if (_nodesChanged) IndexNeighbours();
 
         BuildGrid();
-        FindNearestOfConsumers(isPreview);
+        FindSuppliers(isPreview);
 
         int found = 0;
         for (int a = 0; a < Count; a++)
@@ -282,9 +298,12 @@ public sealed class EnergyTopology
                 int b = _around[i];
                 bool isAlreadySeen = b < a && (!isPreview || _nodes[b].IsDragged);
                 if (isAlreadySeen) continue;
-                if (_nodes[a].Kind == Kind.Consumer && _nearest[a] != b) continue;
-                if (_nodes[b].Kind == Kind.Consumer && _nearest[b] != a) continue;
-                if (HasRelay(a, b, relays, isPreview)) continue;
+                if (_nodes[a].Kind == Kind.Consumer && _suppliers[a] != b) continue;
+                if (_nodes[b].Kind == Kind.Consumer && _suppliers[b] != a) continue;
+
+                // The only link of a consumer is already chosen: a ball in the way does not take it
+                bool hasConsumer = _nodes[a].Kind == Kind.Consumer || _nodes[b].Kind == Kind.Consumer;
+                if (!hasConsumer && HasRelay(a, b, relays, isPreview)) continue;
 
                 if (found == links.Length) Array.Resize(ref links, found * 2);
                 links[found++] = new Link(a, b);
@@ -339,23 +358,33 @@ public sealed class EnergyTopology
         return false;
     }
 
-    private void FindNearestOfConsumers(bool asIfDropped)
+    /// <summary>
+    /// Finds the only node each consumer links to: the nearest generator that is on, or the nearest node if there is none.
+    /// A ball that passes by does not take the place of a generator.
+    /// </summary>
+    private void FindSuppliers(bool asIfDropped)
     {
         for (int consumer = 0; consumer < Count; consumer++)
         {
             if (_nodes[consumer].Kind != Kind.Consumer) continue;
 
-            _nearest[consumer] = -1;
+            _suppliers[consumer] = -1;
+            bool hasGenerator = false;
             float nearestSqrDistance = float.MaxValue;
             int around = FindAround(consumer);
             for (int i = 0; i < around; i++)
             {
                 int other = _around[i];
-                float sqrDistance = (_nodes[consumer].Position - _nodes[other].Position).sqrMagnitude;
-                if (sqrDistance >= nearestSqrDistance || !CanLink(consumer, other, asIfDropped)) continue;
+                bool isGenerator = _nodes[other].Kind == Kind.Generator && !_nodes[other].IsOff;
+                if (hasGenerator && !isGenerator) continue;
 
+                float sqrDistance = (_nodes[consumer].Position - _nodes[other].Position).sqrMagnitude;
+                bool isBetter = isGenerator && !hasGenerator || sqrDistance < nearestSqrDistance;
+                if (!isBetter || !CanLink(consumer, other, asIfDropped)) continue;
+
+                hasGenerator = isGenerator;
                 nearestSqrDistance = sqrDistance;
-                _nearest[consumer] = other;
+                _suppliers[consumer] = other;
             }
         }
     }
@@ -483,7 +512,7 @@ public sealed class EnergyTopology
     }
 
     /// <summary>
-    /// Walks from all the generators at once. The queue ends up sorted by distance.
+    /// Walks from all the generators that are on at once. The queue ends up sorted by distance.
     /// </summary>
     private void FindDistances()
     {
@@ -491,7 +520,7 @@ public sealed class EnergyTopology
         int written = 0;
         for (int i = 0; i < Count; i++)
         {
-            bool isSource = _nodes[i].Kind == Kind.Generator;
+            bool isSource = _nodes[i].Kind == Kind.Generator && !_nodes[i].IsOff;
             _nodes[i].DistanceToSource = isSource ? 0 : NoSource;
             if (isSource) _queue[written++] = i;
         }
@@ -552,7 +581,7 @@ public sealed class EnergyTopology
         int size = _nodes.Length * 2;
         Array.Resize(ref _nodes, size);
         Array.Resize(ref _linkedPositions, size);
-        Array.Resize(ref _nearest, size);
+        Array.Resize(ref _suppliers, size);
         Array.Resize(ref _cells, size);
         Array.Resize(ref _around, size);
         Array.Resize(ref _relays, size);

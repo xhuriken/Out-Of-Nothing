@@ -11,36 +11,73 @@ using UnityEngine.TestTools;
 public class BallImpactTests : BallPlayModeTests
 {
     [UnityTest]
-    public IEnumerator BrownBall_FallsFast_ThenBouncesFurtherThanTheOthers()
+    public IEnumerator BrownBall_FallsFast_ThenBouncesLowerAndLower_UntilItRests()
     {
         Create("Main/ZONE");
         yield return null;
         GameZone zone = GameZone.Instance;
         BallEntity brown = Spawn("BrownBallSO", new Vector2(-5f, -0.5f));
-        BallEntity red = Spawn("RedBallSO", new Vector2(5f, zone.MinY + 1f));
-        red.Rb.linearVelocity = Vector2.down * 15f;
 
         float start = Time.time;
         while (brown.Rb.position.y > zone.MinY + 1f) yield return new WaitForFixedUpdate();
         Assert.Less(Time.time - start, 0.8f, "from the middle of the zone to the wall");
 
-        // The top of three bounces in a row, about 1.2 second each
-        yield return Play(0.2f);
-        float redTop = 0f;
-        float[] tops = new float[3];
-        for (int i = 0; i < tops.Length; i++)
+        // The top of each bounce, from the wall
+        var tops = new List<float>();
+        float floor = zone.MinY + brown.ColliderRadius;
+        float speed = brown.Rb.linearVelocity.y;
+        for (float end = Time.time + 5f; Time.time < end;)
         {
-            for (float end = Time.time + 1.2f; Time.time < end;)
-            {
-                yield return new WaitForFixedUpdate();
-                tops[i] = Mathf.Max(tops[i], brown.Rb.position.y - zone.MinY);
-                redTop = Mathf.Max(redTop, red.Rb.position.y - zone.MinY);
-            }
+            yield return new WaitForFixedUpdate();
+            if (speed > 0f && brown.Rb.linearVelocity.y <= 0f) tops.Add(brown.Rb.position.y - floor);
+            speed = brown.Rb.linearVelocity.y;
         }
-        Assert.Greater(tops[0], redTop * 1.5f);
-        Assert.AreEqual(tops[0], tops[1], 0.3f);
-        Assert.AreEqual(tops[0], tops[2], 0.3f);
+        Debug.Log($"[BallImpactTests] Bounces of the brown ball: {string.Join(", ", tops.ConvertAll(top => top.ToString("F2")))}");
+        Assert.Greater(tops[0], 2.5f, "the first one is high");
+        Assert.Greater(tops[2], 0.5f, "little by little");
+        for (int i = 1; i < tops.Count; i++) Assert.LessOrEqual(tops[i], tops[i - 1] + 0.01f);
+        Assert.Less(brown.Rb.linearVelocity.magnitude, 0.1f, "it rests");
+        Assert.AreEqual(floor, brown.Rb.position.y, 0.05f);
         Assert.AreEqual(-5f, brown.Rb.position.x, 0.01f, "it falls straight");
+    }
+
+    [UnityTest]
+    public IEnumerator BrownBall_LetGoNextToAWall_HardlyBounces()
+    {
+        Create("Main/ZONE");
+        yield return null;
+        BallEntity brown = Spawn("BrownBallSO", new Vector2(0f, GameZone.Instance.MinY + 1f));
+        float start = brown.Rb.position.y, top = float.MinValue;
+        bool hasHit = false;
+        for (float end = Time.time + 2f; Time.time < end;)
+        {
+            yield return new WaitForFixedUpdate();
+            hasHit |= brown.Rb.linearVelocity.y > 0f;
+            if (hasHit) top = Mathf.Max(top, brown.Rb.position.y);
+        }
+        Assert.IsTrue(hasHit);
+        Assert.Less(top, start, "not as high as the place it falls from");
+    }
+
+    [UnityTest]
+    public IEnumerator BrownBall_ThrownPastTheMiddle_FallsOnTheOtherSide([Values(12f, 22f)] float speed)
+    {
+        Create("Main/ZONE");
+        yield return null;
+        GameZone zone = GameZone.Instance;
+        BallEntity brown = Spawn("BrownBallSO", new Vector2(0f, -3f));
+        yield return new WaitForFixedUpdate();
+        brown.Rb.linearVelocity = Vector2.up * speed;
+
+        float top = float.MinValue;
+        for (float end = Time.time + 1.5f; Time.time < end;)
+        {
+            yield return new WaitForFixedUpdate();
+            top = Mathf.Max(top, brown.Rb.position.y);
+        }
+        bool isPastTheMiddle = speed > 15f;
+        Assert.AreEqual(isPastTheMiddle, top > 0f);
+        Assert.AreEqual(isPastTheMiddle, brown.Rb.position.y > 0f);
     }
 
     [UnityTest]

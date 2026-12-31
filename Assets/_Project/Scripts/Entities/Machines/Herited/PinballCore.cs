@@ -541,7 +541,7 @@ public class PinballCore : MachineEntity, IEnergyConsumer
         if (ball == null || !ball.isActiveAndEnabled || ball.Pinball != this) return false;
 
         player.HeldTime = ball.IsProcessing ? player.HeldTime + Time.deltaTime : 0f;
-        if (ball.IsBeingDragged || ball.IsAttracted || player.HeldTime > MaxHeldTime)
+        if (ball.IsBeingDragged || ball.IsFrozen || ball.IsAttracted || player.HeldTime > MaxHeldTime)
         {
             Leave(player, true);
             return false;

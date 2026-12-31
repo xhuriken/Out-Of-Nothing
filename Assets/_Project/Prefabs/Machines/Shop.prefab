@@ -187,6 +187,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BallShop
   _identity:
     Price: 400
+    PriceGrowth: 1
     BallData: {fileID: 11400000, guid: 76f6322c132b4b84a94d4a6e501880f2, type: 2}
   _priceText: {fileID: 3035851125526821216}
   _priceTextOffset: 0.9
@@ -551,6 +552,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BallShop
   _identity:
     Price: 100
+    PriceGrowth: 2
     BallData: {fileID: 11400000, guid: e518297afdf885341ab9e007c1f8491b, type: 2}
   _priceText: {fileID: 3441802689475795054}
   _priceTextOffset: 0.9
@@ -641,6 +643,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BallShop
   _identity:
     Price: 150
+    PriceGrowth: 1
     BallData: {fileID: 11400000, guid: b87d463b792347048e114244ef356e71, type: 2}
   _priceText: {fileID: 7361345965232354119}
   _priceTextOffset: 0.9
@@ -731,6 +734,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BallShop
   _identity:
     Price: 250
+    PriceGrowth: 1
     BallData: {fileID: 11400000, guid: 0421b8b06b6f4673ac5360ef3bb08532, type: 2}
   _priceText: {fileID: 3403851022846849321}
   _priceTextOffset: 0.9
@@ -1411,6 +1415,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BallShop
   _identity:
     Price: 80
+    PriceGrowth: 1
     BallData: {fileID: 11400000, guid: d7cdc62acaecd73468aaebc623cf8888, type: 2}
   _priceText: {fileID: 3217601296585851382}
   _priceTextOffset: 0.8
@@ -1729,6 +1734,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BallShop
   _identity:
     Price: 200
+    PriceGrowth: 1
     BallData: {fileID: 11400000, guid: c7adedeceed543628b29fbb467e28896, type: 2}
   _priceText: {fileID: 221561346518119305}
   _priceTextOffset: 0.9
@@ -7270,6 +7276,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BallShop
   _identity:
     Price: 50
+    PriceGrowth: 1
     BallData: {fileID: 11400000, guid: 8d01071631ac25e4fa82dc5636359ba7, type: 2}
   _priceText: {fileID: 6417296908505380795}
   _priceTextOffset: 0.8
@@ -7781,6 +7788,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BallShop
   _identity:
     Price: 1
+    PriceGrowth: 1
     BallData: {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
   _priceText: {fileID: 7198191616363056628}
   _priceTextOffset: 0.8

@@ -91,6 +91,35 @@ public class CentrifugeTests : BallPlayModeTests
     }
 
     [UnityTest]
+    public IEnumerator YellowBallThatComes_KeepsItsSpark_WhenAGeneratorIsInReach()
+    {
+        yield return CreateMachine();
+        _machine.CurrentEnergy = 0f;
+        Create("Machines/GeneratorMachine", new Vector2(4.8f, 0f));
+        BallEntity yellow = Spawn("YellowBallSO", new Vector2(-2.6f, 0f));
+        YellowBallBehavior cable = (YellowBallBehavior)yellow.Behavior;
+        yield return Play(4f);
+        Assert.Greater(_machine.CurrentEnergy, 0f, "the generator feeds the machine");
+        Assert.AreEqual(cable.MaxStorage, cable.CurrentEnergy, "the machine leaves the ball alone");
+
+        yellow.Rb.linearVelocity = Vector2.right * 10f;
+        yield return Play(1f);
+        Assert.IsTrue(yellow.IsProcessing, "it goes in");
+        Assert.AreEqual(cable.MaxStorage, cable.CurrentEnergy);
+    }
+
+    [UnityTest]
+    public IEnumerator EmptyYellowBall_GoesInToo()
+    {
+        yield return CreateMachine();
+        BallEntity yellow = Spawn("YellowBallSO", new Vector2(-4f, 0f));
+        ((YellowBallBehavior)yellow.Behavior).CurrentEnergy = 0f;
+        yellow.Rb.linearVelocity = Vector2.right * 10f;
+        yield return Play(1f);
+        Assert.IsTrue(yellow.IsProcessing);
+    }
+
+    [UnityTest]
     public IEnumerator YellowBall_IsNoCableInside_AndIsOneAgainOutside()
     {
         yield return CreateMachine();
