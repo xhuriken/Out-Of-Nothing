@@ -711,7 +711,7 @@ public class BallEntity : MonoBehaviour, IDraggable
         _isProcessing = false;
         _passport.SetLockState(false);
         transform.rotation = Quaternion.identity;
-        PlayDuplicationParticles();
+        PlayDuplicationParticles(direction);
 
         // The two halves overlap at first. Heavier for a moment, they push the other balls away easily.
         IgnoreCollisionFor(other.Collider, _splitDuration);
@@ -730,8 +730,8 @@ public class BallEntity : MonoBehaviour, IDraggable
     {
         float duration = _splitDuration / machineSplit.Speed;
 
-        PlayDuplicationParticles();
-        child.PlayDuplicationParticles();
+        PlayDuplicationParticles(-machineSplit.ChildDirection);
+        child.PlayDuplicationParticles(machineSplit.ChildDirection);
 
         // The child runs its own animation: it leaves the machine even if its parent is taken away before
         child.Lock();
@@ -756,14 +756,15 @@ public class BallEntity : MonoBehaviour, IDraggable
     /// <summary>
     /// Throws the particles of a duplication or of an explosion. They stay when the ball leaves.
     /// </summary>
-    public void PlayDuplicationParticles() => BallParticles.EmitSplit(transform.position, _data.color);
+    /// <param name="side">Where this half of a duplication goes. Zero for an explosion, which throws them all around.</param>
+    public void PlayDuplicationParticles(Vector2 side = default) => BallParticles.EmitSplit(transform.position, ColliderRadius, _data.color, side);
 
     public void PerformDefaultClick()
     {
         ResetShape();
         this.transform.DOScale(Vector3.one * 0.90f, _data.clickCooldown)
                       .From().SetEase(Ease.InOutElastic).SetTarget(this);
-        BallParticles.EmitClick(transform.position, _data.color);
+        BallParticles.EmitClick(transform.position, ColliderRadius, _data.color);
     }
 
     #endregion

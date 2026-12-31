@@ -5,11 +5,15 @@ using UnityEngine.Events;
 using UnityEngine.EventSystems;
 
 /// <summary>
-/// A button of the menus: a ring and a text. The ring grows when the player points at it, and fills when what it opens is open.
+/// A button of the menus: a text with a ring in the settings, or with a real ball in the column. The ball leans to the text when the player points at it,
+/// it is selected when what the button opens is open, and the smoke lights up behind it.
 /// </summary>
 public class MenuButton : MenuControl
 {
+    [Tooltip("Empty when the button has a ball.")]
     [SerializeField] private OutlineGraphic _ring;
+    [Tooltip("Empty when the button has a ring.")]
+    [SerializeField] private RealBall _ball;
     [SerializeField] private TMP_Text _label;
     [Tooltip("How far the text slides under the mouse.")]
     [SerializeField] private float _slide = 14f;
@@ -18,9 +22,16 @@ public class MenuButton : MenuControl
     [SerializeField] private UnityEvent _pressed;
 
     private const float RingScale = 1.22f;
+    private const float BallLean = 5f;
+
+    // Light behind the ball
+    private const float ChosenLight = 0.45f;
+    private const float NewsLight = 0.8f;
 
     private bool _isChosen;
+    private bool _hasNews;
     private float _labelHome;
+    private float _ballHome;
 
     /// <summary>
     /// True when what the button opens is open. It stays lit.
@@ -34,13 +45,24 @@ public class MenuButton : MenuControl
 
             _isChosen = value;
             ShowLit(IsLit);
+            ShowSmoke(IsLit);
         }
     }
 
     /// <summary>
-    /// True when something new waits behind the button.
+    /// True when something new waits behind the button: its light breathes.
     /// </summary>
-    public bool HasNews { get; set; }
+    public bool HasNews
+    {
+        get => _hasNews;
+        set
+        {
+            if (_hasNews == value) return;
+
+            _hasNews = value;
+            ShowSmoke(IsLit);
+        }
+    }
 
     public string Text
     {
@@ -53,10 +75,12 @@ public class MenuButton : MenuControl
         if (!Application.isPlaying) return;
 
         _labelHome = _label.rectTransform.anchoredPosition.x;
+        if (_ball != null) _ballHome = ((RectTransform)_ball.transform).anchoredPosition.x;
     }
 
     protected override void Press(PointerEventData click)
     {
+        if (_ball != null) _ball.Click();
         _pressed.Invoke();
     }
 
@@ -68,8 +92,23 @@ public class MenuButton : MenuControl
 
         Animate(_label.DOColor(isBright ? _litColor : _restColor, duration));
         Animate(_label.rectTransform.DOAnchorPosX(_labelHome + (isBright ? _slide : 0f), duration).SetEase(Ease.OutExpo));
-        Animate(_ring.rectTransform.DOScale(isLit ? RingScale : 1f, duration).SetEase(Ease.OutBack, 3f));
-        Animate(DOTween.To(() => _ring.Fill, value => _ring.Fill = value, _isChosen ? 1f : 0f, duration));
+        if (_ring != null) Animate(_ring.rectTransform.DOScale(isLit ? RingScale : 1f, duration).SetEase(Ease.OutBack, 3f));
+        if (_ball == null) return;
+
+        Animate(((RectTransform)_ball.transform).DOAnchorPosX(_ballHome + (isBright ? BallLean : 0f), duration).SetEase(Ease.OutBack, 3f));
+        _ball.Select(_isChosen, duration);
+    }
+
+    protected override void ShowSmoke(bool isLit)
+    {
+        if (_ball == null)
+        {
+            base.ShowSmoke(isLit);
+            return;
+        }
+
+        float strength = isLit ? 1f : _hasNews ? NewsLight : _isChosen ? ChosenLight : 0f;
+        FadeSmoke(_ball.Accent, strength, _hasNews && !isLit);
     }
 
     private void Animate(Tween tween)

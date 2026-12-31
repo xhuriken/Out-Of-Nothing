@@ -40,6 +40,9 @@ public class MenuController : MonoBehaviour
 
     private void Update()
     {
+        // Something can become new, or be looked at, while the menu is open
+        if (IsOpen) _journalButton.HasNews = WishManager.HasNews;
+
         Keyboard keyboard = Keyboard.current;
         if (keyboard == null) return;
 
