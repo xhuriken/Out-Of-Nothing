@@ -4,6 +4,7 @@ using UnityEngine;
 /// Machine that sends sparks in time with the music. It always has the next one ready, and keeps it as long as nobody wants it.
 /// Its gauge has one bar for each spark of the measure. Each spark that leaves turns one off, and they all come back just before the next measure.
 /// When it has nobody to feed, the gauge stays full.
+/// A click turns it off, and another one turns it on again. Off, it looks like a machine without current.
 /// No ball improves it: a stronger generator is another machine.
 /// </summary>
 public class GeneratorMachine : MachineEntity, IEnergyProducer
@@ -23,7 +24,12 @@ public class GeneratorMachine : MachineEntity, IEnergyProducer
     private long _sentMeasure = -1;
 
     public int SparksPerBeat => _sparksPerBeat;
-    public bool HasSpark => _isRunning;
+    public bool HasSpark => IsOn;
+
+    /// <summary>
+    /// False once the player turned it off: it keeps its links, but gives nothing.
+    /// </summary>
+    public bool IsOn { get; set; } = true;
 
     /// <summary>
     /// One bar for each spark of a measure.
@@ -37,6 +43,8 @@ public class GeneratorMachine : MachineEntity, IEnergyProducer
     {
         get
         {
+            if (!IsOn) return 0f;
+
             long tick = PowerTickManager.Instance.CurrentTickCount;
             bool isRefilled = _sentMeasure != tick / TicksPerMeasure || tick % TicksPerMeasure >= TicksPerMeasure - RefillTicks;
             return isRefilled ? 1f : 1f - (float)_sentSparks / Bars;
@@ -44,9 +52,9 @@ public class GeneratorMachine : MachineEntity, IEnergyProducer
     }
 
     /// <summary>
-    /// It makes its own energy: it always has some, except in the hand of the player.
+    /// It makes its own energy: it always has some, except turned off or in the hand of the player.
     /// </summary>
-    public override bool IsPowered => _isRunning;
+    public override bool IsPowered => _isRunning && IsOn;
 
     public void GiveSpark()
     {

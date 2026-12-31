@@ -264,7 +264,7 @@ public class GameInputManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Scans around the custom cursor to detect clickable entities (slots, balls, or shop).
+    /// Scans around the custom cursor to detect clickable entities (slots, balls, shop, or generators).
     /// </summary>
     private void HandleClick()
     {
@@ -299,6 +299,10 @@ public class GameInputManager : MonoBehaviour
             shop.ToggleShopActiveState();
             return;
         }
+
+        // 5. A generator turns off, or on again
+        GeneratorMachine generator = FindClosestTarget<GeneratorMachine>(cursorPos, _cursorActionRadius, ~0);
+        if (generator != null) generator.IsOn = !generator.IsOn;
     }
 
     #region Helpers

@@ -43,13 +43,16 @@ public class EnergyNetwork
     private readonly List<Taker> _machines = new List<Taker>();
 
     /// <summary>
-    /// True if the network has a generator or a cable with a spark: a machine linked to it can receive energy.
+    /// True if the network has a generator that is on, or a cable with a spark: a machine linked to it can receive energy.
     /// </summary>
     public bool HasProducers
     {
         get
         {
-            if (_generators.Count > 0) return true;
+            foreach (IEnergyProducer generator in _generators)
+            {
+                if (generator.HasSpark) return true;
+            }
             foreach (IEnergyStorage cable in _cables)
             {
                 if (cable.HasSpark) return true;
