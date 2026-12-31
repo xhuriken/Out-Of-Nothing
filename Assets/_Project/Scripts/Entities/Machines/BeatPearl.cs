@@ -125,6 +125,11 @@ public class BeatPearl : MonoBehaviour
     /// </summary>
     public BeatPearl TimerVersion => _timerVersion;
 
+    /// <summary>
+    /// Points of its ball.
+    /// </summary>
+    public int Points => _ball.pointValue;
+
     private BeatModule Module => _fire != null ? BeatModule.Fire : _face != null ? BeatModule.Timer : BeatModule.Pearl;
 
     private bool IsTimer => _face != null;
@@ -303,6 +308,21 @@ public class BeatPearl : MonoBehaviour
     /// <returns>Null if there is no such pearl.</returns>
     public static BallEntity TakeAt(Vector2 cursor, float radius)
     {
+        BeatPearl nearest = FindAt(cursor, radius);
+        if (nearest == null) return null;
+
+        BallEntity ball = BallPoolManager.Instance.SpawnBall(nearest._ball, nearest._body.position);
+        nearest._machine.LetModuleGo(ball);
+        return ball;
+    }
+
+    /// <summary>
+    /// Tells if there is a pearl to take under the cursor.
+    /// </summary>
+    public static bool IsAt(Vector2 cursor, float radius) => FindAt(cursor, radius) != null;
+
+    private static BeatPearl FindAt(Vector2 cursor, float radius)
+    {
         BeatPearl nearest = null;
         foreach (BeatPearl pearl in _pearls)
         {
@@ -314,11 +334,7 @@ public class BeatPearl : MonoBehaviour
             nearest = pearl;
             radius = distance;
         }
-        if (nearest == null) return null;
-
-        BallEntity ball = BallPoolManager.Instance.SpawnBall(nearest._ball, nearest._body.position);
-        nearest._machine.LetModuleGo(ball);
-        return ball;
+        return nearest;
     }
 
     /// <summary>

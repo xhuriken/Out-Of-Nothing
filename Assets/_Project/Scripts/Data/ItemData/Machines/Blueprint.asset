@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a7222241c763c8b4683da70fe5681bc3, type: 3}
+  m_Name: Blueprint
+  m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  itemName: Blueprint
+  description: Select a part of your factory, then click on it to keep the drawing. Click
+    again to take the drawing, and pay with points to build it somewhere else.
+  previewPrefab: {fileID: 3800000000000000001, guid: a04e92c5d71b8f6de80b25a4bfd6c379, type: 3}
+  isUnlocked: 1
+  type: 1

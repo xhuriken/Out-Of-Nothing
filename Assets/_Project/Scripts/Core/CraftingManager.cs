@@ -111,6 +111,14 @@ public class CraftingManager : MonoBehaviour
     }
 
     /// <summary>
+    /// Finds the recipe of a machine from the name of its prefab. Null when it cannot be crafted.
+    /// </summary>
+    public static CraftRecipeSO FindRecipe(string machineName)
+    {
+        return Instance == null ? null : Instance._recipes.Find(recipe => recipe != null && recipe.resultPrefab != null && recipe.resultPrefab.name == machineName);
+    }
+
+    /// <summary>
     /// Gets how far from the center the balls of a right recipe turn. The journal shows them the same way.
     /// </summary>
     public float OrbitRadius => _previewOrbitRadius;
@@ -506,12 +514,18 @@ public class CraftingManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Only one Multi Selector can exist, so its recipe is closed as long as one is in the scene or being crafted.
+    /// The recipe of a unique machine is closed as long as one is in the scene or being crafted.
     /// </summary>
     private bool IsAvailable(CraftRecipeSO recipe)
     {
-        bool isUnique = recipe.resultPrefab != null && recipe.resultPrefab.TryGetComponent(out MultiSelectorMachine _);
-        return !isUnique || (!MultiSelectorMachine.IsAnyActive && !_runningCrafts.Exists(craft => craft.recipe == recipe));
+        if (recipe.resultPrefab == null || !recipe.resultPrefab.TryGetComponent(out MachineEntity machine) || !machine.IsUnique) return true;
+        if (_runningCrafts.Exists(craft => craft.recipe == recipe)) return false;
+
+        foreach (MachineEntity other in FindObjectsByType<MachineEntity>(FindObjectsSortMode.None))
+        {
+            if (other.GetType() == machine.GetType()) return false;
+        }
+        return true;
     }
 
     private void UpdatePreview()

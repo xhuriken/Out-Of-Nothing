@@ -23,6 +23,38 @@
 - **Machine sans courant** : une machine qui n'a qu'une partie de son prix et ne reçoit plus rien depuis deux mesures s'éteint. Avant, elle restait allumée pour toujours.
 - **Vérification** : 4000 usines tirées au sort avec le vrai code du réseau. Là où le courant suffit, le stockage se vidait et se remplissait dans 1243 usines, contre 92 maintenant, presque toujours pour aider une machine qui raterait sa frappe. Nouveaux tests dans `EnergyNetworkTests` et `EnergyManagerTests`.
 
+## [2026-12-31] - Le Blueprint
+**Date** : 2026-12-31
+
+- **Machine unique** (`BlueprintMachine`) : 4 vertes, 4 bleues, 2 oranges. Un clic dessus avec une sélection la scanne et garde le dessin (`Blueprint`), un clic sans sélection met le dessin dans la main (`BlueprintGhost`).
+- **Dans la main** : la molette tourne, le clic gauche construit, le clic droit annule. Rouge s'il manque des points ou de la place.
+- **Prix** : deux fois les points de toutes les boules de la copie. Voir `Documentation/BALANCE.md`, 7.3.
+- **Copié** : machines, sens, verte, timer, couleur des bumpers et boules jaunes, 8 machines au plus. Jamais les boules de feu, le Soleil ni les machines uniques.
+- **Code** : une machine du dessin est décrite comme dans une sauvegarde (`WorldCapture.CaptureMachine`, `WorldRestorer.BuildMachine`). `MachineEntity.IsUnique` remplace le cas spécial du Multi Selector dans `CraftingManager`. `ObjectShape` trouve la forme d'un objet.
+- **Sauvegarde** : `blueprint`.
+- **Corrigé au passage** : `Fusion.shader` ne compilait pas sur Direct3D 11 (lecture d'un vecteur à une place variable), et un Bumper supprimé pendant une poussée laissait sa boule bloquée.
+- **Reste à faire** : aucune envie ne donne encore la recette. Elle marche, mais le journal ne la montre qu'une fois fabriquée.
+- **Vérification** : `BlueprintTests`, à lancer dans le Test Runner. `WishTests.EveryRecipe` échoue tant que la recette n'a pas son envie.
+
+## [2026-12-31] - Refonte du Multi Selector
+**Date** : 2026-12-31
+
+- **Zone** (`SelectionBoxLook`, `SelectionBox.shader`) : contour en pointillés qui tourne, coins épais, et un champ de points traversé par une onde qui part du premier coin. Tout bat avec le tempo.
+- **Objets choisis** (`SelectionHighlight`, `SelectionHalo.shader`) : quatre arcs tournent autour de la vraie forme de l'objet, dans son sens. Un seul dessin par objet, sans travail à chaque image.
+- **Filtre** (`SelectionFilter`) : la touche C passe de tout, aux boules, aux machines. Ce qui ne correspond plus quitte la sélection. Le signe est en bas à droite, seulement s'il y a un Multi Selector.
+- **Aimant** (`SelectionMagnet`) : avec le filtre des boules, les boules choisies se collent en tas, ou autour de la main quand on les déplace.
+- **Recette** : 4 jaunes, 4 bleues et 4 brunes (36 R), sans blanche. Voir `Documentation/BALANCE.md`, 7.3.
+- **Vérification** : `SelectionFilterTests`, à lancer dans le Test Runner.
+
+## [2026-12-31] - Curseur poubelle et boules noires fantômes
+**Date** : 2026-12-31
+
+- **Poubelle** (`Trash`, `GameCursor`, `GameInputManager`) : Contrôle enfoncé, le curseur devient une poubelle. Un clic supprime la boule, la machine ou le module visé, et toute la sélection si l'objet en fait partie. Le couvercle s'ouvre au-dessus de ce qui peut partir. La moitié des points de chaque chose supprimée revient au score, arrondie en dessous : pour une machine, ceux des boules de sa recette et de ses modules. Les boules tenues par une machine sont libérées.
+- **Jamais supprimés** : la First Ball, le Soleil, le Shop et le trou noir. Maj + clic droit reste la sélection du Multi Selector.
+- **Boule noire** : elle traverse les machines au lieu d'en faire le tour. Dedans, elle est transparente, dessinée au-dessus, et ne pousse aucune boule. Dans la main ou lancée, elle redevient solide.
+- **Boules jaunes** : elle mange celles qui ne sont reliées à aucun générateur, même pleines, après 20 s (25 s près d'une machine). Reliée à un générateur, une jaune est à l'abri, même vide.
+- **Vérification** : `TrashTests` et `BlackBallTests`, à lancer dans le Test Runner.
+
 ## [2026-12-30] - La voix de Nothing
 **Date** : 2026-12-30
 

@@ -116,6 +116,11 @@ public class SaveManager : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Finds a type of ball from its id. Null if there is none.
+    /// </summary>
+    public BallDataSO FindBallType(string id) => _ballDataList.Find(ball => ball != null && ball.id == id);
+
     private void RestoreWorld(SaveData data)
     {
         try

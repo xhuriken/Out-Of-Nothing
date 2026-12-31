@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: Multi Selector
   description: Hold shift and drag with the right button to select several things,
-    then move them together.
+    then move them together. C changes what it takes, and the balls alone stick together.
   previewPrefab: {fileID: 746673261679251023, guid: daee87a5d1e479e4c950bf52890cc738, type: 3}
   isUnlocked: 1
   type: 1

@@ -18,6 +18,19 @@ public class CraftRecipeSO : ScriptableObject
     [Title("Results")]
     public GameObject resultPrefab;
 
+    /// <summary>
+    /// Points that all its balls would give in the black hole.
+    /// </summary>
+    public int Points
+    {
+        get
+        {
+            int points = 0;
+            foreach (BallRequirement need in requirements) points += need.count * need.ballData.pointValue;
+            return points;
+        }
+    }
+
     public bool Matches(List<BallEntity> selectedBalls)
     {
         if (selectedBalls.Count == 0) return false;

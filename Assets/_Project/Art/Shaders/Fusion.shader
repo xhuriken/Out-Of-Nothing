@@ -78,14 +78,15 @@ Shader "OutOfNothing/Fusion"
                 return o;
             }
 
+            // A vector cannot be read at a changing place in every loop on Direct3D 11, so each part is weighted by 0 or 1
             float GetGauge (int entry)
             {
-                return entry < 4 ? _GaugesA[min(entry, 3)] : _GaugesB[max(entry - 4, 0)];
+                return dot(_GaugesA, float4(entry == int4(0, 1, 2, 3))) + dot(_GaugesB, float4(entry == int4(4, 5, 6, 7)));
             }
 
             float GetPetal (int entry)
             {
-                return entry < 4 ? _PetalsA[min(entry, 3)] : _PetalsB[max(entry - 4, 0)];
+                return dot(_PetalsA, float4(entry == int4(0, 1, 2, 3))) + dot(_PetalsB, float4(entry == int4(4, 5, 6, 7)));
             }
 
             // Three golden jaws, the same around the heart and around the dock. Distance to them

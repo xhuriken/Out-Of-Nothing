@@ -2,13 +2,13 @@ using DG.Tweening;
 using Shapes;
 using UnityEngine;
 
-public enum CursorMode { Normal, Craft }
+public enum CursorMode { Normal, Craft, Trash }
 
 /// <summary>
 /// Singleton class that continuously follows the game mouse cursor with customizable smoothing.
 /// It is only the drawing of the cursor: GameInputManager.GetCursorWorldPosition tells where the player really points.
 /// Handles DOTween animations for clicking and dragging, manipulating Shapes.Disc components.
-/// Supports swapping between Normal (Discs) and Craft (Hammer) modes.
+/// Supports swapping between Normal (Discs), Craft (Hammer) and Trash modes.
 /// </summary>
 public class GameCursor : MonoBehaviour
 {
@@ -17,6 +17,10 @@ public class GameCursor : MonoBehaviour
     [Header("Visual Roots")]
     [SerializeField] private GameObject _normalRoot;
     [SerializeField] private GameObject _craftRoot;
+    [SerializeField] private GameObject _trashRoot;
+    [SerializeField]
+    [Tooltip("Turns around the left end of the lid.")]
+    private Transform _trashLid;
 
     [Header("Visuals (Shapes)")]
     [SerializeField] private Disc _largeDisc;
@@ -36,6 +40,12 @@ public class GameCursor : MonoBehaviour
 
     [Header("Mode Switch")]
     [SerializeField] private float _modeSwitchDuration = 0.3f;
+    [SerializeField]
+    [Tooltip("Shorter: the trash is there as long as its key is held.")]
+    private float _trashSwitchDuration = 0.1f;
+
+    private const float LidAngle = 38f;
+    private const float LidDuration = 0.18f;
 
     private Vector3 _velocity = Vector3.zero;
 
@@ -45,6 +55,7 @@ public class GameCursor : MonoBehaviour
     private float _smallDiscInitialThickness;
 
     private CursorMode _currentMode = CursorMode.Normal;
+    private bool _isTrashOpen;
     private Sequence _clickSequence;
     private Sequence _dragSequence;
     private Sequence _modeSwitchSequence;
@@ -85,6 +96,7 @@ public class GameCursor : MonoBehaviour
         // Initialize visibility
         if (_normalRoot != null) _normalRoot.transform.localScale = Vector3.one;
         if (_craftRoot != null) _craftRoot.transform.localScale = Vector3.zero;
+        if (_trashRoot != null) _trashRoot.transform.localScale = Vector3.zero;
     }
 
     private void Update()
@@ -134,6 +146,14 @@ public class GameCursor : MonoBehaviour
                 _clickSequence.Join(DOTween.To(() => _largeDisc.Radius, x => _largeDisc.Radius = x, targetRadius, _clickDuration * 0.5f).SetEase(Ease.OutCubic));
                 _clickSequence.Join(DOTween.To(() => _largeDisc.Radius, x => _largeDisc.Radius = x, _largeDiscInitialRadius, _clickDuration).SetEase(Ease.OutElastic));
             }
+        }
+        else if (_currentMode == CursorMode.Trash)
+        {
+            // The lid snaps
+            if (_trashRoot == null) return;
+
+            _trashLid.DOComplete();
+            _trashLid.DOPunchRotation(new Vector3(0f, 0f, LidAngle), 0.3f, 8);
         }
         else
         {
@@ -189,7 +209,7 @@ public class GameCursor : MonoBehaviour
                 _dragSequence.Join(DOTween.To(() => _largeDisc.Thickness, x => _largeDisc.Thickness = x, _largeDiscInitialThickness * _dragThicknessMultiplier, _dragDuration).SetEase(Ease.OutBack));
             }
         }
-        else if (_craftRoot != null)
+        else if (_currentMode == CursorMode.Craft && _craftRoot != null)
         {
             // Hammer Drag: Weighty tilt + vibrate
             _dragSequence.Join(_craftRoot.transform.DOLocalRotate(new Vector3(0, 0, 20f), 0.2f).SetEase(Ease.OutQuad));
@@ -234,6 +254,7 @@ public class GameCursor : MonoBehaviour
     public void SetMode(CursorMode mode)
     {
         if (_currentMode == mode) return;
+        float duration = mode == CursorMode.Trash || _currentMode == CursorMode.Trash ? _trashSwitchDuration : _modeSwitchDuration;
         _currentMode = mode;
 
 
@@ -241,16 +262,34 @@ public class GameCursor : MonoBehaviour
         _modeSwitchSequence = DOTween.Sequence();
 
 
-        if (_currentMode == CursorMode.Craft)
+        GameObject shown = GetRoot(mode);
+        foreach (GameObject root in new[] { _normalRoot, _craftRoot, _trashRoot })
         {
-            if (_normalRoot != null) _modeSwitchSequence.Join(_normalRoot.transform.DOScale(0f, _modeSwitchDuration).SetEase(Ease.InBack));
-            if (_craftRoot != null) _modeSwitchSequence.Append(_craftRoot.transform.DOScale(1f, _modeSwitchDuration).SetEase(Ease.OutBack));
+            if (root != null && root != shown) _modeSwitchSequence.Join(root.transform.DOScale(0f, duration).SetEase(Ease.InBack));
         }
-        else
+        if (shown != null) _modeSwitchSequence.Append(shown.transform.DOScale(1f, duration).SetEase(Ease.OutBack));
+    }
+
+    private GameObject GetRoot(CursorMode mode)
+    {
+        switch (mode)
         {
-            if (_craftRoot != null) _modeSwitchSequence.Join(_craftRoot.transform.DOScale(0f, _modeSwitchDuration).SetEase(Ease.InBack));
-            if (_normalRoot != null) _modeSwitchSequence.Append(_normalRoot.transform.DOScale(1f, _modeSwitchDuration).SetEase(Ease.OutBack));
+            case CursorMode.Craft: return _craftRoot;
+            case CursorMode.Trash: return _trashRoot;
+            default: return _normalRoot;
         }
+    }
+
+    /// <summary>
+    /// Opens the lid of the trash over something it can take.
+    /// </summary>
+    public void SetTrashOpen(bool isOpen)
+    {
+        if (_isTrashOpen == isOpen || _trashLid == null) return;
+
+        _isTrashOpen = isOpen;
+        _trashLid.DOKill();
+        _trashLid.DOLocalRotate(new Vector3(0f, 0f, isOpen ? LidAngle : 0f), LidDuration).SetEase(Ease.OutBack);
     }
 
     private void OnDestroy()
