@@ -109,6 +109,42 @@ public class CentrifugeTests : BallPlayModeTests
     }
 
     [UnityTest]
+    public IEnumerator YellowBallThrownByABumper_GoesInWithItsSpark()
+    {
+        yield return CreateMachine();
+        _machine.CurrentEnergy = 0f;
+        BumperMachine bumper = Create("Machines/Bumper", new Vector2(-6f, 0f)).GetComponent<BumperMachine>();
+        bumper.transform.rotation = Quaternion.FromToRotation(bumper.PushDirection, Vector2.right);
+        yield return null;
+
+        BallEntity yellow = Spawn("YellowBallSO", bumper.transform.position);
+        YellowBallBehavior cable = (YellowBallBehavior)yellow.Behavior;
+        yield return Play(2.5f);
+        Assert.IsTrue(yellow.IsProcessing, "it is in the machine");
+        Assert.AreEqual(cable.MaxStorage, cable.CurrentEnergy);
+        Assert.IsNull(cable.CurrentNetwork, "the end of the second does not plug an ingredient");
+    }
+
+    [UnityTest]
+    public IEnumerator YellowBallThrownByABumper_IsACableAgainAfterOneSecond()
+    {
+        yield return CreateMachine();
+        _machine.CurrentEnergy = 0f;
+        BallEntity yellow = Spawn("YellowBallSO", new Vector2(0f, 2.3f));
+        YellowBallBehavior cable = (YellowBallBehavior)yellow.Behavior;
+        cable.OnBumped(yellow, Vector2.up);
+        for (float end = Time.time + 0.9f; Time.time < end;)
+        {
+            yield return null;
+            Assert.IsNull(cable.CurrentNetwork);
+        }
+        Assert.AreEqual(cable.MaxStorage, cable.CurrentEnergy);
+
+        yield return Play(0.5f);
+        Assert.IsNotNull(cable.CurrentNetwork);
+    }
+
+    [UnityTest]
     public IEnumerator EmptyYellowBall_GoesInToo()
     {
         yield return CreateMachine();

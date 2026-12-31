@@ -6,12 +6,14 @@ using UnityEngine;
 /// The yellow ball: a battery and a cable. It keeps one spark that no machine wants, and gives it back to its network.
 /// Yellow, it has its spark. Gray, it is empty. It lights up a little when a spark goes through it. The EnergyManager reads its position, so it keeps its links while it moves.
 /// Clicks never duplicate it: each one overloads it a little more and throws it further, until it explodes. Left alone, it calms down.
-/// The piston makes new ones, from red balls.
+/// The piston makes new ones, from red balls. Thrown by a bumper, it is no cable for a moment: it reaches a machine with its spark.
 /// </summary>
 [Serializable]
 public class YellowBallBehavior : BallBehavior, IEnergyStorage
 {
     [SerializeField] private float _maxStorage = 4f;
+    [Tooltip("Time without any link after a bumper throws the ball.")]
+    [SerializeField] private float _unpluggedDuration = 1f;
 
     [Header("Visual Settings")]
     [SerializeField] private Color _colorEmpty = Color.gray;
@@ -59,6 +61,9 @@ public class YellowBallBehavior : BallBehavior, IEnergyStorage
 
     private BallEntity _me;
 
+    // End of the time without links that a bumper gives. 0 when there is none
+    private float _plugTime;
+
     // Part of the spark that shows, from 0 to 1
     private float _shownCharge;
 
@@ -99,6 +104,7 @@ public class YellowBallBehavior : BallBehavior, IEnergyStorage
     {
         _me = ball;
         _currentEnergy = _maxStorage;
+        _plugTime = 0f;
         _shownCharge = 1f;
         _glow = 0f;
         _seenPassBeat = Port.PassBeat;
@@ -166,6 +172,26 @@ public class YellowBallBehavior : BallBehavior, IEnergyStorage
     private float GetClickProgress() => (float)_me.CurrentClickCount / _me.Data.clicksRequiredForDuplication;
 
     /// <summary>
+    /// The ball goes somewhere: no machine takes its spark on the way.
+    /// </summary>
+    public override void OnBumped(BallEntity ball, Vector2 direction)
+    {
+        EnergyManager.Instance?.UnregisterNode(this);
+        _plugTime = Time.time + _unpluggedDuration;
+    }
+
+    /// <summary>
+    /// The ball is a cable again some time after the bumper. Not inside a machine or a pinball: there, it waits to be free.
+    /// </summary>
+    private void PlugAgain()
+    {
+        if (_plugTime == 0f || Time.time < _plugTime || _me.IsProcessing || _me.Pinball != null) return;
+
+        _plugTime = 0f;
+        EnergyManager.Instance?.RegisterNode(this);
+    }
+
+    /// <summary>
     /// In a pinball, it is no longer a cable.
     /// </summary>
     public override void OnEnterPinball(BallEntity ball)
@@ -212,6 +238,7 @@ public class YellowBallBehavior : BallBehavior, IEnergyStorage
 
     private void Update()
     {
+        PlugAgain();
         CalmDown();
 
         bool hasNewColor = ShowCharge();
