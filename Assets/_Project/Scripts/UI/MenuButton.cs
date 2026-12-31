@@ -37,6 +37,11 @@ public class MenuButton : MenuControl
         }
     }
 
+    /// <summary>
+    /// True when something new waits behind the button.
+    /// </summary>
+    public bool HasNews { get; set; }
+
     public string Text
     {
         set => _label.text = value;

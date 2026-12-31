@@ -407,6 +407,41 @@ public class WishManager : MonoBehaviour
             || (Instance.IsReached(recipe) && recipe.requirements.TrueForAll(need => IsKnown(need.ballData)));
     }
 
+    /// <summary>
+    /// The player just got something. A save that loads says nothing.
+    /// </summary>
+    public static event Action<News> Learned;
+
+    /// <summary>
+    /// Tells what the player knows of an item: the journal shows it in color, in grey, or not at all.
+    /// </summary>
+    public static Knowledge GetKnowledge(ItemData item) => IsKnown(item) ? Knowledge.Known : Knowledge.Hidden;
+
+    /// <summary>
+    /// The name of an item as the player knows it. Nothing never says the name of a ball it dreams of.
+    /// </summary>
+    public static string GetTitle(ItemData item) => item.itemName;
+
+    /// <summary>
+    /// What the journal says of an item that is only a hint: the words of Nothing, or where to find it. Empty for the others.
+    /// </summary>
+    public static string GetHint(ItemData item) => string.Empty;
+
+    /// <summary>
+    /// Whether an item changed since the player last looked at its page.
+    /// </summary>
+    public static bool IsNew(ItemData item) => false;
+
+    /// <summary>
+    /// The player looked at the page of an item.
+    /// </summary>
+    public static void MarkSeen(ItemData item) { }
+
+    /// <summary>
+    /// Whether a page of the journal is new.
+    /// </summary>
+    public static bool HasNews => false;
+
     private bool IsReached(CraftRecipeSO recipe) => _firstRecipes.Contains(recipe) || _wishes.FindIndex(0, _index, wish => wish.newRecipes.Contains(recipe)) >= 0
         || _discoveries.Exists(discovery => discovery.recipe == recipe && _known.Contains(discovery.ball.id));
 

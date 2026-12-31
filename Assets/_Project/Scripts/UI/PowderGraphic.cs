@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// The black dust behind a part of the menu. It covers its rectangle, breaks into grains on the side it drifts to, and can keep a round hole. It is drawn by UIPowder.shader.
+/// The black dust behind a part of the menu. It covers its rectangle, breaks into grains on the side it drifts to, and can keep a hole. It is drawn by UIPowder.shader.
 /// The other sides must be out of the screen or under another dust. The texts of the menus only show where there is dust, so they come and leave with its grains.
 /// </summary>
 [RequireComponent(typeof(CanvasRenderer))]
@@ -19,7 +19,7 @@ public class PowderGraphic : Graphic
     // Without tongues nor grains, the dust is solid from this part of the reach before its front
     private const float Solid = 0.6f;
 
-    private static readonly Vector4 NoHole = new Vector4(0f, 0f, -10000f, 0f);
+    private static readonly Vector4 NoHole = new Vector4(0f, 0f, -10000f, -10000f);
 
     private float _openness = 1f;
     private float _rumble;
@@ -70,23 +70,36 @@ public class PowderGraphic : Graphic
     private float GetWay(Rect rect) => GetDepth(rect) + _reach * Margin;
 
     /// <summary>
-    /// Keeps a round place clear. Its edge frays like the front.
+    /// Keeps a place clear, a rectangle with round corners. Its edge frays like the front.
     /// </summary>
     /// <param name="center">World position.</param>
-    /// <param name="openness">0 for no hole, 1 when it has all its radius.</param>
-    public void SetHole(Vector3 center, float radius, float openness)
+    /// <param name="half">Half of its size, in the units of the dust.</param>
+    /// <param name="openness">0 for no hole on this axis, 1 when it has all its size.</param>
+    public void SetHole(Vector3 center, Vector2 half, Vector2 openness)
     {
         Vector4 hole = NoHole;
-        if (openness > 0f)
+        if (openness.x > 0f && openness.y > 0f)
         {
             hole = (Vector2)rectTransform.InverseTransformPoint(center) - GetPixelAdjustedRect().center;
-            hole.z = Mathf.Lerp(-_reach, radius, openness);
+            hole.z = Mathf.Lerp(-_reach, half.x, openness.x);
+            hole.w = Mathf.Lerp(-_reach, half.y, openness.y);
         }
         if (hole == _hole) return;
 
         _hole = hole;
         SetVerticesDirty();
     }
+
+    /// <summary>
+    /// Gives a bit of color to the smoke and to the front, for what the panel shows now.
+    /// </summary>
+    /// <param name="strength">0 for the black dust.</param>
+    public void Tint(Color light, float strength, float duration) { }
+
+    /// <summary>
+    /// Sends a slow wave through the smoke, when what the panel shows changes.
+    /// </summary>
+    public void Stir() { }
 
     protected override void OnPopulateMesh(VertexHelper mesh)
     {

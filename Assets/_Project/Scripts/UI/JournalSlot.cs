@@ -29,6 +29,16 @@ public class JournalSlot : MenuControl
     public ItemData Item { get; private set; }
 
     /// <summary>
+    /// The most vivid color of the item. Grey as long as the item is only a hint.
+    /// </summary>
+    public Color Accent => _isKnown ? _icon.Accent : Color.gray;
+
+    /// <summary>
+    /// The player comes on the item, or leaves it.
+    /// </summary>
+    public event Action<JournalSlot, bool> Pointed;
+
+    /// <summary>
     /// True when the details show this item.
     /// </summary>
     public bool IsChosen
@@ -97,6 +107,7 @@ public class JournalSlot : MenuControl
 
     protected override void ShowLit(bool isLit)
     {
+        Pointed?.Invoke(this, isLit);
         bool isBright = (isLit || _isChosen) && _isKnown;
         float duration = isBright ? LitDuration : RestDuration;
         DOTween.Kill(this);

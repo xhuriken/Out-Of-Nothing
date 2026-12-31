@@ -235,7 +235,7 @@ public class JournalViewer : MonoBehaviour, IInitializePotentialDragHandler, IPo
         DOTween.Kill(this);
         Clear();
         _openness = 0f;
-        _dust.SetHole(default, 0f, 0f);
+        _dust.SetHole(default, default, default);
     }
 
     /// <summary>
@@ -379,7 +379,7 @@ public class JournalViewer : MonoBehaviour, IInitializePotentialDragHandler, IPo
         if (_isWaiting && _dust.GetCover(transform.TransformPoint(0f, -radius, 0f)) == 1f) Grow();
         _table.transform.localScale = Vector3.one * (radius / _shownRadius * _openness);
         _zone.localScale = _table.transform.localScale;
-        _dust.SetHole(transform.position, radius * Clearing, _openness);
+        _dust.SetHole(transform.position, Vector2.one * (radius * Clearing), Vector2.one * _openness);
         if (_ghost == null) return; // Nothing links an item alone
 
         if (Time.unscaledTime >= _nextJitter)
