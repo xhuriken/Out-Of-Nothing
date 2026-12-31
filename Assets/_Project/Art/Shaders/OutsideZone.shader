@@ -21,8 +21,8 @@ Shader "OutOfNothing/OutsideZone"
         _GrainSize ("Space between two grains, for a zone 20 high", Float) = 0.5
         _WallColor ("Walls", Color) = (0.3433962, 0.3433962, 0.3433962, 1)
         _CornerRadius ("Radius of the corners of the walls", Float) = 0.25
-        // The craft circle of the journal is a small copy of the zone, on a square. It is not in the world, so it knows its size, and the impacts do not reach it
-        [HideInInspector] _CopySize ("Size of the square that holds a copy, 0 for the real zone", Float) = 0
+        // The window of the journal is a small copy of the zone. It is not in the world, so it knows its size, and the impacts do not reach it
+        [HideInInspector] _CopySize ("Size of the rectangle that holds a copy, 0 for the real zone", Vector) = (0, 0, 0, 0)
     }
     SubShader
     {
@@ -64,13 +64,13 @@ Shader "OutOfNothing/OutsideZone"
             float _GrainSize;
             fixed4 _WallColor;
             float _CornerRadius;
-            float _CopySize;
+            float4 _CopySize;
 
             v2f vert (float4 vertex : POSITION)
             {
                 v2f o;
                 o.pos = UnityObjectToClipPos(vertex);
-                o.world = _CopySize > 0 ? vertex.xy * _CopySize : mul(unity_ObjectToWorld, vertex).xy;
+                o.world = _CopySize.x > 0 ? vertex.xy * _CopySize.xy : mul(unity_ObjectToWorld, vertex).xy;
                 return o;
             }
 
@@ -116,18 +116,24 @@ Shader "OutOfNothing/OutsideZone"
             fixed4 frag (v2f i) : SV_Target
             {
                 // Distance to the outer side of the walls, with round corners. It is negative in the zone
-                float2 world = _CopySize > 0 ? i.world : i.world - GetShockOffset(i.world);
+                float2 world = _CopySize.x > 0 ? i.world : i.world - GetShockOffset(i.world);
                 float2 past = abs(world) - _ZoneHalfSize + _CornerRadius;
                 float side = length(max(past, 0)) + min(max(past.x, past.y), 0) - _CornerRadius;
                 float away = max(side, 0);
                 float pixel = fwidth(side);
                 float wall = saturate(0.5 - side / pixel);
                 float alpha = saturate(0.5 + (side + _WallThickness) / pixel);
-                if (_CopySize > 0) alpha *= smoothstep(0.5, 0.4, length(world) / _CopySize); // A copy ends under the dust
+                float zoneHeight = _ZoneHalfSize.y * 2;
+                if (_CopySize.x > 0)
+                {
+                    // A copy ends under the dust. While it opens, its hills keep the size they have around a zone 20 high
+                    alpha *= smoothstep(1, 0.7, away / (_CopySize.y * 0.5 - _ZoneHalfSize.y));
+                    zoneHeight = 20;
+                }
                 clip(alpha - 0.001);
 
                 // A large zone is seen from farther: its hills are larger, but not as much as the zone
-                float zoneScale = sqrt(_ZoneHalfSize.y / 10);
+                float zoneScale = sqrt(zoneHeight / 20);
                 float hill = _Scale * zoneScale;
                 float2 place = world / hill;
                 float ground = Noise(place + _Time.y * 0.02) * 0.7 + Noise(place * 2.3 - _Time.y * 0.015) * 0.3;
@@ -143,7 +149,7 @@ Shader "OutOfNothing/OutsideZone"
                 float contour = 1 - smoothstep(width * 0.5, width * 0.5 + 1, abs(height - level) / slope);
                 contour *= saturate(1.5 - slope * 1.5); // From too far, the lines would touch each other
 
-                float presence = saturate(1 - away / (_ZoneHalfSize.y * 2 * _Reach));
+                float presence = saturate(1 - away / (zoneHeight * _Reach));
                 float shown = step(Dither(floor(i.pos.xy / 2)), presence * 1.1);
 
                 float3 color = lerp(_VoidColor.rgb, _FillColor.rgb * (0.7 + 0.6 * Random((floor(height) - _Rings.y).xx)), presence * presence);

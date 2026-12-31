@@ -1,15 +1,14 @@
 using System.Collections.Generic;
-using System.Linq;
 using DG.Tweening;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.Rendering;
 
 /// <summary>
-/// The only place of the journal that shows an item: a small round copy of the zone, seen through a hole in the dust.
+/// The only place of the journal that shows an item: a window on a small copy of the zone, seen through a hole in the dust.
 /// With a recipe, its balls are already selected and turn around the machine they make. Without one, the item is there alone.
-/// The player can move the balls inside the walls, and nothing more. Released, they go back to their places.
-/// It grows and shrinks by itself: the dust and the texts around it have their own motion. From an item to the next it stays open, and only what is inside changes.
+/// The player can move the balls inside the walls, and nothing more. Released, they go back to their places. A page of the doc plays its scene there instead.
+/// It opens like a machine is born, as a line that strikes then gets its height. From an item to the next it stays open, and only what is inside changes.
 /// </summary>
 public class JournalViewer : MonoBehaviour, IInitializePotentialDragHandler, IPointerDownHandler, IPointerUpHandler, IDragHandler
 {
@@ -28,19 +27,30 @@ public class JournalViewer : MonoBehaviour, IInitializePotentialDragHandler, IPo
 
     [Tooltip("Holds the balls, over the dust. One unit in it is one unit of the game.")]
     [SerializeField] private SortingGroup _table;
-    [Tooltip("Holds the ground, under the dust. Its walls touch the sides of this rectangle.")]
-    [SerializeField] private Transform _zone;
+    [Tooltip("The ground in the walls, which touch the sides of this rectangle.")]
     [SerializeField] private Renderer _ground;
     [Tooltip("The walls and what is around them, drawn like the ones of the real zone.")]
     [SerializeField] private Renderer _outside;
     [SerializeField] private PowderGraphic _dust;
+    [Tooltip("The dust of the grid. It comes over the bottom of the window.")]
+    [SerializeField] private PowderGraphic _lowerDust;
+    [Tooltip("Plays the scenes of the pages, in the table.")]
+    [SerializeField] private DemoPlayer _demo;
     [Tooltip("What the game shows on a selected ball.")]
     [SerializeField] private GameObject _haloPrefab;
     [SerializeField] private LineRenderer _linePrefab;
 
-    private const float OpenDuration = 0.34f;
-    private const float CloseDuration = 0.16f;
-    private const float ZoomDuration = 0.3f;
+    private const float OpenDuration = 0.5f;
+    private const float CloseDuration = 0.18f;
+    private const float ZoomDuration = 0.36f;
+    private const float TintDuration = 0.4f;
+
+    // It strikes as a line, then opens. Both numbers are parts of the whole
+    private const float StrikePart = 0.35f;
+    private const float StrikeHeight = 0.03f;
+
+    // The line does not wait for all the dust: this part of the window, from its middle, is enough. The rest comes while it strikes
+    private const float StrikeCover = 0.4f;
 
     // An item leaves faster than the next one comes
     private const float ComeDuration = 0.28f;
@@ -52,25 +62,29 @@ public class JournalViewer : MonoBehaviour, IInitializePotentialDragHandler, IPo
     private const float HeldScale = 1.25f;
     private const float FollowSpeed = 28f;
 
-    // Size of the circle, from the ring of balls. In the game it is much larger, and the balls would be tiny here
+    // Height of the window, from the ring of balls. In the game the circle is much larger, and the balls would be tiny here
     private const float Room = 1.35f;
 
-    // Part of the circle a large machine takes: everything gets smaller with it, so it fits and keeps its real proportions
+    // Part of the window a large machine takes: everything gets smaller with it, so it fits and keeps its real proportions
     private const float CraftFill = 0.9f;
 
-    // The same for an item alone, and the smallest circle around it: a ball stays small
+    // The same for an item alone, and the smallest window around it: a ball stays small
     private const float AloneFill = 0.6f;
     private const float MinRadius = 1.8f;
 
-    // The walls and their surroundings are the ones of a zone of this size, seen from far
-    private const float ZoneRadius = 10f;
-    private const float WallThickness = 0.25f;
+    // The walls and their surroundings are the ones of a zone seen from far, whatever the zoom is. In the units of the menu
+    private const float ZoneUnit = 20f;
+    private const float WallThickness = 5f;
+    private const float Corner = 30f;
 
-    // The dust starts at this many times the radius, and what is around the walls goes under it
-    private const float Clearing = 1.55f;
-    private const float OutsideSize = 2f * ZoneRadius * 2.2f;
+    // The dust starts at this distance of the walls, and what is around them goes under it
+    private const float Clearing = 44f;
+    private const float Surroundings = 115f;
 
-    // The shader of the ground fades from this part of its radius
+    // How much of the color of the item the walls and the lines around them take
+    private const float WallTint = 0.25f;
+
+    // The shader of the ground fades from this part of its radius: the corners of the window are there
     private const float GroundFade = 0.7f;
 
     // Orders in the table
@@ -82,6 +96,8 @@ public class JournalViewer : MonoBehaviour, IInitializePotentialDragHandler, IPo
     private static readonly int WallThicknessId = Shader.PropertyToID("_WallThickness");
     private static readonly int CornerRadiusId = Shader.PropertyToID("_CornerRadius");
     private static readonly int CopySizeId = Shader.PropertyToID("_CopySize");
+    private static readonly int WallColorId = Shader.PropertyToID("_WallColor");
+    private static readonly int LineColorId = Shader.PropertyToID("_Color");
     private static readonly int GroundSizeId = Shader.PropertyToID("_HaloSize");
     private static readonly int GroundShapeId = Shader.PropertyToID("_HaloShape");
     private static readonly int GroundLightId = Shader.PropertyToID("_HaloLight");
@@ -92,31 +108,46 @@ public class JournalViewer : MonoBehaviour, IInitializePotentialDragHandler, IPo
     private Vector2 _hand;
     private float _angle;
     private float _nextJitter;
-    private float _radius = 1f;
-    private float _shownRadius;
-    private float _openness;
+    private float _radius = 1f; // Half of the height that the window must show, in units of the game
+    private float _shownRadius = 1f;
+    private float _progress; // Of the opening, from 0 to 1
     private bool _isWaiting; // For the dust to be all around
     private float _orbitRadius;
     private float _orbitSpeed;
 
+    private MaterialPropertyBlock _block;
+    private Mesh _groundMesh;
+    private Vector3[] _groundCorners;
+    private readonly Vector2[] _groundPlaces = new Vector2[4];
+    private Color _accent = Color.gray;
+    private (Vector2 size, float zoom, Color accent) _laid;
+
+    private Vector2 Half => ((RectTransform)transform).rect.size * 0.5f;
+
+    // Half of what the walls leave
+    private Vector2 Inside => Half - Vector2.one * WallThickness;
+
     private void Awake()
     {
-        // With corners as large as itself, the zone is round. OutsideZone writes in the same block
-        MaterialPropertyBlock block = new MaterialPropertyBlock();
-        block.SetVector(ZoneHalfSizeId, Vector2.one * ZoneRadius);
-        block.SetFloat(CornerRadiusId, ZoneRadius);
-        block.SetFloat(WallThicknessId, WallThickness);
-        block.SetFloat(CopySizeId, OutsideSize);
-        _outside.SetPropertyBlock(block);
+        _block = new MaterialPropertyBlock();
+        _groundMesh = _ground.GetComponent<MeshFilter>().mesh;
+        _groundCorners = _groundMesh.vertices;
+    }
+
+    private void OnDestroy()
+    {
+        Destroy(_groundMesh);
     }
 
     /// <summary>
-    /// Shows an item. The balls of its recipe fly to their places around it: the ones that are already there only change place.
+    /// Shows an item, in grey if it is only a hint. The balls of its recipe fly to their places around it: the ones that are already there only change place.
     /// </summary>
     /// <param name="recipe">Null when the player cannot craft it.</param>
-    public void Show(ItemData item, CraftRecipeSO recipe)
+    /// <param name="accent">The walls take a bit of it.</param>
+    public void Show(ItemData item, CraftRecipeSO recipe, Color accent)
     {
         Release();
+        _demo.Stop();
         List<Ball> old = new List<Ball>(_balls);
         _balls.Clear();
         if (_ghost != null) Leave(_ghost.transform);
@@ -129,6 +160,7 @@ public class JournalViewer : MonoBehaviour, IInitializePotentialDragHandler, IPo
         {
             _orbitRadius = 0f;
             _radius = Mathf.Max(MinRadius, look.Reach / AloneFill);
+            if (WishManager.GetKnowledge(item) != Knowledge.Known) look.TurnIntoGhost();
             _balls.Add(new Ball { Body = look.transform, Radius = Mathf.Min(look.Reach, _radius * AloneFill) });
         }
         else
@@ -151,17 +183,42 @@ public class JournalViewer : MonoBehaviour, IInitializePotentialDragHandler, IPo
             }
         }
 
-        foreach (Ball ball in old)
-        {
-            Leave(ball.Body);
-            if (ball.Line != null) Destroy(ball.Line.gameObject);
-        }
+        foreach (Ball ball in old) Leave(ball);
         SpreadBalls();
         Open();
+        Zoom();
+
+        // A page that plays its scene must not stop this one
+        DOTween.Kill(_outside);
+        DOTween.To(() => _accent, value => _accent = value, accent, TintDuration).SetEase(Ease.OutQuad).SetUpdate(true).SetTarget(_outside).SetLink(gameObject);
     }
 
     /// <summary>
-    /// Shrinks until there is nothing left.
+    /// Plays the scene of a page, once the item and its balls are gone.
+    /// </summary>
+    public void Play(ItemData item, DocPage page)
+    {
+        Release();
+        bool isEmpty = _balls.Count == 0;
+        foreach (Ball ball in _balls) Leave(ball);
+        _balls.Clear();
+        if (_ghost != null) Leave(_ghost.transform);
+        _ghost = null;
+
+        Open();
+        if (isEmpty) Begin();
+        else Animate(DOVirtual.DelayedCall(LeaveDuration, Begin));
+
+        void Begin()
+        {
+            _demo.Play(item, page, _table.sortingLayerID, ItemOrder);
+            _radius = Mathf.Max(_demo.View.y, _demo.View.x * Inside.y / Inside.x);
+            Zoom();
+        }
+    }
+
+    /// <summary>
+    /// Shuts like it opened, until there is nothing left.
     /// </summary>
     public void Hide()
     {
@@ -170,11 +227,11 @@ public class JournalViewer : MonoBehaviour, IInitializePotentialDragHandler, IPo
         Release();
         _isWaiting = false;
         DOTween.Kill(this);
-        Animate(DOTween.To(() => _openness, value => _openness = value, 0f, CloseDuration).SetEase(Ease.InQuad).OnComplete(() => gameObject.SetActive(false)));
+        Animate(DOTween.To(() => _progress, value => _progress = value, 0f, CloseDuration).SetEase(Ease.InQuad).OnComplete(() => gameObject.SetActive(false)));
     }
 
     /// <summary>
-    /// Opens the circle, or only changes its scale if it is already there.
+    /// Opens the window if it is not. What was moving in it stops where it is.
     /// </summary>
     private void Open()
     {
@@ -183,20 +240,35 @@ public class JournalViewer : MonoBehaviour, IInitializePotentialDragHandler, IPo
         {
             gameObject.SetActive(true);
             _isWaiting = true;
-            _shownRadius = _radius;
-            LayGround();
-            LateUpdate();
-            return;
         }
-
-        if (!_isWaiting) Grow();
-        Animate(DOTween.To(() => _shownRadius, value => _shownRadius = value, _radius, ZoomDuration).SetEase(Ease.OutCubic).OnUpdate(LayGround));
+        else if (!_isWaiting) Grow();
     }
 
     private void Grow()
     {
         _isWaiting = false;
-        if (_openness < 1f) Animate(DOTween.To(() => _openness, value => _openness = value, 1f, OpenDuration).SetEase(Ease.OutExpo));
+        if (_progress < 1f) Animate(DOTween.To(() => _progress, value => _progress = value, 1f, OpenDuration * (1f - _progress)).SetEase(Ease.Linear));
+    }
+
+    /// <summary>
+    /// Glides to the size of what comes. Nobody sees it in a window that is still shut.
+    /// </summary>
+    private void Zoom()
+    {
+        if (_progress > 0f) Animate(DOTween.To(() => _shownRadius, value => _shownRadius = value, _radius, ZoomDuration).SetEase(Ease.InOutCubic));
+        else _shownRadius = _radius;
+    }
+
+    /// <summary>
+    /// How much of its width and of its height the window has.
+    /// </summary>
+    private Vector2 GetOpening()
+    {
+        if (_progress <= 0f) return Vector2.zero;
+
+        return new Vector2(
+            DOVirtual.EasedValue(0f, 1f, Mathf.Clamp01(_progress / StrikePart), Ease.OutCubic),
+            DOVirtual.EasedValue(StrikeHeight, 1f, Mathf.InverseLerp(StrikePart, 1f, _progress), Ease.OutCubic));
     }
 
     public void OnInitializePotentialDrag(PointerEventData click)
@@ -234,23 +306,54 @@ public class JournalViewer : MonoBehaviour, IInitializePotentialDragHandler, IPo
     {
         DOTween.Kill(this);
         Clear();
-        _openness = 0f;
+        _demo.Stop();
+        _progress = 0f;
         _dust.SetHole(default, default, default);
+        _lowerDust.SetHole(default, default, default);
     }
 
     /// <summary>
     /// Gives its size to the zone: a piece of ground at the scale of the balls, with no body to bend it, and the walls around it.
     /// </summary>
-    private void LayGround()
+    /// <param name="half">Half of the size of the window now, in the units of the menu.</param>
+    /// <param name="zoom">Size of one unit of the game.</param>
+    private void LayWindow(Vector2 half, float zoom)
     {
-        float groundRadius = _shownRadius / GroundFade;
-        MaterialPropertyBlock block = new MaterialPropertyBlock();
-        block.SetFloat(GroundSizeId, groundRadius);
-        block.SetVector(GroundShapeId, new Vector4(0.001f, 0f, 0.001f, 0f));
-        block.SetVector(GroundLightId, Vector4.zero);
-        _ground.SetPropertyBlock(block);
-        _ground.transform.localScale = Vector3.one * (2f * groundRadius);
-        _outside.transform.localScale = Vector3.one * (OutsideSize * _shownRadius / ZoneRadius);
+        if (_laid == (half, zoom, _accent)) return;
+
+        _laid = (half, zoom, _accent);
+        _ground.enabled = _outside.enabled = half.x > 0f;
+
+        // The shader draws a round piece. The window is a rectangle in this circle
+        for (int i = 0; i < _groundPlaces.Length; i++) _groundPlaces[i] = Vector2.one * 0.5f + half.normalized * GroundFade * _groundCorners[i];
+        _groundMesh.SetUVs(0, _groundPlaces);
+        _ground.transform.localScale = half * 2f;
+        _block.Clear();
+        _block.SetFloat(GroundSizeId, half.magnitude / (GroundFade * zoom));
+        _block.SetVector(GroundShapeId, new Vector4(0.001f, 0f, 0.001f, 0f));
+        _block.SetVector(GroundLightId, Vector4.zero);
+        _ground.SetPropertyBlock(_block);
+
+        // OutsideZone writes in the same block
+        Vector2 copy = (half + Vector2.one * Surroundings) * 2f;
+        Material material = _outside.sharedMaterial;
+        _outside.transform.localScale = copy;
+        _outside.GetPropertyBlock(_block);
+        _block.SetVector(CopySizeId, copy / ZoneUnit);
+        _block.SetVector(ZoneHalfSizeId, half / ZoneUnit);
+        _block.SetFloat(CornerRadiusId, Mathf.Min(Corner, half.y) / ZoneUnit);
+        _block.SetFloat(WallThicknessId, WallThickness / ZoneUnit);
+        _block.SetColor(WallColorId, Tint(material.GetColor(WallColorId)));
+        _block.SetColor(LineColorId, Tint(material.GetColor(LineColorId)));
+        _outside.SetPropertyBlock(_block);
+    }
+
+    /// <summary>
+    /// Gives a bit of the color of the item, with the light of the first color.
+    /// </summary>
+    private Color Tint(Color color)
+    {
+        return Color.Lerp(color, _accent * color.maxColorComponent, WallTint);
     }
 
     private Ball CreateBall(BallDataSO data)
@@ -265,7 +368,16 @@ public class JournalViewer : MonoBehaviour, IInitializePotentialDragHandler, IPo
 
         LineRenderer line = Instantiate(_linePrefab, _table.transform);
         line.gameObject.SetActive(true);
+
+        // A recipe can wait for a ball that the player never had
+        if (!WishManager.IsKnown(data)) look.TurnIntoGhost();
         return new Ball { Data = data, Body = look.transform, Line = line, Jitter = new Vector3[line.positionCount], Radius = data.radius };
+    }
+
+    private static void Leave(Ball ball)
+    {
+        Leave(ball.Body);
+        if (ball.Line != null) Destroy(ball.Line.gameObject);
     }
 
     private static void Leave(Transform body)
@@ -286,7 +398,7 @@ public class JournalViewer : MonoBehaviour, IInitializePotentialDragHandler, IPo
         _balls.Clear();
         foreach (Transform part in _table.transform)
         {
-            if (part != _linePrefab.transform) Destroy(part.gameObject);
+            if (part != _linePrefab.transform && part != _demo.transform) Destroy(part.gameObject);
         }
     }
 
@@ -330,15 +442,18 @@ public class JournalViewer : MonoBehaviour, IInitializePotentialDragHandler, IPo
 
     private void Update()
     {
-        if (_isWaiting) return; // The balls leave the middle when the circle opens
+        if (_isWaiting) return; // The balls leave the middle when the window opens
 
         if (_held == null) Turn();
         else Follow();
 
-        for (int i = 0; i < _balls.Count; i++)
+        // Nothing goes through the walls
+        Vector2 room = Inside * (_shownRadius / Inside.y);
+        foreach (Ball ball in _balls)
         {
-            _balls[i].Place = Vector2.ClampMagnitude(_balls[i].Place, _shownRadius - WallThickness * _shownRadius / ZoneRadius - _balls[i].Radius);
-            _balls[i].Body.localPosition = _balls[i].Place;
+            Vector2 way = room - Vector2.one * ball.Radius;
+            ball.Place = new Vector2(Mathf.Clamp(ball.Place.x, -way.x, way.x), Mathf.Clamp(ball.Place.y, -way.y, way.y));
+            ball.Body.localPosition = ball.Place;
         }
     }
 
@@ -375,11 +490,17 @@ public class JournalViewer : MonoBehaviour, IInitializePotentialDragHandler, IPo
 
     private void LateUpdate()
     {
-        float radius = ((RectTransform)transform).rect.width * 0.5f;
-        if (_isWaiting && _dust.GetCover(transform.TransformPoint(0f, -radius, 0f)) == 1f) Grow();
-        _table.transform.localScale = Vector3.one * (radius / _shownRadius * _openness);
-        _zone.localScale = _table.transform.localScale;
-        _dust.SetHole(transform.position, Vector2.one * (radius * Clearing), Vector2.one * _openness);
+        if (_isWaiting && _dust.GetCover(transform.TransformPoint(0f, -Half.y * StrikeCover, 0f)) == 1f) Grow();
+
+        Vector2 opening = GetOpening();
+        float zoom = Inside.y / _shownRadius;
+        _table.transform.localScale = Vector3.one * (zoom * opening.y);
+        LayWindow(Half * opening, zoom);
+
+        // The hole goes a bit past the walls, but there is none before the line strikes
+        Vector2 hole = Half * opening + Vector2.one * Clearing;
+        _dust.SetHole(transform.position, hole, Vector2.one * opening.x);
+        _lowerDust.SetHole(transform.position, hole, Vector2.one * opening.x);
         if (_ghost == null) return; // Nothing links an item alone
 
         if (Time.unscaledTime >= _nextJitter)

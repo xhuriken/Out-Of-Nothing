@@ -9,7 +9,7 @@ using UnityEngine.TestTools;
 using UnityEngine.UI;
 
 /// <summary>
-/// Plays with the menu: its keys, the journal, the craft circle and the settings.
+/// Plays with the menu: its keys, the journal, the craft window and the settings.
 /// </summary>
 public class MenuTests : InputPlayModeBench
 {
@@ -40,7 +40,7 @@ public class MenuTests : InputPlayModeBench
     }
 
     [UnityTest]
-    public IEnumerator CraftCircle_KeepsItsBalls()
+    public IEnumerator CraftWindow_KeepsItsBalls()
     {
         MenuController menu = Spawn<MenuController>(CanvasPath);
         menu.GetComponent<Canvas>().worldCamera = Camera.main;
@@ -56,10 +56,10 @@ public class MenuTests : InputPlayModeBench
         Transform table = craft.transform.Find("Table");
         Transform[] balls = table.Cast<Transform>().Where(part => part.TryGetComponent(out EntityLook _) && part.localPosition != Vector3.zero).ToArray(); // The machine is in the middle
         Assert.AreEqual(recipe.requirements.Sum(need => need.count), balls.Length);
-        float radius = ((RectTransform)craft.transform).rect.width * 0.5f;
+        Rect window = ((RectTransform)craft.transform).rect;
         foreach (Transform ball in balls) Assert.That(ball.localPosition.magnitude, Is.EqualTo(crafting.OrbitRadius).Within(0.05f), "the balls turn around the machine");
 
-        Vector2 far = new Vector2(20f, 12f);
+        Vector2 far = new Vector2(20f, 16f); // Past a corner
         PointerEventData click = new PointerEventData(null)
         {
             pointerPressRaycast = new RaycastResult { gameObject = craft.gameObject, module = craft.GetComponentInParent<GraphicRaycaster>() }
@@ -71,7 +71,7 @@ public class MenuTests : InputPlayModeBench
         yield return Wait(1f);
 
         Assert.That(Vector2.Angle(balls[0].localPosition, far), Is.LessThan(15f), "the ball follows the hand");
-        foreach (Transform ball in balls) Assert.That(((Vector2)craft.transform.InverseTransformPoint(ball.position)).magnitude, Is.LessThan(radius), "no ball leaves the circle");
+        foreach (Transform ball in balls) Assert.IsTrue(window.Contains(craft.transform.InverseTransformPoint(ball.position)), "no ball leaves the window");
 
         craft.OnPointerUp(click);
         yield return Wait(2f);
@@ -82,7 +82,7 @@ public class MenuTests : InputPlayModeBench
         float size = table.lossyScale.x;
         journal.Choose(journal.Items.First(item => item.previewPrefab == next.resultPrefab));
         yield return null;
-        Assert.That(table.lossyScale.x, Is.EqualTo(size).Within(size * 0.5f), "the circle does not open again");
+        Assert.That(table.lossyScale.x, Is.EqualTo(size).Within(size * 0.5f), "the window does not open again");
         Assert.IsTrue(balls.Any(ball => ball != null && ball.localScale.x > 0.99f), "a shared ball stays");
 
         // What the player cannot craft shows alone, in the same place
