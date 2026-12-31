@@ -43,6 +43,11 @@ public class EnergyNetwork
     private readonly List<Taker> _machines = new List<Taker>();
 
     /// <summary>
+    /// True if the network makes its own energy.
+    /// </summary>
+    public bool HasGenerators => _generators.Count > 0;
+
+    /// <summary>
     /// True if the network has a generator or a cable with a spark: a machine linked to it can receive energy.
     /// </summary>
     public bool HasProducers

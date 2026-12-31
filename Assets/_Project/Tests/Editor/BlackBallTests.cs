@@ -103,6 +103,7 @@ public class BlackBallTests : BallPlayModeTests
     [UnityTest]
     public IEnumerator It_TakesABallStuckOnAMachine_ButNotACable()
     {
+        Create("Managers/Energy&Tick");
         Create("Machines/GeneratorMachine", new Vector2(6f, 0f));
         BallEntity red = Spawn("RedBallSO", new Vector2(6f, 1.6f));
         BallEntity cable = Spawn("YellowBallSO", new Vector2(6f, -1.8f));
@@ -145,13 +146,22 @@ public class BlackBallTests : BallPlayModeTests
     }
 
     [UnityTest]
-    public IEnumerator It_GoesAroundAMachine()
+    public IEnumerator It_WalksThroughAMachine()
     {
-        Create("Machines/ClickMachine", new Vector2(5f, 0f));
-        Spawn(Black);
+        Vector2 place = new Vector2(5f, 0f);
+        Create("Machines/ClickMachine", place);
+        BallEntity ball = Spawn(Black);
         Spawn("RedBallSO", new Vector2(11f, 0f));
-        yield return Play(8f);
+        float nearest = float.MaxValue;
+        float end = Time.time + 8f;
+        while (Time.time < end)
+        {
+            nearest = Mathf.Min(nearest, Vector2.Distance(ball.Rb.position, place));
+            Assert.IsFalse(ball.IsProcessing, "the machine does not take it");
+            yield return null;
+        }
         Assert.AreEqual(0, CountBalls("RedBall"));
+        Assert.Less(nearest, 0.8f, "straight through it");
     }
 
     [UnityTest]
@@ -280,18 +290,20 @@ public class BlackBallTests : BallPlayModeTests
     }
 
     [UnityTest]
-    public IEnumerator AYellowBall_IsSafe_AsLongAsItHasEnergy([Values(0, 2400)] int points)
+    public IEnumerator AYellowBall_IsSafe_AsLongAsItHasAGenerator()
     {
-        BallEntity ball = Spawn(Black);
-        BallEntity yellow = Spawn("YellowBallSO", new Vector2(4f, 0f));
-        yield return null;
-        ((BlackBallBehavior)ball.Behavior).EatenPoints = points;
-        ((YellowBallBehavior)yellow.Behavior).CurrentEnergy = EnergyNetwork.SparkEnergy;
-        yield return Play(3f);
+        Create("Managers/Energy&Tick");
+        GameObject generator = Create("Machines/GeneratorMachine", new Vector2(9f, 0f));
+        BallEntity yellow = Spawn("YellowBallSO", new Vector2(6f, 0f));
+        BallPlayModeTests.Spawn(Black);
+        yield return Play(28f);
+        Assert.IsTrue(((YellowBallBehavior)yellow.Behavior).IsPowered);
         Assert.AreEqual(1, CountBalls("YellowBall"));
 
-        ((YellowBallBehavior)yellow.Behavior).CurrentEnergy = 0f;
-        yield return Play(6f);
+        Object.Destroy(generator);
+        yield return Play(10f);
+        Assert.AreEqual(1, CountBalls("YellowBall"), "the player has time to bring a generator back");
+        yield return Play(20f);
         Assert.AreEqual(0, CountBalls("YellowBall"));
     }
 
