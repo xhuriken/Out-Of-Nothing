@@ -13,7 +13,20 @@ MonoBehaviour:
   m_Name: PurpleBall
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: Purple Ball
-  description: Each click teleports it to a random place, with the balls around it.
+  description: A ball that is never where you clicked it.
   previewPrefab: {fileID: 8102840107874242056, guid: f251aee5955f45e29ab86a896815252a, type: 3}
   isUnlocked: 1
   type: 0
+  pages:
+  - title: Jump
+    text: Each click makes it vanish, then come back at a random place.
+    demo: 7
+    enter: []
+    leave: []
+  - title: Passengers
+    text: It takes the balls around it on its trip. Only the other purple ones stay.
+    demo: 7
+    enter:
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+    - {fileID: 11400000, guid: 8d01071631ac25e4fa82dc5636359ba7, type: 2}
+    leave: []

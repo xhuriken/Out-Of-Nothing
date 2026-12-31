@@ -13,8 +13,20 @@ MonoBehaviour:
   m_Name: Yellow Ball
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: Yellow Ball
-  description: A cable. It carries the sparks from machine to machine, and keeps
-    one for later. Too many clicks make it explode.
+  description: A cable that keeps a spark.
   previewPrefab: {fileID: 5276091440895640841, guid: 3ac2e378087851d4faabdaaef02c86a7, type: 3}
   isUnlocked: 1
   type: 0
+  pages:
+  - title: Cable
+    text: At rest, it links to what is near, and the sparks run through it. Yellow, it keeps one for later. Gray, it is empty.
+    demo: 14
+    enter: []
+    leave: []
+  - title: Too much
+    text: Each click throws it farther. The fifth one makes it explode and push what is around. Leave it alone for a moment and it calms down.
+    demo: 11
+    enter:
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+    - {fileID: 11400000, guid: 8d01071631ac25e4fa82dc5636359ba7, type: 2}
+    leave: []

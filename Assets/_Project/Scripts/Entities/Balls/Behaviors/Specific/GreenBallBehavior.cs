@@ -118,6 +118,14 @@ public class GreenBallBehavior : BallBehavior
     }
 
     /// <summary>
+    /// The craft moves the ball: it opens a new circle where it gets free.
+    /// </summary>
+    public override void OnFrozen(BallEntity ball)
+    {
+        LeaveCircle();
+    }
+
+    /// <summary>
     /// A bumper throws the ball: it opens a new circle where it stops.
     /// </summary>
     public override void OnBumped(BallEntity ball, Vector2 direction)

@@ -82,6 +82,17 @@ public class Shop : MonoBehaviour, IDraggable
     [Tooltip("Safety margin added to the Black Hole attraction range when expelling the Shop.")]
     private float _blackHoleSafetyMargin = 1.5f;
 
+    // The light of a new ball, on the ground. It breathes as fast as the lights of the menus, see UIPowderLight.shader
+    private const float NewsFade = 0.8f;
+    private const float NewsTint = 0.8f;
+    private const float NewsStrength = 0.8f;
+    private const float BreathSpeed = 2.1f;
+
+    private Color _groundLight;
+    private float _groundStrength;
+    private Color _newsColor;
+    private float _news; // How much the light of the new ball shows
+
     private int _blackHoleContactCount = 0;
     private float _attractionScaleFactor = 1f;
     private float _attractionGlitchOffset = 0f;
@@ -152,6 +163,8 @@ public class Shop : MonoBehaviour, IDraggable
         _circleCollider = GetComponent<CircleCollider2D>();
         _propBlock = new MaterialPropertyBlock();
         _baseGRadius = _gRadius;
+        _groundLight = _ground.Light;
+        _groundStrength = _ground.LightStrength;
         UpdateVisualsAndCollider();
     }
 
@@ -181,6 +194,29 @@ public class Shop : MonoBehaviour, IDraggable
         }
 
         UpdateVisualsAndCollider();
+    }
+
+    private void Update()
+    {
+        if (!Application.isPlaying) return;
+
+        if (_isShopActive) WishManager.MarkShopSeen();
+        ShowNews(WishManager.IsShopNew ? _ballShops.FindLast(slot => slot.IsNew) : null);
+    }
+
+    /// <summary>
+    /// Lights the ground in the color of a new ball, until the player opens the shop.
+    /// </summary>
+    /// <param name="slot">Null when there is nothing new.</param>
+    private void ShowNews(BallShop slot)
+    {
+        if (slot == null && _news == 0f) return;
+
+        if (slot != null) _newsColor = _news == 0f ? slot.identity.BallData.color : Color.Lerp(_newsColor, slot.identity.BallData.color, Time.deltaTime / NewsFade);
+        _news = Mathf.MoveTowards(_news, slot != null ? 1f : 0f, Time.deltaTime / NewsFade);
+        float breath = 0.5f + 0.5f * Mathf.Sin(Time.time * BreathSpeed);
+        _ground.Light = Color.Lerp(_groundLight, _newsColor, NewsTint * _news);
+        _ground.LightStrength = _groundStrength * (1f + NewsStrength * _news * breath);
     }
 
     /// <summary>
@@ -295,7 +331,7 @@ public class Shop : MonoBehaviour, IDraggable
 
         if (selectedBall.identity == null) return;
 
-        double price = selectedBall.identity.Price;
+        double price = selectedBall.Price;
         if (IncrementManager.Instance != null && IncrementManager.Instance.Points >= price)
         {
             IncrementManager.Instance.RemovePoints(price);

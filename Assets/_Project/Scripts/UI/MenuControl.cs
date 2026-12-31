@@ -11,11 +11,15 @@ public abstract class MenuControl : Selectable, IPointerClickHandler, ISubmitHan
     [Header("Menu Control")]
     [Tooltip("What sinks under a click.")]
     [SerializeField] private RectTransform _body;
+    [Tooltip("The light in the smoke under the control. Can be empty.")]
+    [SerializeField] private PowderLight _smoke;
 
     protected const float LitDuration = 0.14f;
     protected const float RestDuration = 0.18f;
     private const float SinkDuration = 0.05f;
     private const float SunkScale = 0.94f;
+    private const float SmokeLight = 0.6f;
+    private const float SmokeDuration = 0.28f;
 
     private bool _isFocused;
     private bool _isSunk;
@@ -34,6 +38,23 @@ public abstract class MenuControl : Selectable, IPointerClickHandler, ISubmitHan
     /// Shows if the player is on the control. It starts from the look of the moment.
     /// </summary>
     protected abstract void ShowLit(bool isLit);
+
+    /// <summary>
+    /// Lights the smoke under the control: as long as the player is on it, for most of them.
+    /// </summary>
+    protected virtual void ShowSmoke(bool isLit)
+    {
+        if (_smoke != null) FadeSmoke(_smoke.color, isLit ? SmokeLight : 0f);
+    }
+
+    /// <summary>
+    /// Fades to another light in the smoke. It goes down faster than it comes.
+    /// </summary>
+    protected void FadeSmoke(Color light, float strength, bool isBreathing = false)
+    {
+        _smoke.IsBreathing = isBreathing;
+        _smoke.Glow(light, strength, strength > _smoke.Strength ? SmokeDuration : RestDuration);
+    }
 
     public void OnPointerClick(PointerEventData click)
     {
@@ -61,6 +82,7 @@ public abstract class MenuControl : Selectable, IPointerClickHandler, ISubmitHan
         {
             IsLit = isLit;
             ShowLit(isLit);
+            ShowSmoke(isLit);
         }
 
         bool isSunk = state == SelectionState.Pressed;

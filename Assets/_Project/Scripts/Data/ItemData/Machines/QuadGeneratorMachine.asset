@@ -13,7 +13,13 @@ MonoBehaviour:
   m_Name: QuadGeneratorMachine
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: Quadruple Generator
-  description: Sends four sparks on every beat, as much as four generators.
+  description: Four generators in one.
   previewPrefab: {fileID: 8525619203351886666, guid: 1f98bf505d7cda4429dc2f022834f12c, type: 3}
   isUnlocked: 1
   type: 1
+  pages:
+  - title: Sparks
+    text: It sends four sparks on each beat. The nearest machine that needs one gets it first.
+    demo: 14
+    enter: []
+    leave: []

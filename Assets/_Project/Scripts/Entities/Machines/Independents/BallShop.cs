@@ -1,10 +1,14 @@
+using System;
 using UnityEngine;
 using TMPro;
 using DG.Tweening;
+using Shapes;
+using Random = UnityEngine.Random;
 
 /// <summary>
 /// Represents an individual purchasable ball slot within the Shop interface.
 /// Handles visual spawn/hide transitions and price indicator animations.
+/// It is an empty ring with runes until Nothing gives its ball. The reward of the wish in progress is there in grey, with its price.
 /// </summary>
 [RequireComponent(typeof(Collider2D))]
 public class BallShop : MonoBehaviour
@@ -14,6 +18,9 @@ public class BallShop : MonoBehaviour
     {
         [Tooltip("The price in points required to purchase this ball.")]
         public double Price;
+
+        [Tooltip("What the price is multiplied by for each white ball in the game, and for each one that already made the zone larger. 1 for a price that does not move.")]
+        [Min(1f)] public float PriceGrowth = 1f;
 
         [Tooltip("The data configuration asset for this ball type.")]
         public BallDataSO BallData;
@@ -43,18 +50,39 @@ public class BallShop : MonoBehaviour
 
     private Vector3 _localSpawnTargetPosition;
     private Shop _shop;
+    private Transform _body; // Holds the look and the ring
     private EntityLook _look; // The real ball, as it is in the game
+    private Disc _emptyRing;
+    private Func<Color, Color> _tint;
     private bool _isInteractive = false;
     private bool _isHiding = false;
     private float _lastFlashTime = -1f;
     private Color _priceColor = Color.white;
-    private bool _wasLocked;
+    private Knowledge _state; // What the slot shows
+    private bool _isHovered;
+    private float _warmth; // 0 for the grey ball of a hint, 1 for its colors
+    private float _light = 1f;
+    private float _flash;
+    private double _shownPrice;
 
     // Over the black disc of the slot
     private const int LookOrder = 2;
 
-    private const float OpenPunch = 0.4f;
-    private const float OpenDuration = 0.5f;
+    private static readonly Color EmptyColor = new Color(0.14f, 0.14f, 0.15f);
+    private static readonly Color RuneColor = new Color(0.28f, 0.28f, 0.3f);
+
+    // The grey of EntityLook.TurnIntoGhost
+    private const float GhostLight = 0.62f;
+    private const float GhostContrast = 1.4f;
+
+    // From one state to the next while the shop is open
+    private const float BirthDuration = 0.5f;
+    private const float WarmDuration = 0.6f;
+
+    // A new ball breathes as fast as the lights of the menus, see UIPowderLight.shader
+    private const float BreathSpeed = 2.1f;
+    private const float BreathLow = 0.7f;
+    private const float LightSpeed = 5f;
 
     // Bright enough to glow
     private static readonly Color FlashColor = new Color(5f, 0f, 0f);
@@ -79,11 +107,21 @@ public class BallShop : MonoBehaviour
     public bool IsHiding => _isHiding;
 
     /// <summary>
-    /// Gets whether this slot is locked. It shows runes, is grey and sells nothing until a wish of Nothing opens it.
+    /// Gets whether this slot is locked. It sells nothing until a wish of Nothing opens it.
     /// </summary>
     public bool IsLocked => !WishManager.IsSold(_identity.BallData);
 
-    private Color RestPriceColor => IsLocked ? Color.gray : _priceColor;
+    /// <summary>
+    /// Gets whether this slot opened and the player did not point at it since. Its ball breathes.
+    /// </summary>
+    public bool IsNew => WishManager.IsNewInShop(_identity.BallData);
+
+    private Color RestPriceColor => _state == Knowledge.Known ? _priceColor : _state == Knowledge.Hinted ? Color.gray : RuneColor;
+
+    /// <summary>
+    /// Gets the price of the ball now, in points.
+    /// </summary>
+    public double Price => _identity.PriceGrowth > 1f ? _identity.Price * System.Math.Pow(_identity.PriceGrowth, WhiteBallBehavior.CountAll()) : _identity.Price;
 
     /// <summary>
     /// Gets the identity configuration for this shop slot.
@@ -105,36 +143,68 @@ public class BallShop : MonoBehaviour
         _isHiding = false;
         
         if (_priceText != null) _priceColor = _priceText.color;
-        ShowPrice();
 
-        _look = EntityLook.Create(_identity.BallData.prefab.gameObject, transform);
+        _body = new GameObject("Body").transform;
+        _body.SetParent(transform, false);
+        _look = EntityLook.Create(_identity.BallData.prefab.gameObject, _body);
         _look.Sort(0, LookOrder);
+        _tint = GetColor;
 
+        // Every ball has this ring: it tells nothing of the one that will come
+        Disc rim = _identity.BallData.prefab.Renderer;
+        _emptyRing = new GameObject("Empty Ring").AddComponent<Disc>();
+        _emptyRing.transform.SetParent(_body, false);
+        _emptyRing.Type = DiscType.Ring;
+        _emptyRing.Radius = rim.Radius;
+        _emptyRing.Thickness = rim.Thickness;
+        _emptyRing.Color = EmptyColor;
+        _emptyRing.SortingOrder = LookOrder;
+
+        ResetBody();
         gameObject.SetActive(false);
     }
 
     /// <summary>
-    /// Shows the price, or runes as long as the slot is locked.
+    /// Shows the ball and its price, or an empty ring with runes as long as nobody spoke of this ball.
     /// </summary>
-    private void ShowPrice()
+    private void Show(Knowledge state)
     {
-        _wasLocked = IsLocked;
-        if (_priceText == null) return;
-
-        _priceText.text = _wasLocked ? "???" : ShortNumber.Format(_identity.Price);
-        _priceText.color = RestPriceColor;
+        _state = state;
+        _shownPrice = Price;
+        _look.gameObject.SetActive(state != Knowledge.Hidden);
+        _emptyRing.gameObject.SetActive(state == Knowledge.Hidden);
+        if (_priceText != null && state != Knowledge.Hidden) _priceText.text = ShortNumber.Format(_shownPrice);
     }
 
     /// <summary>
-    /// Nothing gives the ball while the shop is open: its color and its price come in place of the runes.
+    /// Nothing asks for something, or gives the ball, while the shop is open: the ball is born in the empty ring, or its colors come back.
     /// </summary>
-    private void Open()
+    private void Change(Knowledge state)
     {
-        ShowPrice();
-        string shakeId = "slot_shake_" + GetInstanceID();
-        DOTween.Kill(shakeId);
-        ResetLook();
-        _look.transform.DOPunchScale(Vector3.one * OpenPunch, OpenDuration, 6).SetId(shakeId);
+        bool isBorn = _state == Knowledge.Hidden;
+        Show(state);
+        float warmth = state == Knowledge.Known ? 1f : 0f;
+        string colorId = "slot_color_" + GetInstanceID();
+        DOTween.Kill(colorId);
+        if (isBorn)
+        {
+            _warmth = warmth;
+            Paint();
+            _look.Appear(BirthDuration);
+        }
+        else
+        {
+            DOVirtual.Float(_warmth, warmth, WarmDuration, value =>
+            {
+                _warmth = value;
+                Paint();
+            }).SetEase(Ease.InOutSine).SetId(colorId).SetLink(gameObject);
+        }
+
+        if (_priceText == null) return;
+
+        _priceText.DOKill();
+        _priceText.DOColor(RestPriceColor, WarmDuration).SetLink(gameObject);
     }
 
     /// <summary>
@@ -156,11 +226,9 @@ public class BallShop : MonoBehaviour
         DOTween.Kill(hoverId);
         DOTween.Kill(shakeId);
 
-        // Reset price text color and position to clean defaults
+        // The price always points outwards
         if (_priceText != null)
         {
-            _priceText.DOKill();
-            ShowPrice();
             _priceText.transform.localPosition = direction * _priceTextOffset;
         }
 
@@ -169,7 +237,7 @@ public class BallShop : MonoBehaviour
         transform.localScale = Vector3.zero;
         
         // Ensure child visual scale and colors are reset to defaults
-        ResetLook();
+        ResetBody();
         
         transform.DOLocalMove(localTargetPos, duration).SetEase(Ease.OutBack).SetId(moveId);
         transform.DOScale(Vector3.one, duration).SetEase(Ease.OutBack).SetId(moveId);
@@ -189,24 +257,12 @@ public class BallShop : MonoBehaviour
     /// </summary>
     public void HideWithMoveAndScale(Vector3 localCenter, float duration)
     {
+        // Its light and its colors go on while it leaves: the next opening starts again from the state of the slot
+        SetHovered(false);
         _isInteractive = false;
 
         string moveId = "slot_move_" + GetInstanceID();
-        string hoverId = "slot_hover_" + GetInstanceID();
-        string shakeId = "slot_shake_" + GetInstanceID();
         DOTween.Kill(moveId);
-        DOTween.Kill(hoverId);
-        DOTween.Kill(shakeId);
-
-        // Reset price text color to default
-        if (_priceText != null)
-        {
-            _priceText.DOKill();
-            _priceText.color = RestPriceColor;
-        }
-
-        // Reset hover scale and colors on the child visual
-        ResetLook();
 
         // If not active in hierarchy, clean up state immediately without generating tweens
         if (!gameObject.activeInHierarchy)
@@ -240,8 +296,8 @@ public class BallShop : MonoBehaviour
         DOTween.Kill(shakeId);
 
         // Shake the ball instead of the main transform
-        _look.transform.localPosition = Vector3.zero;
-        _look.transform.DOShakePosition(0.4f, 0.15f, 30).SetId(shakeId);
+        _body.localPosition = Vector3.zero;
+        _body.DOShakePosition(0.4f, 0.15f, 30).SetId(shakeId);
 
         // Shake and color the price text
         if (_priceText != null)
@@ -254,64 +310,79 @@ public class BallShop : MonoBehaviour
         }
 
         // Red HDR glow that fades to the normal colors
-        DOVirtual.Float(1f, 0f, 0.5f, flash => _look.Paint(color => Color.Lerp(GetRestColor(color), FlashColor, flash))).SetEase(Ease.OutQuad).SetId(shakeId);
+        DOVirtual.Float(1f, 0f, 0.5f, flash =>
+        {
+            _flash = flash;
+            Paint();
+        }).SetEase(Ease.OutQuad).SetId(shakeId);
     }
 
     /// <summary>
     /// Scales up/down and brightens/resets the slot visuals based on hover state.
-    /// Tweens are directed at the look to prevent interrupting parent slot movement.
+    /// Tweens are directed at the body to prevent interrupting parent slot movement.
     /// Unity built-in mouse messages are not used: GameInputManager calls this from its custom cursor and action radius.
     /// </summary>
     public void SetHovered(bool hovered)
     {
         if (_isHiding) return; // Do not apply hover changes while retracting/hiding
+        if (hovered && _shop != null && _shop.IsBeingDragged) return;
+
+        _isHovered = hovered;
+        if (hovered) WishManager.MarkSeenInShop(_identity.BallData);
 
         string hoverId = "slot_hover_" + GetInstanceID();
-        Transform targetTransform = _look.transform;
-
-        if (hovered)
-        {
-            if (_shop != null && _shop.IsBeingDragged) return;
-            
-            // Tween scale of the look using unique ID
-            DOTween.Kill(hoverId);
-            targetTransform.DOScale(Vector3.one * _hoverScaleMultiplier, 0.2f).SetEase(Ease.OutQuad).SetId(hoverId);
-
-            _look.Paint(GetHoverColor);
-        }
-        else
-        {
-            // Reset scale of the look using unique ID
-            DOTween.Kill(hoverId);
-            targetTransform.DOScale(Vector3.one, 0.2f).SetEase(Ease.OutQuad).SetId(hoverId);
-
-            _look.Paint(GetRestColor);
-        }
-    }
-
-    private void ResetLook()
-    {
-        _look.transform.localPosition = Vector3.zero;
-        _look.transform.localScale = Vector3.one;
-        _look.Paint(GetRestColor);
+        DOTween.Kill(hoverId);
+        _body.DOScale(hovered ? _hoverScaleMultiplier : 1f, 0.2f).SetEase(Ease.OutQuad).SetId(hoverId);
     }
 
     /// <summary>
-    /// Gives a color of the ball as the slot shows it: a locked ball is grey, with the same shades.
+    /// Shows the state of the slot at rest, at once.
     /// </summary>
-    private Color GetRestColor(Color color)
+    private void ResetBody()
     {
-        if (!IsLocked) return color;
+        DOTween.Kill("slot_color_" + GetInstanceID());
+        _body.localPosition = Vector3.zero;
+        _body.localScale = Vector3.one;
+        _isHovered = false;
+        _flash = 0f;
+        _light = 1f;
+        Show(WishManager.GetSlotKnowledge(_identity.BallData));
+        _warmth = _state == Knowledge.Known ? 1f : 0f;
+        Paint();
+        if (_priceText == null) return;
 
-        float shade = color.maxColorComponent * 0.5f;
-        return new Color(shade, shade, shade, color.a);
+        _priceText.DOKill();
+        _priceText.color = RestPriceColor;
     }
 
-    private Color GetHoverColor(Color color)
+    private void Paint()
     {
-        Color glow = GetRestColor(color) * _hoverGlowMultiplier;
-        glow.a = color.a;
-        return glow;
+        _look.Paint(_tint);
+        _emptyRing.Color = Color.Lerp(EmptyColor, FlashColor, _flash);
+    }
+
+    /// <summary>
+    /// Gives a color of the ball as the slot shows it now: grey or real, with the light of the mouse, and red when it says no.
+    /// </summary>
+    private Color GetColor(Color color)
+    {
+        float grey = GhostLight * Mathf.Clamp01(GhostContrast * color.maxColorComponent);
+        Color shown = Color.Lerp(new Color(grey, grey, grey), color, _warmth) * _light;
+        shown.a = color.a;
+        return Color.Lerp(shown, FlashColor, _flash);
+    }
+
+    /// <summary>
+    /// The ball is brighter under the mouse. A new one breathes until the player points at it.
+    /// </summary>
+    private void UpdateLight()
+    {
+        float breath = 0.5f + 0.5f * Mathf.Sin(Time.time * BreathSpeed);
+        float light = _isHovered ? _hoverGlowMultiplier : IsNew ? Mathf.Lerp(BreathLow, _hoverGlowMultiplier, breath) : 1f;
+        if (_light == light) return;
+
+        _light = Mathf.MoveTowards(_light, light, LightSpeed * Time.deltaTime);
+        Paint();
     }
 
     /// <summary>
@@ -328,18 +399,17 @@ public class BallShop : MonoBehaviour
     }
 
     /// <summary>
-    /// Cycles the locked slot's runic text at a periodic interval.
+    /// Follows the journey while the shop is open, and cycles the runes of an empty slot at a periodic interval.
     /// </summary>
     private void Update()
     {
-        if (_wasLocked && !IsLocked) Open();
-        if (_wasLocked && gameObject.activeInHierarchy && _priceText != null)
-        {
-            if (Time.time >= _nextRuneChangeTime)
-            {
-                ShowRandomRunes();
-                _nextRuneChangeTime = Time.time + RuneChangeInterval;
-            }
-        }
+        Knowledge state = WishManager.GetSlotKnowledge(_identity.BallData);
+        if (state != _state) Change(state);
+        else if (Price != _shownPrice) Show(state); // A white ball can come or leave while the shop is open
+        UpdateLight();
+        if (_state != Knowledge.Hidden || _priceText == null || Time.time < _nextRuneChangeTime) return;
+
+        ShowRandomRunes();
+        _nextRuneChangeTime = Time.time + RuneChangeInterval;
     }
 }

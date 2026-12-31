@@ -28,12 +28,12 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     [SerializeField] protected float _maxStorage = 100f;
 
     [Header("Debug/Live")]
-    [SerializeField] protected bool _isRunning = true;
     [SerializeField] private bool _isBeingDragged;
     [SerializeField] protected float _currentEnergy;
     private Rigidbody2D _rb;
     private bool _isAttracted;
     private float _birthTime;
+    private bool _isOn = true;
     private Animator[] _animators;
     private Collider2D[] _outline;
 
@@ -66,7 +66,33 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     // Holds the ball that is inside the machine. Null for a machine that never takes one
     protected BallCaptureHandler _captureHandler;
 
-    public bool IsRunning => _isRunning;
+    /// <summary>
+    /// The switch of the player: a click on the machine turns it off, or on again. Off, it keeps its links and its energy, but takes nothing, gives nothing and does nothing.
+    /// </summary>
+    public bool IsOn
+    {
+        get => _isOn;
+        set
+        {
+            if (_isOn == value) return;
+
+            _isOn = value;
+            if (!value) ReleaseCapturedBall();
+            UpdateCapture();
+            OnSwitched();
+        }
+    }
+
+    /// <summary>
+    /// False for a machine that has no switch.
+    /// </summary>
+    public virtual bool HasSwitch => true;
+
+    /// <summary>
+    /// The light of its shapes: it goes down without current, and lower when the machine is off.
+    /// </summary>
+    public MachineLight Light { get; private set; }
+
     public bool IsBeingDragged => _isBeingDragged;
 
     /// <summary>
@@ -91,7 +117,7 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
 
             _isAttracted = value;
             if (value) ReleaseCapturedBall();
-            if (_captureHandler != null) _captureHandler.enabled = !value;
+            UpdateCapture();
         }
     }
 
@@ -136,9 +162,14 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     public float BeatsSinceSpark => double.IsNegativeInfinity(Port.ArrivalBeat) ? Mathf.Infinity : (float)(PowerTickManager.Instance.BeatTime - Port.ArrivalBeat);
 
     /// <summary>
+    /// True if the machine is on and has current.
+    /// </summary>
+    public bool IsPowered => _isOn && HasCurrent;
+
+    /// <summary>
     /// True if the machine has energy, or got some not long ago.
     /// </summary>
-    public virtual bool IsPowered => CurrentEnergy > EnergyNetwork.Tolerance || BeatsSinceSpark < PoweredBeats;
+    protected virtual bool HasCurrent => CurrentEnergy > EnergyNetwork.Tolerance || BeatsSinceSpark < PoweredBeats;
 
     /// <summary>
     /// True if the machine has enough energy, but not the balls it needs.
@@ -179,9 +210,9 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     protected virtual bool ActsOnTicks => UsesGrid;
 
     /// <summary>
-    /// False in the hand of the player: the machine does nothing there.
+    /// False when the player turned the machine off, or has it in the hand: it does nothing then.
     /// </summary>
-    protected bool IsWorking => _isRunning && !_isBeingDragged;
+    protected bool IsWorking => _isOn && !_isBeingDragged;
 
     #region IEnergyNode Implementation
     public virtual Vector2 Position => transform.position;
@@ -189,7 +220,7 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     public float PhysicalRadius => _physicalRadius;
     public EnergyNetwork CurrentNetwork { get; set; }
     public SparkPort Port { get; } = new SparkPort();
-    public virtual bool AcceptsSparks => true;
+    public bool AcceptsSparks => _isOn && WantsSparks;
     public float MaxStorage => _maxStorage * StorageFactor;
     public float CurrentEnergy
     {
@@ -197,6 +228,11 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
         set => _currentEnergy = value;
     }
     public virtual Vector3 CapturePosition => transform.position;
+
+    /// <summary>
+    /// False for a machine that works without the grid.
+    /// </summary>
+    protected virtual bool WantsSparks => true;
 
     /// <summary>
     /// Energy the machine must have to work during the next beats. Out of the beat, half of its storage is a safe reserve.
@@ -259,6 +295,8 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     /// </summary>
     protected virtual void OnEnable()
     {
+        // Not before: some machines make their shapes when they wake up
+        if (Light == null) Light = gameObject.AddComponent<MachineLight>();
         if (_animators.Length > 0)
         {
             CameraController.ShowsMotionChanged += RunAnimators;
@@ -305,6 +343,16 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     private void HandleTick()
     {
         if (IsWorking) OnTickExecuted();
+    }
+
+    /// <summary>
+    /// The player just turned the machine on or off.
+    /// </summary>
+    protected virtual void OnSwitched() { }
+
+    private void UpdateCapture()
+    {
+        if (_captureHandler != null) _captureHandler.enabled = _isOn && !_isAttracted;
     }
 
     /// <summary>
@@ -375,7 +423,6 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     #region Drag & Drop Implementation
     public virtual bool OnDragStart()
     {
-        _isRunning = false;
         _isBeingDragged = true;
 
         SetMovable(true);
@@ -394,7 +441,6 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
 
     public virtual void OnDragEnd()
     {
-        _isRunning = true;
         _isBeingDragged = false;
         _rb.linearVelocity = Vector2.zero;
         SetMovable(false);

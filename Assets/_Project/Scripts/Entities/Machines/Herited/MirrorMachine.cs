@@ -76,7 +76,7 @@ public class MirrorMachine : MachineEntity
         distance = maxDistance;
         foreach (MirrorMachine mirror in _all)
         {
-            if (mirror == ignored) continue;
+            if (mirror == ignored || !mirror.IsOn) continue;
 
             Vector2 normal = mirror.Normal;
             float approach = Vector2.Dot(direction, normal);

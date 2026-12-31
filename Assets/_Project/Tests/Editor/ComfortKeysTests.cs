@@ -18,7 +18,7 @@ public class ComfortKeysTests : InputPlayModeBench
         yield return Press(Key.R, Vector2.zero);
         Assert.AreEqual(-15f, Mathf.DeltaAngle(0f, machine.transform.eulerAngles.z), 0.1f);
         Assert.AreEqual(Vector2.zero, (Vector2)machine.transform.position);
-        Assert.IsTrue(machine.IsRunning);
+        Assert.IsTrue(machine.IsOn);
 
         yield return Press(Key.R, new Vector2(8f, 0f));
         Assert.AreEqual(-15f, Mathf.DeltaAngle(0f, machine.transform.eulerAngles.z), 0.1f, "the mouse is elsewhere");

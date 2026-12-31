@@ -23,7 +23,7 @@ public class GeneratorMachine : MachineEntity, IEnergyProducer
     private long _sentMeasure = -1;
 
     public int SparksPerBeat => _sparksPerBeat;
-    public bool HasSpark => _isRunning;
+    public bool HasSpark => IsOn;
 
     /// <summary>
     /// One bar for each spark of a measure.
@@ -37,6 +37,8 @@ public class GeneratorMachine : MachineEntity, IEnergyProducer
     {
         get
         {
+            if (!IsOn) return 0f;
+
             long tick = PowerTickManager.Instance.CurrentTickCount;
             bool isRefilled = _sentMeasure != tick / TicksPerMeasure || tick % TicksPerMeasure >= TicksPerMeasure - RefillTicks;
             return isRefilled ? 1f : 1f - (float)_sentSparks / Bars;
@@ -46,7 +48,7 @@ public class GeneratorMachine : MachineEntity, IEnergyProducer
     /// <summary>
     /// It makes its own energy: it always has some, except in the hand of the player.
     /// </summary>
-    public override bool IsPowered => _isRunning;
+    protected override bool HasCurrent => !IsBeingDragged;
 
     public void GiveSpark()
     {

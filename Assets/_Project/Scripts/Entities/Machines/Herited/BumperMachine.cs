@@ -7,9 +7,10 @@ using UnityEngine;
 /// A machine that push balls on contact.
 /// Requires no energy or storage. It also works in the hand of the player.
 /// Improved with a ball, it takes the color of this ball and pushes nothing else: the others go through it.
+/// With a timer or a pearl, it is only lit on their beat. The rest of the time it is dark, and every ball goes through it.
 /// Its solid collider only stops machines (Exclude Layers on the prefab): balls go through it and meet the "Bumper" trigger.
 /// </summary>
-public class BumperMachine : MachineEntity
+public class BumperMachine : TimedMachine
 {
     public enum BumperPushDirection
     {
@@ -41,6 +42,9 @@ public class BumperMachine : MachineEntity
     private const float EdgeShade = 0.65f;
     private const float ColorDuration = 0.3f;
 
+    // Short: the light must say when the bumper pushes
+    private const float LightDuration = 0.12f;
+
     // The ball that improves the bumper melts in its center
     private const float MeltDuration = 0.25f;
 
@@ -57,7 +61,12 @@ public class BumperMachine : MachineEntity
     private Color _neutralEdge;
     private Color _neutralHeart;
 
-    public override int ModulePoints => _filter == null ? 0 : _filter.pointValue;
+    // The colors of a lit bumper: its shapes can be darker
+    private Color _edgeColor;
+    private Color _heartColor;
+    private float _light = 1f;
+
+    public override int ModulePoints => base.ModulePoints + (_filter == null ? 0 : _filter.pointValue);
 
     /// <summary>
     /// The only ball the bumper pushes. Null: it pushes them all.
@@ -73,6 +82,17 @@ public class BumperMachine : MachineEntity
     }
 
     /// <summary>
+    /// False when the bumper is off, or waits for the beat of its timer or its pearl: it pushes nothing.
+    /// </summary>
+    public bool IsLit => IsOn && IsPlayed(CurrentBeat);
+
+    // It needs none
+    protected override bool HasCurrent => true;
+
+    // A bumper is lit or not: a second beat is a second bumper
+    protected override bool TakesFire => false;
+
+    /// <summary>
     /// Direction the balls leave in.
     /// </summary>
     public Vector2 PushDirection => _pushDirectionMode == BumperPushDirection.BumperFacingUp ? transform.up : -transform.up;
@@ -82,8 +102,26 @@ public class BumperMachine : MachineEntity
         base.Awake();
         _neutralEdge = _edge.Color;
         _neutralHeart = _heart.Color;
-        (_heart.Color, _edge.Color) = GetColors(_filter);
+        (_heartColor, _edgeColor) = GetColors(_filter);
+        (_heart.Color, _edge.Color) = (_heartColor, _edgeColor);
     }
+
+    /// <summary>
+    /// Between two of its beats, the bumper is as dark as a machine without current. A ball that sleeps on it must feel that it lights up.
+    /// </summary>
+    protected override void Update()
+    {
+        base.Update();
+        bool isLit = IsLit;
+        float light = Mathf.MoveTowards(_light, isLit ? 1f : 0f, Time.deltaTime / LightDuration);
+        if (light == _light) return;
+
+        _light = light;
+        Light.Current = Mathf.Lerp(BeatGauge.DarkLight, 1f, light);
+        if (isLit) PhysicsCollider.attachedRigidbody.WakeUp();
+    }
+
+    protected override bool PlaysOn(int beatInMeasure) => PearlBeat + TimerBeat == 0 || base.PlaysOn(beatInMeasure);
 
     protected override void OnDrawGizmos()
     {
@@ -115,7 +153,7 @@ public class BumperMachine : MachineEntity
     /// <param name="isComingBack">True if the ball surely comes back from its last push: it needs no cooldown.</param>
     public void Push(BallEntity ball, bool isComingBack = false)
     {
-        if (ball.IsUnmovable || _filter != null && ball.Data != _filter) return;
+        if (!IsLit || ball.IsUnmovable || _filter != null && ball.Data != _filter) return;
         if (ball.Behavior is BlackBallBehavior black && black.IsRaging) return; // Too heavy: it eats the bumper
 
         // A ball about to split or used by a craft stays on its way. Any other ball is taken over, even from the machine that ejects it.
@@ -177,8 +215,6 @@ public class BumperMachine : MachineEntity
 
     #region Color
 
-    public override bool IsUpgradable => true;
-
     // The first ball is red too, but there is only one
     public override bool CanUpgradeWith(BallEntity ball) => !ball.IsUnmovable && !(ball.Behavior is FirstBallBehavior);
 
@@ -237,14 +273,14 @@ public class BumperMachine : MachineEntity
     private void FadeTo(BallDataSO filter)
     {
         (Color heart, Color edge) = GetColors(filter);
-        Color heartStart = _heart.Color;
-        Color edgeStart = _edge.Color;
+        Color heartStart = _heartColor;
+        Color edgeStart = _edgeColor;
 
         DOTween.Kill(this);
         DOVirtual.Float(0f, 1f, ColorDuration, progress =>
         {
-            _heart.Color = Color.Lerp(heartStart, heart, progress);
-            _edge.Color = Color.Lerp(edgeStart, edge, progress);
+            _heart.Color = _heartColor = Color.Lerp(heartStart, heart, progress);
+            _edge.Color = _edgeColor = Color.Lerp(edgeStart, edge, progress);
         }).SetTarget(this);
     }
 

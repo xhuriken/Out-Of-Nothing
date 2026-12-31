@@ -139,6 +139,11 @@ public class PurpleBallBehavior : BallBehavior
         StopCharging(ball);
     }
 
+    public override void OnFrozen(BallEntity ball)
+    {
+        StopCharging(ball);
+    }
+
     public override void OnEnterPinball(BallEntity ball)
     {
         StopCharging(ball);

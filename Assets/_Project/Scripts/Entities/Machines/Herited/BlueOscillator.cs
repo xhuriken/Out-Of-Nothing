@@ -29,7 +29,7 @@ public class BlueOscillator : GridMachine
 
     public override void OnPartTriggerEnter(string partId, Collider2D collider)
     {
-        if (IsBeingDragged || !_isRunning) return;
+        if (!IsWorking) return;
 
         // Capture only when entering the CENTER trigger
         if (partId == "CENTER" && collider.gameObject.TryGetComponent(out BallEntity ball) && CanTake(ball))

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 [CreateAssetMenu(fileName = "NewItem", menuName = "Journal/Item Data Complete")]
@@ -15,5 +16,9 @@ public class ItemData : ScriptableObject
 
     public enum ItemType { Ball, Machine }
     [Header("Catégorie")]
-    public ItemType type;            
+    public ItemType type;
+
+    [Header("Documentation")]
+    [Tooltip("How it works, one thing at a time. The player scrolls through them.")]
+    public List<DocPage> pages = new List<DocPage>();
 }

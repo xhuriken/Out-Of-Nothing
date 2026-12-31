@@ -7,7 +7,7 @@ using UnityEngine.InputSystem;
 
 /// <summary>
 /// What Nothing wants now, and what the player gets for it: the balls of the shop and the machines of the journal.
-/// The wishes come one after the other, once the shop is there. A wish waits as long as it takes, and never punishes.
+/// The wishes come one after the other, once the shop is there and after a silence. A wish waits as long as it takes, and never punishes.
 /// After the last one, Nothing is sated and the game goes on freely.
 /// Without a story in the scene (MonologueManager), nothing is hidden.
 /// </summary>
@@ -21,6 +21,9 @@ public class WishManager : MonoBehaviour
     [SerializeField]
     [Tooltip("In the order of the game. Set by Tools > Out Of Nothing > Apply The Wish Journey.")]
     private List<WishSO> _wishes = new List<WishSO>();
+    [SerializeField]
+    [Tooltip("It has every ball and every machine of the game. Set by the same tool.")]
+    private JournalManager _journal;
 
     [Header("Known from the start")]
     [SerializeField] private List<BallDataSO> _firstBalls = new List<BallDataSO>();
@@ -42,13 +45,16 @@ public class WishManager : MonoBehaviour
 
     [Header("Timing")]
     [SerializeField]
-    [Tooltip("Seconds between two wishes.")]
-    private float _delay = 6f;
+    [Tooltip("Seconds without a word of Nothing before a new wish. Each line starts them again.")]
+    private float _silence = 30f;
 
     // Seconds without any progress before a reminder. Each one comes twice later than the one before
     private const float FirstReminder = 180f;
     private const float LastReminder = 900f;
     private const float DreamRefusalPause = 60f;
+
+    // A wish that a save cuts comes back sooner than a new one
+    private const float ReturnDelay = 6f;
 
     private const float LineDuration = 3f;
     private const float WordDuration = 1.4f;
@@ -61,14 +67,34 @@ public class WishManager : MonoBehaviour
     private const float ShopWave = 1.2f;
     private const long NoMeasure = -1;
 
+    // What comes into the game without a craft, by the name of its prefab
+    private const string HoleName = "BlackHole";
+    private const string ShopName = "Shop";
+    private const string SunName = "SunMachine";
+
+    private const string SecretTitle = "???";
+    private const string SoldHint = "The shop has it.";
+    private const string MachineHint = "You never had one of its balls.";
+
     // The balls and the machines that the player met, by the name of their prefab. A ball has the same name as its id
     private readonly HashSet<string> _known = new HashSet<string>();
     private bool _knowsEverything;
 
+    // What the player was last told of each item, and the balls that were already sold. Empty until the game is there
+    private readonly Dictionary<ItemData, Knowledge> _told = new Dictionary<ItemData, Knowledge>();
+    private readonly HashSet<string> _openSlots = new HashSet<string>();
+    private bool _canKnowMore = true;
+
+    // What the player did not look at yet, by the same names
+    private readonly HashSet<string> _newPages = new HashSet<string>();
+    private readonly HashSet<string> _newSlots = new HashSet<string>();
+    private bool _isShopSeen;
+
     // How many wishes are done. All that Nothing gave comes from this number
     private int _index;
+    private bool _hasBegun; // Nothing already said the wish that comes after them
     private int _savedProgress;
-    private float _wait;
+    private float _quiet; // Seconds since the last words of Nothing
     private float _sinceSaid;
     private float _reminder;
     private float _nextRefusal;
@@ -109,6 +135,11 @@ public class WishManager : MonoBehaviour
     public bool IsSated => Current == null && _wishes.Count > 0 && _index >= _wishes.Count;
 
     /// <summary>
+    /// Whether a line just explained the wish: the names of its balls can wait a bit. Not when the player asks again.
+    /// </summary>
+    public bool IsExplained { get; private set; }
+
+    /// <summary>
     /// Balls or measures already done.
     /// </summary>
     public int Progress { get; private set; }
@@ -145,6 +176,9 @@ public class WishManager : MonoBehaviour
     // What the hole eats then still counts, but Nothing has other things to say
     private static bool IsBigEventRunning => Quasar.IsRunning || Pulsar.IsRunning;
 
+    // To test the journey: it ends the wish, or the silence before the next one
+    private static bool IsSkipping => Debug.isDebugBuild && Keyboard.current != null && Keyboard.current.shiftKey.isPressed && Keyboard.current.nKey.wasPressedThisFrame;
+
     private void Awake()
     {
         Instance = this;
@@ -173,6 +207,8 @@ public class WishManager : MonoBehaviour
     {
         if (MonologueManager.Instance == null) return;
 
+        LookAround();
+        TellNews();
         if (Current == null)
         {
             if (IsBigEventRunning) return;
@@ -181,14 +217,15 @@ public class WishManager : MonoBehaviour
             _farewell = null;
             if (_index >= _wishes.Count) return;
 
-            _wait -= Time.deltaTime;
-            if (_wait <= 0f && FindAnyObjectByType<Shop>() != null) Begin(_wishes[_index]);
+            _quiet = MonologueManager.Instance.IsSpeaking ? 0f : _quiet + Time.deltaTime;
+            bool isTime = _quiet >= (_hasBegun ? ReturnDelay : _silence) || IsSkipping;
+            if (isTime && FindAnyObjectByType<Shop>() != null) Begin(_wishes[_index]);
             return;
         }
 
         UpdateMeasure();
         if (Current != null && !IsBigEventRunning) UpdatePatience();
-        if (Current != null && Debug.isDebugBuild && Keyboard.current != null && Keyboard.current.shiftKey.isPressed && Keyboard.current.nKey.wasPressedThisFrame) Fulfill();
+        if (Current != null && IsSkipping) Fulfill();
     }
 
     #region Wish
@@ -196,6 +233,8 @@ public class WishManager : MonoBehaviour
     private void Begin(WishSO wish)
     {
         Current = wish;
+        _hasBegun = true;
+        _canKnowMore = true;
         Progress = Mathf.Min(_savedProgress, wish.count - 1);
         _savedProgress = 0;
         _measure = NoMeasure;
@@ -217,7 +256,8 @@ public class WishManager : MonoBehaviour
         _sinceSaid = 0f;
 
         // While it chose not to talk, there are only the words
-        if (HasLine && !NothingVoice.IsSilent) Tell(Paint(sentence), Current);
+        IsExplained = HasLine && !NothingVoice.IsSilent;
+        if (IsExplained) Tell(Paint(sentence), Current);
     }
 
     private bool HasLine => Current.HasWords && !IsOnlyNames(Current, Sentence);
@@ -241,6 +281,7 @@ public class WishManager : MonoBehaviour
         Sentence = Current.ask;
         SaidTime = Time.time;
         _sinceSaid = 0f;
+        IsExplained = false;
         if (HasLine) MonologueManager.Instance.Say(Paint(Sentence), LineDuration, Current);
     }
 
@@ -311,9 +352,11 @@ public class WishManager : MonoBehaviour
         foreach (BallDataSO ball in Current.newBalls) ShowInShop(ball);
 
         _index++;
+        _hasBegun = false;
+        _canKnowMore = true;
         Current = null;
         StepTime = Time.time;
-        _wait = _delay;
+        _quiet = 0f;
     }
 
     /// <summary>
@@ -406,7 +449,11 @@ public class WishManager : MonoBehaviour
         {
             if (Instance._wishes[i].newBalls.Contains(ball)) return true;
         }
-        return Instance._discoveries.Exists(discovery => discovery.ball == ball) && Instance._known.Contains(ball.id);
+        foreach (Discovery discovery in Instance._discoveries)
+        {
+            if (discovery.ball == ball) return Instance._known.Contains(ball.id);
+        }
+        return false;
     }
 
     /// <summary>
@@ -415,25 +462,71 @@ public class WishManager : MonoBehaviour
     public static bool IsKnown(BallDataSO ball) => !HidesThings || Instance._firstBalls.Contains(ball) || Instance._known.Contains(ball.id);
 
     /// <summary>
-    /// Tells if the journal can show an item. A machine shows when Nothing is far enough and the player had all its balls, or once the player crafted it.
+    /// Tells if the journal can show everything about an item.
     /// </summary>
-    public static bool IsKnown(ItemData item)
+    public static bool IsKnown(ItemData item) => GetKnowledge(item) == Knowledge.Known;
+
+    /// <summary>
+    /// Tells what the player knows of an item: the journal shows it in color, in grey, or not at all.
+    /// A ball is a hint once Nothing asked for it or the shop sells it, a machine once its recipe is given: then the player must have the ball, or all its balls.
+    /// </summary>
+    public static Knowledge GetKnowledge(ItemData item)
     {
-        if (!item.isUnlocked || !HidesThings) return item.isUnlocked;
-        if (item.previewPrefab.TryGetComponent(out BallEntity ball)) return IsKnown(ball.Data);
-        if (item.previewPrefab.TryGetComponent(out SunMachine _)) return SunMachine.HasShownTitle;
+        if (!item.isUnlocked) return Knowledge.Hidden;
+        if (!HidesThings) return Knowledge.Known;
+        if (item.previewPrefab.TryGetComponent(out BallEntity ball))
+        {
+            if (IsKnown(ball.Data)) return Knowledge.Known;
+            return Instance.IsAsked(ball.Data) || IsSold(ball.Data) ? Knowledge.Hinted : Knowledge.Hidden;
+        }
+
+        if (Instance._known.Contains(item.previewPrefab.name)) return Knowledge.Known;
 
         CraftRecipeSO recipe = CraftingManager.FindRecipe(item.previewPrefab);
-        return recipe == null || Instance._known.Contains(item.previewPrefab.name)
-            || (Instance.IsReached(recipe) && recipe.requirements.TrueForAll(need => IsKnown(need.ballData)));
+        if (recipe == null || !Instance.IsReached(recipe)) return Knowledge.Hidden;
+        return recipe.requirements.TrueForAll(need => IsKnown(need.ballData)) ? Knowledge.Known : Knowledge.Hinted;
     }
+
+    /// <summary>
+    /// The name of an item as the player knows it. Nothing never says the name of a ball it dreams of.
+    /// </summary>
+    public static string GetTitle(ItemData item)
+    {
+        bool isSecret = HidesThings && item.previewPrefab.TryGetComponent(out BallEntity ball) && !IsKnown(ball.Data) && Instance.FindDream(ball.Data) != null;
+        return isSecret ? SecretTitle : item.itemName;
+    }
+
+    /// <summary>
+    /// What the journal says of an item that is only a hint: the words of Nothing, or where to find it. Empty for the others.
+    /// </summary>
+    public static string GetHint(ItemData item)
+    {
+        if (GetKnowledge(item) != Knowledge.Hinted) return string.Empty;
+        if (!item.previewPrefab.TryGetComponent(out BallEntity ball)) return MachineHint;
+
+        WishSO dream = Instance.FindDream(ball.Data);
+        return dream != null ? dream.again : SoldHint;
+    }
+
+    /// <summary>
+    /// Tells what a slot of the shop shows: its ball in color once it is sold, in grey when it is the reward of the wish in progress, or nothing.
+    /// </summary>
+    public static Knowledge GetSlotKnowledge(BallDataSO ball)
+    {
+        if (IsSold(ball)) return Knowledge.Known;
+        return Instance._hasBegun && Instance._wishes[Instance._index].newBalls.Contains(ball) ? Knowledge.Hinted : Knowledge.Hidden;
+    }
+
+    private WishSO FindDream(BallDataSO ball) => _wishes.Find(wish => wish.kind == WishKind.Dream && wish.balls.Contains(ball));
+
+    private bool IsAsked(BallDataSO ball) => _wishes.FindIndex(0, _hasBegun ? _index + 1 : _index, wish => wish.balls.Contains(ball)) >= 0;
 
     private bool IsReached(CraftRecipeSO recipe) => _firstRecipes.Contains(recipe) || _wishes.FindIndex(0, _index, wish => wish.newRecipes.Contains(recipe)) >= 0
         || _discoveries.Exists(discovery => discovery.recipe == recipe && _known.Contains(discovery.ball.id));
 
     private void OnBallSpawned(BallDataSO ball)
     {
-        if (!_known.Add(ball.id) || !HidesThings) return;
+        if (!Meet(ball.id) || !HidesThings) return;
 
         foreach (Discovery discovery in _discoveries)
         {
@@ -444,7 +537,26 @@ public class WishManager : MonoBehaviour
         }
     }
 
-    private void OnCraftExecuted(CraftRecipeSO recipe) => _known.Add(recipe.resultPrefab.name);
+    private void OnCraftExecuted(CraftRecipeSO recipe) => Meet(recipe.resultPrefab.name);
+
+    /// <returns>True the first time.</returns>
+    private bool Meet(string prefab)
+    {
+        if (!_known.Add(prefab)) return false;
+
+        _canKnowMore = true;
+        return true;
+    }
+
+    /// <summary>
+    /// The black hole, the shop and the Sun come without a word to the journey.
+    /// </summary>
+    private void LookAround()
+    {
+        if (!_known.Contains(HoleName) && FindAnyObjectByType<BlackHole>() != null) Meet(HoleName);
+        if (!_known.Contains(ShopName) && FindAnyObjectByType<Shop>() != null) Meet(ShopName);
+        if (SunMachine.HasShownTitle) Meet(SunName);
+    }
 
     /// <summary>
     /// Writes how far Nothing is and what the player knows in a save.
@@ -452,9 +564,12 @@ public class WishManager : MonoBehaviour
     public void Capture(SaveData data)
     {
         data.wish = _index;
+        data.hasWishBegun = _hasBegun;
         data.wishProgress = Current != null ? Progress : _savedProgress;
         data.knownItems = _known.ToList();
         data.knowsEverything = _knowsEverything;
+        data.newPages = _newPages.ToList();
+        data.newSlots = _newSlots.ToList();
     }
 
     /// <summary>
@@ -466,11 +581,114 @@ public class WishManager : MonoBehaviour
         Current = null;
         _farewell = null;
         _index = Mathf.Clamp(data.wish, 0, _wishes.Count);
+        _hasBegun = data.hasWishBegun && _index < _wishes.Count;
         _savedProgress = data.wishProgress;
-        _wait = _delay;
+        _quiet = 0f;
         _known.Clear();
         _known.UnionWith(data.knownItems);
         _knowsEverything = data.knowsEverything || data.wish < 0;
+
+        // Nothing of it is news
+        _told.Clear();
+        _openSlots.Clear();
+        _canKnowMore = true;
+        _newPages.Clear();
+        _newPages.UnionWith(data.newPages);
+        _newSlots.Clear();
+        _newSlots.UnionWith(data.newSlots);
+        _isShopSeen = false;
+    }
+
+    #endregion
+
+    #region News
+
+    /// <summary>
+    /// The player just got something. A save that loads says nothing.
+    /// A ball that the shop starts to sell is only told once, as a slot of the shop: it is there in color.
+    /// </summary>
+    public static event Action<News> Learned;
+
+    /// <summary>
+    /// Whether an item changed since the player last looked at its page.
+    /// </summary>
+    public static bool IsNew(ItemData item) => HidesThings && Instance._newPages.Contains(item.previewPrefab.name);
+
+    /// <summary>
+    /// The player looked at the page of an item.
+    /// </summary>
+    public static void MarkSeen(ItemData item)
+    {
+        if (Instance == null) return;
+
+        Instance._newPages.Remove(item.previewPrefab.name);
+        Seen?.Invoke(item);
+    }
+
+    /// <summary>
+    /// The player just looked at the page of an item.
+    /// </summary>
+    public static event Action<ItemData> Seen;
+
+    /// <summary>
+    /// Whether a page of the journal is new.
+    /// </summary>
+    public static bool HasNews => HidesThings && Instance._newPages.Count > 0;
+
+    /// <summary>
+    /// Whether the shop got a ball and the player did not point at it since.
+    /// </summary>
+    public static bool IsNewInShop(BallDataSO ball) => HidesThings && Instance._newSlots.Contains(ball.id);
+
+    /// <summary>
+    /// The player pointed at a ball of the shop.
+    /// </summary>
+    public static void MarkSeenInShop(BallDataSO ball)
+    {
+        if (Instance != null) Instance._newSlots.Remove(ball.id);
+    }
+
+    /// <summary>
+    /// Whether the shop got a ball and the player did not open it since.
+    /// </summary>
+    public static bool IsShopNew => HidesThings && !Instance._isShopSeen && Instance._newSlots.Count > 0;
+
+    /// <summary>
+    /// The player sees the inside of the shop.
+    /// </summary>
+    public static void MarkShopSeen()
+    {
+        if (Instance != null) Instance._isShopSeen = true;
+    }
+
+    /// <summary>
+    /// Finds what the player knows more than the last time, and tells it. What is there from the start, or in a save, is not news.
+    /// </summary>
+    private void TellNews()
+    {
+        if (!_canKnowMore) return;
+
+        _canKnowMore = false;
+        bool isStart = _told.Count == 0;
+        var news = new List<News>();
+        foreach (ItemData item in _journal.Items)
+        {
+            Knowledge knowledge = GetKnowledge(item);
+            bool isMore = !isStart && knowledge > _told[item];
+            _told[item] = knowledge;
+            if (isMore) _newPages.Add(item.previewPrefab.name);
+
+            if (item.previewPrefab.TryGetComponent(out BallEntity ball) && IsSold(ball.Data) && _openSlots.Add(ball.Data.id) && !isStart)
+            {
+                _newSlots.Add(ball.Data.id);
+                _isShopSeen = false;
+                news.Add(new News(item, Knowledge.Known, true));
+            }
+            else if (isMore) news.Add(new News(item, knowledge, false));
+        }
+
+        // Once all of it is up to date
+        foreach (News one in news) Learned?.Invoke(one);
     }
 
     #endregion

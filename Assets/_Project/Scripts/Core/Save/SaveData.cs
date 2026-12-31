@@ -84,14 +84,29 @@ public class SaveData
     public int wish = -1;
 
     /// <summary>
+    /// Whether Nothing already said the wish that comes after these ones. A save from before this field mostly holds a wish in progress.
+    /// </summary>
+    public bool hasWishBegun = true;
+
+    /// <summary>
     /// How far the current wish is.
     /// </summary>
     public int wishProgress;
 
     /// <summary>
-    /// The balls that the player had and the machines that the player crafted, by the name of their prefab.
+    /// The balls that the player had and the machines that the player crafted or saw, by the name of their prefab.
     /// </summary>
     public List<string> knownItems = new List<string>();
+
+    /// <summary>
+    /// The pages of the journal that changed since the player last looked at them, by the same names.
+    /// </summary>
+    public List<string> newPages = new List<string>();
+
+    /// <summary>
+    /// The balls that the shop got and that the player did not point at yet, by the same names.
+    /// </summary>
+    public List<string> newSlots = new List<string>();
 
     /// <summary>
     /// Whether this game began before the wishes: its shop and its journal stay open.

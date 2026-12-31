@@ -37,6 +37,8 @@ public class ShieldMachine : MachineEntity
     // Center of the circle of the arc, in local space. The middle of the crescent is the center of the object
     private Vector2 ArcCenter => new Vector2(0f, _shape.x);
 
+    public override bool HasSwitch => false;
+
     protected override void Awake()
     {
         base.Awake();

@@ -87,7 +87,7 @@ public class PinballTarget : MachineEntity
 
     public int Points => _points;
     public PinballTargetEffect Effect => _effect;
-    public bool IsLit => Time.time >= _relightTime;
+    public bool IsLit => IsOn && Time.time >= _relightTime;
 
     public void TurnOff()
     {

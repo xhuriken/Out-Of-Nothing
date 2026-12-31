@@ -13,8 +13,18 @@ MonoBehaviour:
   m_Name: SmallBatteryMachine
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: Small Battery
-  description: Keeps the sparks that no machine needs, and gives them back when there
-    are not enough. It links like a yellow ball.
+  description: A small store of sparks.
   previewPrefab: {fileID: 8371822324308488878, guid: e31e7c747495bd54f9fc0b674bbb0fe9, type: 3}
   isUnlocked: 1
   type: 1
+  pages:
+  - title: Store
+    text: The sparks that no machine needs go in. When the generator gives nothing, they come out again.
+    demo: 14
+    enter: []
+    leave: []
+  - title: Links
+    text: It links by itself to the machines around it, like a yellow ball. Put it between the generator and what must never stop.
+    demo: 14
+    enter: []
+    leave: []

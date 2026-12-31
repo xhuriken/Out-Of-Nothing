@@ -51,7 +51,7 @@ public class Blueprint
 
             drawing.machines.Add(Describe(machine));
             drawing.shapes.Add(ObjectShape.Find(machine.transform, out _));
-            drawing.modulePoints += machine is BeatMachine beat ? beat.GetPoints(BeatModule.Pearl) + beat.GetPoints(BeatModule.Timer) : machine.ModulePoints;
+            drawing.modulePoints += machine.ModulePoints - (machine is TimedMachine timed ? timed.GetPoints(BeatModule.Fire) : 0);
         }
         if (drawing.IsEmpty || drawing.machines.Count > MaxMachines) return new Blueprint();
 

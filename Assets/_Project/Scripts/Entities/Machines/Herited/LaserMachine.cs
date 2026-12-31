@@ -127,7 +127,7 @@ public class LaserMachine : MachineEntity, IEnergyConsumer
     /// </summary>
     public override Vector2 Position => CapturePosition;
 
-    private bool IsFiring => !_isAsleep && _isRunning && !IsBeingDragged && !IsAttracted && StoredBalls > 0 && CurrentEnergy >= _consumptionPerAction - 0.001f;
+    private bool IsFiring => !_isAsleep && IsWorking && !IsAttracted && StoredBalls > 0 && CurrentEnergy >= _consumptionPerAction - 0.001f;
 
     protected override void Awake()
     {
@@ -175,7 +175,7 @@ public class LaserMachine : MachineEntity, IEnergyConsumer
 
     public override void OnPartTriggerEnter(string partId, Collider2D collider)
     {
-        if (IsBeingDragged || IsAttracted || !_isRunning || partId != "CENTER" || StoredBalls >= _maxBalls) return;
+        if (!IsWorking || IsAttracted || partId != "CENTER" || StoredBalls >= _maxBalls) return;
         if (!collider.gameObject.TryGetComponent(out BallEntity ball) || _captureHandler.CapturedBall != null) return;
         if (_data != null ? ball.Data != _data : System.Array.IndexOf(_ballData, ball.Data) < 0) return;
         if (ball.Behavior is OrangeBallBehavior orange && orange.IsJackpot) return;

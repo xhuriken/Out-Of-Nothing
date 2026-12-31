@@ -207,7 +207,7 @@ public class WorldRestorer
         MachineEntity entity = machine.GetComponent<MachineEntity>();
 
         // Before the energy: a fire ball makes the storage larger
-        if (entity is BeatMachine player)
+        if (entity is TimedMachine player)
         {
             player.PearlBeat = data.pearlBeat;
             player.TimerBeat = data.timerBeat;
@@ -229,6 +229,7 @@ public class WorldRestorer
         }
         if (machine.TryGetComponent(out AcceleratorMachine accelerator)) accelerator.MotorUses = data.motorUses;
 
+        entity.IsOn = !data.isOff;
         if (entity is BumperMachine bumper) bumper.Filter = findBall(data.filterBallId);
 
         BallDataSO testBall = findBall(data.testBallId);

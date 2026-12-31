@@ -13,7 +13,28 @@ MonoBehaviour:
   m_Name: raimbow Hole
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: Shop
-  description: Sells balls for score, and throws them out as soon as they are paid.
+  description: Sells balls for score.
   previewPrefab: {fileID: 8066355344277714226, guid: 76b2e03532ed69444944920d72b7ffd3, type: 3}
   isUnlocked: 1
   type: 1
+  pages:
+  - title: Buy
+    text: Click it to open it, then click a ball. The ball is thrown on the side where it was.
+    demo: 10
+    enter:
+    - {fileID: 11400000, guid: e518297afdf885341ab9e007c1f8491b, type: 2}
+    - {fileID: 11400000, guid: d7cdc62acaecd73468aaebc623cf8888, type: 2}
+    - {fileID: 11400000, guid: 8d01071631ac25e4fa82dc5636359ba7, type: 2}
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+    leave:
+    - {fileID: 11400000, guid: 8d01071631ac25e4fa82dc5636359ba7, type: 2}
+  - title: Prices
+    text: A ball hidden behind runes is not for sale yet. The price of the white ball goes up each time.
+    demo: 10
+    enter:
+    - {fileID: 11400000, guid: e518297afdf885341ab9e007c1f8491b, type: 2}
+    - {fileID: 11400000, guid: d7cdc62acaecd73468aaebc623cf8888, type: 2}
+    - {fileID: 11400000, guid: 8d01071631ac25e4fa82dc5636359ba7, type: 2}
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+    leave:
+    - {fileID: 11400000, guid: e518297afdf885341ab9e007c1f8491b, type: 2}

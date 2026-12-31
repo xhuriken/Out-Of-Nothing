@@ -70,16 +70,16 @@ public class MachineUpgradeTests : InputPlayModeBench
     public IEnumerator GreenBall_IsPutOnAPlaceByHand_AndTakenBack()
     {
         yield return PutAndTakeBack(SpawnMachine<BeatMachine>("RedMaterialisorMachine"));
-        foreach (string prefab in new[] { "ClickMachine", "BlueMachine", "PressMachine", "CentrifugeMachine", "PistonMachine" })
+        foreach (string prefab in new[] { "ClickMachine", "BlueMachine", "PressMachine", "CentrifugeMachine", "PistonMachine", "Bumper" })
         {
-            yield return PutAndTakeBack(Spawn<BeatMachine>($"Prefabs/Machines/{prefab}.prefab"));
+            yield return PutAndTakeBack(Spawn<TimedMachine>($"Prefabs/Machines/{prefab}.prefab"));
         }
     }
 
     /// <summary>
     /// Puts a green ball on each place of a turned machine and takes it back, then removes both.
     /// </summary>
-    private IEnumerator PutAndTakeBack(BeatMachine machine)
+    private IEnumerator PutAndTakeBack(TimedMachine machine)
     {
         machine.transform.rotation = Quaternion.Euler(0f, 0f, 30f);
         BeatGauge gauge = machine.GetComponentInChildren<BeatGauge>();
@@ -147,9 +147,9 @@ public class MachineUpgradeTests : InputPlayModeBench
     }
 
     [UnityTest]
-    public IEnumerator Click_ChangesTheTimer()
+    public IEnumerator Click_ChangesTheTimer([Values("RedMaterialisorMachine", "Bumper")] string prefab)
     {
-        BeatMachine machine = SpawnMachine<BeatMachine>("RedMaterialisorMachine");
+        TimedMachine machine = SpawnMachine<TimedMachine>(prefab);
         machine.TimerBeat = 2;
         Vector2 place = machine.GetComponentInChildren<BeatGauge>().GetPlace(2);
         yield return SetMouse(place);
@@ -183,11 +183,30 @@ public class MachineUpgradeTests : InputPlayModeBench
     }
 
     [UnityTest]
+    public IEnumerator BlueBall_IsATimerOnAPlaceOfABumper_AndKeepsItsColor()
+    {
+        BumperMachine bumper = SpawnMachine<BumperMachine>("Bumper");
+        BallDataSO red = Load<BallDataSO>("Scripts/Entities/Balls/SO_Datas/RedBallSO.asset");
+        bumper.Filter = red;
+        Vector2 place = bumper.GetComponentInChildren<BeatGauge>().GetPlace(4);
+        BallEntity blue = SpawnBall("BlueBallSO");
+        yield return DragTo(blue.transform.position, place);
+        yield return SetMouse(place);
+        yield return Wait(0.6f);
+
+        Assert.AreEqual(4, bumper.TimerBeat);
+        Assert.IsFalse(blue.isActiveAndEnabled, "the ball is the timer");
+        Assert.AreEqual(red, bumper.Filter);
+    }
+
+    [UnityTest]
     public IEnumerator Save_KeepsThePearlAndTheColor()
     {
         SpawnMachine<BeatMachine>("ClickMachine").PearlBeat = 3;
         BumperMachine bumper = Spawn<BumperMachine>("Prefabs/Machines/Bumper.prefab", BallPlace);
         bumper.Filter = Load<BallDataSO>("Scripts/Entities/Balls/SO_Datas/BlueBallSO.asset");
+        bumper.TimerBeat = 2;
+        bumper.TimerMeasures = 8;
         yield return null;
 
         SaveData data = JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(WorldCapture.Capture()));
@@ -199,7 +218,10 @@ public class MachineUpgradeTests : InputPlayModeBench
         SaveWorldTests.NewRestorer().Restore(data);
         yield return null;
         Assert.AreEqual(3, Object.FindAnyObjectByType<ClickerMachine>().PearlBeat);
-        Assert.AreEqual("BlueBall", Object.FindAnyObjectByType<BumperMachine>().Filter.id);
+        bumper = Object.FindAnyObjectByType<BumperMachine>();
+        Assert.AreEqual("BlueBall", bumper.Filter.id);
+        Assert.AreEqual(2, bumper.TimerBeat);
+        Assert.AreEqual(8, bumper.TimerMeasures);
     }
 
     /// <summary>

@@ -45,6 +45,24 @@ public class EnergyTopologyTests
     }
 
     [Test]
+    public void AGeneratorThatIsOff_KeepsItsLinks_ButIsNoSource()
+    {
+        Add(Kind.Generator, 0f);
+        Add(Kind.Cable, 3f);
+        Add(Kind.Cable, 6f);
+        Add(Kind.Generator, 9f);
+        _topology.SetOff(0, true);
+
+        _topology.Step();
+        AssertLinks((0, 1), (1, 2), (2, 3));
+        Assert.That(_topology.GetNode(1).DistanceToSource, Is.EqualTo(2));
+
+        _topology.SetOff(0, false);
+        Assert.That(_topology.Step(), Is.True);
+        Assert.That(_topology.GetNode(1).DistanceToSource, Is.EqualTo(1));
+    }
+
+    [Test]
     public void ConsumersDoNotLinkTogether()
     {
         Add(Kind.Consumer, 0f);
@@ -109,7 +127,7 @@ public class EnergyTopologyTests
     {
         Add(Kind.Consumer, 0f);
         Add(Kind.Cable, 2.5f);
-        Add(Kind.Generator, -2f);
+        Add(Kind.Cable, -2f);
         Add(Kind.Consumer, 0.5f);
 
         _topology.Step();
@@ -117,11 +135,34 @@ public class EnergyTopologyTests
     }
 
     [Test]
+    public void ConsumerPrefersAGeneratorInItsReach_ToANearerBall([Values(-1.5f, 1.5f)] float ball)
+    {
+        Add(Kind.Consumer, 0f);
+        Add(Kind.Generator, 4.4f);
+        Add(Kind.Generator, -4.3f);
+        _topology.Step();
+        AssertLinks((0, 2));
+
+        // It comes on one side, then right in the way of the arc
+        Add(Kind.Cable, ball);
+        _topology.Step();
+        Assert.That(Links().Where(link => link.Item1 == 0), Is.EquivalentTo(new[] { (0, 2) }));
+
+        _topology.SetOff(2, true);
+        _topology.Step();
+        Assert.That(Links().Where(link => link.Item1 == 0), Is.EquivalentTo(new[] { (0, 1) }), "the other generator");
+
+        _topology.SetOff(1, true);
+        _topology.Step();
+        Assert.That(Links().Where(link => link.Item1 == 0), Is.EquivalentTo(new[] { (0, 3) }), "no generator is on: the nearest node");
+    }
+
+    [Test]
     public void DraggedMachineIsDetachedAndDraggedCableIsNot()
     {
         Add(Kind.Generator, 0f);
         Add(Kind.Cable, 2f);
-        Add(Kind.Consumer, 4f);
+        Add(Kind.Consumer, 5.5f);
         _topology.Step();
         AssertLinks((0, 1), (1, 2));
 
@@ -129,11 +170,11 @@ public class EnergyTopologyTests
         _topology.Step();
         AssertLinks((0, 1), (1, 2));
 
-        _topology.Move(2, new Vector2(4f, 0f), true);
+        _topology.Move(2, new Vector2(5.5f, 0f), true);
         Assert.That(_topology.Step(), Is.True);
         AssertLinks((0, 1));
 
-        _topology.Move(2, new Vector2(4f, 0f), false);
+        _topology.Move(2, new Vector2(5.5f, 0f), false);
         Assert.That(_topology.Step(), Is.True);
         AssertLinks((0, 1), (1, 2));
     }
@@ -352,13 +393,14 @@ public class EnergyTopologyTests
             return Vector2.Distance(nodes[a].Position, nodes[b].Position) <= reach;
         }
 
-        int[] nearest = Enumerable.Range(0, count).Select(a => Enumerable.Range(0, count).Where(b => CanLink(a, b))
-            .OrderBy(b => (nodes[a].Position - nodes[b].Position).sqrMagnitude).DefaultIfEmpty(-1).First()).ToArray();
+        int[] suppliers = Enumerable.Range(0, count).Select(a => Enumerable.Range(0, count).Where(b => CanLink(a, b))
+            .OrderBy(b => nodes[b].Kind == Kind.Generator ? 0 : 1).ThenBy(b => (nodes[a].Position - nodes[b].Position).sqrMagnitude).DefaultIfEmpty(-1).First()).ToArray();
 
-        // A cable or a generator in the circle around a link takes it, if it links to both ends
+        // A cable or a generator in the circle around a link takes it, if it links to both ends. The only link of a consumer stays
         bool HasNodeBetween(int a, int b)
         {
             float limit = (nodes[a].Position - nodes[b].Position).sqrMagnitude * (previousLinks.Contains((a, b)) ? 0.8f : 1f);
+            if (nodes[a].Kind == Kind.Consumer || nodes[b].Kind == Kind.Consumer) return false;
             return Enumerable.Range(0, count).Any(c => nodes[c].Kind != Kind.Consumer && CanLink(a, c) && CanLink(b, c)
                 && (nodes[a].Position - nodes[c].Position).sqrMagnitude + (nodes[b].Position - nodes[c].Position).sqrMagnitude < limit);
         }
@@ -369,8 +411,8 @@ public class EnergyTopologyTests
             for (int b = a + 1; b < count; b++)
             {
                 if (!CanLink(a, b)) continue;
-                if (nodes[a].Kind == Kind.Consumer && nearest[a] != b) continue;
-                if (nodes[b].Kind == Kind.Consumer && nearest[b] != a) continue;
+                if (nodes[a].Kind == Kind.Consumer && suppliers[a] != b) continue;
+                if (nodes[b].Kind == Kind.Consumer && suppliers[b] != a) continue;
                 inReach.Add((a, b));
             }
         }

@@ -4,7 +4,7 @@ using Febucci.UI;
 using UnityEngine;
 
 /// <summary>
-/// What Nothing wants now, written under its lines each time it says it. The words leave after a moment and come back with the next reminder:
+/// What Nothing wants now, written under its lines each time it says it, a moment after the line that explains it. The words leave after a while and come back with the next reminder:
 /// in between, only the sign under the score stays. While they are there they follow the wish at each frame, so they are never late.
 /// A wish that counts balls is made of their names: the first one is the next ball. Eaten, its word leaves and the others move up.
 /// A missed measure brings a word back. A dream and a feast keep their sentence, and a feast lights its letters one by one.
@@ -28,6 +28,8 @@ public class WishWords : MonoBehaviour
     private const float SentenceSize = 0.86f;
     private const float SentenceLight = 0.75f;
 
+    // The player first has the time to think of the sentence
+    private const float WordsDelay = 5f;
     private const float ShowDuration = 9f;
     private const float FadeDuration = 0.25f;
     private const float FillSpeed = 10f;
@@ -43,6 +45,7 @@ public class WishWords : MonoBehaviour
     private WishSO _wish; // Null when there is nothing on the screen
     private string _sentence;
     private float _saidTime = Mathf.NegativeInfinity;
+    private float _quiet; // Seconds since Nothing said its sentence
     private float _left; // Seconds before the words leave
     private int _first; // The step of the wish of the first word
     private float _nextWord;
@@ -70,8 +73,11 @@ public class WishWords : MonoBehaviour
         if (_wish != null && (_wish != _manager.Current || _left <= 0f)) Clear();
         if (_wish == null)
         {
+            if (_manager.Current == null || _saidTime == _manager.SaidTime || MonologueManager.Instance == null) return;
+
             // Nothing first ends what it was saying
-            if (_manager.Current == null || _saidTime == _manager.SaidTime || MonologueManager.Instance == null || MonologueManager.Instance.IsSpeaking) return;
+            _quiet = MonologueManager.Instance.IsSpeaking ? 0f : _quiet + Time.deltaTime;
+            if (MonologueManager.Instance.IsSpeaking || (_manager.IsExplained && _quiet < WordsDelay)) return;
 
             _wish = _manager.Current;
             _sentence = _manager.Sentence;

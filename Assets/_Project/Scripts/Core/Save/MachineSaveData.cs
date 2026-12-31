@@ -83,6 +83,11 @@ public class MachineSaveData
     public int timerStep;
 
     /// <summary>
+    /// Whether the player turned the machine off.
+    /// </summary>
+    public bool isOff;
+
+    /// <summary>
     /// The id of the only ball a colored bumper pushes, empty for the others.
     /// </summary>
     public string filterBallId;

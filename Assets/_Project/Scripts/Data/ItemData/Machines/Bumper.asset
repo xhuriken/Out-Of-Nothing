@@ -13,8 +13,30 @@ MonoBehaviour:
   m_Name: Bumper
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: Bumper
-  description: Pushes every ball it touches in the direction of its arrow. Needs
-    no energy.
+  description: Throws the balls that touch it, always the same way.
   previewPrefab: {fileID: 8065190857723303819, guid: c0c1d4de894ce9f40b1337c3c8c0a4f6, type: 3}
   isUnlocked: 1
   type: 1
+  pages:
+  - title: Push
+    text: It throws them the way its arrow points. It needs no energy.
+    demo: 12
+    enter:
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+    - {fileID: 11400000, guid: 8d01071631ac25e4fa82dc5636359ba7, type: 2}
+    leave: []
+  - title: Filter
+    text: With a color, it only throws the balls of this color. The other ones go through it.
+    demo: 12
+    enter:
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+    - {fileID: 11400000, guid: 8d01071631ac25e4fa82dc5636359ba7, type: 2}
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+    leave:
+    - {fileID: 11400000, guid: 8d01071631ac25e4fa82dc5636359ba7, type: 2}
+  - title: Its color
+    text: "In the craft mode, pick a ball and the bumper: it takes the color of the ball. The same color again takes it away."
+    demo: 16
+    enter:
+    - {fileID: 11400000, guid: 8d01071631ac25e4fa82dc5636359ba7, type: 2}
+    leave: []

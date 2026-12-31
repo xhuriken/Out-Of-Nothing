@@ -405,6 +405,8 @@ public class BlackBallBehavior : BallBehavior
 
     public override void OnDragEnd(BallEntity ball) => Stun();
 
+    public override void OnFrozen(BallEntity ball) => Stun();
+
     public override void OnThrown(BallEntity ball) => Stun();
 
     public override void OnBumped(BallEntity ball, Vector2 direction) => Stun();

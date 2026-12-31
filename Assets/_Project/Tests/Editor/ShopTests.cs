@@ -7,7 +7,7 @@ using UnityEngine;
 using UnityEngine.TestTools;
 
 /// <summary>
-/// Checks how the shop acts on the balls around it.
+/// Checks how the shop acts on the balls around it, and the price of the white ball.
 /// </summary>
 public class ShopTests
 {
@@ -61,5 +61,31 @@ public class ShopTests
 
         int pushed = balls.Count(ball => Vector2.Dot(ball.Rb.linearVelocity, ball.Rb.position) > 0f);
         Assert.AreEqual(BallCount, pushed);
+    }
+
+    /// <summary>
+    /// Each white ball costs more than the last one, used or not. It counts once: its price does not move when it is used.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator WhiteBall_CostsMoreEachTime()
+    {
+        Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Main/ZONE.prefab"));
+        yield return null;
+        BallShop[] slots = Object.FindObjectsByType<BallShop>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        BallShop white = slots.Single(slot => slot.identity.BallData.prefab.GetComponent<WhiteBallBehavior>() != null);
+        double[] others = slots.Where(slot => slot != white).Select(slot => slot.Price).ToArray();
+        Assert.AreEqual(100d, white.Price);
+
+        BallEntity ball = BallPoolManager.Instance.SpawnBall(white.identity.BallData, new Vector2(6f, 0f));
+        Assert.AreEqual(200d, white.Price);
+        ball.Behavior.OnDuplicate(ball);
+        Assert.AreEqual(200d, white.Price);
+        for (int i = 0; i < 100; i++) yield return null;
+        Assert.IsFalse(ball.gameObject.activeSelf);
+        Assert.AreEqual(200d, white.Price);
+
+        BallPoolManager.Instance.SpawnBall(white.identity.BallData, new Vector2(6f, 0f));
+        Assert.AreEqual(400d, white.Price);
+        CollectionAssert.AreEqual(others, slots.Where(slot => slot != white).Select(slot => slot.Price).ToArray());
     }
 }

@@ -1,3 +1,4 @@
+using DG.Tweening;
 using UnityEngine;
 
 /// <summary>
@@ -18,6 +19,7 @@ public class ItemIcon : MonoBehaviour
     private CanvasRenderer _renderer;
     private PowderGraphic _dust;
     private EntityLook _look;
+    private EntityLook _last; // Under the new one until it is born
 
     private void Awake()
     {
@@ -26,14 +28,23 @@ public class ItemIcon : MonoBehaviour
     }
 
     /// <summary>
-    /// Shows an item in place of the last one.
+    /// Shows an item in place of the last one. Where the player can see it, the new one is born over the last.
     /// </summary>
-    public void Show(ItemData item)
+    /// <param name="isHint">In grey, for what the player only heard of.</param>
+    public void Show(ItemData item, bool isHint = false)
     {
-        if (_look != null) Destroy(_look.gameObject);
+        RemoveLast();
+        _last = _look;
 
+        int layer = GetComponentInParent<Canvas>(true).sortingLayerID;
         _look = EntityLook.Create(item.previewPrefab, transform);
-        _look.Fit(_size, GetComponentInParent<Canvas>(true).sortingLayerID, Order);
+        _look.Fit(_size, layer, Order);
+        if (isHint) _look.TurnIntoGhost();
+
+        // Each look also has a ground, just behind it
+        if (_last != null) _last.Sort(layer, Order - 2);
+        if (isActiveAndEnabled) Appear(0f);
+        else RemoveLast();
     }
 
     /// <summary>
@@ -41,7 +52,13 @@ public class ItemIcon : MonoBehaviour
     /// </summary>
     public void Appear(float delay)
     {
-        if (_look != null) _look.Appear(BirthDuration, delay);
+        if (_look != null) _look.Appear(BirthDuration, delay).OnComplete(RemoveLast);
+    }
+
+    private void RemoveLast()
+    {
+        if (_last != null) Destroy(_last.gameObject);
+        _last = null;
     }
 
     /// <summary>

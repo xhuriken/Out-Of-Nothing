@@ -13,7 +13,23 @@ MonoBehaviour:
   m_Name: BlackHole
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: Black Hole
-  description: Nothing is hungry. It eats balls and turns them into score.
+  description: Nothing is hungry. It eats balls and gives you score.
   previewPrefab: {fileID: 9221366279253860388, guid: 00cdc9da06a954145a5d01809e0a69c5, type: 3}
   isUnlocked: 1
   type: 1
+  pages:
+  - title: Points
+    text: Each ball that falls in gives its points. The ones that are hard to make are worth more.
+    demo: 9
+    enter:
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+    - {fileID: 11400000, guid: 8d01071631ac25e4fa82dc5636359ba7, type: 2}
+    leave: []
+  - title: Too close
+    text: It pulls what is near, and grows a little with each meal. A machine that falls in is lost, and gives nothing.
+    demo: 9
+    enter:
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+    leave: []

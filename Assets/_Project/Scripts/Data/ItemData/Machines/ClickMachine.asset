@@ -13,7 +13,28 @@ MonoBehaviour:
   m_Name: ClickMachine
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: Clicker
-  description: Catches a ball, clicks it once and lets it go on the other side.
+  description: A hand that clicks for you.
   previewPrefab: {fileID: 4589521823684586251, guid: 0cd0721c1304eb54587546ab8f7966e9, type: 3}
   isUnlocked: 1
   type: 1
+  pages:
+  - title: One click
+    text: It takes a ball from the left or from the right, clicks it once, and lets it go on the other side.
+    demo: 1
+    enter:
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+    leave:
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+  - title: Split
+    text: "A ball remembers its clicks. Put several Clickers in a row: the last click splits it, and the new ball leaves at the bottom."
+    demo: 1
+    enter:
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+    leave:
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+  - title: Energy
+    text: "A click takes half a spark. The yellow balls are its cables: it does not click them."
+    demo: 14
+    enter: []
+    leave: []

@@ -89,7 +89,7 @@ public class CentrifugeMachine : GridMachine
 
     public override void OnPartTriggerEnter(string partId, Collider2D collider)
     {
-        if (IsBeingDragged || IsAttracted || !_isRunning) return;
+        if (!IsWorking || IsAttracted) return;
         if (partId != "CENTER" || !collider.gameObject.TryGetComponent(out BallEntity ball)) return;
 
         // A second ball of the same color finds its place taken: it bounces on the machine

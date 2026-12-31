@@ -210,7 +210,7 @@ public class NothingSenses
         GameInputManager.Taken += OnTaken;
         Trash.Thrown += OnThrownAway;
         FirstBallBehavior.Refused += OnFirstBallRefused;
-        BeatMachine.ModuleTaken += OnModuleTaken;
+        TimedMachine.ModuleTaken += OnModuleTaken;
         SunMachine.Exploded += OnSunExploded;
         MenuController.SavedByHand += OnSavedByHand;
         GameSettings.Changed += OnSettingChanged;
@@ -231,7 +231,7 @@ public class NothingSenses
         GameInputManager.Taken -= OnTaken;
         Trash.Thrown -= OnThrownAway;
         FirstBallBehavior.Refused -= OnFirstBallRefused;
-        BeatMachine.ModuleTaken -= OnModuleTaken;
+        TimedMachine.ModuleTaken -= OnModuleTaken;
         SunMachine.Exploded -= OnSunExploded;
         MenuController.SavedByHand -= OnSavedByHand;
         GameSettings.Changed -= OnSettingChanged;

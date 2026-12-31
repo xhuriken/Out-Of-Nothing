@@ -237,4 +237,4 @@ MonoBehaviour:
   _previewOrbitRadius: 3
   _previewOrbitSpeed: 35
   _previewTransitionDuration: 0.5
-  _previewExitPushForce: 1
+  _cancelPushForce: 1

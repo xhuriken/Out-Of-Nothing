@@ -132,6 +132,7 @@ public class BallJellyBounce : MonoBehaviour
     public void ResetJellyState()
     {
         _spring = Vector2.zero;
+        _lastVelocity = Vector2.zero; // A ball that is stopped does not hit anything
         _targetTransform.localScale = Vector3.one;
         _targetTransform.localRotation = Quaternion.identity;
     }

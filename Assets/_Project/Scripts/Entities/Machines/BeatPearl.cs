@@ -10,6 +10,7 @@ using UnityEngine;
 /// The fire ball uses the same class with another prefab: its place says on which beat the machine strikes one more time.
 /// The blue ball too: it is a timer. Its inside has one part for each measure. They fill one by one, and empty when the machine strikes.
 /// A click on it changes the number of measures. It is larger than the others, so that its parts can be read.
+/// On a bumper, the beat of the strike is the one where it is lit.
 /// </summary>
 public class BeatPearl : MonoBehaviour
 {
@@ -100,7 +101,7 @@ public class BeatPearl : MonoBehaviour
     private static readonly List<BeatPearl> _pearls = new List<BeatPearl>();
 
     private readonly PlaceLook[] _looks = new PlaceLook[PowerTickManager.BeatsPerMeasure];
-    private BeatMachine _machine;
+    private TimedMachine _machine;
     private BeatGauge _gauge;
 
     // Ring of the green ball. The fire ball has none: it only shakes
@@ -159,7 +160,7 @@ public class BeatPearl : MonoBehaviour
         _reveal = 0f;
     }
 
-    public void Setup(BeatMachine machine, BeatGauge gauge)
+    public void Setup(TimedMachine machine, BeatGauge gauge)
     {
         _machine = machine;
         _gauge = gauge;

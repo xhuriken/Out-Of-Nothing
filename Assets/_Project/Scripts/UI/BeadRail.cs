@@ -22,6 +22,18 @@ public class BeadRail : Graphic
     private float _knob;
 
     /// <summary>
+    /// How many balls it has, at least two.
+    /// </summary>
+    public int Count
+    {
+        set
+        {
+            _count = value;
+            SetVerticesDirty();
+        }
+    }
+
+    /// <summary>
     /// Place of the knob, from 0 to 1.
     /// </summary>
     public float Knob

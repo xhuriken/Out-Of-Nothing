@@ -84,7 +84,8 @@ public class CraftingManager : MonoBehaviour
     [SerializeField] private float _previewOrbitRadius = 1.2f;
     [SerializeField] private float _previewOrbitSpeed = 150f;
     [SerializeField] private float _previewTransitionDuration = 0.3f;
-    [SerializeField] private float _previewExitPushForce = 2f;
+    [Tooltip("Push that spreads the balls of a craft that is canceled.")]
+    [SerializeField] private float _cancelPushForce = 2f;
 
     private class OrbitBallState
     {
@@ -262,11 +263,17 @@ public class CraftingManager : MonoBehaviour
         _selectionDisc.transform.position = Vector3.Lerp(_selectionDisc.transform.position, (Vector3)centroid, Time.deltaTime * 10f);
     }
 
+    /// <summary>
+    /// Lets go of a ball that the player drags out of the circle, or of the ball of a machine that is dragged away.
+    /// The other balls do not move: they stay, even if the circle moves a little each time a ball is added.
+    /// </summary>
     private void ValidateSelectedBalls()
     {
         for (int i = _selectedBalls.Count - 1; i >= 0; i--)
         {
             BallEntity ball = _selectedBalls[i];
+            if (!ball.IsBeingDragged && _selectedMachine == null) continue;
+
             if (Vector2.Distance(ball.transform.position, _selectionDisc.transform.position) > _maxRadius)
             {
                 DeselectBall(ball);
@@ -282,10 +289,16 @@ public class CraftingManager : MonoBehaviour
         if (!_selectedBalls.Contains(ball)) return;
 
         RemoveFromSelection(ball);
+        Punch(ball, -0.1f, 0.2f);
+    }
 
-        ball.transform.DOKill();
-        ball.transform.localScale = Vector3.one;
-        ball.transform.DOPunchScale(Vector3.one * -0.1f, 0.2f);
+    /// <summary>
+    /// Small jolt of a ball, from its normal size and back to it.
+    /// </summary>
+    private static void Punch(BallEntity ball, float strength, float duration)
+    {
+        ball.ResetShape();
+        ball.transform.DOPunchScale(Vector3.one * strength, duration).SetTarget(ball);
     }
 
     private void RemoveFromSelection(BallEntity ball)
@@ -304,17 +317,20 @@ public class CraftingManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Locks a ball for the crafting system: behaviors and clicks are off until it is unlocked.
+    /// Takes a ball for the crafting system. It stays frozen, in the selection then in the craft, until it is unlocked.
     /// </summary>
     private void LockBall(BallEntity ball)
     {
-        ball.IsProcessing = true;
+        ball.Freeze();
         _lockedBalls.Add(ball, HeldObjectWatcher.Watch(ball, () => OnLockedBallLeft(ball)));
     }
 
+    /// <summary>
+    /// Gives a ball back to the game, at rest and with its normal look.
+    /// </summary>
     private void UnlockBall(BallEntity ball)
     {
-        ball.IsProcessing = false;
+        ball.Free();
         _lockedBalls[ball].StopWatching();
         _lockedBalls.Remove(ball);
     }
@@ -427,6 +443,7 @@ public class CraftingManager : MonoBehaviour
     {
         // Already used by a running craft (even if a machine took the ball since), a machine or its own duplication
         if (OwnsBall(ball) || ball.IsProcessing) return;
+        if (ball.IsUnmovable || ball.Behavior is FirstBallBehavior) return;
         if (ball.Behavior is OrangeBallBehavior orange && orange.IsJackpot) return;
         if (ball.Behavior is BlackBallBehavior black && black.EatenPoints > 0) return;
         if (ball.Behavior is BallShitBehavior shit && shit.Level > 0) return;
@@ -445,10 +462,7 @@ public class CraftingManager : MonoBehaviour
         LockBall(ball);
         _areLinesDirty = true;
 
-        ball.transform.DOKill();
-        ball.transform.localScale = Vector3.one;
-        ball.transform.DOPunchScale(Vector3.one * 0.2f, 0.2f);
-
+        Punch(ball, 0.2f, 0.2f);
         SpawnFeedback(ball);
         CheckRecipes();
     }
@@ -696,11 +710,7 @@ public class CraftingManager : MonoBehaviour
         foreach (var ball in craft.balls)
         {
             GameInputManager.Instance?.ForceDrop(ball);
-            ball.Passport.SetLockState(true);
-            ball.Rb.angularVelocity = 0f;
-
-            ball.transform.DOKill();
-            ball.transform.localScale = Vector3.one;
+            ball.ResetShape();
             ball.transform.DOMove(craft.center, _craftAnimationDuration).SetEase(_craftEase);
             ball.transform.DOScale(0, _craftAnimationDuration).SetEase(_craftEase);
         }
@@ -840,7 +850,7 @@ public class CraftingManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Gives each selected ball its slot on the orbit circle and locks its physics.
+    /// Gives each selected ball its slot on the orbit circle.
     /// </summary>
     private void StartOrbitPreview()
     {
@@ -863,14 +873,7 @@ public class CraftingManager : MonoBehaviour
                 transitionProgress = 0f,
                 assignedSlotIndex = assignments[i]
             });
-
-            // Lock physics
-            ball.Passport.SetLockState(true);
-            ball.Rb.angularVelocity = 0f;
-
-            // Snappy punch scale
-            ball.transform.DOKill();
-            ball.transform.DOPunchScale(Vector3.one * 0.15f, 0.25f);
+            Punch(ball, 0.15f, 0.25f);
         }
         _areLinesDirty = true;
     }
@@ -885,34 +888,26 @@ public class CraftingManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Stops the orbit and gives the balls back to the physics.
+    /// Stops the orbit. The balls stay where they are, frozen.
     /// </summary>
     private void ClearOrbitPreview()
     {
         if (_orbitBallStates.Count == 0) return;
 
-        foreach (var ball in _orbitBallStates.Keys)
-        {
-            PushOut(ball, _selectionDisc.transform.position);
-        }
         _orbitBallStates.Clear();
         _areLinesDirty = true;
     }
 
     /// <summary>
-    /// Gives a ball back to the physics, at its normal size, with a slight push away from the center.
+    /// Pushes a ball of a canceled craft away from the center, where they were all going.
     /// </summary>
     private void PushOut(BallEntity ball, Vector2 center)
     {
-        ball.transform.DOKill();
-        ball.transform.localScale = Vector3.one;
-        ball.Passport.SetLockState(false);
-
         Vector2 pushDir = ((Vector2)ball.transform.position - center).normalized;
         if (pushDir.sqrMagnitude < 0.001f)
         {
             pushDir = Random.insideUnitCircle.normalized;
         }
-        ball.Passport.ApplyImpulse(pushDir * _previewExitPushForce, PhysicsPriority.Behavior);
+        ball.Passport.ApplyImpulse(pushDir * _cancelPushForce, PhysicsPriority.Behavior);
     }
 }

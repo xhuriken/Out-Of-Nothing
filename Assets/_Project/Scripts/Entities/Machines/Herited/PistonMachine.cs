@@ -125,14 +125,16 @@ public class PistonMachine : BeatMachine
     public override void OnDragEnd()
     {
         base.OnDragEnd();
-        SetHeadFree(true);
+        SetHeadFree(IsOn);
     }
+
+    protected override void OnSwitched() => SetHeadFree(IsWorking);
 
     // The footprint also covers the empty space on both sides of the rod
     protected override bool IsBody(Collider2D part) => part != _headFootprint && base.IsBody(part);
 
     /// <summary>
-    /// While the piston is dragged, its plate does not move and the footprint pushes the balls instead of it.
+    /// While the piston is off or dragged, its plate does not move and the footprint pushes the balls instead of it.
     /// </summary>
     private void SetHeadFree(bool isFree)
     {
@@ -142,7 +144,7 @@ public class PistonMachine : BeatMachine
 
     public override void OnPartTriggerEnter(string partId, Collider2D collider)
     {
-        if (IsBeingDragged) return;
+        if (!IsWorking) return;
 
         // If the ball touch de box part
         if (partId == "Box" && collider.gameObject.TryGetComponent(out BallEntity useBall))

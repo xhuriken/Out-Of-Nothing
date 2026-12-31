@@ -10,6 +10,9 @@ public class MachineColliderProxy : MonoBehaviour
     [SerializeField]
     private MachineEntity _parentMachine;
 
+    // A machine that is off feels nothing
+    private bool IsLive => _parentMachine != null && _parentMachine.IsOn;
+
     [SerializeField]
     [Tooltip("Identifies which part of the machine this collider represents !")]
     private string _partId;
@@ -17,7 +20,7 @@ public class MachineColliderProxy : MonoBehaviour
     // Maybe later we need OnTriggerEnter2D, or OnTrigger Stay, or Exit ? IDK FUCK
     private void OnCollisionEnter2D(Collision2D collision)
     {
-        if (_parentMachine != null)
+        if (IsLive)
         {
             _parentMachine.OnPartCollisionEnter(_partId, collision);
         }
@@ -25,7 +28,7 @@ public class MachineColliderProxy : MonoBehaviour
 
     private void OnTriggerEnter2D(Collider2D collider)
     {
-        if (_parentMachine != null)
+        if (IsLive)
         {
             _parentMachine.OnPartTriggerEnter(_partId, collider);
         }
@@ -33,7 +36,7 @@ public class MachineColliderProxy : MonoBehaviour
 
     private void OnTriggerStay2D(Collider2D collider)
     {
-        if (_parentMachine != null)
+        if (IsLive)
         {
             _parentMachine.OnPartTriggerStay(_partId, collider);
         }

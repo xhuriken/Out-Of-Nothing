@@ -11,6 +11,7 @@ using UnityEngine.TestTools;
 public class VoiceTests : BallPlayModeTests
 {
     private const int Reds = 0;
+    private const int Blues = 1;
     private const int RedPace = 3;
     private const int RedBlue = 4;
     private const int Feast = 6;
@@ -51,6 +52,23 @@ public class VoiceTests : BallPlayModeTests
         while (_wishes.Progress == 6 && Time.time < end) yield return null;
         yield return null;
         Assert.AreEqual(3, _words.Count);
+    }
+
+    /// <summary>
+    /// The case of the bug: the names came with the end of the sentence that explains them. A wish that is only names has nothing to wait for.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Words_WaitAfterTheSentence([Values(Reds, Blues)] int wish)
+    {
+        yield return StartWorld(wish);
+        while (_wishes.Current == null) yield return null;
+        Assert.AreEqual(wish == Blues, _wishes.IsExplained);
+        do yield return null;
+        while (MonologueManager.Instance.IsSpeaking);
+        yield return Play(4f);
+        Assert.AreEqual(wish == Blues, _words.Count == 0);
+        yield return Play(1.5f);
+        Assert.Greater(_words.Count, 0);
     }
 
     /// <summary>
@@ -121,10 +139,7 @@ public class VoiceTests : BallPlayModeTests
         yield return null;
     }
 
-    /// <summary>
-    /// Starts one wish, and waits until its words are there.
-    /// </summary>
-    private IEnumerator StartWish(int wish, int progress = 0)
+    private IEnumerator StartWorld(int wish, int progress = 0)
     {
         Create("Managers/Energy&Tick");
         Create("Managers/CraftingManager");
@@ -132,6 +147,16 @@ public class VoiceTests : BallPlayModeTests
         _hole = Create("Machines/BlackHole", new Vector2(50f, 50f)).GetComponent<BlackHole>();
         Create("Machines/Shop", new Vector2(-50f, 50f));
         _wishes.Restore(new SaveData { wish = wish, wishProgress = progress });
+    }
+
+    /// <summary>
+    /// Starts one wish, and asks for its words.
+    /// </summary>
+    private IEnumerator StartWish(int wish, int progress = 0)
+    {
+        yield return StartWorld(wish, progress);
+        while (_wishes.Current == null) yield return null;
+        _wishes.Repeat();
         float end = Time.time + 15f;
         while (_words.Count == 0 && Time.time < end) yield return null;
         yield return Play(0.5f);

@@ -146,8 +146,8 @@ public class BlackHolePhysics : MonoBehaviour
             {
                 _blackHole.ConsumeEntity(targetRb.gameObject);
             }
-            // Attract if the edge has entered the attraction zone
-            else if (distanceToEdge <= currentAttractRadius)
+            // Attract if the edge has entered the attraction zone. A ball of a craft does not move
+            else if (distanceToEdge <= currentAttractRadius && !(isBall && ball.IsFrozen))
             {
                 AttractEntity(targetRb, isBall, direction, distanceToEdge, gRadius, currentAttractRadius);
 

@@ -13,8 +13,20 @@ MonoBehaviour:
   m_Name: Mirror
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: Mirror
-  description: Bends the beams of the beacons and of the lasers. A wall for the balls.
-    Needs no energy.
+  description: A mirror for the beams, and a wall for the balls.
   previewPrefab: {fileID: 5471821104077837392, guid: 7676f689107243a7a55fdbc857834eda, type: 3}
   isUnlocked: 1
   type: 1
+  pages:
+  - title: Reflection
+    text: It sends a beam away like real light. Turn it with the wheel while you hold it.
+    demo: 20
+    enter:
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+    leave: []
+  - title: Two faces
+    text: Both faces work, for a laser and for a beacon. It needs no energy.
+    demo: 20
+    enter:
+    - {fileID: 11400000, guid: 8d01071631ac25e4fa82dc5636359ba7, type: 2}
+    leave: []

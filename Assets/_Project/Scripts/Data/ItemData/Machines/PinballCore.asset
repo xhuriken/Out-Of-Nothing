@@ -13,8 +13,36 @@ MonoBehaviour:
   m_Name: PinballCore
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: Pinball Core
-  description: Balls that enter its circle play for a few seconds, then explode.
-    The score leaves in a golden ball for the black hole.
+  description: A pinball where the balls play for you.
   previewPrefab: {fileID: 7106275790715932278, guid: cc53ffd0174348a7bdd036aaa5ec1171, type: 3}
   isUnlocked: 1
   type: 1
+  pages:
+  - title: The game
+    text: A ball that enters the circle plays for five seconds, then explodes. Each kind of ball moves its own way.
+    demo: 17
+    enter:
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+    leave: []
+  - title: Targets
+    text: "A lit target gives its points for each ball in play: play with several. A thrown yellow ball lights the targets again."
+    demo: 17
+    enter:
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+    - {fileID: 11400000, guid: 8d01071631ac25e4fa82dc5636359ba7, type: 2}
+    leave: []
+  - title: Jackpot
+    text: Every ten seconds, the score leaves on the right in a golden ball. Only the black hole pays it.
+    demo: 17
+    enter:
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+    leave:
+    - {fileID: 11400000, guid: c7adedeceed543628b29fbb467e28896, type: 2}
+  - title: Never empty
+    text: Without any ball left in play, the score is lost. The same if you move the core.
+    demo: 17
+    enter:
+    - {fileID: 11400000, guid: 8d01071631ac25e4fa82dc5636359ba7, type: 2}
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+    - {fileID: 11400000, guid: b87d463b792347048e114244ef356e71, type: 2}
+    leave: []

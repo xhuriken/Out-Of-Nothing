@@ -67,6 +67,37 @@
 - **Zoom rapide** : Maj + molette. Contrôle ouvre seulement la poubelle.
 - **Rotation** : un seul code dans `MachineEntity`. Le Beacon, le laser et le miroir ne donnent plus que leur prochain angle (`GetNextAngle`).
 - **Vérification** : `ComfortKeysTests`, à lancer dans le Test Runner.
+## [2026-12-31] - Fusion de la branche de Matheo (noyade)
+**Date** : 2026-12-31
+
+- **Arrivent dans main** : le Blueprint, la refonte du Multi Selector, le curseur poubelle et les boules noires fantômes. Voir les trois entrées plus bas.
+- **Points des modules** : `ModulePoints` et `GetPoints` sont dans `TimedMachine`. Le prix d'une copie et la poubelle comptent aussi la perle et le timer d'un Bumper, en plus de sa couleur.
+- **Blueprint** : une machine éteinte est copiée éteinte. La machine Blueprint n'a pas d'interrupteur, son clic sert déjà.
+- **Boule noire** : un générateur éteint ne protège plus les jaunes reliées à lui (`EnergyNetwork.HasGenerators`).
+- **Poubelle** : une boule jetée lance les nouvelles gouttes, depuis son bord.
+- **Journal** : les textes du Multi Selector disent la touche C et l'aimant. Le Blueprint n'a pas encore de petite scène.
+- **Vérification** : le code et les tests compilent hors de l'éditeur. Aucun test lancé après la fusion.
+
+## [2026-12-31] - Un timer sur le Bumper, et la jaune arrive avec son éclair
+**Date** : 2026-12-31
+
+- **Timer sur le Bumper** : une BlueBall posée à la main sur un de ses 4 points. Il ne pousse que pendant ce temps-là (0,67 s), une mesure sur 2, 4 ou 8. Avec une GreenBall : ce temps à chaque mesure. Le reste du temps il est sombre et les boules passent à travers. Une boule qui attend dessus part quand il s'allume. En craft, une boule lui donne toujours sa couleur. C'est sauvegardé.
+- **`TimedMachine`** : nouvelle classe entre `MachineEntity` et `BeatMachine`. Elle prend la perle, le timer, le feu et la main du joueur. `BeatMachine` garde la frappe. Le Bumper hérite de `TimedMachine` sans devenir une machine qui frappe.
+- **GreenBall** : lâchée à la main sur un Bumper sans perle ni timer, elle devient sa perle. Il ne la pousse plus.
+- **YellowBall** : poussée par un Bumper, elle quitte le réseau pendant 1 seconde (`_unpluggedDuration`). Une machine ne lui prend plus son éclair en route, donc elle entre dans la Centrifugeuse.
+- **Machines électriques** : un générateur allumé dans leur rayon passe avant une boule, même plus proche.
+- **Vérification** : compilé dans l'éditeur, `EnergyTopologyTests` et `EnergyNetworkTests` passent (63 sur 63) pour la priorité au générateur. `TimerTests`, `MachineUpgradeTests` et `CentrifugeTests` sont complétés, pas lancés.
+
+## [2026-12-31] - Le craft fige ses boules, la marron se pose, les générateurs s'éteignent
+**Date** : 2026-12-31
+
+- **Craft** (`BallEntity.Freeze`) : une boule sélectionnée s'arrête net et oublie ce qu'elle faisait : fusée de l'orange, saut de la violette, cercle de la verte, pause de la bleue, duplication. Elle ne bouge plus qu'à la main, même près du trou noir ou du Shop. Quand on la relâche, elle repart de zéro. Avant, le craft la bloquait sans arrêter son comportement, et la fin de l'aperçu la remettait en jeu alors qu'elle était encore sélectionnée. Ajouter une boule ne pousse plus les autres.
+- **FirstBall** : on ne peut plus la sélectionner.
+- **BrownBall** : passé le milieu de la zone, elle tombe de l'autre côté. Elle garde 70 % de sa vitesse à chaque mur (`_wallBounciness`), donc ses rebonds baissent jusqu'à l'arrêt. Avant, le mur la renvoyait toujours à 25.
+- **Piston** : `_maxThrowSpeed` passe de 25 à 22. À 25, un piston posé contre un mur envoyait sa marron de l'autre côté de la première zone, et elle ne revenait plus.
+- **Générateurs** : un clic éteint, un autre rallume. Éteint, il est gris comme une machine sans courant, garde ses liens et ne donne rien. C'est sauvegardé (`isOff`).
+- **WhiteBall** : 100, 200, 400... Le prix double pour chaque blanche en jeu et pour chaque agrandissement déjà fait. Il se calcule depuis la taille de la zone, donc rien de plus dans la sauvegarde. Réglage : `PriceGrowth` de son emplacement dans `Shop.prefab`.
+- **Vérification** : dans l'éditeur ouvert. `CraftRunTests` (5 tests du craft figé et de la FirstBall), `GeneratorSwitchTests`, `ShopTests.WhiteBall_CostsMoreEachTime`, les 4 tests de la marron de `BallImpactTests`, `PistonTests.BrownBall_MakesOneYellowBallPerBounce`, `EnergyTopologyTests` et `EnergyNetworkTests` passent. Le reste de `CraftRunTests`, `EnergyManagerTests` et `ElectricLinksTests` ne sont pas relancés. La cadence du piston dans `BALANCE.md` est calculée depuis la nouvelle vitesse, pas mesurée
 
 ## [2026-12-31] - Le parcours de Matheo, et des rappels
 **Date** : 2026-12-31

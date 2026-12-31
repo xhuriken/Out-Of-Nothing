@@ -1,4 +1,3 @@
-using Shapes;
 using UnityEngine;
 
 /// <summary>
@@ -57,8 +56,10 @@ public class BeatGauge : MonoBehaviour
     private const float MarkLight = 0.85f;
     private const float PaleMarkLight = 0.2f;
 
-    // What is left of the colors of the machine without current
-    private const float DarkLight = 0.45f;
+    /// <summary>
+    /// What is left of the colors of a machine without current.
+    /// </summary>
+    public const float DarkLight = 0.45f;
 
     // Energy that leaves without a strike goes down softly: time for the whole ring
     private const float DropDuration = 1.2f;
@@ -88,12 +89,6 @@ public class BeatGauge : MonoBehaviour
 
     // Null when the machine does not move the quarters itself
     private float? _carriedShift;
-
-    // The shapes of the machine, with the colors its scripts gave them and the ones they show
-    private ShapeRenderer[] _shapes;
-    private Color[] _givenColors;
-    private Color[] _shownColors;
-    private float _bodyLight = 1f;
 
     /// <summary>
     /// How much the four quarters are pushed towards the center, on each axis. They close by themselves for a strike.
@@ -133,7 +128,6 @@ public class BeatGauge : MonoBehaviour
     {
         _shownTurns = Turns;
         ShowFull();
-        if (IsLive && _shapes == null) FindShapes();
     }
 
     private void OnValidate()
@@ -155,7 +149,7 @@ public class BeatGauge : MonoBehaviour
         if (!CameraController.IsInView(transform.position, LookRadius)) return;
 
         float power = Mathf.SmoothStep(0f, 1f, _power);
-        LightBody(Mathf.Lerp(DarkLight, 1f, power));
+        _machine.Light.Current = Mathf.Lerp(DarkLight, 1f, power);
 
         // The mark is on beat 1 when the measure starts, and takes one beat to go to the next place
         double time = PowerTickManager.Instance.BeatTime;
@@ -171,7 +165,7 @@ public class BeatGauge : MonoBehaviour
 
         float swept = isSweeping ? 1f - Mathf.Pow(1f - Mathf.Clamp01(since), SweepPower) : 1f;
         float start = Mathf.Repeat(_machine.ChargeStart - 1 + _shownTurns, PowerTickManager.BeatsPerMeasure);
-        Show(Color.Lerp(Color.gray, _color, power), start, _charge, swept * Bars, mark, heart);
+        Show(Color.Lerp(Color.gray, _color, power) * _machine.Light.Switch, start, _charge, swept * Bars, mark, heart);
     }
 
     /// <summary>
@@ -204,10 +198,10 @@ public class BeatGauge : MonoBehaviour
         bool isReceiving = isShown && !isStriking && sparkLeft > 0f;
         _spark = Mathf.MoveTowards(_spark, isReceiving ? sparkLeft : 0f, light);
 
-        bool isWaiting = isShown && _machine.IsWaitingForBalls;
+        bool isWaiting = isShown && _machine.IsOn && _machine.IsWaitingForBalls;
         _waiting = Mathf.MoveTowards(_waiting, isWaiting ? 1f : 0f, fade);
 
-        bool isMarked = isShown && _machine is BeatMachine && !isStriking && !isWaiting && sparkLeft < 1f - MarkBreak;
+        bool isMarked = isShown && _machine is BeatMachine && _machine.IsOn && !isStriking && !isWaiting && sparkLeft < 1f - MarkBreak;
         _mark = Mathf.MoveTowards(_mark, isMarked ? 1f : 0f, light);
     }
 
@@ -251,42 +245,6 @@ public class BeatGauge : MonoBehaviour
         _bars = Bars;
         _machine = null;
     }
-
-    #region Body
-
-    /// <summary>
-    /// Finds what draws the machine. The pearls come later: they keep their colors.
-    /// </summary>
-    private void FindShapes()
-    {
-        _shapes = _machine.GetComponentsInChildren<ShapeRenderer>(true);
-        _givenColors = System.Array.ConvertAll(_shapes, shape => shape.Color);
-        _shownColors = (Color[])_givenColors.Clone();
-    }
-
-    /// <summary>
-    /// Without current, all the shapes of the machine get darker. Its scripts can still change their colors: a color that is not the one shown here is a new one.
-    /// A ShapeGroup would do it too, but with a single one in the scene, each color given to any shape of the game allocates memory.
-    /// </summary>
-    /// <param name="light">Part of their colors that is left, from 0 to 1.</param>
-    private void LightBody(float light)
-    {
-        if (light == 1f && _bodyLight == 1f) return;
-
-        _bodyLight = light;
-        for (int i = 0; i < _shapes.Length; i++)
-        {
-            Color current = _shapes[i].Color;
-            if (current != _shownColors[i]) _givenColors[i] = current;
-
-            Color color = _givenColors[i] * light;
-            color.a = _givenColors[i].a;
-            _shownColors[i] = color;
-            if (current != color) _shapes[i].Color = color;
-        }
-    }
-
-    #endregion
 
     #region Places
 

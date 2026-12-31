@@ -43,6 +43,9 @@ public class BlueprintMachine : MachineEntity
 
     public override bool IsUnique => true;
 
+    // A click already uses it
+    public override bool HasSwitch => false;
+
     /// <summary>
     /// What it keeps. Never null.
     /// </summary>

@@ -364,7 +364,7 @@ MonoBehaviour:
   _attractionForce: 210
   _sidewaysDamping: 3
   _wallChangeDistance: 4
-  _wallBounceSpeed: 25
+  _wallBounciness: 0.7
   _core: {fileID: 2650396430805375835}
   _maxCoreOffset: 0.07
   _coreStiffness: 500

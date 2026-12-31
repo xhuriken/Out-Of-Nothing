@@ -46,7 +46,7 @@ public class RedMaterialisatorMachine : GridMachine
     public Color BallColor => _redBallData.color;
 
     // A test spawner works alone, at full speed
-    public override bool AcceptsSparks => TestBall == null;
+    protected override bool WantsSparks => TestBall == null;
     protected override float EnergyCost => TestBall != null ? 0f : base.EnergyCost;
     protected override bool IsReady => true;
 

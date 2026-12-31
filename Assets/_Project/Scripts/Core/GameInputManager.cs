@@ -376,7 +376,7 @@ public class GameInputManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Scans around the custom cursor to detect clickable entities (slots, balls, or shop).
+    /// Scans around the custom cursor to detect clickable entities (slots, balls, shop, or machines).
     /// </summary>
     private void HandleClick()
     {
@@ -420,7 +420,15 @@ public class GameInputManager : MonoBehaviour
             return;
         }
 
-        // 6. Nothing feels it
+        // 6. A machine turns off, or on again
+        MachineEntity machine = FindClosestTarget<MachineEntity>(cursorPos, _cursorActionRadius, ~0);
+        if (machine != null)
+        {
+            if (machine.HasSwitch) machine.IsOn = !machine.IsOn;
+            return;
+        }
+
+        // 7. Nothing feels it
         BlackHole hole = FindAnyObjectByType<BlackHole>();
         if (hole != null) hole.Poke(cursorPos);
     }

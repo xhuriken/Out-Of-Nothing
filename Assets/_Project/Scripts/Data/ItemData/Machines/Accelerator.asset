@@ -13,8 +13,38 @@ MonoBehaviour:
   m_Name: Accelerator
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: Accelerator
-  description: Smashes a red ball into a yellow one for an orange ball, or into a
-    blue one for a purple ball. A green ball makes it run.
+  description: Makes two balls crash into each other at full speed.
   previewPrefab: {fileID: 5471821104077837392, guid: ff09b48b71ed40f6a2dfd0c62a89e52c, type: 3}
   isUnlocked: 1
   type: 1
+  pages:
+  - title: Orange
+    text: "A red and a yellow ball become an orange one, which leaves on the right. Throw the yellow one: at rest, it is only a cable."
+    demo: 1
+    enter:
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+    - {fileID: 11400000, guid: 4cec66ca4a186e640ab24beb347eeb1b, type: 2}
+    leave:
+    - {fileID: 11400000, guid: c7adedeceed543628b29fbb467e28896, type: 2}
+  - title: Purple
+    text: A red and a blue ball become a purple one. Another pair comes out gray and worthless.
+    demo: 1
+    enter:
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+    - {fileID: 11400000, guid: 8d01071631ac25e4fa82dc5636359ba7, type: 2}
+    leave:
+    - {fileID: 11400000, guid: 0421b8b06b6f4673ac5360ef3bb08532, type: 2}
+  - title: Motor
+    text: A green ball in the center makes it run for ten crashes. The ring around it shows what is left.
+    demo: 1
+    enter:
+    - {fileID: 11400000, guid: b87d463b792347048e114244ef356e71, type: 2}
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+    - {fileID: 11400000, guid: 8d01071631ac25e4fa82dc5636359ba7, type: 2}
+    leave:
+    - {fileID: 11400000, guid: 0421b8b06b6f4673ac5360ef3bb08532, type: 2}
+  - title: Energy
+    text: A crash takes two sparks. It comes on the first beat of a measure, once the gauge is full.
+    demo: 14
+    enter: []
+    leave: []

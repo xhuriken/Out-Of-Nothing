@@ -60,7 +60,7 @@ public static class Trash
     {
         if (target is BallEntity ball)
         {
-            BallParticles.EmitSplit(ball.transform.position, ball.Data.color);
+            ball.PlayDuplicationParticles();
             ball.Lock();
             ball.transform.DOScale(0f, Duration).SetEase(Ease.InBack).SetTarget(ball).OnComplete(() => BallPoolManager.Instance.ReleaseBall(ball));
         }
