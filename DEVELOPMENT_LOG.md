@@ -13,6 +13,28 @@
 
 
 
+## [2026-12-31] - La boule blanche fait céder les murs
+**Date** : 2026-12-31
+
+- **L'onde** (`ZoneWave`, enfant `Wave` du prefab `ZONE`) : au dernier clic, la boule s'ouvre et une onde part d'elle. Elle met 1 s pour atteindre le coin le plus loin, quelle que soit la taille de la zone.
+- **Les murs** (`OutsideZone.shader`) : chaque bout de mur cède quand l'onde le touche, devient blanc, puis tremble autour de sa nouvelle place. Les lignes du dehors ondulent avec eux. Seule l'image tremble : les vrais murs s'écartent dans `GameZone`, sans rebond.
+- **L'image** (`ZoneWave.shader`) : l'onde tord tout ce qu'elle traverse, trou noir compris. Elle copie l'écran, mais seulement pendant qu'elle passe.
+- **Le sol** (`ElasticGround.hlsl`, `LightWave`) : son relief s'allume en lignes fines, comme la carte du dehors, là où l'onde passe.
+- **Les clics d'avant** : le relief s'allume autour de la boule, plus loin à chaque clic. La boule se remplit de lumière et pousse un peu les murs proches.
+- **La caméra** part 0,3 s après l'onde. `AnimateOrthoSize` prend un délai et un dépassement, à la place des réglages de l'ease élastique.
+- **Mode créatif** : les boutons de taille de la zone ne lancent pas d'onde.
+- **Vérification** : à voir en jeu. `ZoneWaveTests`, à lancer dans le Test Runner.
+
+## [2026-12-31] - Nothing apprend la touche du filtre
+**Date** : 2026-12-31
+
+- **La leçon** (`FilterLesson`, créée par `NothingVoice`) : à la première sélection de plusieurs objets, Nothing dit d'appuyer sur C. Quand le joueur passe sur le filtre des boules, il dit une seule fois qu'elles se tiennent entre elles : l'aimant n'a pas de touche.
+- **Les rappels** : tant que le joueur n'appuie pas, il le redit à une sélection suivante, après 2 minutes de jeu, puis 4, 8 et 16 au plus. Une fois la touche utilisée, il n'en parle plus jamais (`VoiceMemory.knowsFilter` et `knowsMagnet`, dans la sauvegarde).
+- **Les phrases** : `filter.*` et `magnet` dans `NothingLines.json`. `NothingVoice.Teach` écrit une phrase qui peut revenir.
+- **Interrupteur de groupe** : un clic sur une machine sélectionnée éteint ou rallume toutes les machines sélectionnées, dans le même état qu'elle. Le Multi Selector ne suit pas, sauf si on clique sur lui : sans lui, la sélection serait perdue.
+- **Piston** : `_maxThrowSpeed` passe de 22 à 20. Posé un peu au-dessus du mur, il envoyait encore sa marron de l'autre côté de la première zone.
+- **Vérification** : compilé hors de Unity. `InputSelectionTests` et `SelectionFilterTests`, à lancer dans le Test Runner.
+
 ## [2026-12-31] - Nothing sort du jeu
 **Date** : 2026-12-31
 

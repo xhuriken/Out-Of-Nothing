@@ -62,6 +62,7 @@ public class NothingVoice : MonoBehaviour
     private NothingSenses _senses;
     private NothingStories _stories;
     private KeyboardStory _keyboard;
+    private FilterLesson _filterLesson;
     private Coroutine _keyboardTest;
     private float _nextLook;
     private bool _hasBegun;
@@ -104,14 +105,23 @@ public class NothingVoice : MonoBehaviour
         foreach (Remark remark in all.lines) _remarks[remark.id] = remark;
         _senses = new NothingSenses(this);
         _keyboard = new KeyboardStory(this, _senses);
+        _filterLesson = new FilterLesson(this);
         _stories = new NothingStories(this, _senses, _keyboard, all.stories);
         gameObject.AddComponent<InnerBounce>().Listen(_senses);
         gameObject.AddComponent<NothingOutside>().Begin(this, _senses);
     }
 
-    private void OnEnable() => _senses.Listen();
+    private void OnEnable()
+    {
+        _senses.Listen();
+        _filterLesson.Listen();
+    }
 
-    private void OnDisable() => _senses.StopListening();
+    private void OnDisable()
+    {
+        _senses.StopListening();
+        _filterLesson.StopListening();
+    }
 
     private void OnDestroy()
     {
@@ -137,6 +147,7 @@ public class NothingVoice : MonoBehaviour
         _nextLook = Time.time + LookPeriod;
         _senses.Look();
         _keyboard.Look();
+        _filterLesson.Look();
         if (CanSpeak()) Speak();
     }
 
@@ -234,6 +245,19 @@ public class NothingVoice : MonoBehaviour
         if (IsSilent || Memory.said.Contains(GetKey(remark))) return false;
 
         Say(new Offer { Remark = remark });
+        return true;
+    }
+
+    /// <summary>
+    /// Says a line that helps the player. It can come back, and it lets the player read a wish first.
+    /// </summary>
+    /// <returns>True if it said it.</returns>
+    public bool Teach(string id)
+    {
+        if (!_remarks.TryGetValue(id, out Remark remark) || IsSilent || !CanSpeak() || !HasReadWish(ShortWishGap)) return false;
+
+        MonologueManager.Instance.TriggerMonologueDirect(GetText(remark), LineDuration);
+        MarkLine();
         return true;
     }
 

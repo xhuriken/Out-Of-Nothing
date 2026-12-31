@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using DG.Tweening;
+using DG.Tweening.Core;
 
 /// <summary>
 /// Behavior for the White Ball.
@@ -12,20 +13,23 @@ public class WhiteBallBehavior : BallBehavior
     // The zone grows by a quarter
     private const float ZoneGrowth = 1.25f;
 
+    [Tooltip("Seconds the zone needs to grow.")]
     [SerializeField] private float _expansionDuration = 1.5f;
 
-    [Tooltip("Strength of the shockwave when the zone grows: 1 for the hardest impact of a normal ball.")]
-    [SerializeField] private float _blastWave = 3f;
+    [Tooltip("Shake of the camera when the wave leaves the ball: 1 for the strongest one.")]
+    [SerializeField, Range(0f, 1f)] private float _shake = 0.5f;
 
-    [Header("Camera Animation Settings")]
-    [Tooltip("The Ease type used for the camera zoom out animation on explosion.")]
-    [SerializeField] private Ease _cameraEaseType = Ease.OutElastic;
+    [Header("Burst of the ball")]
+    [SerializeField] private float _burstDuration = 0.4f;
+    [Tooltip("Size of the ball when it is gone.")]
+    [SerializeField] private float _burstScale = 5f;
 
-    [Tooltip("The bounce strength/overshoot of the elastic camera animation (if using an elastic ease).")]
-    [SerializeField] private float _cameraElasticAmplitude = 1.0f;
-
-    [Tooltip("The frequency of bounces in the elastic camera animation (if using an elastic ease).")]
-    [SerializeField] private float _cameraElasticPeriod = 0.3f;
+    [Header("Camera")]
+    [Tooltip("Seconds the camera waits: the player sees the first wall give way before the view opens.")]
+    [SerializeField] private float _cameraDelay = 0.3f;
+    [SerializeField] private float _cameraDuration = 1.1f;
+    [Tooltip("How far the view goes past its new size before it comes back.")]
+    [SerializeField] private float _cameraOvershoot = 1f;
 
     // Its growth is already in the zone: only its animation is left
     private bool _isUsed;
@@ -48,51 +52,55 @@ public class WhiteBallBehavior : BallBehavior
         _isUsed = false;
     }
 
+    /// <summary>
+    /// Each click fills the ball with light, and lights more ground around it.
+    /// </summary>
+    public override void OnClick(BallEntity ball)
+    {
+        base.OnClick(ball);
+        float progress = (float)ball.CurrentClickCount / ball.Data.clicksRequiredForDuplication;
+        ball.Renderer.ColorInner = Color.Lerp(ball.Data.color * 0.7f, ball.Data.color, progress);
+        ZoneWave.Warm(ball);
+    }
+
     public override void OnDuplicate(BallEntity ball)
     {
         _isUsed = true;
         if (GameZone.Instance != null)
         {
-            GameZone.Instance.ExpandScale(ZoneGrowth, _expansionDuration);
-
-            // Expel the camera at the same speed/duration to fit the new GameZone size
+            // Read before the zone starts to grow
             if (CameraController.Instance != null)
             {
-                float targetOrtho = CameraController.Instance.ZoneViewSize * ZoneGrowth;
-                CameraController.Instance.AnimateOrthoSize(targetOrtho, _expansionDuration, _cameraEaseType, _cameraElasticAmplitude, _cameraElasticPeriod);
+                float viewSize = CameraController.Instance.ZoneViewSize * ZoneGrowth;
+                CameraController.Instance.AnimateOrthoSize(viewSize, _cameraDuration, Ease.OutBack, _cameraOvershoot, _cameraDelay);
             }
+            GameZone.Instance.ExpandScale(ZoneGrowth, _expansionDuration, ball.transform.position);
         }
         else
         {
             Debug.LogWarning("[WhiteBallBehavior] GameZone.Instance is missing!");
         }
+        CameraShake.Shake(_shake, _burstDuration);
 
-        Shockwaves.Emit(ball.transform.position, _blastWave, ball.Data.color);
-
-        // Lock the ball physics, disable its collider, and start the expansion animation
+        // The ball opens and is gone: the wave goes on without it
         ball.Lock();
+        ball.transform.DOScale(Vector3.one * _burstScale, _burstDuration).SetEase(Ease.OutQuad);
 
-        float duration = _expansionDuration;
-        Color startColorInner = ball.Renderer.ColorInner;
-        Color startColorOuter = ball.Renderer.ColorOuter;
-
-        // Tween scale to grow "to infinity" (very large value)
-        ball.transform.DOScale(Vector3.one * 150f, duration).SetEase(Ease.OutQuad);
-
-        // Tween colors to fade out (alpha -> 0). The ball owns these tweens: they end with it.
-        DOTween.To(() => ball.Renderer.ColorInner, x => ball.Renderer.ColorInner = x, new Color(startColorInner.r, startColorInner.g, startColorInner.b, 0f), duration).SetEase(Ease.OutQuad).SetTarget(ball);
-        DOTween.To(() => ball.Renderer.ColorOuter, x => ball.Renderer.ColorOuter = x, new Color(startColorOuter.r, startColorOuter.g, startColorOuter.b, 0f), duration).SetEase(Ease.OutQuad).SetTarget(ball)
+        // The ball owns these tweens: they end with it
+        FadeOut(ball, () => ball.Renderer.ColorInner, color => ball.Renderer.ColorInner = color);
+        FadeOut(ball, () => ball.Renderer.ColorOuter, color => ball.Renderer.ColorOuter = color)
             .OnComplete(() =>
             {
-                // Release/recycle the white ball back to the pool. It gets its scale and colors back there.
-                if (BallPoolManager.Instance != null)
-                {
-                    BallPoolManager.Instance.ReleaseBall(ball);
-                }
-                else
-                {
-                    Destroy(ball.gameObject);
-                }
+                // Back to the pool, where it gets its scale and its colors again
+                if (BallPoolManager.Instance != null) BallPoolManager.Instance.ReleaseBall(ball);
+                else Destroy(ball.gameObject);
             });
+    }
+
+    private Tween FadeOut(BallEntity ball, DOGetter<Color> getter, DOSetter<Color> setter)
+    {
+        Color end = getter();
+        end.a = 0f;
+        return DOTween.To(getter, setter, end, _burstDuration).SetEase(Ease.OutQuad).SetTarget(ball);
     }
 }

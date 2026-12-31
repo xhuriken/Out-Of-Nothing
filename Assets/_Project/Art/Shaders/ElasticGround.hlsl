@@ -17,6 +17,11 @@ Texture2D _GroundLight; // The same for the light
 float4 _GroundShadow;     // A ring of shadow that swims under the ground. xy: its center, z: its radius, w: its width, 0 when there is none
 float _GroundShadowDepth; // How dark it is, up to 1
 
+float4 _ZoneWave;      // The wave of a white ball (ZoneWave.cs). xy: where it starts, z: its speed, 0 when there is none, w: seconds since it started
+float4 _ZoneWaveSizes; // Half of the size of the zone. xy: before the wave, zw: after it
+float4 _GroundHeat;    // A white ball with clicks warms the ground. xy: its place, z: part of its clicks
+float _GroundKick;     // The last of these clicks, goes back to 0
+
 float4 _GroundReveal; // The ground comes back from the dark. xy: from where, z: how far, w: 1 while it does
 
 struct GroundBody
@@ -99,6 +104,33 @@ float3 RevealGround (float3 color, float2 world, float hills)
     float front = smoothstep(-1.5, 1.5, ahead) * (1 - smoothstep(1.5, 9, ahead));
     float sides = smoothstep(0.24, 0.34, hills) * (1 - smoothstep(0.34, 0.5, hills));
     return color * shown + float3(0.35, 0.012, 0.012) * (front * (0.1 + 0.9 * sides));
+}
+
+// Seconds since the wave of a white ball reached a place. It is negative before
+float GetWaveDelay (float2 world)
+{
+    return _ZoneWave.w - length(world - _ZoneWave.xy) / max(_ZoneWave.z, 0.0001);
+}
+
+// The ground catches the light of a white ball: around it while it gets its clicks, then where its wave runs
+float3 LightWave (float3 color, float2 world, float hills)
+{
+    if (_ZoneWave.z <= 0 && _GroundHeat.z <= 0) return color;
+
+    // Thin lines at a few heights of the hills, like on the map outside of the zone, and barely any light between them
+    float height = hills * 4 + 0.5;
+    float slope = max(fwidth(height), 0.002);
+    float lines = (1 - smoothstep(0.5, 1.7, abs(height - round(height)) / slope)) * saturate(1.6 - slope * 2);
+    float glow = lines + 0.03 * smoothstep(0.3, 0.59, hills);
+    float light = 0;
+    if (_ZoneWave.z > 0)
+    {
+        float delay = GetWaveDelay(world);
+        light += 0.6 * glow * smoothstep(-0.02, 0.085, delay) * exp(-max(delay, 0) * 8 - _ZoneWave.w * 0.8);
+    }
+    float reach = 1.2 + 6.3 * _GroundHeat.z;
+    light += 0.6 * glow * _GroundHeat.z * smoothstep(reach, 0, length(world - _GroundHeat.xy)) * (0.7 + _GroundKick);
+    return color + float3(0.95, 0.97, 1) * light;
 }
 
 // How much of the light of the ground the shadow lets through. It has no edge
@@ -190,6 +222,7 @@ void LightGround_float (float3 World, float Hills, float3 Color, out float3 Out)
         float light = (sides + 0.05 * relief) * lerp(0.15, 1, pulse * pulse);
         Out = lerp(Out, _GroundBeamLights[j].rgb, saturate(light * beam.z * _GroundBeamLights[j].a));
     }
+    Out = LightWave(Out, World.xy, Hills);
     Out = RevealGround(Out * GetShadowLight(World.xy), World.xy, Hills);
 }
 

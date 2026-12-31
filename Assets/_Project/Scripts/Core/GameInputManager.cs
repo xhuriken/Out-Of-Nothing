@@ -101,6 +101,16 @@ public class GameInputManager : MonoBehaviour
     public static event System.Action<IDraggable> Taken;
 
     /// <summary>
+    /// The player has just closed a selection box, with this number of objects in it.
+    /// </summary>
+    public static event System.Action<int> Selected;
+
+    /// <summary>
+    /// The player has just chosen another filter for the Multi Selector.
+    /// </summary>
+    public static event System.Action<SelectionFilter> FilterChanged;
+
+    /// <summary>
     /// Gets the object that is dragged alone, or null when nothing or a whole selection is dragged.
     /// </summary>
     public IDraggable CurrentDraggedObject => _draggedObjects.Count == 1 ? _draggedObjects[0].target : null;
@@ -424,13 +434,28 @@ public class GameInputManager : MonoBehaviour
         MachineEntity machine = FindClosestTarget<MachineEntity>(cursorPos, _cursorActionRadius, ~0);
         if (machine != null)
         {
-            if (machine.HasSwitch) machine.IsOn = !machine.IsOn;
+            if (machine.HasSwitch) Switch(machine, !machine.IsOn);
             return;
         }
 
         // 7. Nothing feels it
         BlackHole hole = FindAnyObjectByType<BlackHole>();
         if (hole != null) hole.Poke(cursorPos);
+    }
+
+    /// <summary>
+    /// Turns a machine on or off. When it is in the selection, every selected machine follows it.
+    /// </summary>
+    private void Switch(MachineEntity machine, bool isOn)
+    {
+        machine.IsOn = isOn;
+        if (!_selectedObjects.ContainsKey(machine)) return;
+
+        foreach (IDraggable selected in _selectedObjects.Keys)
+        {
+            // Without its Multi Selector, the selection would be lost
+            if (selected is MachineEntity { HasSwitch: true } other && !(other is MultiSelectorMachine)) other.IsOn = isOn;
+        }
     }
 
     #region Helpers
@@ -779,6 +804,7 @@ public class GameInputManager : MonoBehaviour
 
         _isSelecting = false;
         _selectionBox.Close();
+        Selected?.Invoke(_selectedObjects.Count);
     }
 
     /// <summary>
@@ -795,6 +821,7 @@ public class GameInputManager : MonoBehaviour
                 if (!_filter.Takes(selected)) _objectsToDeselect.Add(selected);
             }
             DeselectListedObjects();
+            FilterChanged?.Invoke(_filter);
         }
         _filterSign.Show(MultiSelectorMachine.IsAnyActive, _filter);
     }

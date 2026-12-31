@@ -64,6 +64,7 @@ public class GameZone : MonoBehaviour
     public void SetSize(float width, float height, float thickness)
     {
         DOTween.Kill(this);
+        ZoneWave.Stop();
         _targetSize = new Vector3(width, height, thickness);
         ApplySize(_targetSize);
     }
@@ -211,14 +212,19 @@ public class GameZone : MonoBehaviour
     /// Smoothly expands the scale of the playfield boundaries by a multiplier using DOTween.
     /// Expansions add up: a second call multiplies the size the first one was growing to.
     /// </summary>
-    public void ExpandScale(float multiplier, float duration = 1.5f)
+    /// <param name="waveCenter">Where a wave starts and pushes the walls (see ZoneWave), none to only slide them.</param>
+    public void ExpandScale(float multiplier, float duration = 1.5f, Vector2? waveCenter = null)
     {
+        Vector2 from = new Vector2(Width, Height) / 2f;
         float thicknessMultiplier = 1f + (multiplier - 1f) * _thicknessExpansionFactor;
         _targetSize = Vector3.Scale(_targetSize, new Vector3(multiplier, multiplier, thicknessMultiplier));
 
+        if (waveCenter.HasValue) ZoneWave.Run(waveCenter.Value, from, (Vector2)_targetSize / 2f);
+        else ZoneWave.Stop();
+
         DOTween.Kill(this);
         DOTween.To(() => new Vector3(Width, Height, _tickness), ApplySize, _targetSize, duration)
-            .SetEase(Ease.OutQuad)
+            .SetEase(waveCenter.HasValue ? Ease.InQuad : Ease.OutQuad) // The real walls start slowly, so they are not far ahead of the wave
             .SetTarget(this);
     }
 }

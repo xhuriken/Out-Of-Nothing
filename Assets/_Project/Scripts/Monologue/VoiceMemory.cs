@@ -104,6 +104,12 @@ public class VoiceMemory
     public double handsEnd;
 
     /// <summary>
+    /// The player has already changed the filter of the Multi Selector, and was told about its magnet. See FilterLesson.
+    /// </summary>
+    public bool knowsFilter;
+    public bool knowsMagnet;
+
+    /// <summary>
     /// The last year it ate, when it last took the cursor, and the file of its drawing. Empty before it.
     /// </summary>
     public int yearEaten;

@@ -455,22 +455,19 @@ public class CameraController : MonoBehaviour
 
     /// <summary>
     /// Smoothly forces the camera orthographic size to a target value.
-    /// Can configure ease parameters (like amplitude and period for elastic ease).
     /// </summary>
-    public void AnimateOrthoSize(float targetSize, float duration, Ease ease = Ease.OutQuad, float easeAmplitude = -1f, float easePeriod = -1f)
+    /// <param name="overshoot">How far an ease like OutBack goes past the target before it comes back.</param>
+    /// <param name="delay">Seconds before the view starts to move.</param>
+    public void AnimateOrthoSize(float targetSize, float duration, Ease ease = Ease.OutQuad, float overshoot = 1f, float delay = 0f)
     {
         if (_camera == null || _isLocked) return;
 
         _targetOrthoSize = targetSize;
         DOTween.Kill(_camera);
 
-        var tween = _camera.DOOrthoSize(_targetOrthoSize, duration)
-            .SetEase(ease)
+        _camera.DOOrthoSize(_targetOrthoSize, duration)
+            .SetEase(ease, overshoot)
+            .SetDelay(delay)
             .SetTarget(_camera);
-
-        if (easeAmplitude >= 0f && easePeriod >= 0f)
-        {
-            tween.SetEase(ease, easeAmplitude, easePeriod);
-        }
     }
 }
