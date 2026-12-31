@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// The sign of the filter of the Multi Selector, in the bottom right corner: a ball and a machine. What the filter leaves out is gray.
+/// The sign of the filter of the Multi Selector, in the bottom left corner: a ball and a machine. What the filter leaves out is gray.
 /// It only shows while there is a Multi Selector. It also gives the beat to the look of the whole selection.
 /// </summary>
 [RequireComponent(typeof(Image))]
