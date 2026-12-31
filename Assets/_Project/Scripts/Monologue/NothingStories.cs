@@ -22,6 +22,7 @@ public class NothingStories
 
     private readonly NothingVoice _voice;
     private readonly NothingSenses _senses;
+    private readonly KeyboardStory _keyboard;
     private readonly List<Story> _stories;
     private readonly Dictionary<string, Func<StoryMemory, bool>> _moments;
     private readonly Dictionary<string, Action> _effects;
@@ -29,10 +30,11 @@ public class NothingStories
     /// <summary>
     /// Creates the stories of a voice.
     /// </summary>
-    public NothingStories(NothingVoice voice, NothingSenses senses, List<Story> stories)
+    public NothingStories(NothingVoice voice, NothingSenses senses, KeyboardStory keyboard, List<Story> stories)
     {
         _voice = voice;
         _senses = senses;
+        _keyboard = keyboard;
         _stories = stories;
 
         // When a line can come. The ones that are not here only wait for their turn. "last" is how things were at the line before
@@ -58,6 +60,10 @@ public class NothingStories
 
             ["gift.1"] = last => _senses.HasJustGotItsWish,
             ["gift.3"] = last => Counts.gifts > last.counts.gifts,
+
+            ["light.1"] = last => _keyboard.CanBegin,
+            ["light.2"] = last => _keyboard.CanTake,
+            ["light.3"] = _keyboard.CanEnd,
 
             ["hands.1"] = last => _senses.IsFedByMachines,
             ["hands.4"] = last => Counts.handMeals > last.counts.handMeals,
@@ -98,7 +104,13 @@ public class NothingStories
         // What a line does in the game
         _effects = new Dictionary<string, Action>
         {
-            ["hunger.4"] = _voice.Rest,
+            ["hunger.4"] = () =>
+            {
+                _voice.Rest();
+                _keyboard.Beat(true);
+            },
+            ["light.2"] = _keyboard.Take,
+            ["light.3"] = _keyboard.GiveBack,
             ["silence.1"] = () => _voice.KeepSilence(SilenceDuration),
             ["hands.4"] = () => Memory.handsEnd = Memory.playTime + HandsDuration
         };
@@ -193,7 +205,10 @@ public class NothingStories
         told.time = Memory.playTime;
         told.counts = Counts.Copy();
         Memory.story = story.id;
-        if (told.isOver) Memory.storyEnd = Memory.playTime;
         if (_effects.TryGetValue(step.id, out Action effect)) effect();
+        if (!told.isOver) return;
+
+        Memory.storyEnd = Memory.playTime;
+        _keyboard.Beat(false);
     }
 }

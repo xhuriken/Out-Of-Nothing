@@ -140,6 +140,11 @@
         { "id": "gift.3", "text": "Why this one?", "gap": 2 },
         { "id": "gift.4", "text": "I did not eat it. I put it somewhere. I go and look at it." }
       ] },
+    { "id": "light", "age": 2, "steps": [
+        { "id": "light.1", "text": "What is that light, under your hands?" },
+        { "id": "light.2", "text": "Mine now.", "gap": 45 },
+        { "id": "light.3", "text": "You can have it back.", "gap": 65 }
+      ] },
     { "id": "hands", "age": 2, "steps": [
         { "id": "hands.1", "text": "The machines feed me now. They never miss." },
         { "id": "hands.2", "text": "They never miss. They never look at me either." },

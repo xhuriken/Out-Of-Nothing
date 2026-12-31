@@ -25,6 +25,7 @@ public class MenuController : MonoBehaviour
     private const float ShakeDuration = 0.6f;
 
     private Tab _tab;
+    private bool _hasKeyboardSetting;
 
     public bool IsOpen => _column.IsOpen;
 
@@ -135,11 +136,27 @@ public class MenuController : MonoBehaviour
         SetTab(tab);
     }
 
+    /// <summary>
+    /// The setting of the keyboard lights only exists once the player saw them. What is under it goes down to make room.
+    /// </summary>
+    private void ShowKeyboardSetting()
+    {
+        if (_hasKeyboardSetting || !NothingVoice.KnowsKeyboard) return;
+
+        SettingChoice choice = System.Array.Find(_settings.GetComponentsInChildren<SettingChoice>(true), other => other.Setting == SettingId.KeyboardLights);
+        if (choice == null) return;
+
+        _hasKeyboardSetting = true;
+        _settings.MakeRoom((RectTransform)choice.transform);
+        choice.gameObject.SetActive(true);
+    }
+
     private void SetTab(Tab tab)
     {
         if (_tab == tab) return;
 
         _tab = tab;
+        if (tab == Tab.Settings) ShowKeyboardSetting();
         _settings.SetOpen(tab == Tab.Settings);
         _journal.SetOpen(tab == Tab.Journal);
         _settingsButton.IsChosen = tab == Tab.Settings;

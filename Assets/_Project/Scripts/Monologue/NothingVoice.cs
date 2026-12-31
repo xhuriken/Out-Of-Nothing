@@ -61,6 +61,8 @@ public class NothingVoice : MonoBehaviour
     private readonly Dictionary<string, Remark> _remarks = new Dictionary<string, Remark>();
     private NothingSenses _senses;
     private NothingStories _stories;
+    private KeyboardStory _keyboard;
+    private Coroutine _keyboardTest;
     private float _nextLook;
     private bool _hasBegun;
 
@@ -96,7 +98,8 @@ public class NothingVoice : MonoBehaviour
         NothingLines all = NothingLines.Load();
         foreach (Remark remark in all.lines) _remarks[remark.id] = remark;
         _senses = new NothingSenses(this);
-        _stories = new NothingStories(this, _senses, all.stories);
+        _keyboard = new KeyboardStory(this, _senses);
+        _stories = new NothingStories(this, _senses, _keyboard, all.stories);
         gameObject.AddComponent<InnerBounce>().Listen(_senses);
     }
 
@@ -121,13 +124,40 @@ public class NothingVoice : MonoBehaviour
 
         Memory.playTime += Time.deltaTime;
         _senses.Feel();
-        if (Debug.isDebugBuild && Keyboard.current != null && Keyboard.current.shiftKey.isPressed && Keyboard.current.vKey.wasPressedThisFrame) _stories.Force();
+        if (Debug.isDebugBuild) ReadTestKeys();
 
         if (Time.time < _nextLook) return;
 
         _nextLook = Time.time + LookPeriod;
         _senses.Look();
+        _keyboard.Look();
         if (CanSpeak()) Speak();
+    }
+
+    /// <summary>
+    /// For the developers: Shift and V for the next line of a story, Shift and L for the lights of the keyboard, twice to stop them.
+    /// </summary>
+    private void ReadTestKeys()
+    {
+        if (Keyboard.current == null || !Keyboard.current.shiftKey.isPressed) return;
+
+        if (Keyboard.current.vKey.wasPressedThisFrame) _stories.Force();
+        if (!Keyboard.current.lKey.wasPressedThisFrame) return;
+
+        if (_keyboardTest == null)
+        {
+            _keyboardTest = StartCoroutine(TestKeyboard());
+            return;
+        }
+        StopCoroutine(_keyboardTest);
+        _keyboardTest = null;
+        KeyboardStory.StopTest();
+    }
+
+    private IEnumerator TestKeyboard()
+    {
+        yield return _keyboard.Test();
+        _keyboardTest = null;
     }
 
     #region Session
@@ -351,6 +381,11 @@ public class NothingVoice : MonoBehaviour
     /// Tells if Nothing kept a ball of this type.
     /// </summary>
     public static bool IsGift(BallDataSO type) => Instance != null && Instance.Memory.gift == type.id;
+
+    /// <summary>
+    /// Tells if the player knows that the game plays with the keyboard: only then the settings can talk about it.
+    /// </summary>
+    public static bool KnowsKeyboard => !KeyboardLights.IsAllowed || Instance != null && Instance.Memory.FindStory(KeyboardStory.Id) != null;
 
     /// <summary>
     /// The last lines of its story, for the journal. Empty before the first one.

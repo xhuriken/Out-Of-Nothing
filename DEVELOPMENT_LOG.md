@@ -13,6 +13,19 @@
 
 
 
+## [2026-12-31] - Nothing prend les lumières du clavier
+**Date** : 2026-12-31
+
+- **L'histoire** (`light` dans `NothingLines.json`, `KeyboardStory`) : après une heure de jeu, si l'usine le nourrit bien, il remarque les lumières du clavier. Il les éteint une par une, chaque boule mangée allume une touche à sa couleur, une longue série en mitraille partout, et un festin fait une vague. Une minute plus tard, il les rend.
+- **Après** : son cœur bat à la fin des autres histoires et quand il se repose, un Soleil qui s'allume éclaire tout, l'œil du cauchemar suit la souris, et un gros festin relance la mitraille, une fois par quart d'heure au plus.
+- **Sans clavier compatible, rien n'existe** : aucune phrase, aucun réglage. Il faut une couleur par touche. Un clavier à zones ne suffit pas.
+- **Les claviers** (`KeyboardLink`) : Razer (Synapse), SteelSeries et portables MSI (GG), Logitech G (G HUB), Corsair (iCUE), et tous ceux du Dynamic Lighting de Windows. Corsair demande `iCUESDK.x64_2019.dll` dans `Assets/Plugins/x86_64` : sans ce fichier, seul le chemin de Windows reste.
+- **Sécurité** (`KeyboardDriver`) : tout se passe sur un autre fil, le jeu n'attend jamais. Les lumières sont rendues à la fin d'un acte, quand le jeu n'est plus devant, quand il se fige plus de 1,5 s, quand il se ferme, et à la première erreur. Si le jeu plante, le logiciel de la marque les reprend tout seul. On ne parle qu'à l'ordinateur du joueur, et aucune touche n'est lue.
+- **Yeux** (`KeyboardCanvas`) : seules des touches isolées clignotent vite. Ce qui couvre tout le clavier apparaît en fondu.
+- **Réglage** : `Keyboard lights`, On ou Off, visible seulement une fois que le joueur a vu l'histoire commencer.
+- **Développeurs** : Maj + L joue tout en moins d'une minute, avec un clavier dessiné à l'écran. Maj + L encore arrête.
+- **Vérification** : Razer et SteelSeries testés avec de faux serveurs, hors de Unity. Logitech, Corsair et Windows seulement compilés, à essayer sur de vrais claviers. `KeyboardLightsTests`, à lancer dans le Test Runner.
+
 ## [2026-12-31] - Nothing parle du joueur, et parle moins de ses envies
 **Date** : 2026-12-31
 

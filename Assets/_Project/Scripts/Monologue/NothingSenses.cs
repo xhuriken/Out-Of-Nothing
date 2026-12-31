@@ -176,6 +176,11 @@ public class NothingSenses
     public bool HasFeasted => CountMeals(FeastDuration, false) >= 15;
 
     /// <summary>
+    /// Whether it eats often these days, from the hand or from the factory.
+    /// </summary>
+    public bool IsWellFed => CountMeals(FedDuration, false) >= 25;
+
+    /// <summary>
     /// Whether the factory feeds it, and almost never the player.
     /// </summary>
     public bool IsFedByMachines

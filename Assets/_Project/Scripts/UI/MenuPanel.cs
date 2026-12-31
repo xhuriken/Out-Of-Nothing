@@ -41,6 +41,19 @@ public class MenuPanel : MonoBehaviour
     }
 
     /// <summary>
+    /// Moves down what is under an element that was hidden, by its height. Call it before the panel opens.
+    /// </summary>
+    public void MakeRoom(RectTransform row)
+    {
+        float top = _elements.Find(element => element.rect == row).home.y;
+        for (int i = 0; i < _elements.Count; i++)
+        {
+            var (rect, home) = _elements[i];
+            if (home.y < top) _elements[i] = (rect, home + Vector2.down * row.sizeDelta.y);
+        }
+    }
+
+    /// <summary>
     /// Opens or closes the panel, from where it is now.
     /// </summary>
     public void SetOpen(bool isOpen)
