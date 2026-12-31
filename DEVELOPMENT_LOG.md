@@ -13,6 +13,22 @@
 
 
 
+## [2026-12-31] - Nothing sort du jeu
+**Date** : 2026-12-31
+
+- **Tout est dans `Scripts/Outside/`** (`NothingOutside`), créé par `NothingVoice`. Les phrases sont dans `NothingLines.json`.
+- **Quand** : seulement quand il parle bien (`NothingVoice.TalksWell`, 800 boules mangées ou 5 envies comblées). Pareil pour les lumières du clavier. La batterie fait exception : il la sent dès le début.
+- **La photo** (`PhotoModel`) : Impr. écran, Win + Maj + S ou F12, si le trou noir est à l'écran, ou dès que Windows copie une image. Pas prêt à la première, il pose pendant 14 s ensuite, et ferme l'oeil à la dixième. Le jeu ne lit jamais l'image : il sait seulement qu'une image a été copiée.
+- **L'année** (`YearMeal`) : le 31 décembre à 23:59:30, des anneaux écrivent l'année au-dessus de lui. À minuit, il mange les chiffres un par un. Une fois par an, avec l'heure du PC, jusqu'à deux minutes après minuit.
+- **La barre des tâches** (`TaskbarFace`, `WindowIcon`) : l'icône grossit avec lui et ferme l'oeil quand une autre fenêtre passe devant. Après 5 minutes, elle l'entrouvre et le titre devient « Out Of Nothing: I can hear you. ». Windows et jeu construit seulement : dans l'éditeur, on ne touche pas à la fenêtre de Unity.
+- **La batterie** (`SharedBattery`) : débranché, il baisse sa lumière. Rebranché, une décharge le traverse, toutes les 8 s au plus. La prise est lue directement dans Windows.
+- **La souris** (`MouseThief`) : un curseur immobile 5 s à côté de lui glisse vers lui, puis revient. Seul le dessin bouge, la vraie souris jamais. Une fois par heure de jeu au plus, après 60 boules mangées.
+- **Le dessin** (`DrawingGift`, `ChildDrawing`) : 7 minutes après la fin de l'histoire du cadeau, il dessine l'usine dans `for you.png`, à côté de la sauvegarde. Le clic suivant sur lui ouvre l'image, une fois.
+- **Le stream** (`StreamWatch`, `StreamGreeting`) : après 10 minutes de jeu pendant un stream d'OBS Studio, il voit qu'il y a du monde et dit bonjour au chat, une fois par stream. Le jeu cherche seulement les lignes « Streaming Start » et « Streaming Stop » du journal d'OBS, sur un autre fil. Streamlabs, une version portable d'OBS et les autres logiciels ne sont pas vus.
+- **Son corps** (`HolePose`) : seulement l'apparence. Il attire et mange comme avant, et reprend sa forme dès qu'un quasar, un pulsar ou le cauchemar commence. Ses filaments et le sol autour suivent la déformation (`HoleForm.hlsl`, `GroundWeight.Form`).
+- **Développeurs** : Maj + 1 la photo, 2 l'année, 3 la barre des tâches (aperçu), 4 la batterie, 5 la souris, 6 le dessin, 7 le stream.
+- **Vérification** : compilé hors de Unity, dessin et icônes regardés. L'icône de Windows n'a jamais tourné. `NothingOutsideTests`, à lancer dans le Test Runner.
+
 ## [2026-12-31] - Nothing prend les lumières du clavier
 **Date** : 2026-12-31
 

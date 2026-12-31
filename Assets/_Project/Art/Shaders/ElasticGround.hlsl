@@ -24,6 +24,7 @@ struct GroundBody
     float4 place; // xy: center of the body, zw: from the ground it leaves behind to its center
     float4 shape; // x: radius, y: how much it pulls the ground, z: width of the edge of its light, w: how dark the ground gets under that light
     float4 light; // rgb: light on the ground, a: strength
+    float4 form;  // What to add to a place around a body that is not round, to put it back on a circle. A 2 x 2 matrix by rows, 0 for a round one
 };
 
 float4 _GroundBeamPlaces[GROUND_BEAMS]; // xy: start, zw: end
@@ -68,11 +69,12 @@ void FeelBody (float2 world, GroundBody body, out float4 bend, out float4 light)
     float radius = body.shape.x;
     float2 trail = body.place.zw;
     float2 fromBody = world - body.place.xy;
-    float3 way = GetWayOffset(fromBody, trail, radius);
+    float2 fromCenter = fromBody + float2(dot(body.form.xy, fromBody), dot(body.form.zw, fromBody)); // As if the body was round
+    float3 way = GetWayOffset(fromCenter, trail, radius);
     float felt = GroundFalloff(way.xy, radius) * way.z * way.z;
 
     // The body pulls the ground to itself, and drags it along its way. Under a half, or the ground would fold on itself
-    float2 offset = fromBody * (body.shape.y * GroundFalloff(fromBody, radius)) - trail * (0.4 * felt);
+    float2 offset = fromBody * (body.shape.y * GroundFalloff(fromCenter, radius)) - trail * (0.4 * felt);
 
     // The light ends in a point behind a fast body
     float near = smoothstep(radius, radius - body.shape.z, length(way.xy) / max(sqrt(way.z), 0.01)) * way.z;

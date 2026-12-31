@@ -48,6 +48,8 @@ public class GameCursor : MonoBehaviour
     private const float LidDuration = 0.18f;
 
     private Vector3 _velocity = Vector3.zero;
+    private Vector2? _heldPlace;
+    private float _heldScale = 1f;
 
     private float _largeDiscInitialRadius;
     private float _largeDiscInitialThickness;
@@ -61,6 +63,30 @@ public class GameCursor : MonoBehaviour
     private Sequence _modeSwitchSequence;
     private Tween _rotationTween;
     private Tween _craftShakeTween;
+
+    /// <summary>
+    /// True while the cursor is the simple one, without the hammer or the trash.
+    /// </summary>
+    public bool IsPlain => _currentMode == CursorMode.Normal;
+
+    /// <summary>
+    /// Draws the cursor somewhere else than under the mouse, until LetGo. The player still points where his mouse is.
+    /// </summary>
+    /// <param name="scale">0 to hide it, 1 for its normal size.</param>
+    public void Hold(Vector2 place, float scale)
+    {
+        _heldPlace = place;
+        _heldScale = scale;
+    }
+
+    /// <summary>
+    /// The cursor follows the mouse again.
+    /// </summary>
+    public void LetGo()
+    {
+        _heldPlace = null;
+        _heldScale = 1f;
+    }
 
     private void Awake()
     {
@@ -113,9 +139,16 @@ public class GameCursor : MonoBehaviour
         }
 
         // Same size on the screen at every zoom, in every scene
-        transform.localScale = isMenuOpen ? Vector3.zero : (Vector3.one * (CameraController.ViewScale * GameSettings.Get(SettingId.CursorSize)));
+        transform.localScale = isMenuOpen ? Vector3.zero : (Vector3.one * (CameraController.ViewScale * GameSettings.Get(SettingId.CursorSize) * _heldScale));
 
         if (isMenuOpen || GameInputManager.Instance == null) return; // Skip tracking and smoothing when menu is open
+
+        if (_heldPlace.HasValue)
+        {
+            transform.position = _heldPlace.Value;
+            _velocity = Vector3.zero;
+            return;
+        }
 
         Vector3 targetWorldPosition = GameInputManager.Instance.GetCursorWorldPosition();
 

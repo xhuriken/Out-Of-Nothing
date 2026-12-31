@@ -65,6 +65,16 @@ public class NothingVoiceTests : BallPlayModeTests
     }
 
     [UnityTest]
+    public IEnumerator Answer_ComesAtOnce_AndOnce()
+    {
+        yield return StartVoice();
+        Assert.IsTrue(_voice.SayNow("mouse.first"));
+        yield return Play(8f);
+        Assert.IsFalse(_voice.SayNow("mouse.first"));
+        Assert.IsTrue(_voice.SayNow("mouse.first", true), "for the developers");
+    }
+
+    [UnityTest]
     public IEnumerator Story_GoesOn_AndShowsTheLineBefore()
     {
         yield return StartVoice();

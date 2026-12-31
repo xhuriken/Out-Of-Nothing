@@ -86,6 +86,11 @@ public class NothingVoice : MonoBehaviour
     }
 
     /// <summary>
+    /// True once it talks well. Before that, it does not know that there is something out of the game.
+    /// </summary>
+    public bool TalksWell => Age >= TalkingAge;
+
+    /// <summary>
     /// True while it chose not to talk. Its wishes are only words then.
     /// </summary>
     public static bool IsSilent => Instance != null && Instance.Memory.silenceEnd > Instance.Memory.playTime;
@@ -101,6 +106,7 @@ public class NothingVoice : MonoBehaviour
         _keyboard = new KeyboardStory(this, _senses);
         _stories = new NothingStories(this, _senses, _keyboard, all.stories);
         gameObject.AddComponent<InnerBounce>().Listen(_senses);
+        gameObject.AddComponent<NothingOutside>().Begin(this, _senses);
     }
 
     private void OnEnable() => _senses.Listen();
@@ -213,17 +219,54 @@ public class NothingVoice : MonoBehaviour
     }
 
     /// <summary>
+    /// Says a line at once, for an answer that cannot wait. It still says it once.
+    /// </summary>
+    /// <param name="isAgain">For the developers: even if it already said it, and it does not count.</param>
+    /// <returns>True if it said it.</returns>
+    public bool SayNow(string id, bool isAgain = false)
+    {
+        if (!_remarks.TryGetValue(id, out Remark remark) || GetText(remark).Length == 0 || !CanSpeak()) return false;
+        if (isAgain)
+        {
+            MonologueManager.Instance.TriggerMonologueDirect(GetText(remark), LineDuration);
+            return true;
+        }
+        if (IsSilent || Memory.said.Contains(GetKey(remark))) return false;
+
+        Say(new Offer { Remark = remark });
+        return true;
+    }
+
+    /// <summary>
+    /// It will not say this line: something else already told it.
+    /// </summary>
+    public void Skip(string id)
+    {
+        if (!_remarks.TryGetValue(id, out Remark remark)) return;
+
+        _offers.Remove(id);
+        if (!Memory.said.Contains(GetKey(remark))) Memory.said.Add(GetKey(remark));
+    }
+
+    /// <summary>
+    /// True while nothing bigger happens to the hole or to the screen.
+    /// </summary>
+    public bool IsFree
+    {
+        get
+        {
+            if (Quasar.Current != null || Pulsar.Current != null || SaveManager.IsNightmare || MegaStructureTitle.IsShown || Time.timeSinceLevelLoad < LoadPause) return false;
+            if (MenuController.Instance != null && MenuController.Instance.IsTabOpen) return false;
+
+            BlackHole hole = _senses.Hole;
+            return hole != null && hole.isActiveAndEnabled && !hole.IsAppearing && !hole.IsImploding;
+        }
+    }
+
+    /// <summary>
     /// Tells if the player can read a line now.
     /// </summary>
-    private bool CanSpeak()
-    {
-        if (MonologueManager.Instance == null || MonologueManager.Instance.IsSpeaking || Time.timeSinceLevelLoad < LoadPause) return false;
-        if (Quasar.IsRunning || Pulsar.IsRunning || SaveManager.IsNightmare || MegaStructureTitle.IsShown) return false;
-        if (MenuController.Instance != null && MenuController.Instance.IsTabOpen) return false;
-
-        BlackHole hole = _senses.Hole;
-        return hole != null && hole.isActiveAndEnabled && !hole.IsAppearing && !hole.IsImploding;
-    }
+    private bool CanSpeak() => MonologueManager.Instance != null && !MonologueManager.Instance.IsSpeaking && IsFree;
 
     private static bool HasReadWish(float gap)
     {
@@ -335,6 +378,7 @@ public class NothingVoice : MonoBehaviour
     /// </summary>
     public string Complete(string text, string word = "", int number = 0)
     {
+        word ??= string.Empty;
         DateTime now = DateTime.Now;
         bool isNight = now.Hour >= 18 || now.Hour < 5;
         return text.Replace("{n}", number.ToString())

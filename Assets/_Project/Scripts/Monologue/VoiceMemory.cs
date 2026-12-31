@@ -17,6 +17,7 @@ public class VoiceCounts
     public int quasars;
     public int sessions;
     public int lines; // Said out of the wishes
+    public int photos; // Of the screen
 
     public VoiceCounts Copy() => (VoiceCounts)MemberwiseClone();
 }
@@ -101,6 +102,19 @@ public class VoiceMemory
     /// Until when a ball given by hand is worth more.
     /// </summary>
     public double handsEnd;
+
+    /// <summary>
+    /// The last year it ate, when it last took the cursor, and the file of its drawing. Empty before it.
+    /// </summary>
+    public int yearEaten;
+    public double lastTheft;
+    public string drawing = string.Empty;
+    public bool isDrawingSeen;
+
+    /// <summary>
+    /// The last stream where it said hello.
+    /// </summary>
+    public string lastStream = string.Empty;
 
     /// <summary>
     /// Dates, in ticks. The first one and the last save are in universal time, the day is the one of the player.

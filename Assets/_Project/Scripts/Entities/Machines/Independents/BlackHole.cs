@@ -117,6 +117,7 @@ public class BlackHole : MonoBehaviour
     private BlackHoleVisuals _visuals;
     private BlackHoleBirth _birth;
     private float _gRadiusShakeOffset = 0f;
+    private float _glow = 1f;
 
     /// <summary>
     /// Gets or sets a value indicating whether the main disc radius/thickness is overridden by custom animations.
@@ -188,6 +189,20 @@ public class BlackHole : MonoBehaviour
         {
             _gRadius = value - _gRadiusShakeOffset;
             OnRadiusChanged?.Invoke(GRadius);
+        }
+    }
+
+    /// <summary>
+    /// How bright the hole and the ground around it are, 1 for its normal light.
+    /// </summary>
+    public float Glow
+    {
+        get => _glow;
+        set
+        {
+            _glow = value;
+            _visuals.Ground.Glow = value;
+            UpdateDiscColor();
         }
     }
 
@@ -340,7 +355,7 @@ public class BlackHole : MonoBehaviour
 
         if (isTargetValid)
         {
-            PlayFlash();
+            Flash();
             OnEntityEaten?.Invoke();
         }
 
@@ -355,10 +370,11 @@ public class BlackHole : MonoBehaviour
     {
         if (_disc != null)
         {
+            float light = _flashIntensityMultiplier * _glow;
             Color targetColor = new Color(
-                _currentColor.r * _flashIntensityMultiplier,
-                _currentColor.g * _flashIntensityMultiplier,
-                _currentColor.b * _flashIntensityMultiplier,
+                _currentColor.r * light,
+                _currentColor.g * light,
+                _currentColor.b * light,
                 _currentColor.a
             );
             _disc.ColorOuter = targetColor;
@@ -368,7 +384,7 @@ public class BlackHole : MonoBehaviour
     /// <summary>
     /// Plays a high-intensity HDR color flash animation on the main Disc.
     /// </summary>
-    private void PlayFlash()
+    public void Flash()
     {
         if (_disc == null)
         {
