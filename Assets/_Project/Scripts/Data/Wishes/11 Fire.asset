@@ -10,19 +10,18 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1c7a5e90b3d24f6e8a21d5c0f7b6e341, type: 3}
-  m_Name: 03 Browns
+  m_Name: 11 Fire
   m_EditorClassIdentifier: Assembly-CSharp::WishSO
-  kind: 0
+  kind: 1
   balls:
-  - {fileID: 11400000, guid: d7cdc62acaecd73468aaebc623cf8888, type: 2}
-  count: 10
+  - {fileID: 11400000, guid: ab405dbef6c28093de7fc26b850cda49, type: 2}
+  count: 1
   points: 0
-  ask: "Brown. It falls well. Let me hear it."
-  again: "Brown. Click it, it makes others."
-  half: "Heavy... again."
-  last: "One more."
-  wrong: 
-  done: "All this weight. It could strike something."
+  ask: "I dreamt of a fire that never ends. Would you make it for me?"
+  again: "Something that burns stays close to a great light, and never touches it."
+  half: 
+  last: 
+  wrong: "It goes out. The other one did not."
+  done: "Thank you. It is warm in here now."
   newBalls: []
-  newRecipes:
-  - {fileID: 11400000, guid: ce1459557f8b05745a8119c5203cc8c6, type: 2}
+  newRecipes: []

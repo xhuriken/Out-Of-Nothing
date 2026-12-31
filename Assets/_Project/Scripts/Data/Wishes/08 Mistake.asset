@@ -10,17 +10,19 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1c7a5e90b3d24f6e8a21d5c0f7b6e341, type: 3}
-  m_Name: 17 Last feast
+  m_Name: 08 Mistake
   m_EditorClassIdentifier: Assembly-CSharp::WishSO
-  kind: 4
-  balls: []
+  kind: 1
+  balls:
+  - {fileID: 11400000, guid: a767d7307313452ea8965f42905dbad9, type: 2}
   count: 1
-  points: 1000
-  ask: "One last feast. All that you have built, in one measure."
-  again: "Give me a light big enough to eat. Or something that ate before me."
+  points: 0
+  ask: "You made a mistake once. I want to taste it."
+  again: "Give a machine something it did not ask for. I will take what comes out."
   half: 
   last: 
-  wrong: "Bigger."
-  done: "I am full. I did not know that I could be."
+  wrong: "No. Worse than that."
+  done: "Horrible. There is something alive in it, I think."
   newBalls: []
-  newRecipes: []
+  newRecipes:
+  - {fileID: 11400000, guid: 76e08cec1bd04aa6a27bd8713f728232, type: 2}

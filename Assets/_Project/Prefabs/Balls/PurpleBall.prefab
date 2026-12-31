@@ -198,8 +198,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BallEntity
   _data: {fileID: 11400000, guid: 0421b8b06b6f4673ac5360ef3bb08532, type: 2}
   _renderer: {fileID: 6339655241896321448}
-  _particlesClick: {fileID: 7368551313527734449}
-  _particlesDuplicate: {fileID: 8159630582120723512}
   _isProcessing: 0
   _isDuplicating: 0
   _prepDuration: 0.35
@@ -5247,11 +5245,6 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 9b9e5d14bba85694f8f299d41a7458b7, type: 3}
---- !u!198 &7368551313527734449 stripped
-ParticleSystem:
-  m_CorrespondingSourceObject: {fileID: 2994095120256309083, guid: 9b9e5d14bba85694f8f299d41a7458b7, type: 3}
-  m_PrefabInstance: {fileID: 5750942548291262442}
-  m_PrefabAsset: {fileID: 0}
 --- !u!4 &8031069235279043167 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 2358590071222078901, guid: 9b9e5d14bba85694f8f299d41a7458b7, type: 3}
@@ -5326,11 +5319,6 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 5d798610b1b1fec41b7567fcfe2efe21, type: 3}
---- !u!198 &8159630582120723512 stripped
-ParticleSystem:
-  m_CorrespondingSourceObject: {fileID: 2994095120256309083, guid: 5d798610b1b1fec41b7567fcfe2efe21, type: 3}
-  m_PrefabInstance: {fileID: 6391167996901172067}
-  m_PrefabAsset: {fileID: 0}
 --- !u!4 &8649893443802705622 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 2358590071222078901, guid: 5d798610b1b1fec41b7567fcfe2efe21, type: 3}

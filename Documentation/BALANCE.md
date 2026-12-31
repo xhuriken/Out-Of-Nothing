@@ -287,12 +287,12 @@ Machine and its share of generators (7 R for 4 sparks), divided by the points it
 
 | Order | Model | Recipe | Last ball the player learns | Wish that shows it | Worth, if fed to Nothing |
 | ---: | :--- | :--- | :--- | :--- | ---: |
-| 1 | Generator | 4 yellow, 1 blue | Yellow | The dream of the yellow ball comes true | 8 |
-| 2 | Small battery | 2 yellow, 1 brown | Yellow | The next one after the Generator | 8 |
-| 3 | Medium battery | 3 yellow, 2 brown | Yellow | The first feast after the small battery | 15 |
-| 4 | Double generator | 4 yellow, 1 green | Green | The green ball opens in the Shop | 15 |
-| 5 | Quadruple generator | 6 yellow, 1 green, 1 orange | Orange | The first orange ball | 26 |
-| 6 | Large battery | 4 yellow, 2 brown, 1 purple | Purple | The first purple ball, one wish after the quadruple at the earliest | 28 |
+| 1 | Generator | 4 yellow, 1 blue | Yellow | 3. The dream of the yellow ball | 8 |
+| 2 | Small battery | 2 yellow, 1 brown | Yellow | 4. One red per measure | 8 |
+| 3 | Double generator | 4 yellow, 1 green | Green | 5. Red, blue, red, blue | 15 |
+| 4 | Medium battery | 3 yellow, 2 brown | Yellow | 6. 12 greens, just before the first feast | 15 |
+| 5 | Quadruple generator | 6 yellow, 1 green, 1 orange | Orange | 7. The first feast | 26 |
+| 6 | Large battery | 4 yellow, 2 brown, 1 purple | Purple | 9. One orange and one purple per measure | 28 |
 
 **Why this order:**
 - **Never two at once.** With a green ball, the large battery came with the double generator. With a purple one, each model has its own moment, and the price goes up by steps: 8, 8, 15, 15, 26, 28 points.
@@ -302,4 +302,4 @@ Machine and its share of generators (7 R for 4 sparks), divided by the points it
 - **Quadruple with orange.** The Accelerator, the Pinball and the Fusion machine all come around orange, and one Generator each is not enough any more.
 - **Large battery last.** A Fusion takes 45 sparks. A large battery holds 32 of them.
 
-**To confirm:** the table "Le parcours, envie par envie" is not in the exported document, only its introduction. The order above comes from the colors, so it holds with any list of wishes. The number of each wish is still to be set.
+**The journey** is the one of Matheo's page "Envies de Nothing": 11 wishes, in `Scripts/Data/Wishes`. The page has one generator and no battery, so only the places of the other models come from here.

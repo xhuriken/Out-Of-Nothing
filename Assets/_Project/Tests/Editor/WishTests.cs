@@ -13,9 +13,9 @@ public class WishTests : BallPlayModeTests
 {
     // Places in the journey
     private const int Reds = 0;
-    private const int RedBlueRed = 1;
-    private const int Light = 3;
-    private const int RedPace = 4;
+    private const int Light = 2;
+    private const int RedPace = 3;
+    private const int RedBlue = 4;
     private const int Feast = 6;
 
     private WishManager _wishes;
@@ -28,6 +28,7 @@ public class WishTests : BallPlayModeTests
     public void Journey_IsComplete_AndAlwaysPossible()
     {
         SerializedObject manager = new SerializedObject(FindInCanvas());
+        SerializedProperty found = manager.FindProperty("_discoveries");
         var balls = new HashSet<Object>(Read(manager, "_firstBalls"));
         var recipes = new List<Object>(Read(manager, "_firstRecipes"));
         foreach (WishSO wish in Read(manager, "_wishes").Cast<WishSO>())
@@ -35,7 +36,6 @@ public class WishTests : BallPlayModeTests
             Assert.IsNotNull(wish, "The journey is not in the canvas: run Tools > Out Of Nothing > Apply The Wish Journey");
             if (wish.kind == WishKind.Feast) Assert.Greater(wish.points, 0d, wish.name);
             else Assert.IsNotEmpty(wish.balls, wish.name);
-            if (wish.kind == WishKind.Order) Assert.AreEqual(wish.balls.Count, wish.count, wish.name);
 
             // The player makes the ball of a dream
             if (wish.kind == WishKind.Dream) balls.UnionWith(wish.balls);
@@ -52,6 +52,7 @@ public class WishTests : BallPlayModeTests
             }
         }
 
+        for (int i = 0; i < found.arraySize; i++) recipes.Add(found.GetArrayElementAtIndex(i).FindPropertyRelative("recipe").objectReferenceValue);
         SerializedObject crafting = new SerializedObject(AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "Managers/CraftingManager.prefab").GetComponentInChildren<CraftingManager>(true));
         CollectionAssert.AreEquivalent(Read(crafting, "_recipes"), recipes);
     }
@@ -61,7 +62,7 @@ public class WishTests : BallPlayModeTests
     {
         IEnumerable<BallDataSO> given = Read(new SerializedObject(FindInCanvas()), "_wishes").Cast<WishSO>().SelectMany(wish => wish.newBalls);
         BallShop[] slots = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "Machines/Shop.prefab").GetComponentsInChildren<BallShop>(true);
-        CollectionAssert.AreEqual(given.Prepend(Data("RedBallSO")), slots.Select(slot => slot.identity.BallData));
+        CollectionAssert.AreEqual(given.Prepend(Data("RedBallSO")).Append(Data("BlackBallSO")), slots.Select(slot => slot.identity.BallData));
     }
 
     [UnityTest]
@@ -69,7 +70,7 @@ public class WishTests : BallPlayModeTests
     {
         yield return StartWishes(Reds);
         BallDataSO blue = Data("BlueBallSO");
-        for (int i = 0; i < 19; i++) Feed("RedBallSO");
+        for (int i = 0; i < 29; i++) Feed("RedBallSO");
         Assert.IsFalse(WishManager.IsSold(blue));
         Feed("RedBallSO");
         Assert.IsNull(_wishes.Current);
@@ -136,13 +137,17 @@ public class WishTests : BallPlayModeTests
     [UnityTest]
     public IEnumerator Order_OnlyTakesTheNextBall_AndLosesNothing()
     {
-        yield return StartWishes(RedBlueRed);
+        yield return StartWishes(RedBlue);
         Feed("RedBallSO");
         Feed("RedBallSO");
         Assert.AreEqual(Time.time, _wishes.RefusalTime);
         Assert.AreEqual(1, _wishes.Progress);
+        for (int i = 0; i < 3; i++)
+        {
+            Feed("BlueBallSO");
+            Feed("RedBallSO");
+        }
         Feed("BlueBallSO");
-        Feed("RedBallSO");
         Assert.IsNull(_wishes.Current);
     }
 
@@ -219,6 +224,7 @@ public class WishTests : BallPlayModeTests
         Create("Managers/Energy&Tick");
         Create("Managers/CraftingManager");
         _hole = Create("Machines/BlackHole", new Vector2(50f, 50f)).GetComponent<BlackHole>();
+        Create("Machines/Shop", new Vector2(-50f, 50f));
         _wishes = CreateCanvasWithVoice().GetComponentInChildren<WishManager>();
         yield return null;
         _wishes.Restore(new SaveData { wish = done });

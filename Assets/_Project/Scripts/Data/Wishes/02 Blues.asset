@@ -10,19 +10,20 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1c7a5e90b3d24f6e8a21d5c0f7b6e341, type: 3}
-  m_Name: 09 Mistake
+  m_Name: 02 Blues
   m_EditorClassIdentifier: Assembly-CSharp::WishSO
-  kind: 1
+  kind: 0
   balls:
-  - {fileID: 11400000, guid: a767d7307313452ea8965f42905dbad9, type: 2}
-  count: 1
+  - {fileID: 11400000, guid: 8d01071631ac25e4fa82dc5636359ba7, type: 2}
+  count: 8
   points: 0
-  ask: "You made a mistake once. I want to taste it."
-  again: "Give a machine something it did not ask for. I will take what comes out."
-  half: 
-  last: 
+  ask: "Blue. More blue."
+  again: "Blue. Click it, it makes others."
+  half: "Good... again."
+  last: "One more."
   wrong: 
-  done: "Horrible. There is something alive in it, I think."
-  newBalls: []
+  done: "Enough. I know blue now. Look for something heavier."
+  newBalls:
+  - {fileID: 11400000, guid: d7cdc62acaecd73468aaebc623cf8888, type: 2}
   newRecipes:
-  - {fileID: 11400000, guid: 76e08cec1bd04aa6a27bd8713f728232, type: 2}
+  - {fileID: 11400000, guid: ce1459557f8b05745a8119c5203cc8c6, type: 2}

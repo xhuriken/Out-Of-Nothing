@@ -27,6 +27,7 @@ public class WishSign : Graphic, IPointerEnterHandler
     private const float DashPart = 0.58f;
     private const float InnerShade = 0.7f;
     private const float DreamScale = 1.35f;
+    private const float PairScale = 0.62f;
     private static readonly Color Track = new Color(1f, 1f, 1f, 0.14f);
     private static readonly Color DreamColor = new Color(0.62f, 0.62f, 0.65f);
 
@@ -115,7 +116,7 @@ public class WishSign : Graphic, IPointerEnterHandler
                 break;
             case WishKind.Pace:
                 DrawOutline(mesh, center, scale, _wish.balls[0].color, _wish.count);
-                DrawBall(mesh, center, scale, _wish.balls[0], 1f);
+                DrawBalls(mesh, center, scale);
                 DrawMeasure(mesh, center, scale);
                 break;
             default:
@@ -137,6 +138,20 @@ public class WishSign : Graphic, IPointerEnterHandler
         center += Tremble * new Vector2(Mathf.Sin(Time.time * 31f), Mathf.Cos(Time.time * 27f));
         float step = 2f * Mathf.PI / Dashes;
         for (int i = 0; i < Dashes; i++) DrawArc(mesh, center, _ballRadius * DreamScale * scale, _ballThickness * 0.7f * scale, DreamColor, DreamColor, i * step, (i + DashPart) * step, false);
+    }
+
+    /// <summary>
+    /// The balls of a pace, side by side when there are several.
+    /// </summary>
+    private void DrawBalls(VertexHelper mesh, Vector2 center, float scale)
+    {
+        int count = _wish.balls.Count;
+        float size = count > 1 ? scale * PairScale : scale;
+        for (int i = 0; i < count; i++)
+        {
+            float place = (i - (count - 1) * 0.5f) * 2f * (_ballRadius + _ballThickness * 0.5f + 1f) * size;
+            DrawBall(mesh, center + Vector2.right * place, size, _wish.balls[i], 1f);
+        }
     }
 
     private void DrawLine(VertexHelper mesh, Vector2 center)

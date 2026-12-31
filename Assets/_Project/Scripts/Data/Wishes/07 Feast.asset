@@ -15,13 +15,16 @@ MonoBehaviour:
   kind: 4
   balls: []
   count: 1
-  points: 60
-  ask: "Do not feed me. Fill me. Everything at once."
-  again: "Keep a lot of balls near me, then let them all go."
+  points: 100
+  ask: "Do not feed me. Fill me. All at once."
+  again: "Keep a lot of balls near me, then let them all go. Or bring me what the game gives you."
   half: 
   last: 
   wrong: "Not enough."
   done: "...Oh. Yes. I felt that everywhere."
-  newBalls: []
+  newBalls:
+  - {fileID: 11400000, guid: 0421b8b06b6f4673ac5360ef3bb08532, type: 2}
   newRecipes:
-  - {fileID: 11400000, guid: ef22597e9e344cf7b3d598ddb5c1a7b5, type: 2}
+  - {fileID: 11400000, guid: f6bfb878ff41431692b6c839aa346b83, type: 2}
+  - {fileID: 11400000, guid: 5d2a56a11d3a43d2bbc9725787c55aba, type: 2}
+  - {fileID: 11400000, guid: b30e5f084a24fab499485140a6bb3348, type: 2}

@@ -21,6 +21,7 @@ public static class WishJourneyTool
         List<WishSO> wishes = AssetDatabase.FindAssets("t:WishSO", new[] { Wishes }).Select(AssetDatabase.GUIDToAssetPath)
             .OrderBy(path => path, StringComparer.Ordinal).Select(AssetDatabase.LoadAssetAtPath<WishSO>).ToList();
 
+        var order = wishes.SelectMany(wish => wish.newBalls).ToList();
         using (var canvas = new PrefabUtility.EditPrefabContentsScope(Canvas))
         {
             SerializedObject manager = new SerializedObject(canvas.prefabContentsRoot.GetComponentInChildren<WishManager>(true));
@@ -28,12 +29,15 @@ public static class WishJourneyTool
             list.arraySize = wishes.Count;
             for (int i = 0; i < wishes.Count; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = wishes[i];
             manager.ApplyModifiedPropertiesWithoutUndo();
+
+            // The balls that the player finds alone come last
+            SerializedProperty found = manager.FindProperty("_discoveries");
+            for (int i = 0; i < found.arraySize; i++) order.Add((BallDataSO)found.GetArrayElementAtIndex(i).FindPropertyRelative("ball").objectReferenceValue);
         }
 
         using (var shop = new PrefabUtility.EditPrefabContentsScope(ShopPrefab))
         {
             // The balls that are sold from the start have no wish: they stay first
-            List<BallDataSO> order = wishes.SelectMany(wish => wish.newBalls).ToList();
             BallShop[] slots = shop.prefabContentsRoot.GetComponentsInChildren<BallShop>(true);
             var sold = new HashSet<BallDataSO>();
             foreach (BallShop slot in slots.OrderBy(slot => order.IndexOf(slot.identity.BallData)))

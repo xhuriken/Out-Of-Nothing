@@ -12,7 +12,7 @@ public enum WishKind
     /// <summary>A ball the player has never seen. The sign does not show its color.</summary>
     Dream,
 
-    /// <summary>One ball in each measure, for a number of measures.</summary>
+    /// <summary>One of each ball in each measure, for a number of measures.</summary>
     Pace,
 
     /// <summary>The balls one after the other.</summary>
@@ -31,7 +31,7 @@ public class WishSO : ScriptableObject
 {
     [Header("Wish")]
     public WishKind kind;
-    [Tooltip("The wanted ball. All of them for an order, none for a feast.")]
+    [Tooltip("The wanted ball. All of them for an order or a pace, none for a feast.")]
     public List<BallDataSO> balls = new List<BallDataSO>();
     [Tooltip("Balls for a quantity or an order, measures for a pace, 1 for a dream. An order longer than its list starts it again.")]
     public int count = 1;
@@ -40,13 +40,13 @@ public class WishSO : ScriptableObject
 
     [Header("Lines")]
     [TextArea] public string ask;
-    [Tooltip("Said when nothing happens for a long time. It can help a bit more.")]
+    [Tooltip("The other way to say it, for the reminders. It can help a bit more.")]
     [TextArea] public string again;
     [Tooltip("Said halfway. Can be empty.")]
     [TextArea] public string half;
     [Tooltip("Said before the last one. Can be empty.")]
     [TextArea] public string last;
-    [Tooltip("Said when a measure is missed or a feast is too small. An order says the right ball by itself.")]
+    [Tooltip("Said when a measure is missed, a feast is too small or a dream gets another ball. An order says the right ball by itself.")]
     [TextArea] public string wrong;
     [TextArea] public string done;
 
