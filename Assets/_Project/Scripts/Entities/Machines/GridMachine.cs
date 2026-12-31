@@ -21,7 +21,7 @@ public abstract class GridMachine : BeatMachine, IEnergyConsumer
     /// <summary>
     /// With a part of its price and no spark for a while, the machine will not strike: it has no current.
     /// </summary>
-    public override bool IsPowered => CurrentEnergy >= EnergyCost - EnergyNetwork.Tolerance || BeatsSinceSpark < PoweredBeats;
+    protected override bool HasCurrent => CurrentEnergy >= EnergyCost - EnergyNetwork.Tolerance || BeatsSinceSpark < PoweredBeats;
 
     protected override float EnergyCost => _consumptionPerAction;
 }

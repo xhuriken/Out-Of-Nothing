@@ -10,7 +10,7 @@ public class MultiSelectorMachine : MachineEntity
     private static int _activeCount;
 
     /// <summary>
-    /// Gets whether at least one Multi Selector is active in the scene.
+    /// Gets whether at least one Multi Selector is on in the scene.
     /// </summary>
     public static bool IsAnyActive => _activeCount > 0;
 
@@ -25,13 +25,15 @@ public class MultiSelectorMachine : MachineEntity
 
     protected override void OnEnable()
     {
-        _activeCount++;
+        if (IsOn) _activeCount++;
         base.OnEnable();
     }
 
     protected override void OnDisable()
     {
-        _activeCount--;
+        if (IsOn) _activeCount--;
         base.OnDisable();
     }
+
+    protected override void OnSwitched() => _activeCount += IsOn ? 1 : -1;
 }

@@ -91,7 +91,7 @@ public class ClickerMachine : GridMachine
 
     public override void OnPartTriggerEnter(string partId, Collider2D collider)
     {
-        if (IsBeingDragged || !_isRunning) return;
+        if (!IsWorking) return;
         if (partId != "CENTER" || !collider.gameObject.TryGetComponent(out BallEntity ball)) return;
 
         // The yellow balls are the cables of the machine. The green one in the hand comes to be its pearl

@@ -143,7 +143,7 @@ public static class WorldCapture
                 timerBeat = timed != null ? timed.TimerBeat : 0,
                 timerMeasures = timed != null ? timed.TimerMeasures : 0,
                 timerStep = timed != null ? timed.TimerStep : 0,
-                isOff = machine is GeneratorMachine { IsOn: false },
+                isOff = !machine.IsOn,
                 filterBallId = machine is BumperMachine bumper && bumper.Filter != null ? bumper.Filter.id : string.Empty
             });
         }

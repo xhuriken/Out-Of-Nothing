@@ -10,9 +10,10 @@ public class BatteryMachine : MachineEntity, IEnergyStorage
     /// <summary>
     /// Empty, it has nothing to give: the last spark that came does not count.
     /// </summary>
-    public override bool IsPowered => CurrentEnergy > EnergyNetwork.Tolerance;
+    protected override bool HasCurrent => CurrentEnergy > EnergyNetwork.Tolerance;
 
     public bool GivesAlone => true;
+    bool IEnergyProducer.HasSpark => IsPowered && CurrentEnergy >= EnergyNetwork.SparkEnergy - EnergyNetwork.Tolerance;
     public float ConsumptionPerAction => 0f;
 
     protected override bool ActsOnTicks => false;

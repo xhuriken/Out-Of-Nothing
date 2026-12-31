@@ -105,7 +105,7 @@ public class BeaconMachine : MachineEntity, IEnergyConsumer
 
     public float ConsumptionPerAction => _consumptionPerAction;
 
-    private bool IsReady => _isRunning && !IsBeingDragged && !IsAttracted && CurrentEnergy >= _consumptionPerAction - 0.001f;
+    private bool IsReady => IsWorking && !IsAttracted && CurrentEnergy >= _consumptionPerAction - 0.001f;
 
     /// <summary>
     /// Finds the beacon that calls a ball from a place: the nearest one that has it in its beam.

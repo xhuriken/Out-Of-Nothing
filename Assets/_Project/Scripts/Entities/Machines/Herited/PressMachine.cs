@@ -115,7 +115,7 @@ public class PressMachine : GridMachine
 
     public override void OnPartTriggerEnter(string partId, Collider2D collider)
     {
-        if (IsBeingDragged || !_isRunning || StoredBalls >= _ballsPerCrush) return;
+        if (!IsWorking || StoredBalls >= _ballsPerCrush) return;
 
         if (partId == "CENTER" && collider.gameObject.TryGetComponent(out BallEntity ball) && CanTake(ball))
         {

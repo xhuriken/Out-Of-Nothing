@@ -163,7 +163,7 @@ public class AcceleratorMachine : GridMachine
 
     public override void OnPartTriggerEnter(string partId, Collider2D collider)
     {
-        if (IsBeingDragged || IsAttracted || !_isRunning) return;
+        if (!IsWorking || IsAttracted) return;
         if (partId != "CENTER" || !collider.gameObject.TryGetComponent(out BallEntity ball)) return;
 
         if (ball.Data == _greenBallData) _motorHolder.Capture(ball, transform.position);

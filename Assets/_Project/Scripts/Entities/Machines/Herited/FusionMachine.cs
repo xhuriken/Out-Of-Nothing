@@ -197,7 +197,7 @@ public class FusionMachine : MachineEntity, IEnergyConsumer
 
     public override void OnPartTriggerEnter(string partId, Collider2D collider)
     {
-        if (IsBeingDragged || IsAttracted || !_isRunning || partId != "CENTER") return;
+        if (!IsWorking || IsAttracted || partId != "CENTER") return;
         if (!collider.gameObject.TryGetComponent(out BallEntity ball) || ball.IsProcessing) return;
 
         if (ball.Data == _heartData)
@@ -261,14 +261,14 @@ public class FusionMachine : MachineEntity, IEnergyConsumer
 
     private void Update()
     {
-        if (_isRunning)
+        if (IsWorking)
         {
             for (int i = 0; i < _gauges.Length; i++) _gauges[i] = Mathf.Max(0f, _gauges[i] - Time.deltaTime / (_ballDuration * _gaugeSize));
         }
 
         if (!_isGivingBirth)
         {
-            float speed = _isFusing && !IsBeingDragged ? 1f : -_lossSpeed;
+            float speed = _isFusing && IsWorking ? 1f : -_lossSpeed;
             _fusion = Mathf.Clamp01(_fusion + speed * Time.deltaTime / _fusionDuration);
             if (_fusion >= 1f && IsDockFree()) StartCoroutine(GiveBirth());
         }

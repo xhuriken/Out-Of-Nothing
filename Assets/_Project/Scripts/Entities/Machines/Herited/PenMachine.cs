@@ -85,7 +85,7 @@ public class PenMachine : MachineEntity, IEnergyConsumer
     private readonly List<BallEntity> _balls = new List<BallEntity>();
     private readonly float[] _hitTimes = new float[SideCount];
     private Color _color;
-    private bool _isOn;
+    private bool _isHolding;
     private bool _wasPlaced;
     private int _step;
     private float _strain; // From 0 to 1, how heavy the balls are to hold
@@ -102,7 +102,7 @@ public class PenMachine : MachineEntity, IEnergyConsumer
     /// <summary>
     /// True while the fence holds the balls.
     /// </summary>
-    public bool IsOn => _isOn;
+    public bool IsHolding => _isHolding;
 
     // From the center to a corner
     private float CornerDistance => _size / Mathf.Cos(Mathf.PI / SideCount);
@@ -117,7 +117,7 @@ public class PenMachine : MachineEntity, IEnergyConsumer
     protected override void OnDisable()
     {
         LetGo();
-        _isOn = false;
+        _isHolding = false;
         _wasPlaced = false;
         base.OnDisable();
     }
@@ -135,8 +135,8 @@ public class PenMachine : MachineEntity, IEnergyConsumer
         }
         _strain = Mathf.Clamp01((cost - _upkeep) / MaxStrain);
 
-        if (_isOn) CurrentEnergy = Mathf.Max(0f, CurrentEnergy - cost);
-        else if (CurrentEnergy >= Mathf.Min(_restartEnergy, MaxStorage)) _isOn = true;
+        if (_isHolding) CurrentEnergy = Mathf.Max(0f, CurrentEnergy - cost);
+        else if (CurrentEnergy >= Mathf.Min(_restartEnergy, MaxStorage)) _isHolding = true;
     }
 
     private void FixedUpdate()
@@ -145,13 +145,13 @@ public class PenMachine : MachineEntity, IEnergyConsumer
         if (!_wasPlaced)
         {
             _wasPlaced = true;
-            _isOn = CurrentEnergy > 0f;
+            _isHolding = CurrentEnergy > 0f;
             RememberPlace();
             _step = 0;
         }
 
-        if (CurrentEnergy <= 0f || IsAttracted) _isOn = false;
-        if (!_isOn)
+        if (CurrentEnergy <= 0f || IsAttracted || !IsOn) _isHolding = false;
+        if (!_isHolding)
         {
             LetGo();
             RememberPlace();
@@ -316,11 +316,11 @@ public class PenMachine : MachineEntity, IEnergyConsumer
         {
             float flash = 1f - Mathf.Clamp01((Time.time - _hitTimes[i]) / FlashDuration);
             float hum = 1f - HumDepth * (0.5f + 0.5f * Mathf.Sin(Time.time * HumSpeed + i * 2.4f));
-            Color side = _isOn ? Color.Lerp(color, Color.white, flash) : OffColor;
-            if (_isOn) side = Dim(side, Mathf.Lerp(light * hum, 1f, flash));
+            Color side = _isHolding ? Color.Lerp(color, Color.white, flash) : OffColor;
+            if (_isHolding) side = Dim(side, Mathf.Lerp(light * hum, 1f, flash));
             _sides[i].Color = side;
             _wires[i].Color = Dim(side, WireLight);
-            _lights[i].Color = _isOn ? color : Color.gray;
+            _lights[i].Color = _isHolding ? color : Color.gray;
         }
     }
 

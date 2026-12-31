@@ -216,7 +216,7 @@ public class WorldRestorer
         }
         if (machine.TryGetComponent(out AcceleratorMachine accelerator)) accelerator.MotorUses = data.motorUses;
 
-        if (entity is GeneratorMachine generator) generator.IsOn = !data.isOff;
+        entity.IsOn = !data.isOff;
         if (entity is BumperMachine bumper) bumper.Filter = FindBallType(data.filterBallId);
 
         BallDataSO testBall = FindBallType(data.testBallId);

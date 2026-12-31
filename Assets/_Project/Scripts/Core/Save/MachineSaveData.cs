@@ -83,7 +83,7 @@ public class MachineSaveData
     public int timerStep;
 
     /// <summary>
-    /// Whether the player turned a generator off.
+    /// Whether the player turned the machine off.
     /// </summary>
     public bool isOff;
 

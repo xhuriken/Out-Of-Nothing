@@ -113,7 +113,7 @@ public class BumperMachine : MachineEntity
     /// <param name="isComingBack">True if the ball surely comes back from its last push: it needs no cooldown.</param>
     public void Push(BallEntity ball, bool isComingBack = false)
     {
-        if (ball.IsUnmovable || _filter != null && ball.Data != _filter) return;
+        if (!IsOn || ball.IsUnmovable || _filter != null && ball.Data != _filter) return;
         if (ball.Behavior is BlackBallBehavior black && black.IsRaging) return; // Too heavy: it eats the bumper
 
         // A ball about to split or used by a craft stays on its way. Any other ball is taken over, even from the machine that ejects it.

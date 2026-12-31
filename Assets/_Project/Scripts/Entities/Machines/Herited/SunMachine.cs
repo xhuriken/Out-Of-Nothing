@@ -232,6 +232,8 @@ public class SunMachine : MachineEntity
         HasShownTitle = false;
     }
 
+    public override bool HasSwitch => false;
+
     protected override void Awake()
     {
         base.Awake();

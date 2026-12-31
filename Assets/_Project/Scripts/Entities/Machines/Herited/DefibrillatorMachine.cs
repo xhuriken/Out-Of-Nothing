@@ -159,7 +159,7 @@ public class DefibrillatorMachine : MachineEntity, IEnergyConsumer
 
     public override void OnPartTriggerEnter(string partId, Collider2D collider)
     {
-        if (IsBeingDragged || IsAttracted || !_isRunning || _isFusing || IsGivingBirth) return;
+        if (!IsWorking || IsAttracted || _isFusing || IsGivingBirth) return;
         if (partId != "CENTER" || !collider.gameObject.TryGetComponent(out BallEntity ball)) return;
 
         // A big BallShit does not fit

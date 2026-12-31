@@ -388,7 +388,7 @@ public class PinballCore : MachineEntity, IEnergyConsumer
 
     private void FixedUpdate()
     {
-        if (!_isRunning || IsAttracted) return;
+        if (!IsWorking || IsAttracted) return;
 
         TakeNewBalls();
         for (int i = _players.Count - 1; i >= 0; i--)
