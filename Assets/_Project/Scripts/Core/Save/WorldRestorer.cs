@@ -56,6 +56,7 @@ public class WorldRestorer
 
         // Before the balls: they must not count as new
         if (WishManager.Instance != null) WishManager.Instance.Restore(data);
+        if (NothingVoice.Instance != null) NothingVoice.Instance.Restore(data.voice);
 
         SunMachine.HasShownTitle = data.hasSeenTheSun;
         Quasar.HasShownTitle = data.hasSeenTheQuasar;

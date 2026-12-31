@@ -22,9 +22,14 @@ public class JournalSlot : MenuControl
     private const float LitIconScale = 1.25f;
     private const float ChosenIconScale = 1.12f;
 
+    // The ball that Nothing kept has a dot of its own, always there
+    private const float GiftScale = 0.75f;
+    private static readonly Color GiftColor = new Color(0.62f, 0.2f, 1f);
+
     private Action<ItemData> _clicked;
     private bool _isChosen;
     private bool _isKnown;
+    private bool _isGift;
 
     public ItemData Item { get; private set; }
 
@@ -60,12 +65,18 @@ public class JournalSlot : MenuControl
     /// </summary>
     public void Refresh()
     {
-        if (_isKnown || !WishManager.IsKnown(Item)) return;
+        if (!_isKnown && WishManager.IsKnown(Item))
+        {
+            _isKnown = true;
+            _mystery.gameObject.SetActive(false);
+            _icon.Show(Item);
+            _dot.color = _icon.Accent;
+        }
+        if (_isGift || !_isKnown || !Item.previewPrefab.TryGetComponent(out BallEntity ball) || !NothingVoice.IsGift(ball.Data)) return;
 
-        _isKnown = true;
-        _mystery.gameObject.SetActive(false);
-        _icon.Show(Item);
-        _dot.color = _icon.Accent;
+        _isGift = true;
+        _dot.color = GiftColor;
+        ShowLit(IsLit);
     }
 
     protected override void OnEnable()
@@ -101,7 +112,7 @@ public class JournalSlot : MenuControl
         float duration = isBright ? LitDuration : RestDuration;
         DOTween.Kill(this);
 
-        Animate(_dot.rectTransform.DOScale(isBright ? 1f : 0f, duration).SetEase(isBright ? Ease.OutBack : Ease.OutQuad, 3f));
+        Animate(_dot.rectTransform.DOScale(isBright ? 1f : _isGift ? GiftScale : 0f, duration).SetEase(isBright ? Ease.OutBack : Ease.OutQuad, 3f));
         Animate(_iconBody.DOScale(isLit ? LitIconScale : _isChosen ? ChosenIconScale : 1f, duration).SetEase(Ease.OutBack, 3f));
     }
 

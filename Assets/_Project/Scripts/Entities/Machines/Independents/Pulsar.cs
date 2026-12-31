@@ -194,6 +194,12 @@ public class Pulsar : MonoBehaviour
     public int Splits { get; private set; }
 
     /// <summary>
+    /// Good clicks, and missed beats.
+    /// </summary>
+    public int Hits { get; private set; }
+    public int Misses { get; private set; }
+
+    /// <summary>
     /// Points given by the rings.
     /// </summary>
     public double Score { get; private set; }
@@ -588,12 +594,14 @@ public class Pulsar : MonoBehaviour
         if (isGood)
         {
             _hitTime = Time.time;
+            Hits++;
             _sounds.PlayGood(Chain);
             CameraShake.Shake(Mathf.Min(0.18f + 0.02f * Chain, 0.5f), 0.2f);
         }
         else
         {
             _missTime = Time.time;
+            Misses++;
             _sounds.PlayMiss();
         }
         if (_rings.Count == PulsarScreen.MaxRings) _rings.RemoveAt(0);

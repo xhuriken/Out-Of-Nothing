@@ -284,6 +284,7 @@ public class SaveManager : MonoBehaviour
     {
         // This world is over, even if the player quits during the animation
         _isWorldReady = false;
+        if (_testWorld == null && NothingVoice.Instance != null) PastGame.Remember(NothingVoice.Instance.Memory);
 
         try
         {

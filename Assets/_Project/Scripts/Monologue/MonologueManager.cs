@@ -89,6 +89,8 @@ public class MonologueManager : MonoBehaviour
         }
         Instance = this;
 
+        gameObject.AddComponent<NothingVoice>();
+
         // Auto-find MonologueUI in the scene if not set
         if (monologueUI == null)
         {
@@ -154,6 +156,15 @@ public class MonologueManager : MonoBehaviour
         }
 
         monologueUI.ShowLine(text, exposureTime, topic);
+    }
+
+    /// <summary>
+    /// Goes on with a story: the line before is shown again, small and dark, over the new one.
+    /// </summary>
+    /// <param name="before">Null without one.</param>
+    public void Continue(string before, string text, float exposureTime)
+    {
+        if (monologueUI != null) monologueUI.ShowLine(text, exposureTime, null, before);
     }
 
     /// <summary>

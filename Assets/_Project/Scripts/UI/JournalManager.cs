@@ -42,6 +42,7 @@ public class JournalManager : MonoBehaviour
     private const float JawRumble = 0.8f;
     private const float SheetDuration = 0.16f;
     private const float ViewerLead = 0.08f;
+    private const int ShownLines = 3;
 
     private readonly List<JournalSlot> _slots = new List<JournalSlot>();
     private ItemData _chosen;
@@ -136,10 +137,20 @@ public class JournalManager : MonoBehaviour
 
     private void ShowDetails(ItemData item)
     {
-        _name.text = item.itemName;
-        _description.text = item.description;
+        // On its page, Nothing has the name it chose and the last lines of its story: a player who missed one finds it there
+        bool isNothing = item.previewPrefab.TryGetComponent(out BlackHole _);
+        _name.text = isNothing && NothingVoice.HasTold("name") ? "Nothing" : item.itemName;
+        _description.text = isNothing && NothingVoice.CurrentLines.Count > 0 ? GetLastLines() : item.description;
         _facts.text = GetFacts(item);
         ShowUses(item);
+    }
+
+    private static string GetLastLines()
+    {
+        IReadOnlyList<string> lines = NothingVoice.CurrentLines;
+        string text = string.Empty;
+        for (int i = Mathf.Max(0, lines.Count - ShownLines); i < lines.Count; i++) text += $"{lines[i]}\n";
+        return $"<i>{text.TrimEnd()}</i>";
     }
 
     /// <param name="item">Null for nothing.</param>

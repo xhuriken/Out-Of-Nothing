@@ -96,6 +96,11 @@ public class GameInputManager : MonoBehaviour
     private readonly List<IDraggable> _objectsToDeselect = new List<IDraggable>();
 
     /// <summary>
+    /// Raised when the player takes something, once for each object of a selection.
+    /// </summary>
+    public static event System.Action<IDraggable> Taken;
+
+    /// <summary>
     /// Gets the object that is dragged alone, or null when nothing or a whole selection is dragged.
     /// </summary>
     public IDraggable CurrentDraggedObject => _draggedObjects.Count == 1 ? _draggedObjects[0].target : null;
@@ -414,6 +419,10 @@ public class GameInputManager : MonoBehaviour
             shop.ToggleShopActiveState();
             return;
         }
+
+        // 6. Nothing feels it
+        BlackHole hole = FindAnyObjectByType<BlackHole>();
+        if (hole != null) hole.Poke(cursorPos);
     }
 
     #region Helpers
@@ -649,6 +658,7 @@ public class GameInputManager : MonoBehaviour
     /// </summary>
     private bool StartDrag(IDraggable target, Vector2 offset)
     {
+        Taken?.Invoke(target);
         if (!target.OnDragStart()) return false;
 
         Component component = (Component)target;

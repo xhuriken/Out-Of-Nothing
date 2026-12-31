@@ -164,6 +164,21 @@ public class BlackHole : MonoBehaviour
     public static event Action<BallDataSO, double> BallEaten;
 
     /// <summary>
+    /// The same with the ball itself, which is still there.
+    /// </summary>
+    public static event Action<BallEntity, double> Eaten;
+
+    /// <summary>
+    /// Fired when it eats a machine, just before the machine is gone.
+    /// </summary>
+    public static event Action<MachineEntity> MachineEaten;
+
+    /// <summary>
+    /// Fired when the player clicks on it.
+    /// </summary>
+    public static event Action Poked;
+
+    /// <summary>
     /// Gets or sets the event horizon radius. Fires the OnRadiusChanged event.
     /// </summary>
     public float GRadius
@@ -230,6 +245,17 @@ public class BlackHole : MonoBehaviour
     }
 
     /// <summary>
+    /// Tells that the player clicked on a place, if the hole is there.
+    /// </summary>
+    public bool Poke(Vector2 place)
+    {
+        if (Vector2.Distance(place, transform.position) > GRadius) return false;
+
+        Poked?.Invoke();
+        return true;
+    }
+
+    /// <summary>
     /// Starts to eat a lit Sun, if it is close enough. Without a Sun, the hole becomes a quasar at once.
     /// Nothing happens while there is already one.
     /// </summary>
@@ -277,9 +303,11 @@ public class BlackHole : MonoBehaviour
             // Award points based on the consumed ball's SO configuration
             if (ball.Data != null)
             {
-                points = bonus * (ball.Behavior != null ? ball.Behavior.GetPointValue(ball) : ball.Data.pointValue);
+                bonus *= NothingVoice.GetBonus(ball);
+                points = NothingVoice.TakesAsGift(ball) ? 0d : bonus * (ball.Behavior != null ? ball.Behavior.GetPointValue(ball) : ball.Data.pointValue);
                 if (IncrementManager.Instance != null) IncrementManager.Instance.AddPoints(points);
                 BallEaten?.Invoke(ball.Data, points);
+                Eaten?.Invoke(ball, points);
             }
 
             if (BallPoolManager.Instance != null)
@@ -299,6 +327,7 @@ public class BlackHole : MonoBehaviour
         else if (targetObject.TryGetComponent(out MachineEntity machine))
         {
             isTargetValid = true;
+            MachineEaten?.Invoke(machine);
             machine.gameObject.SetActive(false); // Force synchronous OnDisable to update networks
             Destroy(machine.gameObject);
         }

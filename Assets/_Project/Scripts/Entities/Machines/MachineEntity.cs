@@ -33,6 +33,7 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     [SerializeField] protected float _currentEnergy;
     private Rigidbody2D _rb;
     private bool _isAttracted;
+    private float _birthTime;
     private Animator[] _animators;
     private Collider2D[] _outline;
 
@@ -72,6 +73,11 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     /// True while the player chooses where the machine looks: in the hand, or just after a turn in its place.
     /// </summary>
     public bool IsAiming => _isBeingDragged || Time.time - _turnTime < AimDuration;
+
+    /// <summary>
+    /// How long the machine has been in the game, in seconds. It starts again when a game is loaded.
+    /// </summary>
+    public float LifeTime => Time.time - _birthTime;
 
     /// <summary>
     /// Set by the black hole while it pulls the machine. The machine lets its ball go and takes no other one.
@@ -241,6 +247,7 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     protected virtual void Awake()
     {
         _rb = GetComponent<Rigidbody2D>();
+        _birthTime = Time.time;
         PhysicsCollider = GetComponent<Collider2D>();
         _outline = Array.FindAll(GetComponentsInChildren<Collider2D>(true), IsBody);
         _captureHandler = GetComponent<BallCaptureHandler>();

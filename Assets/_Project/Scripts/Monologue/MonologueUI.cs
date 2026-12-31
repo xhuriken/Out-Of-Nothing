@@ -29,6 +29,9 @@ public class MonologueUI : MonoBehaviour
     private const float ReadingTime = 0.9f;
     private const float ReadingTimePerLetter = 0.03f;
 
+    // About the speed of the typewriter: an old line waits for the end of the new one
+    private const float TypingTimePerLetter = 0.05f;
+
     // Between two lines. When others wait, Nothing speaks faster
     private const float Breath = 0.5f;
     private const float Hurry = 2.5f;
@@ -44,6 +47,7 @@ public class MonologueUI : MonoBehaviour
         public string Text;
         public float Time;
         public object Topic;
+        public string Before; // Null without one
     }
 
     /// <summary>
@@ -77,7 +81,8 @@ public class MonologueUI : MonoBehaviour
     /// </summary>
     /// <param name="exposureTime">Seconds on the screen once it is written. A long line stays longer.</param>
     /// <param name="topic">What the line is about. See Forget.</param>
-    public void ShowLine(string text, float exposureTime, object topic = null)
+    /// <param name="before">An older line that this one follows. It comes back over it, small and dark, already written.</param>
+    public void ShowLine(string text, float exposureTime, object topic = null, string before = null)
     {
         if (typewriter == null)
         {
@@ -85,7 +90,7 @@ public class MonologueUI : MonoBehaviour
             return;
         }
 
-        _waiting.Add(new Waiting { Text = text, Time = Mathf.Max(exposureTime, ReadingTime + ReadingTimePerLetter * text.Length), Topic = topic });
+        _waiting.Add(new Waiting { Text = text, Time = Mathf.Max(exposureTime, ReadingTime + ReadingTimePerLetter * text.Length), Topic = topic, Before = before });
     }
 
     /// <summary>
@@ -109,10 +114,10 @@ public class MonologueUI : MonoBehaviour
         foreach (Line line in _lines.FindAll(line => line.Topic == topic)) Remove(line);
     }
 
-    private void Push(string text, float time, object topic, bool isWord)
+    private void Push(string text, float time, object topic, bool isWord, bool isOld = false)
     {
         VoiceText voice = VoiceText.Take(typewriter, monologuePanel.transform);
-        voice.Write(AddMysteriousTags(text), Vector2.zero, 1f, 1f, !isWord);
+        voice.Write(AddMysteriousTags(text), Vector2.zero, isOld ? OldSize : 1f, isOld ? _lights[1] : 1f, !isWord && !isOld);
         _lines.Add(new Line { Text = voice, Time = time, Topic = topic, IsWord = isWord });
         if (_lines.Count > MaxLines) Remove(_lines[0]);
     }
@@ -153,6 +158,7 @@ public class MonologueUI : MonoBehaviour
         {
             Waiting next = _waiting[0];
             _waiting.RemoveAt(0);
+            if (next.Before != null) Push(next.Before, next.Time + TypingTimePerLetter * next.Text.Length, next.Topic, false, true);
             Push(next.Text, next.Time, next.Topic, false);
         }
 

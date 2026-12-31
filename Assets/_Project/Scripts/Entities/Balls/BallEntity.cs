@@ -102,6 +102,17 @@ public class BallEntity : MonoBehaviour, IDraggable
     // Request of the machine that duplicates the ball, null when the ball is free
     private MachineSplit _machineSplit;
 
+    // When the hand of the player last let the ball go
+    private float _handTime = float.NegativeInfinity;
+
+    // A throw takes some time to arrive
+    private const float HandDuration = 6f;
+
+    /// <summary>
+    /// Raised when the player clicks on a ball that takes the click.
+    /// </summary>
+    public static event System.Action<BallEntity> Clicked;
+
     /// <summary>
     /// Raised when the ball leaves the scene, to the pool or for good. Whatever holds the ball must let it go.
     /// </summary>
@@ -183,6 +194,11 @@ public class BallEntity : MonoBehaviour, IDraggable
     /// Time since the ball was made, or since the hand, a machine or a duplication let it go, in seconds.
     /// </summary>
     public float FreeTime => Time.time - _freeStart;
+
+    /// <summary>
+    /// True for a ball that the player holds, or has just thrown.
+    /// </summary>
+    public bool IsFromHand => _isBeingDragged || Time.time - _handTime < HandDuration;
 
     /// <summary>
     /// Real weight of the ball. The mass of its body is higher for a moment when it leaves a machine or splits.
@@ -279,6 +295,7 @@ public class BallEntity : MonoBehaviour, IDraggable
         _currentClickCount = 0;
         _lastClickTime = float.NegativeInfinity;
         _isBeingDragged = false;
+        _handTime = float.NegativeInfinity;
         IsAttracted = false;
         Pinball = null;
         Pen = null;
@@ -294,6 +311,7 @@ public class BallEntity : MonoBehaviour, IDraggable
         if (_isProcessing || _isDuplicating) return;
         if (Time.time - _lastClickTime < _data.clickCooldown) return;
 
+        Clicked?.Invoke(this);
         if (CountClick())
         {
             _behavior?.OnDuplicate(this);
@@ -367,6 +385,7 @@ public class BallEntity : MonoBehaviour, IDraggable
     public void OnDragEnd()
     {
         _isBeingDragged = false;
+        _handTime = Time.time;
         //_rb.linearVelocity = Vector2.zero;
         _behavior?.OnDragEnd(this);
     }

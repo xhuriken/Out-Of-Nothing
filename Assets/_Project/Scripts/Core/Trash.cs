@@ -12,6 +12,11 @@ public static class Trash
     private static readonly Color MachineColor = new Color(0.91f, 0.43f, 0.09f);
 
     /// <summary>
+    /// Raised when the player throws something away.
+    /// </summary>
+    public static event System.Action Thrown;
+
+    /// <summary>
     /// Tells if the player can throw something away. The First Ball, the Sun, the shop and the black hole always stay.
     /// </summary>
     public static bool CanTake(IDraggable target)
@@ -38,6 +43,7 @@ public static class Trash
     /// </summary>
     public static void Throw(IDraggable target)
     {
+        Thrown?.Invoke();
         int points = GetPoints(target) / 2;
         if (points > 0 && IncrementManager.Instance != null)
         {

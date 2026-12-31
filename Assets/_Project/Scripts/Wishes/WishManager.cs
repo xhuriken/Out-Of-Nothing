@@ -44,15 +44,17 @@ public class WishManager : MonoBehaviour
     [SerializeField]
     [Tooltip("Seconds between two wishes.")]
     private float _delay = 6f;
-    [SerializeField]
-    [Tooltip("Seconds between two reminders, as long as the wish is not done.")]
-    private float _patience = 60f;
+
+    // Seconds without any progress before a reminder. Each one comes twice later than the one before
+    private const float FirstReminder = 180f;
+    private const float LastReminder = 900f;
+    private const float DreamRefusalPause = 60f;
 
     private const float LineDuration = 3f;
     private const float WordDuration = 1.4f;
 
     // A factory can give the wrong ball all the time: Nothing does not repeat itself
-    private const float RefusalPause = 12f;
+    private const float RefusalPause = 30f;
 
     // Part of a feast that is worth a word when it was not enough
     private const double GoodTry = 0.3;
@@ -68,6 +70,7 @@ public class WishManager : MonoBehaviour
     private int _savedProgress;
     private float _wait;
     private float _sinceSaid;
+    private float _reminder;
     private float _nextRefusal;
 
     // The last words of a wish. They wait for the end of a quasar or a pulsar
@@ -94,6 +97,16 @@ public class WishManager : MonoBehaviour
     /// When Nothing last said its wish.
     /// </summary>
     public float SaidTime { get; private set; } = Mathf.NegativeInfinity;
+
+    /// <summary>
+    /// How many wishes are done.
+    /// </summary>
+    public int DoneCount => _index;
+
+    /// <summary>
+    /// True once Nothing has nothing left to ask.
+    /// </summary>
+    public bool IsSated => Current == null && _wishes.Count > 0 && _index >= _wishes.Count;
 
     /// <summary>
     /// Balls or measures already done.
@@ -190,6 +203,7 @@ public class WishManager : MonoBehaviour
         _isMeasureFed = false;
         _ready = new int[wish.balls.Count];
         _feast = 0d;
+        _reminder = FirstReminder;
         Ask(wish.ask);
     }
 
@@ -201,7 +215,9 @@ public class WishManager : MonoBehaviour
         Sentence = sentence;
         SaidTime = Time.time;
         _sinceSaid = 0f;
-        if (HasLine) Tell(Paint(sentence), Current);
+
+        // While it chose not to talk, there are only the words
+        if (HasLine && !NothingVoice.IsSilent) Tell(Paint(sentence), Current);
     }
 
     private bool HasLine => Current.HasWords && !IsOnlyNames(Current, Sentence);
@@ -252,7 +268,7 @@ public class WishManager : MonoBehaviour
                 BallDataSO next = Current.GetBall(Progress);
                 if (ball == next) Advance();
                 else if (Current.kind == WishKind.Order) Refuse($"No. {GetName(next)}."); // Its word shakes, see WishWords
-                else if (Current.kind == WishKind.Dream && Time.time >= _nextRefusal) Refuse(Current.wrong, _patience);
+                else if (Current.kind == WishKind.Dream && Time.time >= _nextRefusal) Refuse(Current.wrong, DreamRefusalPause);
                 break;
         }
     }
@@ -261,6 +277,8 @@ public class WishManager : MonoBehaviour
     {
         Progress++;
         StepTime = Time.time;
+        _sinceSaid = 0f;
+        _reminder = FirstReminder;
         if (Progress >= Current.count) Fulfill();
         else if (Progress == Current.count - 1) Speak(Current.last);
         else if (Progress == Current.count / 2) Speak(Current.half);
@@ -308,12 +326,15 @@ public class WishManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Nothing reminds the player of its wish from time to time, each time in the other way.
+    /// Nothing reminds a player who does not move forward, less and less often, each time in the other way. The sign under the score is always there.
     /// </summary>
     private void UpdatePatience()
     {
         _sinceSaid += Time.deltaTime;
-        if (_sinceSaid >= _patience) Ask(Sentence == Current.ask ? Current.again : Current.ask);
+        if (_sinceSaid < _reminder) return;
+
+        _reminder = Mathf.Min(_reminder * 2f, LastReminder);
+        Ask(Sentence == Current.ask ? Current.again : Current.ask);
     }
 
     #endregion

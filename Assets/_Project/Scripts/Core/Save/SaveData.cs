@@ -99,6 +99,11 @@ public class SaveData
     public bool knowsEverything;
 
     /// <summary>
+    /// What Nothing remembers of the player. New in a save from before it.
+    /// </summary>
+    public VoiceMemory voice = new VoiceMemory();
+
+    /// <summary>
     /// Whether the player already saw the title of the Sun.
     /// </summary>
     public bool hasSeenTheSun;

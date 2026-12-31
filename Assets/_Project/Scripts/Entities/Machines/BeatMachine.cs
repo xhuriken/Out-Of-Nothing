@@ -74,6 +74,11 @@ public abstract class BeatMachine : MachineEntity
 
     private static readonly List<BeatMachine> _machines = new List<BeatMachine>();
 
+    /// <summary>
+    /// Raised when a ball becomes a module of a machine.
+    /// </summary>
+    public static event System.Action<BeatModule> ModuleTaken;
+
     private long _strikeBeat = NoBeat;
     private long _armedTick;
     private long _struckBeat = NoBeat;
@@ -686,6 +691,7 @@ public abstract class BeatMachine : MachineEntity
     {
         Vector3 start = ball.transform.position;
         BeatModule module = GetModule(ball);
+        ModuleTaken?.Invoke(module);
         BallPoolManager.Instance.ReleaseBall(ball);
 
         SetBeat(module, _gauge.GetNearestBeat(start, GetTakenBeat(module)));

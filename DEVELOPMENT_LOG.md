@@ -13,6 +13,21 @@
 
 
 
+## [2026-12-31] - Nothing parle du joueur, et parle moins de ses envies
+**Date** : 2026-12-31
+
+- **Les phrases** (`Resources/NothingLines.json`) : 106 remarques et 15 histoires. On en change une dans ce fichier, sans toucher au code. Chaque remarque a sa version `young` pour les deux premiers âges. Vide : il attend d'être plus grand.
+- **Il apprend à parler** (`NothingVoice.Age`) : quatre âges, avec ce qu'il a mangé (100, 800, 5000 boules) ou ses envies comblées (2, 5, 9). Le plus avancé des deux compte.
+- **Il reste rare** (`NothingVoice`) : une remarque à la fois. Il se tait 15 minutes avant une phrase d'ambiance, 8 avant une première fois, 3 avant une réponse au joueur. Rien pendant un quasar, un pulsar, un titre ou un menu ouvert, ni juste après une envie. Chaque phrase sort une fois par partie, les fêtes une fois par an.
+- **Les histoires se suivent** (`NothingStories`) : une seule à la fois, environ 8 minutes entre deux phrases, et les petites remarques attendent la fin. La phrase d'avant revient au-dessus, petite et sombre. Les trois dernières sont dans le journal, sur la page du trou noir. Une histoire dont le moment ne vient pas laisse sa place et reprend plus tard. 20 minutes de repos entre deux.
+- **Effets** : il se repose 30 s (Sa faim), il s'appelle Nothing dans le journal (Son nom), la First Ball tourne autour de lui, les boules noires ne sont plus attirées seules, les boules données à la main valent le double pendant une heure, il garde une boule en cadeau (0 point, point violet dans le journal), un rebond s'entend dans le trou de près (`InnerBounce`), le deuxième Soleil peut être plus proche, 30 minutes de silence.
+- **Celui d'avant** (`PastGame`) : la première machine et le meilleur score d'une partie supprimée restent dans les réglages de Unity (`PlayerPrefs`), hors de la sauvegarde.
+- **Les envies** (`WishManager`) : plus de rappel toutes les 60 s. Le premier vient après 3 minutes sans avancer, puis 6, 12 et 15. Un refus se dit toutes les 30 s au plus. Le signe sous le score reste toujours là.
+- **Sauvegarde** : `SaveData.voice` (`VoiceMemory`). Une ancienne partie se charge avec une mémoire vide.
+- **Développeurs** : Maj + V dit la phrase suivante de l'histoire en cours, sans attendre.
+- **Pas fait** : les phrases sur Steam, le projet n'a pas encore Steamworks.
+- **Vérification** : `NothingVoiceTests`, à lancer dans le Test Runner.
+
 ## [2026-12-31] - Des touches pour le confort
 **Date** : 2026-12-31
 

@@ -38,6 +38,7 @@ public static class WorldCapture
         }
 
         if (WishManager.Instance != null) WishManager.Instance.Capture(data);
+        if (NothingVoice.Instance != null) data.voice = NothingVoice.Instance.Capture();
 
         BlackHole blackHole = Object.FindAnyObjectByType<BlackHole>();
         if (blackHole != null)

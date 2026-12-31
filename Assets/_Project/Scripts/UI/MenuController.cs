@@ -28,6 +28,17 @@ public class MenuController : MonoBehaviour
 
     public bool IsOpen => _column.IsOpen;
 
+    /// <summary>
+    /// True while the settings or the journal cover the words of the game.
+    /// </summary>
+    public bool IsTabOpen => _tab != Tab.None;
+    public bool IsJournalOpen => _tab == Tab.Journal;
+
+    /// <summary>
+    /// Raised when the player asks for a save.
+    /// </summary>
+    public static event System.Action SavedByHand;
+
     private void Awake()
     {
         if (Instance != null && Instance != this)
@@ -71,6 +82,20 @@ public class MenuController : MonoBehaviour
 
     public void QuitGame()
     {
+        // Once in a game, Nothing says goodbye first
+        float wait = NothingVoice.Instance != null ? NothingVoice.Instance.SayGoodbye() : 0f;
+        if (wait <= 0f)
+        {
+            Quit();
+            return;
+        }
+
+        Close();
+        DOVirtual.DelayedCall(wait, Quit).SetLink(gameObject);
+    }
+
+    private static void Quit()
+    {
         Application.Quit();
 #if UNITY_EDITOR
         UnityEditor.EditorApplication.isPlaying = false;
@@ -80,6 +105,7 @@ public class MenuController : MonoBehaviour
     // Called by the buttons of the settings
     public void SaveGame()
     {
+        SavedByHand?.Invoke();
         if (SaveManager.Instance != null) SaveManager.Instance.SaveGame(true);
     }
 
