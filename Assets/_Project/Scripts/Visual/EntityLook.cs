@@ -47,12 +47,16 @@ public class EntityLook : MonoBehaviour
     private const float PointSize = 0.16f;
     private const float InsideStart = 0.35f;
 
+    // Under everything that is drawn in a scene
+    private const int GroundOrder = -100;
+
     private static readonly int RadiusId = Shader.PropertyToID("_BlackHoleRadius");
     private static readonly int FadeId = Shader.PropertyToID("_Fade");
     private static readonly int TilingId = Shader.PropertyToID("_NoiseTiling");
     private static readonly int GhostId = Shader.PropertyToID("_Ghost");
     private static readonly int GroundShapeId = Shader.PropertyToID("_HaloShape");
     private static readonly int GroundLightId = Shader.PropertyToID("_HaloLight");
+    private static readonly int GaugeId = Shader.PropertyToID("_Lit");
 
     private static readonly Dictionary<GameObject, EntityLook> _templates = new Dictionary<GameObject, EntityLook>();
     private static Transform _workshop;
@@ -87,6 +91,11 @@ public class EntityLook : MonoBehaviour
     /// Gets how far it goes from its center at its real size, with all its parts.
     /// </summary>
     public float Reach => _reach;
+
+    /// <summary>
+    /// Gets the width and the height of its body at its real size.
+    /// </summary>
+    public Vector2 Size => _bounds.size;
 
     /// <summary>
     /// Creates the look of a prefab, at its real size.
@@ -134,6 +143,59 @@ public class EntityLook : MonoBehaviour
     }
 
     /// <summary>
+    /// Sorts its parts one by one among the ones of the other looks of the group it is in, like in the game: a ball goes under the hand of the Clicker, and over its back.
+    /// </summary>
+    /// <param name="sortingLayerID">The one of the group, for the texts: a group does not sort them.</param>
+    public void Blend(int sortingLayerID, int order)
+    {
+        _body.sortingLayerID = sortingLayerID;
+        _body.sortingOrder = order;
+        _body.enabled = false;
+        if (_ground != null) _ground.sortingOrder = GroundOrder;
+    }
+
+    /// <summary>
+    /// Finds a part of the prefab, to move it or to change it.
+    /// </summary>
+    /// <param name="path">Its path under the root of the prefab.</param>
+    public T GetPart<T>(string path) where T : Component => _body.transform.Find(path).GetComponent<T>();
+
+    /// <summary>
+    /// Fills the gauges. They are full at rest.
+    /// </summary>
+    /// <param name="charge">From 0 to 1.</param>
+    /// <param name="shift">See BeatGauge.Shift.</param>
+    public void ShowCharge(float charge, float shift = 0f)
+    {
+        _block ??= new MaterialPropertyBlock();
+        foreach (BeatGauge gauge in _gauges)
+        {
+            if (!gauge.TryGetComponent(out MeshRenderer ring)) continue;
+
+            // A new color draws the gauge again, full
+            gauge.Shift = shift;
+            gauge.Color = gauge.Color;
+            ring.GetPropertyBlock(_block);
+            _block.SetVector(GaugeId, new Vector4(0f, charge * gauge.Bars, gauge.Bars));
+            ring.SetPropertyBlock(_block);
+        }
+    }
+
+    /// <summary>
+    /// Changes what the shader of the whole body draws, for the machines that have one.
+    /// </summary>
+    public void Draw(Action<MaterialPropertyBlock> change)
+    {
+        _block ??= new MaterialPropertyBlock();
+        foreach (MeshRenderer screen in _screens)
+        {
+            screen.GetPropertyBlock(_block);
+            change(_block);
+            screen.SetPropertyBlock(_block);
+        }
+    }
+
+    /// <summary>
     /// Changes every color of the shapes, of the gauges and of the texts. It always starts from the colors of the prefab.
     /// </summary>
     public void Paint(Func<Color, Color> change)
@@ -163,13 +225,7 @@ public class EntityLook : MonoBehaviour
         });
 
         // These shaders have their own ghost
-        _block ??= new MaterialPropertyBlock();
-        foreach (MeshRenderer screen in _screens)
-        {
-            screen.GetPropertyBlock(_block);
-            _block.SetFloat(GhostId, 1f);
-            screen.SetPropertyBlock(_block);
-        }
+        Draw(block => block.SetFloat(GhostId, 1f));
     }
 
     /// <summary>
@@ -183,7 +239,11 @@ public class EntityLook : MonoBehaviour
         return DOVirtual.Float(0f, 1f, duration, ShowBirth).SetEase(Ease.Linear).SetDelay(delay).SetUpdate(true).SetTarget(this).SetLink(gameObject);
     }
 
-    private void ShowBirth(float progress)
+    /// <summary>
+    /// Shows one moment of its birth.
+    /// </summary>
+    /// <param name="progress">0 for nothing, 1 for the look at rest.</param>
+    public void ShowBirth(float progress)
     {
         switch (_birth)
         {

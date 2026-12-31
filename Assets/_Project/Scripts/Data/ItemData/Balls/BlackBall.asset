@@ -13,8 +13,21 @@ MonoBehaviour:
   m_Name: BlackBall
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: Black Ball
-  description: It moves alone and eats the balls left far from the machines. In the
-    black hole, it gives the points of everything it ate.
+  description: A living ball. It hunts the balls that nobody uses.
   previewPrefab: {fileID: 4381004003925531019, guid: 463b5592c5744fbf9c29ce45dc6875ce, type: 3}
   isUnlocked: 1
   type: 0
+  pages:
+  - title: The hunt
+    text: It eats the balls left far from the machines, the gray and worthless ones first. It grows with each meal.
+    demo: 8
+    enter:
+    - {fileID: 11400000, guid: a767d7307313452ea8965f42905dbad9, type: 2}
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+    leave: []
+  - title: A full belly
+    text: "The black hole gives you the points of all that it ate. Do not wait too long: once it is out of control, it eats machines too."
+    demo: 9
+    enter:
+    - {fileID: 11400000, guid: 76f6322c132b4b84a94d4a6e501880f2, type: 2}
+    leave: []

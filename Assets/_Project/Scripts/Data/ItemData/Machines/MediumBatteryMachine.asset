@@ -13,7 +13,18 @@ MonoBehaviour:
   m_Name: MediumBatteryMachine
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: Medium Battery
-  description: A bigger battery. It keeps twice as many sparks as the small one.
+  description: A bigger battery. It holds twice as much as the small one.
   previewPrefab: {fileID: 132295075116520727, guid: 97668dc1bef7daa4eb96da160d6aa7dc, type: 3}
   isUnlocked: 1
   type: 1
+  pages:
+  - title: Store
+    text: The sparks that no machine needs go in. When the generator gives nothing, they come out again.
+    demo: 14
+    enter: []
+    leave: []
+  - title: Links
+    text: It links by itself to the machines around it, like a yellow ball. Put it between the generator and what must never stop.
+    demo: 14
+    enter: []
+    leave: []

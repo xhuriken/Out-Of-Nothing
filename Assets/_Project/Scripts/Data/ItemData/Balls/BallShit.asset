@@ -13,8 +13,13 @@ MonoBehaviour:
   m_Name: BallShit
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: BallShit
-  description: What a machine makes with the wrong balls. One click turns it into
-    dust, but something likes its smell.
+  description: What a machine makes with the wrong balls. It is worth nothing.
   previewPrefab: {fileID: 4381004003925531019, guid: 3cd4f6157a174966a985ccea25186000, type: 3}
   isUnlocked: 1
   type: 0
+  pages:
+  - title: Dust
+    text: One click and it is gone. As long as it stays, it is in the way of the good ones.
+    demo: 2
+    enter: []
+    leave: []

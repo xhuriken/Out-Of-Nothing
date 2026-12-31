@@ -13,7 +13,29 @@ MonoBehaviour:
   m_Name: Laser
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: Laser
-  description: Burns balls to make a beam of their color, which heats a cold Sun.
+  description: Burns balls to make a beam of light.
   previewPrefab: {fileID: 5471821104077837392, guid: 78d4607e99f5d8f6b273d45249454193, type: 3}
   isUnlocked: 1
   type: 1
+  pages:
+  - title: Fuel
+    text: "Send it balls: each one burns for five seconds, and the tank holds six. Energy only keeps the beam on."
+    demo: 19
+    enter:
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+    leave: []
+  - title: Color
+    text: The first ball gives its color to the beam. Until the tank is empty, it only takes the same ones. Some colors heat more than others.
+    demo: 19
+    enter:
+    - {fileID: 11400000, guid: 8d01071631ac25e4fa82dc5636359ba7, type: 2}
+    - {fileID: 11400000, guid: 8d01071631ac25e4fa82dc5636359ba7, type: 2}
+    leave: []
+  - title: Heat
+    text: Its beam heats a cold Sun. The longer the beam, the weaker it is.
+    demo: 21
+    enter:
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+    leave: []

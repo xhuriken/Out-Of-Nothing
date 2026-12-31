@@ -13,8 +13,29 @@ MonoBehaviour:
   m_Name: Centrifuge Machine
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: Centrifuge
-  description: Spins a blue ball and a yellow ball until they merge into a green
-    one.
+  description: Spins two balls until they are one.
   previewPrefab: {fileID: 5471821104077837392, guid: e1a32c43f55a4c6c88f96655badd4a99, type: 3}
   isUnlocked: 1
   type: 1
+  pages:
+  - title: Green
+    text: A blue and a yellow ball become a green one, which leaves on the right. They can come in any order.
+    demo: 1
+    enter:
+    - {fileID: 11400000, guid: 8d01071631ac25e4fa82dc5636359ba7, type: 2}
+    - {fileID: 11400000, guid: 4cec66ca4a186e640ab24beb347eeb1b, type: 2}
+    leave:
+    - {fileID: 11400000, guid: b87d463b792347048e114244ef356e71, type: 2}
+  - title: Wrong ball
+    text: "With another ball, the mix comes out gray and worthless. A yellow ball at rest is only a cable: throw it to make it go in."
+    demo: 1
+    enter:
+    - {fileID: 11400000, guid: 8d01071631ac25e4fa82dc5636359ba7, type: 2}
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+    leave:
+    - {fileID: 11400000, guid: a767d7307313452ea8965f42905dbad9, type: 2}
+  - title: Energy
+    text: A mix takes two sparks. It comes on the first beat of a measure, once both balls are in.
+    demo: 14
+    enter: []
+    leave: []

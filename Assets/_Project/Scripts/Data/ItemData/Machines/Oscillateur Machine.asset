@@ -13,8 +13,27 @@ MonoBehaviour:
   m_Name: Oscillateur Machine
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: Blue Oscillator
-  description: Shakes a red ball until it turns blue, then throws it on the side
-    of the arrow.
+  description: Shakes a red ball until it turns blue.
   previewPrefab: {fileID: 7792627674517951936, guid: afd3964590030ee4da3cf9bf7190268c, type: 3}
   isUnlocked: 1
   type: 1
+  pages:
+  - title: Blue
+    text: A red ball goes in by any side. A blue one leaves on the other side.
+    demo: 1
+    enter:
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+    leave:
+    - {fileID: 11400000, guid: 8d01071631ac25e4fa82dc5636359ba7, type: 2}
+  - title: Wrong ball
+    text: It does not take the blue balls back. Another ball comes out gray and worthless.
+    demo: 1
+    enter:
+    - {fileID: 11400000, guid: d7cdc62acaecd73468aaebc623cf8888, type: 2}
+    leave:
+    - {fileID: 11400000, guid: a767d7307313452ea8965f42905dbad9, type: 2}
+  - title: Energy
+    text: A ball takes one spark. The strike comes on the first beat of a measure, once the gauge is full.
+    demo: 14
+    enter: []
+    leave: []

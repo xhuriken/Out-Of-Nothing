@@ -13,7 +13,19 @@ MonoBehaviour:
   m_Name: RedMaterialisorMachine
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: Red Materialiser
-  description: Turns energy into red balls, one after the other.
+  description: Turns energy into red balls.
   previewPrefab: {fileID: 6162139808707930919, guid: 4f7b0be5d41156a4f9e469ffb2370fd4, type: 3}
   isUnlocked: 1
   type: 1
+  pages:
+  - title: Red balls
+    text: A red ball leaves on the right on each measure. Nothing goes in but energy.
+    demo: 1
+    enter: []
+    leave:
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+  - title: Energy
+    text: A ball takes half a spark. Link it to a generator with yellow balls, and it never stops.
+    demo: 14
+    enter: []
+    leave: []

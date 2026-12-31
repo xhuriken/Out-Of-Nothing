@@ -13,8 +13,28 @@ MonoBehaviour:
   m_Name: Defibrillator
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: Defibrillator
-  description: A red, a blue and a green ball give their soul to a BallShit. After
-    three shocks, a black ball wakes up.
+  description: Wakes up what was never alive.
   previewPrefab: {fileID: 5471821104077837392, guid: b6f4db53e203419183fb0f84a4dfe6ff, type: 3}
   isUnlocked: 1
   type: 1
+  pages:
+  - title: Four balls
+    text: A gray and worthless ball goes in the center. The red one goes at the top, the blue one on the left, the green one on the right.
+    demo: 1
+    enter:
+    - {fileID: 11400000, guid: a767d7307313452ea8965f42905dbad9, type: 2}
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+    - {fileID: 11400000, guid: 8d01071631ac25e4fa82dc5636359ba7, type: 2}
+    - {fileID: 11400000, guid: b87d463b792347048e114244ef356e71, type: 2}
+    leave:
+    - {fileID: 11400000, guid: 76f6322c132b4b84a94d4a6e501880f2, type: 2}
+  - title: Shocks
+    text: Three shocks melt the three colors, and a black ball leaves at the bottom. Without energy the heart stops, but the balls stay there.
+    demo: 1
+    enter:
+    - {fileID: 11400000, guid: a767d7307313452ea8965f42905dbad9, type: 2}
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+    - {fileID: 11400000, guid: 8d01071631ac25e4fa82dc5636359ba7, type: 2}
+    - {fileID: 11400000, guid: b87d463b792347048e114244ef356e71, type: 2}
+    leave:
+    - {fileID: 11400000, guid: 76f6322c132b4b84a94d4a6e501880f2, type: 2}

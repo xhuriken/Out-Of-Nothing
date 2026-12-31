@@ -13,8 +13,21 @@ MonoBehaviour:
   m_Name: RedBall
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: Red Ball
-  description: Simple and free. It rolls, bounces and splits. Most of the others
-    are made from it.
+  description: Simple and free. Most of the others are made from it.
   previewPrefab: {fileID: 8758211866433413932, guid: 9d5623332d3f8554193248fda549e85b, type: 3}
   isUnlocked: 1
   type: 0
+  pages:
+  - title: Split
+    text: Click it three times and you have two of them. It costs nothing.
+    demo: 2
+    enter: []
+    leave:
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+  - title: Points
+    text: The black hole turns it into score. The balls that you make from it are worth more.
+    demo: 9
+    enter:
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+    leave: []

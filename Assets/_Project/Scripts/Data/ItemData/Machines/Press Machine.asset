@@ -13,7 +13,31 @@ MonoBehaviour:
   m_Name: Press Machine
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: Press
-  description: Crushes red balls into a brown one, thrown towards its nearest wall.
+  description: Crushes red balls into a heavy one.
   previewPrefab: {fileID: 29052955468199588, guid: d79a183a9e9da6949a9d32e8748b550f, type: 3}
   isUnlocked: 1
   type: 1
+  pages:
+  - title: Three balls
+    text: It takes three red balls, by any side. The brown one leaves towards the nearest wall.
+    demo: 1
+    enter:
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+    leave:
+    - {fileID: 11400000, guid: d7cdc62acaecd73468aaebc623cf8888, type: 2}
+  - title: Wrong ball
+    text: "A single wrong ball spoils the two others: all that comes out is gray and worthless."
+    demo: 1
+    enter:
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+    - {fileID: 11400000, guid: 8d01071631ac25e4fa82dc5636359ba7, type: 2}
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+    leave:
+    - {fileID: 11400000, guid: a767d7307313452ea8965f42905dbad9, type: 2}
+  - title: Energy
+    text: The bites are free. Only the last strike takes a spark, and it pushes the balls around.
+    demo: 14
+    enter: []
+    leave: []

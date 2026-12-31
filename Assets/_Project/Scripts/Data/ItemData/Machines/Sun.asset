@@ -13,8 +13,27 @@ MonoBehaviour:
   m_Name: Sun
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: The Sun
-  description: Cold until the lasers light it. Lit, it burns the balls that touch
-    it. With too much power, it blows up.
+  description: A star. Cold, until someone lights it.
   previewPrefab: {fileID: 5471821104077837392, guid: 3ea95d480138d0ced3b3667f3abb6fd4, type: 3}
   isUnlocked: 1
   type: 1
+  pages:
+  - title: Light it
+    text: Lasers heat the cold body until it lights. With not enough light it slowly dies. With too much it turns blue, then explodes.
+    demo: 21
+    enter:
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+    leave: []
+  - title: Slow cooking
+    text: A ball that stays near its edge starts to burn, and never stops. Be patient.
+    demo: 22
+    enter:
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+    leave:
+    - {fileID: 11400000, guid: ab405dbef6c28093de7fc26b850cda49, type: 2}
+  - title: Hands off
+    text: It burns the balls that touch it. Once lit, nothing moves it.
+    demo: 22
+    enter:
+    - {fileID: 11400000, guid: 8d01071631ac25e4fa82dc5636359ba7, type: 2}
+    leave: []

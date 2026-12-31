@@ -13,8 +13,21 @@ MonoBehaviour:
   m_Name: FirstBall
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: First Ball
-  description: Where it all starts. Click it to split red balls from it. The black
-    hole refuses it and throws it back.
+  description: Where it all starts.
   previewPrefab: {fileID: 6365762943045552501, guid: 655bced4138eb6840b5814511bb1b210, type: 3}
   isUnlocked: 1
   type: 0
+  pages:
+  - title: Split
+    text: Click it three times, and a red ball splits from it. It always stays the only one of its kind.
+    demo: 2
+    enter: []
+    leave:
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+  - title: Not a meal
+    text: The black hole does not want it, and throws it back. Red balls are fine.
+    demo: 9
+    enter:
+    - {fileID: 11400000, guid: 95d74560f7e9e0b4fa6c5a4ac5909642, type: 2}
+    leave:
+    - {fileID: 11400000, guid: 95d74560f7e9e0b4fa6c5a4ac5909642, type: 2}

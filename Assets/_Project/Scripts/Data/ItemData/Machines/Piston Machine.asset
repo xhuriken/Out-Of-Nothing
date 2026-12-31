@@ -13,8 +13,32 @@ MonoBehaviour:
   m_Name: Piston Machine
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: Piston
-  description: Holds a red ball. Each ball that hits the piston charges it, until
-    it turns yellow.
+  description: Turns a red ball yellow, hit after hit.
   previewPrefab: {fileID: 1730482935677311700, guid: 70ae4f13ae8e6d548a4597378e4a4c4c, type: 3}
   isUnlocked: 1
   type: 1
+  pages:
+  - title: Hits
+    text: The red ball waits in its box. What hits the plate gives it energy. Once it has enough, a yellow ball leaves on the next beat.
+    demo: 13
+    enter:
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+    - {fileID: 11400000, guid: d7cdc62acaecd73468aaebc623cf8888, type: 2}
+    leave:
+    - {fileID: 11400000, guid: 4cec66ca4a186e640ab24beb347eeb1b, type: 2}
+  - title: The right weight
+    text: A light ball gives a little energy, a heavy one that falls gives it all at once. It takes nothing from the generators.
+    demo: 13
+    enter:
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+    - {fileID: 11400000, guid: d7cdc62acaecd73468aaebc623cf8888, type: 2}
+    leave:
+    - {fileID: 11400000, guid: 4cec66ca4a186e640ab24beb347eeb1b, type: 2}
+  - title: Wrong ball
+    text: Only a red ball turns yellow. Another one comes out gray and worthless. The brown and the yellow ones never go in.
+    demo: 13
+    enter:
+    - {fileID: 11400000, guid: 8d01071631ac25e4fa82dc5636359ba7, type: 2}
+    - {fileID: 11400000, guid: d7cdc62acaecd73468aaebc623cf8888, type: 2}
+    leave:
+    - {fileID: 11400000, guid: a767d7307313452ea8965f42905dbad9, type: 2}

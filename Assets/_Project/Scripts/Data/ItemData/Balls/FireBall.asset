@@ -13,7 +13,20 @@ MonoBehaviour:
   m_Name: FireBall
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: Fire Ball
-  description: A ball that never stops burning. The machines love it.
+  description: A ball that never stops burning.
   previewPrefab: {fileID: 8758211866433413932, guid: bc516ecf07d391a4ef80d37c961deb5a, type: 3}
   isUnlocked: 1
   type: 0
+  pages:
+  - title: One more strike
+    text: On the ring of a machine, it adds a strike to each measure. Each strike still takes its energy.
+    demo: 16
+    enter:
+    - {fileID: 11400000, guid: ab405dbef6c28093de7fc26b850cda49, type: 2}
+    leave: []
+  - title: Points
+    text: It never splits, but the black hole pays a lot for it.
+    demo: 9
+    enter:
+    - {fileID: 11400000, guid: ab405dbef6c28093de7fc26b850cda49, type: 2}
+    leave: []

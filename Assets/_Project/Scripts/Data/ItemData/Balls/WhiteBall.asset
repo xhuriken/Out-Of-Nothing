@@ -13,7 +13,23 @@ MonoBehaviour:
   m_Name: WhiteBall
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: White Ball
-  description: 'Click it until it gives in: it vanishes and the zone grows by a quarter.'
+  description: The ball that makes the zone larger.
   previewPrefab: {fileID: 2069084223640898178, guid: f0a89e12aa7507e4d88f947f8e21a155, type: 3}
   isUnlocked: 1
   type: 0
+  pages:
+  - title: More room
+    text: Click it until it gives in. It vanishes, and the zone grows by a quarter.
+    demo: 2
+    enter: []
+    leave: []
+  - title: Price
+    text: In the shop, its price doubles for each white ball in the game, and for each one that already made the zone larger.
+    demo: 10
+    enter:
+    - {fileID: 11400000, guid: e518297afdf885341ab9e007c1f8491b, type: 2}
+    - {fileID: 11400000, guid: d7cdc62acaecd73468aaebc623cf8888, type: 2}
+    - {fileID: 11400000, guid: 8d01071631ac25e4fa82dc5636359ba7, type: 2}
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+    leave:
+    - {fileID: 11400000, guid: e518297afdf885341ab9e007c1f8491b, type: 2}
