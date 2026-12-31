@@ -45,8 +45,8 @@
 - **Code** : une machine du dessin est décrite comme dans une sauvegarde (`WorldCapture.CaptureMachine`, `WorldRestorer.BuildMachine`). `MachineEntity.IsUnique` remplace le cas spécial du Multi Selector dans `CraftingManager`. `ObjectShape` trouve la forme d'un objet.
 - **Sauvegarde** : `blueprint`.
 - **Corrigé au passage** : `Fusion.shader` ne compilait pas sur Direct3D 11 (lecture d'un vecteur à une place variable), et un Bumper supprimé pendant une poussée laissait sa boule bloquée.
-- **Reste à faire** : aucune envie ne donne encore la recette. Elle marche, mais le journal ne la montre qu'une fois fabriquée.
-- **Vérification** : `BlueprintTests`, à lancer dans le Test Runner. `WishTests.EveryRecipe` échoue tant que la recette n'a pas son envie.
+- **Envie** : la recette arrive avec la boule orange, à la fin de l'envie 6 (`06 Greens`).
+- **Vérification** : `BlueprintTests`, à lancer dans le Test Runner.
 
 ## [2026-12-31] - Refonte du Multi Selector
 **Date** : 2026-12-31

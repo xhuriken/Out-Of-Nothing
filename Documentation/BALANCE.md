@@ -302,4 +302,6 @@ Machine and its share of generators (7 R for 4 sparks), divided by the points it
 - **Quadruple with orange.** The Accelerator, the Pinball and the Fusion machine all come around orange, and one Generator each is not enough any more.
 - **Large battery last.** A Fusion takes 45 sparks. A large battery holds 32 of them.
 
+- **Blueprint with orange.** It comes with wish 6, 12 greens. The player starts to build the same factory again at this moment.
+
 **The journey** is the one of Matheo's page "Envies de Nothing": 11 wishes, in `Scripts/Data/Wishes`. The page has one generator and no battery, so only the places of the other models come from here.
