@@ -13,6 +13,18 @@
 
 
 
+## [2026-12-31] - Le parcours de Matheo, et des rappels
+**Date** : 2026-12-31
+
+- **Parcours** : retour aux 11 envies de Matheo, dans son ordre et avec ses phrases (page « Envies de Nothing »). Il remplace les 17 envies de « Une seule version des envies » plus bas. La première vient quand le Shop arrive, plus à la naissance du trou noir.
+- **Machines arrivées depuis** : petite batterie avec la cadence de rouges, générateur double avec l'ordre, batterie moyenne avec les vertes, générateur quadruple avec le festin, grande batterie avec la cadence orange et violette.
+- **La première noire** (`_discoveries`) : Nothing ne la demande jamais. Le jour où le joueur en a une, il dit « It eats, like me. », sa case du Shop et l'Enclos s'ouvrent.
+- **Cadence à deux boules** : une orange et une violette dans la même mesure. Le signe montre les deux.
+- **Rappels** : le texte de l'envie ne reste plus à l'écran. Il s'en va après 9 secondes et revient toutes les 60 secondes tant que l'envie n'est pas comblée, dit chaque fois de l'autre façon. Entre les deux, il n'y a que la petite boule sous le score. La souris dessus le fait redire.
+- **Rêve** : une mauvaise boule fait dire « Not this. », une fois par minute au plus.
+- **Sauvegarde** : une partie commencée avec les 17 envies garde son numéro d'envie, qui n'est plus la même. Mieux vaut recommencer.
+- **Vérification** : compilé dans l'éditeur. `WishTests` et `VoiceTests` sont adaptés au parcours, pas lancés.
+
 ## [2026-12-31] - Les boules jaunes gardent leur éclair quand le courant suffit
 **Date** : 2026-12-31
 

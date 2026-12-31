@@ -1,9 +1,11 @@
 using System.Collections.Generic;
+using System.Linq;
 using Febucci.UI;
 using UnityEngine;
 
 /// <summary>
-/// What Nothing wants now, written under its lines for as long as it wants it. It follows the wish at each frame, so it is never late.
+/// What Nothing wants now, written under its lines each time it says it. The words leave after a moment and come back with the next reminder:
+/// in between, only the sign under the score stays. While they are there they follow the wish at each frame, so they are never late.
 /// A wish that counts balls is made of their names: the first one is the next ball. Eaten, its word leaves and the others move up.
 /// A missed measure brings a word back. A dream and a feast keep their sentence, and a feast lights its letters one by one.
 /// </summary>
@@ -26,6 +28,7 @@ public class WishWords : MonoBehaviour
     private const float SentenceSize = 0.86f;
     private const float SentenceLight = 0.75f;
 
+    private const float ShowDuration = 9f;
     private const float FadeDuration = 0.25f;
     private const float FillSpeed = 10f;
     private const float ShakeDuration = 0.45f;
@@ -37,7 +40,10 @@ public class WishWords : MonoBehaviour
 
     private readonly List<VoiceText> _words = new List<VoiceText>();
     private CanvasGroup _group;
-    private WishSO _wish;
+    private WishSO _wish; // Null when there is nothing on the screen
+    private string _sentence;
+    private float _saidTime = Mathf.NegativeInfinity;
+    private float _left; // Seconds before the words leave
     private int _first; // The step of the wish of the first word
     private float _nextWord;
     private VoiceText _shaken;
@@ -61,19 +67,26 @@ public class WishWords : MonoBehaviour
         bool isHidden = Quasar.IsRunning || Pulsar.IsRunning || (MenuController.Instance != null && MenuController.Instance.IsOpen);
         _group.alpha = Mathf.MoveTowards(_group.alpha, isHidden ? 0f : 1f, Time.deltaTime / FadeDuration);
 
-        if (_wish != _manager.Current)
+        if (_wish != null && (_wish != _manager.Current || _left <= 0f)) Clear();
+        if (_wish == null)
         {
-            Clear();
-
             // Nothing first ends what it was saying
-            if (_manager.Current == null || MonologueManager.Instance == null || MonologueManager.Instance.IsSpeaking) return;
+            if (_manager.Current == null || _saidTime == _manager.SaidTime || MonologueManager.Instance == null || MonologueManager.Instance.IsSpeaking) return;
 
             _wish = _manager.Current;
+            _sentence = _manager.Sentence;
             _first = _manager.Progress;
             _fill = 0f;
             _lit = -1;
         }
-        if (_wish == null) return;
+
+        // Said again while the words are still there: they only stay longer
+        if (_saidTime != _manager.SaidTime)
+        {
+            _saidTime = _manager.SaidTime;
+            _left = ShowDuration;
+        }
+        if (!isHidden) _left -= Time.deltaTime;
 
         if (_wish.HasWords) ShowWords();
         else ShowSentence();
@@ -110,15 +123,16 @@ public class WishWords : MonoBehaviour
         }
 
         // Next
-        if (Time.time >= _nextWord && _words.Count < Mathf.Min(MaxWords, _wish.count - _first))
+        int most = _wish.kind == WishKind.Pace ? MaxWords / _wish.balls.Count : MaxWords;
+        if (Time.time >= _nextWord && _words.Count < Mathf.Min(most, _wish.count - _first))
         {
             _nextWord = Time.time + WordPause;
             _words.Add(Add(_first + _words.Count, _words.Count > 0 ? _words[_words.Count - 1].Place + Vector2.right * (_words[_words.Count - 1].Extent.x * OtherSize) : Vector2.zero));
         }
-        while (_words.Count > MaxWords)
+        while (_words.Count > most)
         {
-            _words[MaxWords].Leave();
-            _words.RemoveAt(MaxWords);
+            _words[most].Leave();
+            _words.RemoveAt(most);
         }
 
         Arrange();
@@ -132,11 +146,16 @@ public class WishWords : MonoBehaviour
         return word;
     }
 
+    /// <summary>
+    /// The name of a ball, or of all the balls of a measure.
+    /// </summary>
     private string GetWord(int step, string effect)
     {
-        BallDataSO ball = _wish.GetBall(step);
-        return $"{Birth}{effect}<color=#{ColorUtility.ToHtmlStringRGB(ball.color)}>{WishManager.GetName(ball)}.</color>";
+        string names = _wish.kind == WishKind.Pace ? string.Join(" ", _wish.balls.Select(GetName)) : GetName(_wish.GetBall(step));
+        return Birth + effect + names;
     }
+
+    private static string GetName(BallDataSO ball) => $"<color=#{ColorUtility.ToHtmlStringRGB(ball.color)}>{WishManager.GetName(ball)}.</color>";
 
     private void Arrange()
     {
@@ -190,7 +209,7 @@ public class WishWords : MonoBehaviour
 
         _words[0].Light = 1f;
         _fill = Mathf.Lerp(_fill, _manager.Fill, 1f - Mathf.Exp(-FillSpeed * Time.deltaTime));
-        int lit = Mathf.RoundToInt(_fill * _wish.ask.Length);
+        int lit = Mathf.RoundToInt(_fill * _sentence.Length);
         if (lit == _lit || _words[0].IsTyping) return;
 
         _lit = lit;
@@ -202,7 +221,7 @@ public class WishWords : MonoBehaviour
     /// </summary>
     private string GetSentence(int lit)
     {
-        string text = _wish.kind == WishKind.Feast ? $"{_wish.ask.Substring(0, lit)}<color=#8A8A90>{_wish.ask.Substring(lit)}</color>" : _wish.ask;
+        string text = _wish.kind == WishKind.Feast ? $"{_sentence.Substring(0, lit)}<color=#8A8A90>{_sentence.Substring(lit)}</color>" : _sentence;
         return SentenceBirth + text;
     }
 

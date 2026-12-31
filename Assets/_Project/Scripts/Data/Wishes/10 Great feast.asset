@@ -10,18 +10,18 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1c7a5e90b3d24f6e8a21d5c0f7b6e341, type: 3}
-  m_Name: 11 Greater feast
+  m_Name: 10 Great feast
   m_EditorClassIdentifier: Assembly-CSharp::WishSO
   kind: 4
   balls: []
   count: 1
-  points: 200
+  points: 300
   ask: "That feast, do you remember? I want it three times bigger."
-  again: "Hold everything, then open. All of it in one measure."
+  again: "The whole factory in one measure. Hold everything, then open."
   half: 
   last: 
   wrong: "Bigger."
-  done: "I have never been this full. Something else is hungry now."
-  newBalls:
-  - {fileID: 11400000, guid: 76f6322c132b4b84a94d4a6e501880f2, type: 2}
-  newRecipes: []
+  done: "I have never been this awake. Now give it light."
+  newBalls: []
+  newRecipes:
+  - {fileID: 11400000, guid: 85abb969b913c9b55c7159f5d65fc744, type: 2}

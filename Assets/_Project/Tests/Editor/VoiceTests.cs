@@ -11,8 +11,8 @@ using UnityEngine.TestTools;
 public class VoiceTests : BallPlayModeTests
 {
     private const int Reds = 0;
-    private const int RedBlueRed = 1;
-    private const int RedPace = 4;
+    private const int RedPace = 3;
+    private const int RedBlue = 4;
     private const int Feast = 6;
 
     private MonologueUI _voice;
@@ -37,7 +37,7 @@ public class VoiceTests : BallPlayModeTests
         CollectionAssert.AreEqual(before.Skip(1), after.Take(4));
 
         // The last ones: as many words as balls to give
-        for (int i = 0; i < 16; i++) Feed("RedBallSO");
+        for (int i = 0; i < 26; i++) Feed("RedBallSO");
         yield return Play(1f);
         Assert.AreEqual(3, _words.Count);
     }
@@ -93,7 +93,7 @@ public class VoiceTests : BallPlayModeTests
     /// The case of the bug: the sign lost its material before its first wish, and never showed.
     /// </summary>
     [UnityTest]
-    public IEnumerator Sign_IsDrawn([Values(Reds, RedBlueRed, RedPace, Feast)] int wish)
+    public IEnumerator Sign_IsDrawn([Values(Reds, RedPace, RedBlue, Feast)] int wish)
     {
         yield return StartWish(wish);
         CanvasRenderer sign = Object.FindAnyObjectByType<WishSign>().canvasRenderer;
@@ -130,6 +130,7 @@ public class VoiceTests : BallPlayModeTests
         Create("Managers/CraftingManager");
         yield return StartVoice();
         _hole = Create("Machines/BlackHole", new Vector2(50f, 50f)).GetComponent<BlackHole>();
+        Create("Machines/Shop", new Vector2(-50f, 50f));
         _wishes.Restore(new SaveData { wish = wish, wishProgress = progress });
         float end = Time.time + 15f;
         while (_words.Count == 0 && Time.time < end) yield return null;

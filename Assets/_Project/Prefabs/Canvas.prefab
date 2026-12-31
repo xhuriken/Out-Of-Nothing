@@ -7276,19 +7276,17 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 72d0b4f619198afc4e0873b26fd1c4a8, type: 2}
   - {fileID: 11400000, guid: 72d0b4f6191a8afc4e0873b26fd1c4a9, type: 2}
   - {fileID: 11400000, guid: 72d0b4f6191b8afc4e0873b26fd1c4aa, type: 2}
-  - {fileID: 11400000, guid: 9b1634475ff4144a9eacc5c5934f6d2c, type: 2}
-  - {fileID: 11400000, guid: 2d89fb500b6d3f34daf895b9f5a9cb37, type: 2}
-  - {fileID: 11400000, guid: c6a010e117c3bc1128bd0243b2f9a5df, type: 2}
-  - {fileID: 11400000, guid: 9a62628ebc6107c53c5781fb1ba5e188, type: 2}
-  - {fileID: 11400000, guid: 92d2ae3532d885d4a39ffbb0a01b9680, type: 2}
-  - {fileID: 11400000, guid: 87d5c0095f12bab7f5f108a7e2aafa61, type: 2}
   _firstBalls:
   - {fileID: 11400000, guid: 95d74560f7e9e0b4fa6c5a4ac5909642, type: 2}
   - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
   _firstRecipes:
   - {fileID: 11400000, guid: d14d5e739237aaf479dfb4c731e0a170, type: 2}
+  _discoveries:
+  - ball: {fileID: 11400000, guid: 76f6322c132b4b84a94d4a6e501880f2, type: 2}
+    recipe: {fileID: 11400000, guid: c40dfa86b6994208b75be57957bd9cd9, type: 2}
+    line: It eats, like me.
   _delay: 3.5
-  _patience: 180
+  _patience: 60
 --- !u!1 &3526548236904614438
 GameObject:
   m_ObjectHideFlags: 0

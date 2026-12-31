@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -6,7 +7,7 @@ using UnityEngine.InputSystem;
 
 /// <summary>
 /// What Nothing wants now, and what the player gets for it: the balls of the shop and the machines of the journal.
-/// The wishes come one after the other, from the birth of the black hole. A wish waits as long as it takes, and never punishes.
+/// The wishes come one after the other, once the shop is there. A wish waits as long as it takes, and never punishes.
 /// After the last one, Nothing is sated and the game goes on freely.
 /// Without a story in the scene (MonologueManager), nothing is hidden.
 /// </summary>
@@ -25,13 +26,27 @@ public class WishManager : MonoBehaviour
     [SerializeField] private List<BallDataSO> _firstBalls = new List<BallDataSO>();
     [SerializeField] private List<CraftRecipeSO> _firstRecipes = new List<CraftRecipeSO>();
 
+    /// <summary>
+    /// A ball that Nothing never asks for. The day the player has one, its slot and its machine open.
+    /// </summary>
+    [Serializable]
+    private struct Discovery
+    {
+        public BallDataSO ball;
+        public CraftRecipeSO recipe;
+        public string line;
+    }
+
+    [Header("Found without a wish")]
+    [SerializeField] private List<Discovery> _discoveries = new List<Discovery>();
+
     [Header("Timing")]
     [SerializeField]
     [Tooltip("Seconds between two wishes.")]
     private float _delay = 6f;
     [SerializeField]
-    [Tooltip("Without any progress for this time, Nothing says its wish in another way.")]
-    private float _patience = 180f;
+    [Tooltip("Seconds between two reminders, as long as the wish is not done.")]
+    private float _patience = 60f;
 
     private const float LineDuration = 3f;
     private const float WordDuration = 1.4f;
@@ -52,7 +67,7 @@ public class WishManager : MonoBehaviour
     private int _index;
     private int _savedProgress;
     private float _wait;
-    private float _idle;
+    private float _sinceSaid;
     private float _nextRefusal;
 
     // The last words of a wish. They wait for the end of a quasar or a pulsar
@@ -62,13 +77,23 @@ public class WishManager : MonoBehaviour
     private long _measure = NoMeasure;
     private bool _isMeasureWhole;
     private bool _isMeasureFed;
-    private bool _isNextFed;
+    private int[] _ready; // The balls that wait, for each ball of the pace
     private double _feast;
 
     /// <summary>
     /// What Nothing wants now. Null between two wishes, and after the last one.
     /// </summary>
     public WishSO Current { get; private set; }
+
+    /// <summary>
+    /// The wish in words, as Nothing last said it. A reminder says it the other way.
+    /// </summary>
+    public string Sentence { get; private set; }
+
+    /// <summary>
+    /// When Nothing last said its wish.
+    /// </summary>
+    public float SaidTime { get; private set; } = Mathf.NegativeInfinity;
 
     /// <summary>
     /// Balls or measures already done.
@@ -88,7 +113,7 @@ public class WishManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Whether the ball of this measure is already there.
+    /// Whether this measure already has its balls.
     /// </summary>
     public bool IsFed => Current != null && Current.kind == WishKind.Pace && _isMeasureFed;
 
@@ -144,7 +169,7 @@ public class WishManager : MonoBehaviour
             if (_index >= _wishes.Count) return;
 
             _wait -= Time.deltaTime;
-            if (_wait <= 0f && FindAnyObjectByType<BlackHole>() != null) Begin(_wishes[_index]);
+            if (_wait <= 0f && FindAnyObjectByType<Shop>() != null) Begin(_wishes[_index]);
             return;
         }
 
@@ -160,24 +185,34 @@ public class WishManager : MonoBehaviour
         Current = wish;
         Progress = Mathf.Min(_savedProgress, wish.count - 1);
         _savedProgress = 0;
-        _idle = 0f;
         _measure = NoMeasure;
         _isMeasureWhole = false;
         _isMeasureFed = false;
-        _isNextFed = false;
+        _ready = new int[wish.balls.Count];
         _feast = 0d;
-
-        // WishWords keeps the names of the balls on the screen, or the whole sentence when there is no name
-        if (wish.HasWords && !IsOnlyNames(wish)) Tell(Paint(wish.ask), wish);
+        Ask(wish.ask);
     }
+
+    /// <summary>
+    /// Says the wish. WishWords shows the names of the balls under the line, or the whole sentence when there is no name.
+    /// </summary>
+    private void Ask(string sentence)
+    {
+        Sentence = sentence;
+        SaidTime = Time.time;
+        _sinceSaid = 0f;
+        if (HasLine) Tell(Paint(sentence), Current);
+    }
+
+    private bool HasLine => Current.HasWords && !IsOnlyNames(Current, Sentence);
 
     /// <summary>
     /// "Red. Red. Red." says nothing more than the words under it.
     /// </summary>
-    private static bool IsOnlyNames(WishSO wish)
+    private static bool IsOnlyNames(WishSO wish, string sentence)
     {
         string names = string.Join("|", wish.balls.Select(GetName));
-        return Regex.Replace(wish.ask, $@"\b({names})\b|\W", string.Empty, RegexOptions.IgnoreCase).Length == 0;
+        return Regex.Replace(sentence, $@"\b({names})\b|\W", string.Empty, RegexOptions.IgnoreCase).Length == 0;
     }
 
     /// <summary>
@@ -185,34 +220,40 @@ public class WishManager : MonoBehaviour
     /// </summary>
     public void Repeat()
     {
-        if (Current != null && MonologueManager.Instance != null) MonologueManager.Instance.Say(Paint(Current.ask), LineDuration, Current);
+        if (Current == null || MonologueManager.Instance == null) return;
+
+        Sentence = Current.ask;
+        SaidTime = Time.time;
+        _sinceSaid = 0f;
+        if (HasLine) MonologueManager.Instance.Say(Paint(Sentence), LineDuration, Current);
     }
 
     private void OnBallEaten(BallDataSO ball, double points)
     {
         if (Current == null) return;
 
-        if (Current.kind == WishKind.Feast)
+        switch (Current.kind)
         {
-            _feast += points;
-            if (_feast >= Current.points) Fulfill();
-            return;
-        }
+            case WishKind.Feast:
+                _feast += points;
+                if (_feast >= Current.points) Fulfill();
+                break;
 
-        BallDataSO next = Current.GetBall(Progress);
-        if (ball != next)
-        {
-            if (Current.kind == WishKind.Order) Refuse("No."); // Its word shakes, see WishWords
-        }
-        else if (Current.kind == WishKind.Pace && _isMeasureFed)
-        {
-            // A ball can come a bit early: this one counts for the next measure
-            _isNextFed = true;
-        }
-        else
-        {
-            _isMeasureFed = true;
-            Advance();
+            case WishKind.Pace:
+                int wanted = Current.balls.IndexOf(ball);
+                if (wanted < 0) return;
+
+                // A ball can come a bit early: one of each counts for the next measure
+                _ready[wanted] = Mathf.Min(_ready[wanted] + 1, _isMeasureFed ? 1 : 2);
+                FeedMeasure();
+                break;
+
+            default:
+                BallDataSO next = Current.GetBall(Progress);
+                if (ball == next) Advance();
+                else if (Current.kind == WishKind.Order) Refuse($"No. {GetName(next)}."); // Its word shakes, see WishWords
+                else if (Current.kind == WishKind.Dream && Time.time >= _nextRefusal) Refuse(Current.wrong, _patience);
+                break;
         }
     }
 
@@ -220,7 +261,6 @@ public class WishManager : MonoBehaviour
     {
         Progress++;
         StepTime = Time.time;
-        _idle = 0f;
         if (Progress >= Current.count) Fulfill();
         else if (Progress == Current.count - 1) Speak(Current.last);
         else if (Progress == Current.count / 2) Speak(Current.half);
@@ -229,14 +269,14 @@ public class WishManager : MonoBehaviour
     /// <summary>
     /// The sign always shakes, but Nothing only speaks from time to time.
     /// </summary>
-    private void Refuse(string line)
+    private void Refuse(string line, float pause = RefusalPause)
     {
         if (IsBigEventRunning) return;
 
         RefusalTime = Time.time;
         if (Time.time < _nextRefusal) return;
 
-        _nextRefusal = Time.time + RefusalPause;
+        _nextRefusal = Time.time + pause;
         Speak(line);
     }
 
@@ -250,12 +290,7 @@ public class WishManager : MonoBehaviour
         // What it said about this wish is over
         if (MonologueManager.Instance != null) MonologueManager.Instance.Forget(Current);
 
-        // The shop shows that one of its slots has opened, even closed
-        Shop shop = FindAnyObjectByType<Shop>();
-        if (shop != null)
-        {
-            foreach (BallDataSO ball in Current.newBalls) Shockwaves.Emit(shop.transform.position, ShopWave, ball.color);
-        }
+        foreach (BallDataSO ball in Current.newBalls) ShowInShop(ball);
 
         _index++;
         Current = null;
@@ -263,13 +298,22 @@ public class WishManager : MonoBehaviour
         _wait = _delay;
     }
 
+    /// <summary>
+    /// The shop shows that one of its slots has opened, even closed.
+    /// </summary>
+    private static void ShowInShop(BallDataSO ball)
+    {
+        Shop shop = FindAnyObjectByType<Shop>();
+        if (shop != null) Shockwaves.Emit(shop.transform.position, ShopWave, ball.color);
+    }
+
+    /// <summary>
+    /// Nothing reminds the player of its wish from time to time, each time in the other way.
+    /// </summary>
     private void UpdatePatience()
     {
-        _idle += Time.deltaTime;
-        if (_idle < _patience) return;
-
-        _idle = 0f;
-        Tell(Paint(Current.again), Current);
+        _sinceSaid += Time.deltaTime;
+        if (_sinceSaid >= _patience) Ask(Sentence == Current.ask ? Current.again : Current.ask);
     }
 
     #endregion
@@ -304,19 +348,26 @@ public class WishManager : MonoBehaviour
                 Progress--;
                 Refuse(Current.wrong);
             }
-            _isMeasureFed = _isNextFed;
-            _isNextFed = false;
-            if (_isMeasureFed) Advance();
+            _isMeasureFed = false;
+            FeedMeasure();
         }
         else if (Current.kind == WishKind.Feast)
         {
-            if (_feast >= Current.points * GoodTry)
-            {
-                _idle = 0f;
-                Refuse(Current.wrong);
-            }
+            if (_feast >= Current.points * GoodTry) Refuse(Current.wrong);
             _feast = 0d;
         }
+    }
+
+    /// <summary>
+    /// Counts the measure once Nothing got one of each ball for it.
+    /// </summary>
+    private void FeedMeasure()
+    {
+        if (_isMeasureFed || Array.IndexOf(_ready, 0) >= 0) return;
+
+        for (int i = 0; i < _ready.Length; i++) _ready[i]--;
+        _isMeasureFed = true;
+        Advance();
     }
 
     #endregion
@@ -334,7 +385,7 @@ public class WishManager : MonoBehaviour
         {
             if (Instance._wishes[i].newBalls.Contains(ball)) return true;
         }
-        return false;
+        return Instance._discoveries.Exists(discovery => discovery.ball == ball) && Instance._known.Contains(ball.id);
     }
 
     /// <summary>
@@ -356,9 +407,21 @@ public class WishManager : MonoBehaviour
             || (Instance.IsReached(recipe) && recipe.requirements.TrueForAll(need => IsKnown(need.ballData)));
     }
 
-    private bool IsReached(CraftRecipeSO recipe) => _firstRecipes.Contains(recipe) || _wishes.FindIndex(0, _index, wish => wish.newRecipes.Contains(recipe)) >= 0;
+    private bool IsReached(CraftRecipeSO recipe) => _firstRecipes.Contains(recipe) || _wishes.FindIndex(0, _index, wish => wish.newRecipes.Contains(recipe)) >= 0
+        || _discoveries.Exists(discovery => discovery.recipe == recipe && _known.Contains(discovery.ball.id));
 
-    private void OnBallSpawned(BallDataSO ball) => _known.Add(ball.id);
+    private void OnBallSpawned(BallDataSO ball)
+    {
+        if (!_known.Add(ball.id) || !HidesThings) return;
+
+        foreach (Discovery discovery in _discoveries)
+        {
+            if (discovery.ball != ball) continue;
+
+            Tell(discovery.line);
+            ShowInShop(ball);
+        }
+    }
 
     private void OnCraftExecuted(CraftRecipeSO recipe) => _known.Add(recipe.resultPrefab.name);
 

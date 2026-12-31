@@ -10,20 +10,21 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1c7a5e90b3d24f6e8a21d5c0f7b6e341, type: 3}
-  m_Name: 05 Red pace
+  m_Name: 03 Light
   m_EditorClassIdentifier: Assembly-CSharp::WishSO
-  kind: 2
+  kind: 1
   balls:
-  - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
-  count: 8
+  - {fileID: 11400000, guid: 4cec66ca4a186e640ab24beb347eeb1b, type: 2}
+  count: 1
   points: 0
-  ask: "One red. Every measure. Do not stop."
-  again: "One red in every measure. Your hands are too slow. A machine is not."
-  half: "Four. Go on."
-  last: "Almost."
-  wrong: "Too slow."
-  done: "It sounded like a heart. Keep some light for later."
+  ask: "I saw a light. Small. Angry."
+  again: "The light... something red was held still. Something heavy fell on it."
+  half: 
+  last: 
+  wrong: "Not this."
+  done: "...Yes. It stings. Make it run between things."
   newBalls: []
   newRecipes:
-  - {fileID: 11400000, guid: dfa56a749afb1e1478eddb307d70d7b4, type: 2}
+  - {fileID: 11400000, guid: 9e2c2c6d25491bd488b65fba3ac9c5e4, type: 2}
+  - {fileID: 11400000, guid: 08965d79a10b3284eb2a5194734dac61, type: 2}
   - {fileID: 11400000, guid: 853523ad1167ef344930150006c7bc92, type: 2}
