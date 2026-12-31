@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
 /// <summary>
@@ -31,6 +32,18 @@ public class SaveManager : MonoBehaviour
     [Header("Nightmare Delete Settings")]
     [SerializeField] private GameObject _nightmareBallPrefab;
 
+    [Header("Test scene")]
+    [Tooltip("A world to load in place of the save. With it, nothing is read, written or deleted on the disk. F5 loads it again.")]
+    [SerializeField] private TextAsset _testWorld;
+
+    // The end of a test world gives a new game, like a real one. It comes back with F5, or when the game starts again
+    private static bool _isTestWorldDeleted;
+
+    /// <summary>
+    /// True from the moment the Black Hole turns into the Nightmare Ball, until it is back or a new game begins.
+    /// </summary>
+    public static bool IsNightmare => NightmareTransitionHelper.IsRunning || Instance != null && Instance._nightmare.IsRunning;
+
     private readonly NightmareSequence _nightmare = new NightmareSequence();
     private SaveFile _file;
     private float _autosaveTimer;
@@ -58,8 +71,21 @@ public class SaveManager : MonoBehaviour
         LoadGame();
     }
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ForgetTestWorld() => _isTestWorldDeleted = false;
+
     private void Update()
     {
+        if (_testWorld != null)
+        {
+            if (Keyboard.current != null && Keyboard.current.f5Key.wasPressedThisFrame && !NightmareTransitionHelper.IsRunning)
+            {
+                _isTestWorldDeleted = false;
+                ReloadScene();
+            }
+            return;
+        }
+
         float interval = GameSettings.Get(SettingId.Autosave) * 60f;
         if (interval <= 0f)
         {
@@ -96,6 +122,13 @@ public class SaveManager : MonoBehaviour
         Quasar.HasShownTitle = false;
         Pulsar.HasShownTitle = false;
 
+        if (_testWorld != null)
+        {
+            if (!_isTestWorldDeleted) RestoreWorld(JsonUtility.FromJson<SaveData>(_testWorld.text));
+            _isWorldReady = true;
+            return;
+        }
+
         switch (_file.Read(out SaveData data))
         {
             case SaveReadResult.Missing:
@@ -114,6 +147,18 @@ public class SaveManager : MonoBehaviour
                 Debug.LogError("[SaveManager] The save comes from a newer version of the game. It is left as it is, and this session will not be saved.");
                 break;
         }
+    }
+
+    /// <summary>
+    /// Loads the current scene again. In the editor, it also works with a scene that is not in the build.
+    /// </summary>
+    public static AsyncOperation ReloadScene()
+    {
+        Scene scene = SceneManager.GetActiveScene();
+#if UNITY_EDITOR
+        if (scene.buildIndex < 0) return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(scene.path, new LoadSceneParameters(LoadSceneMode.Single));
+#endif
+        return SceneManager.LoadSceneAsync(scene.name);
     }
 
     /// <summary>
@@ -153,6 +198,8 @@ public class SaveManager : MonoBehaviour
     /// </summary>
     public void SaveGame(bool showsIndicator = false)
     {
+        if (_testWorld != null) return;
+
         if (!CanSave())
         {
             Debug.LogWarning("[SaveManager] Not saved: the world cannot be saved right now.");
@@ -179,7 +226,7 @@ public class SaveManager : MonoBehaviour
 
     private bool CanSave()
     {
-        if (!_isWorldReady || _nightmare.IsRunning)
+        if (!_isWorldReady || IsNightmare)
         {
             return false;
         }
@@ -202,11 +249,11 @@ public class SaveManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Closes the menus and lets the Nightmare Ball take the place of the Black Hole. Clicked enough, it deletes the save.
+    /// Closes the menus and turns the Black Hole into the Nightmare Ball. Clicked enough, it deletes the save.
     /// </summary>
     public void TriggerNightmareDeleteSequence()
     {
-        if (_nightmare.IsRunning)
+        if (_nightmare.IsRunning || NightmareTransitionHelper.IsRunning)
         {
             return;
         }
@@ -233,14 +280,15 @@ public class SaveManager : MonoBehaviour
     /// <summary>
     /// Deletes the save for good, then plays the end of the world and starts a new game.
     /// </summary>
-    public void StartNightmareDeleteSequence(BallEntity ball, Vector3 originalScale)
+    public void StartNightmareDeleteSequence(NightmareBall eye)
     {
         // This world is over, even if the player quits during the animation
         _isWorldReady = false;
 
         try
         {
-            _file.Delete();
+            if (_testWorld != null) _isTestWorldDeleted = true;
+            else _file.Delete();
         }
         catch (Exception e)
         {
@@ -251,6 +299,6 @@ public class SaveManager : MonoBehaviour
         DontDestroyOnLoad(helperObject);
 
         NightmareTransitionHelper helper = helperObject.AddComponent<NightmareTransitionHelper>();
-        helper.StartCoroutine(helper.Run(ball, originalScale, SceneManager.GetActiveScene().name));
+        helper.StartCoroutine(helper.Run(eye));
     }
 }

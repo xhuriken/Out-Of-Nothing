@@ -17,6 +17,8 @@ Texture2D _GroundLight; // The same for the light
 float4 _GroundShadow;     // A ring of shadow that swims under the ground. xy: its center, z: its radius, w: its width, 0 when there is none
 float _GroundShadowDepth; // How dark it is, up to 1
 
+float4 _GroundReveal; // The ground comes back from the dark. xy: from where, z: how far, w: 1 while it does
+
 struct GroundBody
 {
     float4 place; // xy: center of the body, zw: from the ground it leaves behind to its center
@@ -83,6 +85,18 @@ float3 LightHills (float3 color, float hills, float darkness, float4 light)
 {
     float relief = smoothstep(0.3, 0.59, hills);
     return lerp(color * (1 - darkness), light.rgb / max(light.a, 0.0001), saturate(relief * light.a));
+}
+
+// After the end of a world, the ground comes out of the dark around the First Ball. Its hills come first, and their sides burn at the front
+float3 RevealGround (float3 color, float2 world, float hills)
+{
+    if (_GroundReveal.w <= 0) return color;
+
+    float ahead = _GroundReveal.z - length(world - _GroundReveal.xy) + (hills - 0.45) * 7;
+    float shown = smoothstep(0, 9, ahead);
+    float front = smoothstep(-1.5, 1.5, ahead) * (1 - smoothstep(1.5, 9, ahead));
+    float sides = smoothstep(0.24, 0.34, hills) * (1 - smoothstep(0.34, 0.5, hills));
+    return color * shown + float3(0.35, 0.012, 0.012) * (front * (0.1 + 0.9 * sides));
 }
 
 // How much of the light of the ground the shadow lets through. It has no edge
@@ -174,7 +188,7 @@ void LightGround_float (float3 World, float Hills, float3 Color, out float3 Out)
         float light = (sides + 0.05 * relief) * lerp(0.15, 1, pulse * pulse);
         Out = lerp(Out, _GroundBeamLights[j].rgb, saturate(light * beam.z * _GroundBeamLights[j].a));
     }
-    Out *= GetShadowLight(World.xy);
+    Out = RevealGround(Out * GetShadowLight(World.xy), World.xy, Hills);
 }
 
 #endif

@@ -70,6 +70,7 @@ public class MonologueManager : MonoBehaviour
     private float _shopSpawnSafetyMargin = 1.5f;
 
     private bool _hasTriggered20PointsEvent = false;
+    private bool _hasGivenFirstBall;
 
     // Runtime state tracking
     private readonly HashSet<MonologueEventSO> _triggeredEvents = new HashSet<MonologueEventSO>();
@@ -379,10 +380,26 @@ public class MonologueManager : MonoBehaviour
     }
 
     /// <summary>
+    /// The nightmare will give the First Ball itself: the welcome must not.
+    /// </summary>
+    public void HoldFirstBall() => _hasGivenFirstBall = true;
+
+    /// <summary>
+    /// Gives the First Ball at once, already whole: the light of the nightmare turned into it.
+    /// </summary>
+    public void GiveFirstBall()
+    {
+        _hasGivenFirstBall = true;
+        if (_firstBallPrefab != null) Instantiate(_firstBallPrefab, Vector3.zero, Quaternion.identity);
+    }
+
+    /// <summary>
     /// Spawns the First Ball at (0,0,0), out of nothing.
     /// </summary>
     private void SpawnFirstBall()
     {
+        if (_hasGivenFirstBall) return;
+
         if (_firstBallPrefab == null)
         {
             Debug.LogError("MonologueManager: Cannot spawn First Ball because _firstBallPrefab is missing.");

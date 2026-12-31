@@ -35,6 +35,34 @@
 - **Machine sans courant** : une machine qui n'a qu'une partie de son prix et ne reçoit plus rien depuis deux mesures s'éteint. Avant, elle restait allumée pour toujours.
 - **Vérification** : 4000 usines tirées au sort avec le vrai code du réseau. Là où le courant suffit, le stockage se vidait et se remplissait dans 1243 usines, contre 92 maintenant, presque toujours pour aider une machine qui raterait sa frappe. Nouveaux tests dans `EnergyNetworkTests` et `EnergyManagerTests`.
 
+## [2026-12-31] - La boule de feu brûle ce qu'elle touche
+**Date** : 2026-12-31
+
+- **Boules** (`FireBallBehavior`) : une boule touchée brûle et disparaît, sans point rendu. Jamais une autre boule de feu, la First Ball, une boule tenue par une machine ou un craft, ni celles qui cuisent près d'un Soleil (`SunMachine.IsCooking`). Dans un flipper, elle joue sans brûler.
+- **Machines** (`MachineBurns`) : 5 contacts la détruisent. Une boule de feu qui reste collée laisse une brûlure toutes les 1,5 s : la machine tombe en 7 à 8 s. Chaque brûlure fume à sa place, avec des flammes à partir de 3, et refroidit en 12 s. Le Soleil et le bouclier ne craignent rien.
+- **Porter la boule de feu à la main** ne brûle pas les machines, mais brûle toujours les boules.
+- **`Trash.Remove`** : enlève une chose sans rendre de points.
+- **Vérification** : `FireBallTests`, à lancer dans le Test Runner.
+
+## [2026-12-31] - Le cauchemar : un œil
+**Date** : 2026-12-31
+
+- **Boule** (`NightmareBall`, `NightmareEye.shader`) : son anneau a 20 morceaux, un par clic. Chaque clic en dresse un comme un cil, ouvre l'œil et enlève des couleurs au monde (`NightmareGrey.shader`). L'œil suit la souris et passe du violet au rouge.
+- **Du trou noir à l'œil** (`NightmareSequence`) : ses cercles tombent sur son bord un par un et forment l'anneau, puis la paupière se trace. La vue vient dessus et reste bloquée. Le retour est le même chemin à l'envers.
+- **Le trou noir reste dedans** : la boule garde son intérieur, la lumière violette et le shader noir qui la ronge en filaments, et son attraction du sol (`TakeLookOfHole`). On le voit aussi autour de l'iris, et il devient rouge avec l'œil.
+- **Si on arrête de cliquer** : après 2,2 s, les cils se recouchent un par un. Avant, le compte restait entier pendant 10 s.
+- **Dessin de l'œil** : traits aussi fins que le bord du trou noir, vrais cils courbes, pli de paupière, et une boule du jeu comme pupille, avec sa fente de lumière et des fibres autour.
+- **Fin du monde** (`NightmareTransitionHelper`, `NightmareThreads`, `NightmareScreen.shader`) : le temps s'arrête, la vue recule au centre de la map pour la montrer en entier, chaque chose s'étire et s'enroule vers l'œil. Une caméra prend d'abord la chose en photo, puis `NightmareThread.shader` déforme sa vraie image : un seul dessin pour toute l'usine. Ensuite le score tombe à 0. Puis l'œil remplit l'écran et se ferme. La ligne devient un point qui s'éteint.
+- **Montée en puissance** : plus l'œil avale, plus il grossit, plus ses cils s'agitent, plus l'image tremble. Le sol entier est aspiré et s'assombrit, le noir se referme sur la map et des rayons filent vers lui (`DrawPower` dans `NightmareScreen.shader`). Les choses partent de plus en plus vite.
+- **Le noir** : 10 s sans rien, la scène recharge derrière. Puis `NIGHTMARE` apparaît d'un coup, comme THE SUN mais sans chute de lettres (`MegaStructureTitle.Strike`) : quatre images d'impact blanc, noir et rouge, les lettres tremblent, puis un long fondu de 6,5 s.
+- **Le retour** : une lueur rouge vient de très loin et se resserre en First Ball (`MonologueManager.GiveFirstBall`). La vue recule, et le sol sort du noir autour d'elle par ses collines (`RevealGround` dans `ElasticGround.hlsl`).
+- **Silence** : Nothing ne dit rien de tout le cauchemar (`SaveManager.IsNightmare`). Ses phrases attendent la fin. Les 16 taches floues sont parties.
+- **Scène `TestCauchemar`** : une grande usine chargée depuis `TestCauchemar.json` (`SaveManager._testWorld`). Rien n'est lu ni effacé sur le disque. Play ou F5 la remet comme avant.
+- **Pendant la fin** : pas de menu, pas de curseur, pas de clic (`NightmareTransitionHelper.IsRunning`).
+- **Corrigé au passage** : la centrifugeuse levait une erreur quand une de ses boules disparaissait, et l'animation du curseur continuait après le rechargement.
+- **`ShaderQuad`** : un carré dessiné par un matériau, posé dans le monde ou sur toute la vue.
+- **Vérification** : `NightmareTests`, `BlackHoleBirthTests.Nightmare_...`, à lancer dans le Test Runner.
+
 ## [2026-12-31] - Le Blueprint
 **Date** : 2026-12-31
 
@@ -53,7 +81,7 @@
 
 - **Zone** (`SelectionBoxLook`, `SelectionBox.shader`) : contour en pointillés qui tourne, coins épais, et un champ de points traversé par une onde qui part du premier coin. Tout bat avec le tempo.
 - **Objets choisis** (`SelectionHighlight`, `SelectionHalo.shader`) : quatre arcs tournent autour de la vraie forme de l'objet, dans son sens. Un seul dessin par objet, sans travail à chaque image.
-- **Filtre** (`SelectionFilter`) : la touche C passe de tout, aux boules, aux machines. Ce qui ne correspond plus quitte la sélection. Le signe est en bas à droite, seulement s'il y a un Multi Selector.
+- **Filtre** (`SelectionFilter`) : la touche C passe de tout, aux boules, aux machines. Ce qui ne correspond plus quitte la sélection. Le signe est en bas à gauche, seulement s'il y a un Multi Selector.
 - **Aimant** (`SelectionMagnet`) : avec le filtre des boules, les boules choisies se collent en tas, ou autour de la main quand on les déplace.
 - **Recette** : 4 jaunes, 4 bleues et 4 brunes (36 R), sans blanche. Voir `Documentation/BALANCE.md`, 7.3.
 - **Vérification** : `SelectionFilterTests`, à lancer dans le Test Runner.

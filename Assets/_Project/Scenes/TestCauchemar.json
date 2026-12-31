@@ -1,0 +1,6743 @@
+{
+ "version": 1,
+ "points": 48250.0,
+ "zoneWidth": 88.9,
+ "zoneHeight": 50.0,
+ "zoneThickness": 0.25,
+ "blackHoleExists": true,
+ "blackHolePosition": {
+  "x": 0.0,
+  "y": 0.0
+ },
+ "blackHoleRadius": 1.8,
+ "shopExists": true,
+ "shopPosition": {
+  "x": 17.0,
+  "y": 11.0
+ },
+ "hasTriggered20PointsEvent": true,
+ "triggeredMonologueEvents": [
+  "BlackHoleStart",
+  "Blue Ocillator",
+  "Bumper",
+  "Clicker",
+  "Craft",
+  "Generator",
+  "Menu",
+  "MultiSelectioneurDialogue",
+  "RedMaterialisater",
+  "Shop",
+  "TestNothingEvent"
+ ],
+ "wish": -1,
+ "wishProgress": 0,
+ "knownItems": [],
+ "knowsEverything": true,
+ "hasSeenTheSun": true,
+ "hasSeenTheQuasar": true,
+ "hasSeenThePulsar": true,
+ "balls": [
+  {
+   "ballDataId": "YellowBall",
+   "position": {
+    "x": -35.75,
+    "y": -21.14
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -35.75,
+    "y": -21.14
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "YellowBall",
+   "position": {
+    "x": -3.25,
+    "y": -21.08
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -3.25,
+    "y": -21.08
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "YellowBall",
+   "position": {
+    "x": -3.25,
+    "y": -15.06
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -3.25,
+    "y": -15.06
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "YellowBall",
+   "position": {
+    "x": -35.75,
+    "y": -8.72
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -35.75,
+    "y": -8.72
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "YellowBall",
+   "position": {
+    "x": -16.25,
+    "y": -8.33
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -16.25,
+    "y": -8.33
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "YellowBall",
+   "position": {
+    "x": -9.75,
+    "y": -8.07
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -9.75,
+    "y": -8.07
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "YellowBall",
+   "position": {
+    "x": -3.25,
+    "y": -8.63
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -3.25,
+    "y": -8.63
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "YellowBall",
+   "position": {
+    "x": 9.75,
+    "y": -8.45
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 9.75,
+    "y": -8.45
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "YellowBall",
+   "position": {
+    "x": 16.25,
+    "y": -8.61
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 16.25,
+    "y": -8.61
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "YellowBall",
+   "position": {
+    "x": -35.75,
+    "y": -2.16
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -35.75,
+    "y": -2.16
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "YellowBall",
+   "position": {
+    "x": -29.25,
+    "y": -2.4
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -29.25,
+    "y": -2.4
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "YellowBall",
+   "position": {
+    "x": -22.75,
+    "y": -2.32
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -22.75,
+    "y": -2.32
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "YellowBall",
+   "position": {
+    "x": -16.25,
+    "y": -1.74
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -16.25,
+    "y": -1.74
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "YellowBall",
+   "position": {
+    "x": -9.75,
+    "y": -2.04
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -9.75,
+    "y": -2.04
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "YellowBall",
+   "position": {
+    "x": 16.25,
+    "y": -2.18
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 16.25,
+    "y": -2.18
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "YellowBall",
+   "position": {
+    "x": 22.75,
+    "y": -2.46
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 22.75,
+    "y": -2.46
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "YellowBall",
+   "position": {
+    "x": 29.25,
+    "y": -1.81
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 29.25,
+    "y": -1.81
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "YellowBall",
+   "position": {
+    "x": -35.75,
+    "y": 4.14
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -35.75,
+    "y": 4.14
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "YellowBall",
+   "position": {
+    "x": -29.25,
+    "y": 4.23
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -29.25,
+    "y": 4.23
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "YellowBall",
+   "position": {
+    "x": -22.75,
+    "y": 4.26
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -22.75,
+    "y": 4.26
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "YellowBall",
+   "position": {
+    "x": -16.25,
+    "y": 4.45
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -16.25,
+    "y": 4.45
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "YellowBall",
+   "position": {
+    "x": -9.75,
+    "y": 3.94
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -9.75,
+    "y": 3.94
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "YellowBall",
+   "position": {
+    "x": 16.25,
+    "y": 4.27
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 16.25,
+    "y": 4.27
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "YellowBall",
+   "position": {
+    "x": 22.75,
+    "y": 4.31
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 22.75,
+    "y": 4.31
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "YellowBall",
+   "position": {
+    "x": 29.25,
+    "y": 3.88
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 29.25,
+    "y": 3.88
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "YellowBall",
+   "position": {
+    "x": 35.75,
+    "y": 4.25
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 35.75,
+    "y": 4.25
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "YellowBall",
+   "position": {
+    "x": -16.25,
+    "y": 10.26
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -16.25,
+    "y": 10.26
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "YellowBall",
+   "position": {
+    "x": -9.75,
+    "y": 10.44
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -9.75,
+    "y": 10.44
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "YellowBall",
+   "position": {
+    "x": 9.75,
+    "y": 10.35
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 9.75,
+    "y": 10.35
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "YellowBall",
+   "position": {
+    "x": 29.25,
+    "y": 10.84
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 29.25,
+    "y": 10.84
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "YellowBall",
+   "position": {
+    "x": 35.75,
+    "y": 10.39
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 35.75,
+    "y": 10.39
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "YellowBall",
+   "position": {
+    "x": -16.25,
+    "y": 17.04
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -16.25,
+    "y": 17.04
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "YellowBall",
+   "position": {
+    "x": -9.75,
+    "y": 16.96
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -9.75,
+    "y": 16.96
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "YellowBall",
+   "position": {
+    "x": 9.75,
+    "y": 16.47
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 9.75,
+    "y": 16.47
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "YellowBall",
+   "position": {
+    "x": 16.25,
+    "y": 16.64
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 16.25,
+    "y": 16.64
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "YellowBall",
+   "position": {
+    "x": 29.25,
+    "y": 16.8
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 29.25,
+    "y": 16.8
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "YellowBall",
+   "position": {
+    "x": 35.75,
+    "y": 16.67
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 35.75,
+    "y": 16.67
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "YellowBall",
+   "position": {
+    "x": -35.75,
+    "y": 21.83
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -35.75,
+    "y": 21.83
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "YellowBall",
+   "position": {
+    "x": -22.75,
+    "y": 22.38
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -22.75,
+    "y": 22.38
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "YellowBall",
+   "position": {
+    "x": -16.25,
+    "y": 21.69
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -16.25,
+    "y": 21.69
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "YellowBall",
+   "position": {
+    "x": -9.75,
+    "y": 21.73
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -9.75,
+    "y": 21.73
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "YellowBall",
+   "position": {
+    "x": 9.75,
+    "y": 21.72
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 9.75,
+    "y": 21.72
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "YellowBall",
+   "position": {
+    "x": 16.25,
+    "y": 21.99
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 16.25,
+    "y": 21.99
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "YellowBall",
+   "position": {
+    "x": 22.75,
+    "y": 22.37
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 22.75,
+    "y": 22.37
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "YellowBall",
+   "position": {
+    "x": 29.25,
+    "y": 22.21
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 29.25,
+    "y": 22.21
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "YellowBall",
+   "position": {
+    "x": 35.75,
+    "y": 22.06
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 35.75,
+    "y": 22.06
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": -37.09,
+    "y": -19.1
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -37.09,
+    "y": -19.1
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": 18.63,
+    "y": 18.19
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 18.63,
+    "y": 18.19
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": -8.78,
+    "y": 19.59
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -8.78,
+    "y": 19.59
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": -8.46,
+    "y": -10.44
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -8.46,
+    "y": -10.44
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": 41.84,
+    "y": 8.59
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 41.84,
+    "y": 8.59
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": -10.28,
+    "y": -12.65
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -10.28,
+    "y": -12.65
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": -9.11,
+    "y": -0.87
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -9.11,
+    "y": -0.87
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": 41.68,
+    "y": -2.79
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 41.68,
+    "y": -2.79
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": 3.15,
+    "y": 21.1
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 3.15,
+    "y": 21.1
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": -25.12,
+    "y": -5.82
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -25.12,
+    "y": -5.82
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": 8.8,
+    "y": -1.21
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 8.8,
+    "y": -1.21
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": 41.09,
+    "y": -0.92
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 41.09,
+    "y": -0.92
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": -1.84,
+    "y": 9.03
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -1.84,
+    "y": 9.03
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": 38.87,
+    "y": -6.5
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 38.87,
+    "y": -6.5
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": 16.35,
+    "y": 19.46
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 16.35,
+    "y": 19.46
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": 29.71,
+    "y": 0.86
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 29.71,
+    "y": 0.86
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": -23.84,
+    "y": 1.95
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -23.84,
+    "y": 1.95
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": 9.74,
+    "y": 13.55
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 9.74,
+    "y": 13.55
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": -22.41,
+    "y": -4.67
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -22.41,
+    "y": -4.67
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": -0.62,
+    "y": 10.86
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -0.62,
+    "y": 10.86
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": 42.11,
+    "y": 13.64
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 42.11,
+    "y": 13.64
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": -2.39,
+    "y": -14.4
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -2.39,
+    "y": -14.4
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": 9.04,
+    "y": -7.32
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 9.04,
+    "y": -7.32
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": -36.07,
+    "y": -18.7
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -36.07,
+    "y": -18.7
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": -1.49,
+    "y": 22.81
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -1.49,
+    "y": 22.81
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": 9.48,
+    "y": -23.41
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 9.48,
+    "y": -23.41
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": -32.69,
+    "y": -5.24
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -32.69,
+    "y": -5.24
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": 18.19,
+    "y": -14.13
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 18.19,
+    "y": -14.13
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": 33.45,
+    "y": -3.11
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 33.45,
+    "y": -3.11
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": 42.41,
+    "y": -22.21
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 42.41,
+    "y": -22.21
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": 4.15,
+    "y": -22.49
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 4.15,
+    "y": -22.49
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": -31.02,
+    "y": 22.87
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -31.02,
+    "y": 22.87
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": -14.96,
+    "y": 2.08
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -14.96,
+    "y": 2.08
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": 20.63,
+    "y": 18.69
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 20.63,
+    "y": 18.69
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": -29.94,
+    "y": 0.5
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -29.94,
+    "y": 0.5
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": 32.06,
+    "y": 13.0
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 32.06,
+    "y": 13.0
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": -37.69,
+    "y": 8.57
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -37.69,
+    "y": 8.57
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": 23.78,
+    "y": 18.01
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 23.78,
+    "y": 18.01
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": -4.11,
+    "y": -22.19
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -4.11,
+    "y": -22.19
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": 9.13,
+    "y": -14.13
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 9.13,
+    "y": -14.13
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": -19.16,
+    "y": 0.38
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -19.16,
+    "y": 0.38
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": 26.43,
+    "y": 0.36
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 26.43,
+    "y": 0.36
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": -21.7,
+    "y": 1.09
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -21.7,
+    "y": 1.09
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": 36.36,
+    "y": 18.46
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 36.36,
+    "y": 18.46
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": -7.17,
+    "y": -5.06
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -7.17,
+    "y": -5.06
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": -15.83,
+    "y": 8.04
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -15.83,
+    "y": 8.04
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": 23.82,
+    "y": 20.66
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 23.82,
+    "y": 20.66
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": -21.23,
+    "y": -17.05
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -21.23,
+    "y": -17.05
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": -23.76,
+    "y": 9.7
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -23.76,
+    "y": 9.7
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": 42.49,
+    "y": -4.52
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 42.49,
+    "y": -4.52
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": -35.07,
+    "y": -6.3
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -35.07,
+    "y": -6.3
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": 17.47,
+    "y": -5.44
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 17.47,
+    "y": -5.44
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": 1.5,
+    "y": -9.61
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 1.5,
+    "y": -9.61
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": 39.63,
+    "y": -18.2
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 39.63,
+    "y": -18.2
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": -8.09,
+    "y": 1.72
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -8.09,
+    "y": 1.72
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": -14.87,
+    "y": -10.38
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -14.87,
+    "y": -10.38
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": -41.55,
+    "y": -19.34
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -41.55,
+    "y": -19.34
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": -32.54,
+    "y": -22.96
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -32.54,
+    "y": -22.96
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": 35.73,
+    "y": 5.72
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 35.73,
+    "y": 5.72
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": -39.28,
+    "y": 9.85
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -39.28,
+    "y": 9.85
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": -20.48,
+    "y": -14.99
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -20.48,
+    "y": -14.99
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": 37.17,
+    "y": 6.05
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 37.17,
+    "y": 6.05
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": -4.67,
+    "y": 8.09
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -4.67,
+    "y": 8.09
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": -19.74,
+    "y": 14.27
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -19.74,
+    "y": 14.27
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": -41.41,
+    "y": 0.27
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -41.41,
+    "y": 0.27
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": 41.11,
+    "y": 0.67
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 41.11,
+    "y": 0.67
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": 13.62,
+    "y": 7.05
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 13.62,
+    "y": 7.05
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": -16.53,
+    "y": -13.39
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -16.53,
+    "y": -13.39
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": 41.44,
+    "y": 15.84
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 41.44,
+    "y": 15.84
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "RedBall",
+   "position": {
+    "x": -41.77,
+    "y": 5.9
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -41.77,
+    "y": 5.9
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BlueBall",
+   "position": {
+    "x": -38.24,
+    "y": 7.77
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -38.24,
+    "y": 7.77
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BlueBall",
+   "position": {
+    "x": -10.24,
+    "y": 0.28
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -10.24,
+    "y": 0.28
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BlueBall",
+   "position": {
+    "x": -42.69,
+    "y": -6.39
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -42.69,
+    "y": -6.39
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BlueBall",
+   "position": {
+    "x": -35.79,
+    "y": -10.39
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -35.79,
+    "y": -10.39
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BlueBall",
+   "position": {
+    "x": 13.42,
+    "y": -11.84
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 13.42,
+    "y": -11.84
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BlueBall",
+   "position": {
+    "x": 7.46,
+    "y": -4.98
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 7.46,
+    "y": -4.98
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BlueBall",
+   "position": {
+    "x": -17.23,
+    "y": 6.09
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -17.23,
+    "y": 6.09
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BlueBall",
+   "position": {
+    "x": 33.78,
+    "y": 13.35
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 33.78,
+    "y": 13.35
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BlueBall",
+   "position": {
+    "x": 8.3,
+    "y": 12.42
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 8.3,
+    "y": 12.42
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BlueBall",
+   "position": {
+    "x": 18.49,
+    "y": 0.61
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 18.49,
+    "y": 0.61
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BlueBall",
+   "position": {
+    "x": -6.08,
+    "y": 9.45
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -6.08,
+    "y": 9.45
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BlueBall",
+   "position": {
+    "x": 21.75,
+    "y": 3.22
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 21.75,
+    "y": 3.22
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BlueBall",
+   "position": {
+    "x": 26.91,
+    "y": -22.74
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 26.91,
+    "y": -22.74
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BlueBall",
+   "position": {
+    "x": 39.52,
+    "y": -5.8
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 39.52,
+    "y": -5.8
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BlueBall",
+   "position": {
+    "x": -41.38,
+    "y": 1.48
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -41.38,
+    "y": 1.48
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BlueBall",
+   "position": {
+    "x": -21.97,
+    "y": -11.1
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -21.97,
+    "y": -11.1
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BlueBall",
+   "position": {
+    "x": -3.7,
+    "y": -20.2
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -3.7,
+    "y": -20.2
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BlueBall",
+   "position": {
+    "x": -35.09,
+    "y": 1.22
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -35.09,
+    "y": 1.22
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BlueBall",
+   "position": {
+    "x": -22.81,
+    "y": 12.05
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -22.81,
+    "y": 12.05
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BlueBall",
+   "position": {
+    "x": -23.16,
+    "y": 7.05
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -23.16,
+    "y": 7.05
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BlueBall",
+   "position": {
+    "x": 11.42,
+    "y": -14.18
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 11.42,
+    "y": -14.18
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BlueBall",
+   "position": {
+    "x": 40.64,
+    "y": -18.82
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 40.64,
+    "y": -18.82
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BlueBall",
+   "position": {
+    "x": 42.42,
+    "y": 2.31
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 42.42,
+    "y": 2.31
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BlueBall",
+   "position": {
+    "x": -2.33,
+    "y": -9.89
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -2.33,
+    "y": -9.89
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BlueBall",
+   "position": {
+    "x": -36.42,
+    "y": 0.31
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -36.42,
+    "y": 0.31
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BlueBall",
+   "position": {
+    "x": 42.54,
+    "y": 23.22
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 42.54,
+    "y": 23.22
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BlueBall",
+   "position": {
+    "x": -9.73,
+    "y": 19.58
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -9.73,
+    "y": 19.58
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BlueBall",
+   "position": {
+    "x": 8.89,
+    "y": 6.19
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 8.89,
+    "y": 6.19
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BlueBall",
+   "position": {
+    "x": -11.59,
+    "y": -0.1
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -11.59,
+    "y": -0.1
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BlueBall",
+   "position": {
+    "x": 15.62,
+    "y": -4.45
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 15.62,
+    "y": -4.45
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BlueBall",
+   "position": {
+    "x": -13.91,
+    "y": -4.78
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -13.91,
+    "y": -4.78
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BlueBall",
+   "position": {
+    "x": -41.99,
+    "y": 11.28
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -41.99,
+    "y": 11.28
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BlueBall",
+   "position": {
+    "x": -21.22,
+    "y": -20.45
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -21.22,
+    "y": -20.45
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BlueBall",
+   "position": {
+    "x": -36.43,
+    "y": 19.99
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -36.43,
+    "y": 19.99
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BlueBall",
+   "position": {
+    "x": 21.99,
+    "y": 16.65
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 21.99,
+    "y": 16.65
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BlueBall",
+   "position": {
+    "x": -30.19,
+    "y": 22.14
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -30.19,
+    "y": 22.14
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BlueBall",
+   "position": {
+    "x": 23.49,
+    "y": 13.4
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 23.49,
+    "y": 13.4
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BlueBall",
+   "position": {
+    "x": 22.5,
+    "y": -4.7
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 22.5,
+    "y": -4.7
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BlueBall",
+   "position": {
+    "x": 37.28,
+    "y": -4.19
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 37.28,
+    "y": -4.19
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BlueBall",
+   "position": {
+    "x": 9.88,
+    "y": -16.99
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 9.88,
+    "y": -16.99
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BlueBall",
+   "position": {
+    "x": 31.78,
+    "y": -0.68
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 31.78,
+    "y": -0.68
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BlueBall",
+   "position": {
+    "x": 35.42,
+    "y": 2.36
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 35.42,
+    "y": 2.36
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BlueBall",
+   "position": {
+    "x": -28.31,
+    "y": -4.0
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -28.31,
+    "y": -4.0
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BlueBall",
+   "position": {
+    "x": -18.77,
+    "y": -11.48
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -18.77,
+    "y": -11.48
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BlueBall",
+   "position": {
+    "x": 20.53,
+    "y": 7.18
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 20.53,
+    "y": 7.18
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BrownBall",
+   "position": {
+    "x": -8.07,
+    "y": -12.28
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -8.07,
+    "y": -12.28
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BrownBall",
+   "position": {
+    "x": -4.04,
+    "y": -7.86
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -4.04,
+    "y": -7.86
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BrownBall",
+   "position": {
+    "x": 22.3,
+    "y": -3.41
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 22.3,
+    "y": -3.41
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BrownBall",
+   "position": {
+    "x": 4.11,
+    "y": -12.03
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 4.11,
+    "y": -12.03
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BrownBall",
+   "position": {
+    "x": -27.98,
+    "y": 2.63
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -27.98,
+    "y": 2.63
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BrownBall",
+   "position": {
+    "x": -15.54,
+    "y": -6.19
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -15.54,
+    "y": -6.19
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BrownBall",
+   "position": {
+    "x": -41.27,
+    "y": 17.42
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -41.27,
+    "y": 17.42
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BrownBall",
+   "position": {
+    "x": -10.08,
+    "y": 11.55
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -10.08,
+    "y": 11.55
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BrownBall",
+   "position": {
+    "x": 21.68,
+    "y": -0.09
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 21.68,
+    "y": -0.09
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BrownBall",
+   "position": {
+    "x": 16.06,
+    "y": 1.37
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 16.06,
+    "y": 1.37
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BrownBall",
+   "position": {
+    "x": -9.93,
+    "y": 6.85
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -9.93,
+    "y": 6.85
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BrownBall",
+   "position": {
+    "x": 22.68,
+    "y": 14.3
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 22.68,
+    "y": 14.3
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BrownBall",
+   "position": {
+    "x": 36.82,
+    "y": 1.31
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 36.82,
+    "y": 1.31
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BrownBall",
+   "position": {
+    "x": 17.29,
+    "y": 16.29
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 17.29,
+    "y": 16.29
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BrownBall",
+   "position": {
+    "x": 23.81,
+    "y": -23.44
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 23.81,
+    "y": -23.44
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BrownBall",
+   "position": {
+    "x": -17.17,
+    "y": 20.85
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -17.17,
+    "y": 20.85
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BrownBall",
+   "position": {
+    "x": 24.98,
+    "y": -23.45
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 24.98,
+    "y": -23.45
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BrownBall",
+   "position": {
+    "x": 3.22,
+    "y": 23.33
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 3.22,
+    "y": 23.33
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BrownBall",
+   "position": {
+    "x": -40.48,
+    "y": -4.14
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -40.48,
+    "y": -4.14
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BrownBall",
+   "position": {
+    "x": -23.41,
+    "y": -3.56
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -23.41,
+    "y": -3.56
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BrownBall",
+   "position": {
+    "x": -11.84,
+    "y": -4.87
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -11.84,
+    "y": -4.87
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BrownBall",
+   "position": {
+    "x": -42.42,
+    "y": -9.77
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -42.42,
+    "y": -9.77
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BrownBall",
+   "position": {
+    "x": -3.0,
+    "y": -11.04
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -3.0,
+    "y": -11.04
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BrownBall",
+   "position": {
+    "x": 10.63,
+    "y": 5.17
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 10.63,
+    "y": 5.17
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BrownBall",
+   "position": {
+    "x": 34.1,
+    "y": -0.7
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 34.1,
+    "y": -0.7
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BrownBall",
+   "position": {
+    "x": 8.15,
+    "y": 19.83
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 8.15,
+    "y": 19.83
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BrownBall",
+   "position": {
+    "x": 8.27,
+    "y": -3.98
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 8.27,
+    "y": -3.98
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BrownBall",
+   "position": {
+    "x": -4.33,
+    "y": 9.97
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -4.33,
+    "y": 9.97
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BrownBall",
+   "position": {
+    "x": -26.6,
+    "y": 7.17
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -26.6,
+    "y": 7.17
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "BrownBall",
+   "position": {
+    "x": -4.95,
+    "y": -18.38
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -4.95,
+    "y": -18.38
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "GreenBall",
+   "position": {
+    "x": -36.27,
+    "y": -19.7
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -36.27,
+    "y": -19.7
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "GreenBall",
+   "position": {
+    "x": -10.31,
+    "y": 12.63
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -10.31,
+    "y": 12.63
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "GreenBall",
+   "position": {
+    "x": -16.45,
+    "y": 14.29
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -16.45,
+    "y": 14.29
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "GreenBall",
+   "position": {
+    "x": 11.32,
+    "y": -11.84
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 11.32,
+    "y": -11.84
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "GreenBall",
+   "position": {
+    "x": 10.79,
+    "y": -4.48
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 10.79,
+    "y": -4.48
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "GreenBall",
+   "position": {
+    "x": -39.25,
+    "y": 11.58
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -39.25,
+    "y": 11.58
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "GreenBall",
+   "position": {
+    "x": 8.22,
+    "y": 14.37
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 8.22,
+    "y": 14.37
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "GreenBall",
+   "position": {
+    "x": 35.56,
+    "y": 14.8
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 35.56,
+    "y": 14.8
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "GreenBall",
+   "position": {
+    "x": -42.25,
+    "y": 20.26
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -42.25,
+    "y": 20.26
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "GreenBall",
+   "position": {
+    "x": -16.91,
+    "y": 9.03
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -16.91,
+    "y": 9.03
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "GreenBall",
+   "position": {
+    "x": 31.07,
+    "y": -1.84
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 31.07,
+    "y": -1.84
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "GreenBall",
+   "position": {
+    "x": -29.25,
+    "y": -4.34
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -29.25,
+    "y": -4.34
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "GreenBall",
+   "position": {
+    "x": -6.32,
+    "y": -18.55
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -6.32,
+    "y": -18.55
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "GreenBall",
+   "position": {
+    "x": -36.79,
+    "y": 5.86
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -36.79,
+    "y": 5.86
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "GreenBall",
+   "position": {
+    "x": 42.01,
+    "y": 22.19
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 42.01,
+    "y": 22.19
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "GreenBall",
+   "position": {
+    "x": -22.8,
+    "y": 1.81
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -22.8,
+    "y": 1.81
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "GreenBall",
+   "position": {
+    "x": 23.55,
+    "y": 12.2
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 23.55,
+    "y": 12.2
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "GreenBall",
+   "position": {
+    "x": -37.43,
+    "y": -11.67
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -37.43,
+    "y": -11.67
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "GreenBall",
+   "position": {
+    "x": -42.61,
+    "y": 17.99
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -42.61,
+    "y": 17.99
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "GreenBall",
+   "position": {
+    "x": -22.97,
+    "y": -21.13
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -22.97,
+    "y": -21.13
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "GreenBall",
+   "position": {
+    "x": 8.64,
+    "y": 15.41
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 8.64,
+    "y": 15.41
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "GreenBall",
+   "position": {
+    "x": 11.82,
+    "y": 9.86
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 11.82,
+    "y": 9.86
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "GreenBall",
+   "position": {
+    "x": 19.97,
+    "y": 19.46
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 19.97,
+    "y": 19.46
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "GreenBall",
+   "position": {
+    "x": -7.83,
+    "y": -6.02
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -7.83,
+    "y": -6.02
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "GreenBall",
+   "position": {
+    "x": 25.44,
+    "y": 7.71
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 25.44,
+    "y": 7.71
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "GreenBall",
+   "position": {
+    "x": -29.71,
+    "y": 1.6
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -29.71,
+    "y": 1.6
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "GreenBall",
+   "position": {
+    "x": 13.16,
+    "y": -4.8
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 13.16,
+    "y": -4.8
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "GreenBall",
+   "position": {
+    "x": -41.43,
+    "y": 12.53
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -41.43,
+    "y": 12.53
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "GreenBall",
+   "position": {
+    "x": 25.99,
+    "y": 6.79
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 25.99,
+    "y": 6.79
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "GreenBall",
+   "position": {
+    "x": -9.4,
+    "y": -4.47
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -9.4,
+    "y": -4.47
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "OrangeBall",
+   "position": {
+    "x": -11.63,
+    "y": 12.83
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -11.63,
+    "y": 12.83
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "OrangeBall",
+   "position": {
+    "x": -31.82,
+    "y": -21.07
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -31.82,
+    "y": -21.07
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "OrangeBall",
+   "position": {
+    "x": -8.88,
+    "y": 3.42
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -8.88,
+    "y": 3.42
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "OrangeBall",
+   "position": {
+    "x": -37.23,
+    "y": -5.46
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -37.23,
+    "y": -5.46
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "OrangeBall",
+   "position": {
+    "x": 21.81,
+    "y": 13.73
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 21.81,
+    "y": 13.73
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "OrangeBall",
+   "position": {
+    "x": 16.19,
+    "y": 18.38
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 16.19,
+    "y": 18.38
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "OrangeBall",
+   "position": {
+    "x": 5.63,
+    "y": -21.54
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 5.63,
+    "y": -21.54
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "OrangeBall",
+   "position": {
+    "x": 40.48,
+    "y": 14.84
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 40.48,
+    "y": 14.84
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "OrangeBall",
+   "position": {
+    "x": 29.45,
+    "y": 8.1
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 29.45,
+    "y": 8.1
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "OrangeBall",
+   "position": {
+    "x": 30.01,
+    "y": 13.07
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 30.01,
+    "y": 13.07
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "OrangeBall",
+   "position": {
+    "x": -21.56,
+    "y": -5.21
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -21.56,
+    "y": -5.21
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "OrangeBall",
+   "position": {
+    "x": -27.63,
+    "y": -23.34
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -27.63,
+    "y": -23.34
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "OrangeBall",
+   "position": {
+    "x": 41.81,
+    "y": -1.63
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 41.81,
+    "y": -1.63
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "OrangeBall",
+   "position": {
+    "x": -37.23,
+    "y": -6.65
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -37.23,
+    "y": -6.65
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "OrangeBall",
+   "position": {
+    "x": -11.58,
+    "y": 14.21
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -11.58,
+    "y": 14.21
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "OrangeBall",
+   "position": {
+    "x": -39.5,
+    "y": -17.38
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -39.5,
+    "y": -17.38
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "OrangeBall",
+   "position": {
+    "x": 21.68,
+    "y": 18.56
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 21.68,
+    "y": 18.56
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "OrangeBall",
+   "position": {
+    "x": 9.81,
+    "y": 9.05
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 9.81,
+    "y": 9.05
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "OrangeBall",
+   "position": {
+    "x": 26.75,
+    "y": 13.86
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 26.75,
+    "y": 13.86
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "OrangeBall",
+   "position": {
+    "x": 9.5,
+    "y": -11.65
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 9.5,
+    "y": -11.65
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "OrangeBall",
+   "position": {
+    "x": -15.15,
+    "y": 5.34
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -15.15,
+    "y": 5.34
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "OrangeBall",
+   "position": {
+    "x": 34.84,
+    "y": -2.05
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 34.84,
+    "y": -2.05
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "OrangeBall",
+   "position": {
+    "x": -10.99,
+    "y": -14.15
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -10.99,
+    "y": -14.15
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "OrangeBall",
+   "position": {
+    "x": -8.3,
+    "y": 6.42
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -8.3,
+    "y": 6.42
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "OrangeBall",
+   "position": {
+    "x": -10.59,
+    "y": 13.73
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -10.59,
+    "y": 13.73
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "PurpleBall",
+   "position": {
+    "x": -38.82,
+    "y": 16.84
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -38.82,
+    "y": 16.84
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "PurpleBall",
+   "position": {
+    "x": 1.84,
+    "y": 8.87
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 1.84,
+    "y": 8.87
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "PurpleBall",
+   "position": {
+    "x": 3.07,
+    "y": 16.76
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 3.07,
+    "y": 16.76
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "PurpleBall",
+   "position": {
+    "x": 20.46,
+    "y": -6.04
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 20.46,
+    "y": -6.04
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "PurpleBall",
+   "position": {
+    "x": -10.69,
+    "y": -6.16
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -10.69,
+    "y": -6.16
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "PurpleBall",
+   "position": {
+    "x": -17.51,
+    "y": 0.76
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -17.51,
+    "y": 0.76
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "PurpleBall",
+   "position": {
+    "x": -29.36,
+    "y": -22.84
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -29.36,
+    "y": -22.84
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "PurpleBall",
+   "position": {
+    "x": 8.15,
+    "y": 3.69
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 8.15,
+    "y": 3.69
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "PurpleBall",
+   "position": {
+    "x": 8.76,
+    "y": 0.83
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 8.76,
+    "y": 0.83
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "PurpleBall",
+   "position": {
+    "x": -42.97,
+    "y": -20.61
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -42.97,
+    "y": -20.61
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "PurpleBall",
+   "position": {
+    "x": 13.48,
+    "y": -14.23
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 13.48,
+    "y": -14.23
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "PurpleBall",
+   "position": {
+    "x": 12.27,
+    "y": 6.94
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 12.27,
+    "y": 6.94
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "PurpleBall",
+   "position": {
+    "x": -7.29,
+    "y": 5.32
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -7.29,
+    "y": 5.32
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "PurpleBall",
+   "position": {
+    "x": 10.83,
+    "y": 23.22
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 10.83,
+    "y": 23.22
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "PurpleBall",
+   "position": {
+    "x": -36.08,
+    "y": 7.31
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -36.08,
+    "y": 7.31
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "PurpleBall",
+   "position": {
+    "x": -20.52,
+    "y": 6.77
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -20.52,
+    "y": 6.77
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "PurpleBall",
+   "position": {
+    "x": 36.57,
+    "y": 20.81
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 36.57,
+    "y": 20.81
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "PurpleBall",
+   "position": {
+    "x": -20.36,
+    "y": -21.03
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -20.36,
+    "y": -21.03
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "PurpleBall",
+   "position": {
+    "x": 11.68,
+    "y": 8.42
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 11.68,
+    "y": 8.42
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "PurpleBall",
+   "position": {
+    "x": 40.58,
+    "y": -9.61
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 40.58,
+    "y": -9.61
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "PurpleBall",
+   "position": {
+    "x": -26.49,
+    "y": -5.23
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -26.49,
+    "y": -5.23
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "PurpleBall",
+   "position": {
+    "x": 8.71,
+    "y": -5.67
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 8.71,
+    "y": -5.67
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "PurpleBall",
+   "position": {
+    "x": 30.27,
+    "y": 19.82
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 30.27,
+    "y": 19.82
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "PurpleBall",
+   "position": {
+    "x": 2.63,
+    "y": -23.2
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 2.63,
+    "y": -23.2
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "PurpleBall",
+   "position": {
+    "x": -22.89,
+    "y": 18.08
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -22.89,
+    "y": 18.08
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "WhiteBall",
+   "position": {
+    "x": -28.25,
+    "y": -21.95
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -28.25,
+    "y": -21.95
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "WhiteBall",
+   "position": {
+    "x": -29.08,
+    "y": 22.44
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -29.08,
+    "y": 22.44
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "WhiteBall",
+   "position": {
+    "x": 39.09,
+    "y": 1.59
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 39.09,
+    "y": 1.59
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "WhiteBall",
+   "position": {
+    "x": 22.0,
+    "y": 9.93
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 22.0,
+    "y": 9.93
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "WhiteBall",
+   "position": {
+    "x": -25.53,
+    "y": -21.91
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -25.53,
+    "y": -21.91
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "WhiteBall",
+   "position": {
+    "x": 38.64,
+    "y": 19.32
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 38.64,
+    "y": 19.32
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "WhiteBall",
+   "position": {
+    "x": 21.82,
+    "y": -19.39
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 21.82,
+    "y": -19.39
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "WhiteBall",
+   "position": {
+    "x": 21.62,
+    "y": 6.22
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 21.62,
+    "y": 6.22
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "WhiteBall",
+   "position": {
+    "x": 22.35,
+    "y": 19.29
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 22.35,
+    "y": 19.29
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "WhiteBall",
+   "position": {
+    "x": -40.31,
+    "y": 0.88
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -40.31,
+    "y": 0.88
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "WhiteBall",
+   "position": {
+    "x": 22.95,
+    "y": -0.46
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": 22.95,
+    "y": -0.46
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  },
+  {
+   "ballDataId": "WhiteBall",
+   "position": {
+    "x": -34.01,
+    "y": -8.15
+   },
+   "velocity": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "currentClickCount": 0,
+   "currentEnergy": 0.0,
+   "circleCenter": {
+    "x": -34.01,
+    "y": -8.15
+   },
+   "circleTurn": 0.0,
+   "bonusPoints": 0
+  }
+ ],
+ "machines": [
+  {
+   "prefabName": "SunMachine",
+   "position": {
+    "x": -31,
+    "y": 14
+   },
+   "rotationZ": 0.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "PinballCoreMachine",
+   "position": {
+    "x": 30,
+    "y": -13
+   },
+   "rotationZ": 0.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "PenMachine",
+   "position": {
+    "x": -29,
+    "y": -14
+   },
+   "rotationZ": 0.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "BeaconMachine",
+   "position": {
+    "x": 2,
+    "y": -17
+   },
+   "rotationZ": 0.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "FusionMachine",
+   "position": {
+    "x": -3,
+    "y": 16
+   },
+   "rotationZ": 0.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "PinballTarget",
+   "position": {
+    "x": 35,
+    "y": -10
+   },
+   "rotationZ": 0.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "PinballTarget",
+   "position": {
+    "x": 26,
+    "y": -17
+   },
+   "rotationZ": 0.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "QuadGeneratorMachine",
+   "position": {
+    "x": -15,
+    "y": -19
+   },
+   "rotationZ": 0.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "LargeBatteryMachine",
+   "position": {
+    "x": 14,
+    "y": -20
+   },
+   "rotationZ": 0.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "GeneratorMachine",
+   "position": {
+    "x": -39.0,
+    "y": -21
+   },
+   "rotationZ": 0.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "RedMaterialisorMachine",
+   "position": {
+    "x": -6.5,
+    "y": -21
+   },
+   "rotationZ": 0.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 3,
+   "timerMeasures": 2,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "BlueMachine",
+   "position": {
+    "x": 39.0,
+    "y": -21
+   },
+   "rotationZ": 0.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 4,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "CentrifugeMachine",
+   "position": {
+    "x": -39.0,
+    "y": -14.7
+   },
+   "rotationZ": 0.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "PressMachine",
+   "position": {
+    "x": -6.5,
+    "y": -14.7
+   },
+   "rotationZ": 0.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "PistonMachine",
+   "position": {
+    "x": -39.0,
+    "y": -8.4
+   },
+   "rotationZ": 270.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "ClickMachine",
+   "position": {
+    "x": -19.5,
+    "y": -8.4
+   },
+   "rotationZ": 0.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "GeneratorMachine",
+   "position": {
+    "x": -13.0,
+    "y": -8.4
+   },
+   "rotationZ": 0.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "SmallBatteryMachine",
+   "position": {
+    "x": -6.5,
+    "y": -8.4
+   },
+   "rotationZ": 0.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "AcceleratorMachine",
+   "position": {
+    "x": 6.5,
+    "y": -8.4
+   },
+   "rotationZ": 0.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "Bumper",
+   "position": {
+    "x": 13.0,
+    "y": -8.4
+   },
+   "rotationZ": 0.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "DoubleGeneratorMachine",
+   "position": {
+    "x": 19.5,
+    "y": -8.4
+   },
+   "rotationZ": 0.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "RedMaterialisorMachine",
+   "position": {
+    "x": -39.0,
+    "y": -2.1
+   },
+   "rotationZ": 270.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 2,
+   "timerMeasures": 2,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "LaserMachine",
+   "position": {
+    "x": -32.5,
+    "y": -2.1
+   },
+   "rotationZ": 270.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "MediumBatteryMachine",
+   "position": {
+    "x": -26.0,
+    "y": -2.1
+   },
+   "rotationZ": 0.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "MirrorMachine",
+   "position": {
+    "x": -19.5,
+    "y": -2.1
+   },
+   "rotationZ": 270.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "DefibrillatorMachine",
+   "position": {
+    "x": -13.0,
+    "y": -2.1
+   },
+   "rotationZ": 0.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "BlueMachine",
+   "position": {
+    "x": 13.0,
+    "y": -2.1
+   },
+   "rotationZ": 0.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 3,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "Bumper",
+   "position": {
+    "x": 19.5,
+    "y": -2.1
+   },
+   "rotationZ": 0.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "GeneratorMachine",
+   "position": {
+    "x": 26.0,
+    "y": -2.1
+   },
+   "rotationZ": 0.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "RedMaterialisorMachine",
+   "position": {
+    "x": 39.0,
+    "y": -2.1
+   },
+   "rotationZ": 90.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 2,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "BlueMachine",
+   "position": {
+    "x": -39.0,
+    "y": 4.2
+   },
+   "rotationZ": 0.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "CentrifugeMachine",
+   "position": {
+    "x": -32.5,
+    "y": 4.2
+   },
+   "rotationZ": 0.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "PressMachine",
+   "position": {
+    "x": -26.0,
+    "y": 4.2
+   },
+   "rotationZ": 0.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "PistonMachine",
+   "position": {
+    "x": -19.5,
+    "y": 4.2
+   },
+   "rotationZ": 270.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "ClickMachine",
+   "position": {
+    "x": -13.0,
+    "y": 4.2
+   },
+   "rotationZ": 0.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "GeneratorMachine",
+   "position": {
+    "x": 13.0,
+    "y": 4.2
+   },
+   "rotationZ": 0.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "SmallBatteryMachine",
+   "position": {
+    "x": 19.5,
+    "y": 4.2
+   },
+   "rotationZ": 0.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "AcceleratorMachine",
+   "position": {
+    "x": 26.0,
+    "y": 4.2
+   },
+   "rotationZ": 90.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "Bumper",
+   "position": {
+    "x": 32.5,
+    "y": 4.2
+   },
+   "rotationZ": 0.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "DoubleGeneratorMachine",
+   "position": {
+    "x": 39.0,
+    "y": 4.2
+   },
+   "rotationZ": 0.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "RedMaterialisorMachine",
+   "position": {
+    "x": -19.5,
+    "y": 10.5
+   },
+   "rotationZ": 270.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 1,
+   "timerMeasures": 2,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "LaserMachine",
+   "position": {
+    "x": -13.0,
+    "y": 10.5
+   },
+   "rotationZ": 270.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "MediumBatteryMachine",
+   "position": {
+    "x": 6.5,
+    "y": 10.5
+   },
+   "rotationZ": 0.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "MirrorMachine",
+   "position": {
+    "x": 26.0,
+    "y": 10.5
+   },
+   "rotationZ": 270.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "DefibrillatorMachine",
+   "position": {
+    "x": 32.5,
+    "y": 10.5
+   },
+   "rotationZ": 0.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "BlueMachine",
+   "position": {
+    "x": 39.0,
+    "y": 10.5
+   },
+   "rotationZ": 0.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "Bumper",
+   "position": {
+    "x": -19.5,
+    "y": 16.8
+   },
+   "rotationZ": 0.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "GeneratorMachine",
+   "position": {
+    "x": -13.0,
+    "y": 16.8
+   },
+   "rotationZ": 0.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "RedMaterialisorMachine",
+   "position": {
+    "x": 6.5,
+    "y": 16.8
+   },
+   "rotationZ": 0.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 1,
+   "timerMeasures": 2,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "BlueMachine",
+   "position": {
+    "x": 13.0,
+    "y": 16.8
+   },
+   "rotationZ": 0.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "CentrifugeMachine",
+   "position": {
+    "x": 26.0,
+    "y": 16.8
+   },
+   "rotationZ": 0.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "PressMachine",
+   "position": {
+    "x": 32.5,
+    "y": 16.8
+   },
+   "rotationZ": 0.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "PistonMachine",
+   "position": {
+    "x": 39.0,
+    "y": 16.8
+   },
+   "rotationZ": 180.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "ClickMachine",
+   "position": {
+    "x": -39.0,
+    "y": 22
+   },
+   "rotationZ": 0.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "GeneratorMachine",
+   "position": {
+    "x": -26.0,
+    "y": 22
+   },
+   "rotationZ": 0.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "SmallBatteryMachine",
+   "position": {
+    "x": -19.5,
+    "y": 22
+   },
+   "rotationZ": 0.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "AcceleratorMachine",
+   "position": {
+    "x": -13.0,
+    "y": 22
+   },
+   "rotationZ": 180.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "Bumper",
+   "position": {
+    "x": 6.5,
+    "y": 22
+   },
+   "rotationZ": 90.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "DoubleGeneratorMachine",
+   "position": {
+    "x": 13.0,
+    "y": 22
+   },
+   "rotationZ": 0.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "RedMaterialisorMachine",
+   "position": {
+    "x": 19.5,
+    "y": 22
+   },
+   "rotationZ": 0.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 4,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "LaserMachine",
+   "position": {
+    "x": 26.0,
+    "y": 22
+   },
+   "rotationZ": 0.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "MediumBatteryMachine",
+   "position": {
+    "x": 32.5,
+    "y": 22
+   },
+   "rotationZ": 0.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  },
+  {
+   "prefabName": "MirrorMachine",
+   "position": {
+    "x": 39.0,
+    "y": 22
+   },
+   "rotationZ": 90.0,
+   "currentEnergy": 0.0,
+   "storedBalls": 0,
+   "isSpoiled": false,
+   "motorUses": 0,
+   "testBallId": "",
+   "isLit": false,
+   "powerOffset": 0.0,
+   "pearlBeat": 0,
+   "fireBeat": 0,
+   "timerBeat": 0,
+   "timerMeasures": 0,
+   "timerStep": 0,
+   "filterBallId": ""
+  }
+ ]
+}

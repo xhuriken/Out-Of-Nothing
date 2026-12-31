@@ -83,9 +83,9 @@ public class GameInputManager : MonoBehaviour
     public IDraggable CurrentDraggedObject => _draggedObjects.Count == 1 ? _draggedObjects[0].target : null;
 
     /// <summary>
-    /// True while the menu or a rhythm game has the hands of the player.
+    /// True while the menu, a rhythm game or the end of the world has the hands of the player.
     /// </summary>
-    private static bool IsLocked => (MenuController.Instance != null && MenuController.Instance.IsOpen) || Pulsar.TakesInput;
+    private static bool IsLocked => (MenuController.Instance != null && MenuController.Instance.IsOpen) || Pulsar.TakesInput || NightmareTransitionHelper.IsRunning;
 
     /// <summary>
     /// Gets the interaction radius around the cursor, in world units.
@@ -136,6 +136,7 @@ public class GameInputManager : MonoBehaviour
         if (IsLocked)
         {
             ReleaseEverything();
+            if (NightmareTransitionHelper.IsRunning) _filterSign.Show(false, _filter);
             return;
         }
 

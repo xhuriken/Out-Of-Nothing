@@ -76,7 +76,7 @@ public class GroundWeight : MonoBehaviour
     /// <summary>
     /// How dark the ground gets around the body, under its light.
     /// </summary>
-    public float Shade => _shade;
+    public float Shade { get => _shade; set => _shade = value; }
 
     private void OnEnable()
     {

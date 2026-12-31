@@ -105,6 +105,13 @@ public class GameCursor : MonoBehaviour
         bool isMenuOpen = (MenuController.Instance != null && MenuController.Instance.IsOpen) || CreativeMode.IsPointerOnPanel;
         Cursor.visible = isMenuOpen;
 
+        // Nothing to touch at the end of the world
+        if (NightmareTransitionHelper.IsRunning)
+        {
+            transform.localScale = Vector3.zero;
+            return;
+        }
+
         // Same size on the screen at every zoom, in every scene
         transform.localScale = isMenuOpen ? Vector3.zero : (Vector3.one * (CameraController.ViewScale * GameSettings.Get(SettingId.CursorSize)));
 
@@ -294,6 +301,7 @@ public class GameCursor : MonoBehaviour
 
     private void OnDestroy()
     {
+        _clickSequence?.Kill();
         if (Instance == this)
         {
             // Optionally restore the cursor if this manager gets destroyed

@@ -36,12 +36,15 @@ public class MenuController : MonoBehaviour
             return;
         }
         Instance = this;
+
+        // This scene starts behind the dark: the score must not show for one frame
+        if (NightmareTransitionHelper.IsRunning) _hud.alpha = 0f;
     }
 
     private void Update()
     {
         Keyboard keyboard = Keyboard.current;
-        if (keyboard == null) return;
+        if (keyboard == null || NightmareTransitionHelper.IsRunning) return;
 
         if (keyboard.escapeKey.wasPressedThisFrame)
         {
@@ -83,6 +86,17 @@ public class MenuController : MonoBehaviour
     public void DeleteSave()
     {
         if (SaveManager.Instance != null) SaveManager.Instance.TriggerNightmareDeleteSequence();
+    }
+
+    /// <summary>
+    /// Shows or hides what the game writes over the zone.
+    /// </summary>
+    /// <param name="duration">In real seconds.</param>
+    public void ShowHud(bool isShown, float duration)
+    {
+        _hud.DOKill();
+        if (duration <= 0f) _hud.alpha = isShown ? 1f : 0f;
+        else _hud.DOFade(isShown ? 1f : 0f, duration).SetUpdate(true).SetLink(gameObject);
     }
 
     public void ResetSettings() => GameSettings.ResetAll();

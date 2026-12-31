@@ -159,7 +159,8 @@ Shader "OutOfNothing/OutsideZone"
                 }
 
                 color += _Color.rgb * contour * shown * light;
-                return fixed4(lerp(color, _WallColor.rgb, wall), alpha);
+                color = lerp(color, _WallColor.rgb, wall);
+                return fixed4(_CopySize > 0 ? color : RevealGround(color, world, ground), alpha);
             }
             ENDCG
         }

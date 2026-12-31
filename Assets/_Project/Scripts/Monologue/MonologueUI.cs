@@ -33,6 +33,9 @@ public class MonologueUI : MonoBehaviour
     private const float Breath = 0.5f;
     private const float Hurry = 2.5f;
 
+    // Nothing says nothing during the nightmare
+    private const float SilenceDuration = 0.35f;
+
     /// <summary>
     /// A line that waits for the end of the one before.
     /// </summary>
@@ -55,6 +58,7 @@ public class MonologueUI : MonoBehaviour
         public bool IsWord;
     }
 
+    private CanvasGroup _panel;
     private readonly List<Waiting> _waiting = new List<Waiting>();
     private readonly List<Line> _lines = new List<Line>(); // From the oldest to the newest
 
@@ -90,7 +94,7 @@ public class MonologueUI : MonoBehaviour
     /// <param name="exposureTime">Time before the word leaves, if no other one comes.</param>
     public void Say(string text, float exposureTime, object topic = null)
     {
-        if (typewriter == null) return;
+        if (typewriter == null || SaveManager.IsNightmare) return;
 
         foreach (Line line in _lines.FindAll(line => line.IsWord)) Remove(line);
         Push(text, exposureTime, topic, true);
@@ -119,8 +123,31 @@ public class MonologueUI : MonoBehaviour
         _lines.Remove(line);
     }
 
+    /// <summary>
+    /// Fades the whole panel out, with what Nothing wants, as long as the nightmare lasts. New lines wait for its end.
+    /// </summary>
+    private bool KeepSilence()
+    {
+        if (monologuePanel == null) return false;
+
+        bool isSilent = SaveManager.IsNightmare;
+        if (_panel == null)
+        {
+            if (!isSilent) return false;
+            if (!monologuePanel.TryGetComponent(out _panel)) _panel = monologuePanel.AddComponent<CanvasGroup>();
+        }
+
+        _panel.alpha = Mathf.MoveTowards(_panel.alpha, isSilent ? 0f : 1f, Time.unscaledDeltaTime / SilenceDuration);
+        if (!isSilent) return false;
+
+        while (_panel.alpha == 0f && _lines.Count > 0) Remove(_lines[0]);
+        return true;
+    }
+
     private void Update()
     {
+        if (KeepSilence()) return;
+
         Line last = _lines.FindLast(line => !line.IsWord);
         if (_waiting.Count > 0 && (last == null || last.Typed > Breath))
         {

@@ -213,7 +213,8 @@ public class CameraController : MonoBehaviour
     /// Brings the view to a place and holds it there: the player cannot move it or zoom until Unlock().
     /// </summary>
     /// <param name="viewSize">Orthographic size of the view.</param>
-    public void LockOn(Vector2 place, float viewSize, float duration)
+    /// <param name="isRealTime">True to move even when the time of the game is stopped.</param>
+    public void LockOn(Vector2 place, float viewSize, float duration, bool isRealTime = false)
     {
         if (_camera == null) return;
 
@@ -224,7 +225,7 @@ public class CameraController : MonoBehaviour
         }
         _isLocked = true;
         _isPanning = false;
-        MoveView(Mathf.Clamp(viewSize, _maxZoomSize, Mathf.Max(_maxZoomSize, MaxDezoomSize)), place, duration, Ease.InOutSine);
+        MoveView(Mathf.Clamp(viewSize, _maxZoomSize, Mathf.Max(_maxZoomSize, MaxDezoomSize)), place, duration, Ease.InOutSine, isRealTime);
     }
 
     /// <summary>
@@ -241,7 +242,7 @@ public class CameraController : MonoBehaviour
     /// <summary>
     /// Smoothly brings the view to a size and a place, inside the largest view.
     /// </summary>
-    private void MoveView(float orthoSize, Vector2 position, float duration, Ease ease)
+    private void MoveView(float orthoSize, Vector2 position, float duration, Ease ease, bool isRealTime = false)
     {
         _targetOrthoSize = orthoSize;
 
@@ -250,10 +251,12 @@ public class CameraController : MonoBehaviour
 
         _camera.DOOrthoSize(orthoSize, duration)
             .SetEase(ease)
+            .SetUpdate(isRealTime)
             .SetTarget(_camera);
 
         transform.DOMove(ClampCameraPosition(new Vector3(position.x, position.y, transform.position.z), orthoSize), duration)
             .SetEase(ease)
+            .SetUpdate(isRealTime)
             .SetTarget(transform);
     }
 

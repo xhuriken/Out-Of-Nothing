@@ -1,138 +1,332 @@
 using System.Collections;
-using System.Collections.Generic;
-using DG.Tweening;
 using UnityEngine;
-using UnityEngine.SceneManagement;
-using UnityEngine.UI;
 
 /// <summary>
-/// The end of a world: the Nightmare Ball swallows the screen, darkness flows in, and the scene starts again.
-/// Its object survives the reload of the scene, to fade the darkness out.
+/// The end of a world: time stops, the view shows the whole map, the Nightmare Ball stretches and swallows each thing, comes so close that the whole screen is its eye, and shuts it.
+/// After a long dark and the name of the nightmare, a red light comes from very far and becomes the First Ball. The ground comes back around it.
+/// The scene starts again behind the dark.
+/// Its object survives the reload of the scene.
 /// </summary>
 public class NightmareTransitionHelper : MonoBehaviour
 {
     /// <summary>
-    /// Plays the sequence with the given ball, reloads the scene, then destroys this object.
+    /// True until the new world is in the hands of the player.
     /// </summary>
-    public IEnumerator Run(BallEntity ball, Vector3 originalScale, string activeSceneName)
+    public static bool IsRunning { get; private set; }
+
+    // Not 0: some movements divide by the time of the frame
+    private const float StoppedTime = 0.001f;
+
+    private const float ArcsEnd = 0.35f;
+    private const float PictureTime = 0.006f; // In each frame
+
+    // The power of the eye grows with all that it swallows, and shakes everything. Once it is alone, it holds its breath
+    private const float PowerCurve = 1.25f;
+    private const float FirstShake = 0.35f;
+    private const float LastShake = 2.4f;
+    private const float ShakeDuration = 0.35f;
+    private const float ReleaseShake = 3.5f;
+    private const float ReleaseDuration = 0.7f;
+    private const int PowerOrder = 17; // Over the threads, under the eye
+
+    // The view of the whole map, then the way back to the eye
+    private const float WideDuration = 1.5f;
+    private const float WideMargin = 1.04f;
+    private const float ReturnDuration = 1.1f;
+
+    // Times once it is alone
+    private const float ApproachStart = 1.3f;
+    private const float ApproachDuration = 1.15f;
+    private const float ApproachPower = 4.2f;
+    private const float DilationStart = 1.8f;
+    private const float DilationDuration = 0.52f;
+    private const float DarkStart = 2.35f;
+
+    // The eye shuts
+    private const float ShutDuration = 0.75f;
+    private const float LineStart = 0.8f;
+    private const float LineDuration = 0.6f;
+    private const float PointDuration = 0.5f;
+    private const float PointRadius = 0.009f; // Same as the line
+
+    // A long dark, the title, then the dark again
+    private const string Title = "NIGHTMARE";
+    private const float DarkDuration = 10f;
+    private const float TitleHold = 2.6f;
+    private const float TitleFade = 6.5f;
+    private const float TitleSilence = 1.4f;
+
+    // The light, then the ball
+    private const float GlowDuration = 7f;
+    private const float HaloDuration = 1.6f;
+    private const float BallViewSize = 4.5f;
+
+    // The zone comes back. Its reach starts under what the shader can show
+    private const float RevealDuration = 6.5f;
+    private const float RevealPower = 1.7f;
+    private const float RevealMargin = 14f;
+    private const float HiddenReach = -6f;
+    private const float HudStart = 0.75f;
+
+    private const string EyeLayer = "BlackHole";
+    private const int EyeOrder = 30;
+    private const string GroundLayer = "Background";
+    private const int GroundOrder = 1000;
+
+    private static readonly int PowerId = Shader.PropertyToID("_Power");
+    private static readonly int MealId = Shader.PropertyToID("_Meal");
+    private static readonly int EyeId = Shader.PropertyToID("_Eye");
+    private static readonly int LidsId = Shader.PropertyToID("_Lids");
+    private static readonly int LineId = Shader.PropertyToID("_Line");
+    private static readonly int PointId = Shader.PropertyToID("_Point");
+    private static readonly int GlowId = Shader.PropertyToID("_Glow");
+    private static readonly int HaloId = Shader.PropertyToID("_Halo");
+    private static readonly int UnitId = Shader.PropertyToID("_Unit");
+    private static readonly int ClockId = Shader.PropertyToID("_Clock");
+
+    private ShaderQuad _screen;
+
+    /// <summary>
+    /// Plays the whole sequence, reloads the scene in the middle, then destroys this object.
+    /// </summary>
+    public IEnumerator Run(NightmareBall eye)
     {
-        // 1. Violent camera shake
-        CameraShake.Shake(4.5f, 3.2f);
+        IsRunning = true;
+        Time.timeScale = StoppedTime;
+        _screen = new ShaderQuad("Dark", eye.ScreenMaterial, transform, EyeLayer, EyeOrder) { IsShown = false };
 
-        // 2. Swell up ball to consume the viewport
-        if (ball != null)
+        yield return SwallowWorld(eye);
+        yield return ShutEye();
+
+        // The scene loads in the dark
+        float darkStart = Time.realtimeSinceStartup;
+        AsyncOperation loading = SaveManager.ReloadScene();
+        while (!loading.isDone) yield return WaitInDark();
+
+        Time.timeScale = 1f;
+        yield return WaitInDark();
+        if (MonologueManager.Instance != null) MonologueManager.Instance.HoldFirstBall();
+        if (MenuController.Instance != null) MenuController.Instance.ShowHud(false, 0f);
+        if (CameraController.Instance != null) CameraController.Instance.LockOn(Vector2.zero, BallViewSize, 0f, true);
+
+        yield return ShowName(darkStart);
+        yield return GiveFirstBall();
+        yield return RevealZone();
+        Destroy(gameObject);
+    }
+
+    private void OnDestroy()
+    {
+        IsRunning = false;
+        Time.timeScale = 1f;
+        ElasticGround.RevealAll();
+    }
+
+    private static float DeltaTime => Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+
+    private static IEnumerator SwallowWorld(NightmareBall eye)
+    {
+        CameraShake.Shake(1.5f, 0.6f);
+        NightmareThreads threads = NightmareThreads.Create(eye.ThreadMaterial, eye.transform.position);
+        double points = IncrementManager.Instance == null ? 0d : IncrementManager.Instance.Points;
+        Camera camera = Camera.main;
+        float closeSize = camera == null ? 10f : camera.orthographicSize;
+        ShowWholeMap(closeSize);
+        bool hasArcs = true;
+        bool hasHud = true;
+        bool isWide = true;
+        bool hasShaken = false;
+        float lastFed = 0f;
+        ShaderQuad storm = new ShaderQuad("Power", eye.ScreenMaterial, threads.transform, EyeLayer, PowerOrder) { IsShown = false };
+        for (float time = 0f; time < threads.Duration + DarkStart; time += DeltaTime)
         {
-            ball.IsProcessing = true; // freeze standard physics
-            if (ball.Rb != null)
+            // Nothing leaves before its picture is taken
+            threads.Prepare(PictureTime);
+            if (!threads.IsReady) time = Mathf.Min(time, NightmareThreads.WaitTime);
+
+            if (hasArcs && time > ArcsEnd)
             {
-                ball.Rb.bodyType = RigidbodyType2D.Kinematic;
-                ball.Rb.linearVelocity = Vector2.zero;
-                ball.Rb.angularVelocity = 0f;
+                hasArcs = false;
+                foreach (ElectricArcs arcs in FindObjectsByType<ElectricArcs>(FindObjectsSortMode.None)) arcs.gameObject.SetActive(false);
             }
-            // Animate moving to center of screen while expanding
-            if (Camera.main != null)
+
+            float viewSize = camera == null ? closeSize : camera.orthographicSize;
+            float fed = threads.Show(time, out float hunger);
+            if (IncrementManager.Instance != null) IncrementManager.Instance.SetPoints(System.Math.Floor(points * (1d - fed)));
+
+            float power = Mathf.Pow(threads.GetProgress(time), PowerCurve);
+            if (fed > lastFed)
             {
-                Vector3 centerTarget = Camera.main.ViewportToWorldPoint(new Vector3(0.5f, 0.5f, 10f));
-                centerTarget.z = 0f;
-                ball.transform.DOMove(centerTarget, 2f).SetEase(Ease.OutCubic).SetUpdate(true);
+                lastFed = fed;
+                CameraShake.Shake(fed >= 1f ? ReleaseShake : Mathf.Lerp(FirstShake, LastShake, power), fed >= 1f ? ReleaseDuration : ShakeDuration);
             }
-            ball.transform.DOScale(originalScale * 25f, 2.5f)
-                .SetEase(Ease.InExpo)
-                .SetUpdate(true);
+            float held = power * (1f - Mathf.SmoothStep(0f, 1f, (time - threads.Duration) / ReleaseDuration));
+            ShowPower(storm, eye, camera, held, hunger, time);
+
+            // Alone, it looks left, right, then at the player
+            float alone = time - threads.Duration;
+            if (isWide && alone > 0f)
+            {
+                isWide = false;
+                if (CameraController.Instance != null) CameraController.Instance.LockOn(eye.transform.position, closeSize, ReturnDuration, true);
+            }
+            if (hasHud && alone > 0.2f)
+            {
+                hasHud = false;
+                if (MenuController.Instance != null) MenuController.Instance.ShowHud(false, 0.6f);
+            }
+            if (!hasShaken && alone > ApproachStart)
+            {
+                hasShaken = true;
+                CameraShake.Shake(1.2f, 1.6f);
+            }
+            float side = alone > 0.35f && alone < 0.7f ? -1f : alone >= 0.7f && alone < 1.05f ? 1f : 0f;
+            float approach = Mathf.Clamp01((alone - ApproachStart) / ApproachDuration);
+            float zoom = Mathf.Exp(ApproachPower * approach * approach * approach);
+            float dilation = Mathf.Clamp01((alone - DilationStart) / DilationDuration);
+            float grey = 1f - Mathf.SmoothStep(0f, 1f, (time - 0.3f) / 0.3f);
+            eye.ShowEnd(DeltaTime, new Vector2(side, 0f), Mathf.Lerp(held, power, 0.45f), hunger, zoom, dilation, grey, viewSize);
+            yield return null;
         }
+        eye.gameObject.SetActive(false);
+        Destroy(threads.gameObject);
+    }
 
-        // 3. Spooky Flowing Darkness (Ténèbres coulantes) UI
-        GameObject overlay = gameObject; // The canvas container
+    /// <summary>
+    /// The dark closes on the map, and rays run to the eye.
+    /// </summary>
+    private static void ShowPower(ShaderQuad storm, NightmareBall eye, Camera camera, float power, float meal, float time)
+    {
+        storm.IsShown = power > 0.001f && camera != null;
+        if (power <= 0.001f || camera == null) return;
 
-        Canvas canvas = overlay.GetComponent<Canvas>();
-        if (canvas == null) canvas = overlay.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 99999;
+        storm.Cover(camera);
+        Vector2 place = (eye.transform.position - camera.transform.position) / camera.orthographicSize;
+        storm.Properties.SetVector(EyeId, new Vector4(place.x, place.y, eye.ShownSize / camera.orthographicSize, 0f));
+        storm.Properties.SetFloat(PowerId, power);
+        storm.Properties.SetFloat(MealId, meal);
+        storm.Properties.SetFloat(ClockId, time * (1f + power));
+        storm.Apply();
+    }
 
-        CanvasScaler scaler = overlay.GetComponent<CanvasScaler>();
-        if (scaler == null) scaler = overlay.AddComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+    /// <summary>
+    /// Moves the view back to the middle of the map, until it shows all of it.
+    /// </summary>
+    private static void ShowWholeMap(float closeSize)
+    {
+        CameraController view = CameraController.Instance;
+        if (view == null || GameZone.Instance == null) return;
 
-        // Container panel for the blobs
-        GameObject panelObj = new GameObject("DarknessPanel");
-        panelObj.transform.SetParent(overlay.transform, false);
-        RectTransform panelRect = panelObj.AddComponent<RectTransform>();
-        panelRect.anchorMin = Vector2.zero;
-        panelRect.anchorMax = Vector2.one;
-        panelRect.sizeDelta = Vector2.zero;
+        view.LockOn(GameZone.Instance.transform.position, Mathf.Max(view.ZoneViewSize * WideMargin, closeSize), WideDuration, true);
+    }
 
-        Sprite knobSprite = Resources.GetBuiltinResource<Sprite>("UI/Skin/Knob.psd");
-
-        int blobCount = 16;
-        List<RectTransform> blobs = new List<RectTransform>();
-
-        for (int i = 0; i < blobCount; i++)
+    private IEnumerator ShutEye()
+    {
+        float aspect = Camera.main == null ? 1.78f : Camera.main.aspect;
+        for (float time = 0f; time < LineStart + LineDuration + PointDuration; time += DeltaTime)
         {
-            GameObject blob = new GameObject($"InkBlob_{i}");
-            blob.transform.SetParent(panelObj.transform, false);
-
-            Image img = blob.AddComponent<Image>();
-            img.sprite = knobSprite;
-            img.color = new Color(0.02f, 0.02f, 0.02f, 1f); // Dark black ink
-
-            RectTransform rect = blob.GetComponent<RectTransform>();
-            blobs.Add(rect);
-
-            rect.anchorMin = new Vector2(Random.Range(-0.1f, 1.1f), Random.Range(-0.1f, 1.1f));
-            rect.anchorMax = rect.anchorMin;
-            rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.sizeDelta = new Vector2(250f, 250f);
-            rect.localScale = Vector3.zero;
-
-            float delay = Random.Range(0f, 0.8f);
-            float duration = Random.Range(1.0f, 1.8f);
-            float targetScale = Random.Range(5f, 8f);
-
-            rect.DOScale(targetScale, duration)
-                .SetDelay(delay)
-                .SetEase(Ease.InQuad)
-                .SetUpdate(true);
+            float lids = 1f - Mathf.SmoothStep(0f, 1f, time / ShutDuration);
+            float line = aspect * 1.25f * (1f - Mathf.SmoothStep(0f, 1f, (time - LineStart) / LineDuration));
+            float left = 1f - Mathf.SmoothStep(0f, 1f, (time - LineStart - LineDuration) / PointDuration);
+            _screen.Properties.SetFloat(LidsId, time < LineStart ? lids : -1f);
+            _screen.Properties.SetFloat(LineId, time >= LineStart && line > 0f ? line : -1f);
+            _screen.Properties.SetFloat(PointId, line > 0f ? 0f : PointRadius * left);
+            ShowDark();
+            yield return null;
         }
+        _screen.Properties.SetFloat(LidsId, -1f);
+        _screen.Properties.SetFloat(LineId, -1f);
+        _screen.Properties.SetFloat(PointId, 0f);
+        ShowDark();
+    }
 
-        GameObject bgObj = new GameObject("DarknessBG");
-        bgObj.transform.SetParent(panelObj.transform, false);
-        bgObj.transform.SetAsFirstSibling();
+    /// <summary>
+    /// Nothing at all for a long time, then the name of what just happened.
+    /// </summary>
+    /// <param name="darkStart">Real time at which the eye was shut.</param>
+    private IEnumerator ShowName(float darkStart)
+    {
+        while (Time.realtimeSinceStartup < darkStart + DarkDuration) yield return WaitInDark();
 
-        Image bgImg = bgObj.AddComponent<Image>();
-        bgImg.color = Color.clear;
-        RectTransform bgRect = bgObj.GetComponent<RectTransform>();
-        bgRect.anchorMin = Vector2.zero;
-        bgRect.anchorMax = Vector2.one;
-        bgRect.sizeDelta = Vector2.zero;
+        MegaStructureTitle.Strike(Title, TitleHold, TitleFade);
+        for (float time = 0f; time < TitleHold + TitleFade + TitleSilence; time += DeltaTime) yield return WaitInDark();
+    }
 
-        bgImg.DOColor(new Color(0.02f, 0.02f, 0.02f, 1f), 2.2f)
-            .SetEase(Ease.InCubic)
-            .SetUpdate(true);
+    private object WaitInDark()
+    {
+        ShowDark();
+        return null;
+    }
 
-        yield return new WaitForSecondsRealtime(2.8f);
-
-        var loadOp = SceneManager.LoadSceneAsync(activeSceneName);
-        while (!loadOp.isDone)
+    /// <summary>
+    /// A light comes from very far and gathers in the First Ball. Then the real ball takes its place, and the light around it goes out.
+    /// </summary>
+    private IEnumerator GiveFirstBall()
+    {
+        _screen.Properties.SetFloat(HaloId, 1f);
+        for (float time = 0f; time < GlowDuration; time += DeltaTime)
         {
+            ShowGlow(Mathf.Max(0.001f, time / GlowDuration), time);
             yield return null;
         }
 
-        bgImg.color = new Color(0.02f, 0.02f, 0.02f, 1f);
-
-        foreach (var rect in blobs)
+        if (MonologueManager.Instance != null) MonologueManager.Instance.GiveFirstBall();
+        _screen.Sort(GroundLayer, GroundOrder);
+        for (float time = 0f; time < HaloDuration; time += DeltaTime)
         {
-            if (rect != null) rect.gameObject.SetActive(false);
+            _screen.Properties.SetFloat(HaloId, 1f - Mathf.SmoothStep(0f, 1f, time / HaloDuration));
+            ShowGlow(1f, GlowDuration + time);
+            yield return null;
         }
+    }
 
-        yield return new WaitForSecondsRealtime(0.5f);
+    /// <summary>
+    /// The view moves back while the ground comes out of the dark, around the ball first.
+    /// </summary>
+    private IEnumerator RevealZone()
+    {
+        CameraController view = CameraController.Instance;
+        GameZone zone = GameZone.Instance;
+        float end = RevealMargin + (zone == null ? 20f : new Vector2(zone.Width, zone.Height).magnitude * 0.5f);
+        if (view != null) view.LockOn(Vector2.zero, view.NormalViewSize, RevealDuration, true);
 
-        bgImg.DOColor(Color.clear, 1.5f)
-            .SetEase(Ease.OutCubic)
-            .SetUpdate(true)
-            .SetLink(bgObj);
+        // The ground is as dark as what was over it
+        ElasticGround.Reveal(Vector2.zero, HiddenReach);
+        _screen.IsShown = false;
+        bool hasHud = false;
+        for (float time = 0f; time < RevealDuration; time += DeltaTime)
+        {
+            float part = time / RevealDuration;
+            ElasticGround.Reveal(Vector2.zero, Mathf.Lerp(HiddenReach, end, Mathf.Pow(part, RevealPower)));
+            if (!hasHud && part > HudStart)
+            {
+                hasHud = true;
+                if (MenuController.Instance != null) MenuController.Instance.ShowHud(true, RevealDuration * (1f - HudStart));
+            }
+            yield return null;
+        }
+        ElasticGround.RevealAll();
+        if (view != null) view.Unlock();
+    }
 
-        yield return new WaitForSecondsRealtime(1.5f);
+    private void ShowGlow(float glow, float clock)
+    {
+        _screen.Properties.SetFloat(GlowId, glow);
+        _screen.Properties.SetFloat(ClockId, clock);
+        ShowDark();
+    }
 
-        Destroy(overlay);
+    /// <summary>
+    /// Covers the view with the dark, and what shows in it.
+    /// </summary>
+    private void ShowDark()
+    {
+        Camera view = Camera.main;
+        _screen.IsShown = view != null;
+        if (view == null) return;
+
+        _screen.Cover(view);
+        _screen.Properties.SetFloat(UnitId, 1f / view.orthographicSize);
+        _screen.Apply();
     }
 }

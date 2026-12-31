@@ -151,6 +151,9 @@ public class CentrifugeMachine : GridMachine
     /// </summary>
     private void Tint(BallEntity ball, float amount)
     {
+        // Something took it out of the game in this frame
+        if (ball == null) return;
+
         Color color = Color.Lerp(ball.Data.color, _result.color, amount);
         ball.Renderer.ColorInner = color * 0.7f;
         ball.Renderer.ColorOuter = color;
