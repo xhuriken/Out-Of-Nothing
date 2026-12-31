@@ -5,7 +5,8 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 
 /// <summary>
-/// An item of the journal: the real ball or the real machine, alone on the dust. A small ball of its color comes under it when the player points at it, and stays when it is chosen.
+/// An item of the journal: the real ball or the real machine, alone on the dust. It is in color when the player knows it, in grey as long as it is only a hint, and a "?" before.
+/// The smoke under it takes its color when the player points at it, keeps a part of it when it is chosen, and breathes as long as its page is new.
 /// </summary>
 public class JournalSlot : MenuControl
 {
@@ -14,24 +15,35 @@ public class JournalSlot : MenuControl
     [SerializeField] private ItemIcon _icon;
     [Tooltip("In place of an item the player does not know yet.")]
     [SerializeField] private TMP_Text _mystery;
-    [SerializeField] private OutlineGraphic _dot;
 
     private const float FirstBirth = 0.04f;
     private const float BirthStagger = 0.012f;
     private const float MysteryDuration = 0.18f;
-    private const float LitIconScale = 1.25f;
-    private const float ChosenIconScale = 1.12f;
+
+    // The light in the smoke
+    private const float PointedLight = 1f;
+    private const float NewLight = 0.8f;
+    private const float ChosenLight = 0.45f;
+    private const float MysteryLight = 0.35f;
+
+    // The icon goes this part of the way to the mouse
+    private const float Lean = 0.11f;
+    private const float LeanSpeed = 13f;
+
+    // Without a color of its own
+    private static readonly Color SoftWhite = new Color(0.78f, 0.81f, 0.92f);
 
     private Action<ItemData> _clicked;
     private bool _isChosen;
-    private bool _isKnown;
+    private Knowledge _knowledge;
+    private PointerEventData _mouse; // While it is over the slot
 
     public ItemData Item { get; private set; }
 
     /// <summary>
     /// The most vivid color of the item. Grey as long as the item is only a hint.
     /// </summary>
-    public Color Accent => _isKnown ? _icon.Accent : Color.gray;
+    public Color Accent => _knowledge == Knowledge.Known ? _icon.Accent : Color.gray;
 
     /// <summary>
     /// The player comes on the item, or leaves it.
@@ -49,7 +61,7 @@ public class JournalSlot : MenuControl
             if (_isChosen == value) return;
 
             _isChosen = value;
-            ShowLit(IsLit);
+            ShowSmoke(IsLit);
         }
     }
 
@@ -61,21 +73,26 @@ public class JournalSlot : MenuControl
     {
         Item = item;
         _clicked = clicked;
-        _mystery.gameObject.SetActive(true);
-        Refresh();
+        _icon.gameObject.SetActive(false);
+        if (isActiveAndEnabled) Enter();
+        else Refresh();
     }
 
     /// <summary>
-    /// Shows the item in place of the mystery, as soon as the player knows it.
+    /// Shows what the player knows of the item now. What changes under their eyes is born in its place.
     /// </summary>
     public void Refresh()
     {
-        if (_isKnown || !WishManager.IsKnown(Item)) return;
-
-        _isKnown = true;
-        _mystery.gameObject.SetActive(false);
-        _icon.Show(Item);
-        _dot.color = _icon.Accent;
+        Knowledge knowledge = WishManager.GetKnowledge(Item);
+        if (knowledge != _knowledge)
+        {
+            _knowledge = knowledge;
+            bool isShown = knowledge != Knowledge.Hidden;
+            _mystery.gameObject.SetActive(!isShown);
+            _icon.gameObject.SetActive(isShown);
+            if (isShown) _icon.Show(Item, knowledge == Knowledge.Hinted);
+        }
+        ShowSmoke(IsLit);
     }
 
     protected override void OnEnable()
@@ -83,7 +100,16 @@ public class JournalSlot : MenuControl
         base.OnEnable();
         if (!Application.isPlaying) return;
 
-        // The slots of a grid come one after the other
+        WishManager.Learned += OnLearned;
+        if (Item != null) Enter();
+    }
+
+    /// <summary>
+    /// The slots of a grid come one after the other.
+    /// </summary>
+    private void Enter()
+    {
+        Refresh();
         float delay = FirstBirth + transform.GetSiblingIndex() * BirthStagger;
         _icon.Appear(delay);
         Transform mystery = _mystery.transform;
@@ -92,9 +118,41 @@ public class JournalSlot : MenuControl
         mystery.DOScale(1f, MysteryDuration).SetEase(Ease.OutCubic).SetDelay(delay).SetUpdate(true).SetLink(gameObject);
     }
 
+    protected override void OnDisable()
+    {
+        base.OnDisable();
+        WishManager.Learned -= OnLearned;
+        _mouse = null;
+    }
+
+    private void Update()
+    {
+        if (!Application.isPlaying) return;
+
+        Vector2 lean = Vector2.zero;
+        if (_mouse != null)
+        {
+            RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)transform, _mouse.position, _mouse.enterEventCamera, out lean);
+            lean *= Lean;
+        }
+        if (_iconBody.anchoredPosition != lean) _iconBody.anchoredPosition = Vector2.Lerp(_iconBody.anchoredPosition, lean, 1f - Mathf.Exp(-LeanSpeed * Time.unscaledDeltaTime));
+    }
+
+    public override void OnPointerEnter(PointerEventData mouse)
+    {
+        base.OnPointerEnter(mouse);
+        _mouse = mouse;
+    }
+
+    public override void OnPointerExit(PointerEventData mouse)
+    {
+        base.OnPointerExit(mouse);
+        _mouse = null;
+    }
+
     protected override void Press(PointerEventData click)
     {
-        if (_isKnown)
+        if (_knowledge != Knowledge.Hidden)
         {
             _clicked(Item);
             return;
@@ -105,19 +163,19 @@ public class JournalSlot : MenuControl
         _pop.DOPunchAnchorPos(new Vector2(8f, 0f), 0.25f, 18, 0.5f).SetUpdate(true).SetLink(gameObject);
     }
 
-    protected override void ShowLit(bool isLit)
-    {
-        Pointed?.Invoke(this, isLit);
-        bool isBright = (isLit || _isChosen) && _isKnown;
-        float duration = isBright ? LitDuration : RestDuration;
-        DOTween.Kill(this);
+    protected override void ShowLit(bool isLit) => Pointed?.Invoke(this, isLit);
 
-        Animate(_dot.rectTransform.DOScale(isBright ? 1f : 0f, duration).SetEase(isBright ? Ease.OutBack : Ease.OutQuad, 3f));
-        Animate(_iconBody.DOScale(isLit ? LitIconScale : _isChosen ? ChosenIconScale : 1f, duration).SetEase(Ease.OutBack, 3f));
+    protected override void ShowSmoke(bool isLit)
+    {
+        // To open the page is to see it
+        bool isNew = !_isChosen && WishManager.IsNew(Item);
+        float strength = isNew ? NewLight : _isChosen ? ChosenLight : 0f;
+        if (isLit) strength = _knowledge == Knowledge.Hidden ? MysteryLight : PointedLight;
+        FadeSmoke(_knowledge == Knowledge.Known ? _icon.Accent : SoftWhite, strength, isNew && !isLit);
     }
 
-    private void Animate(Tween tween)
+    private void OnLearned(News news)
     {
-        tween.SetUpdate(true).SetTarget(this).SetLink(gameObject);
+        if (news.Item == Item) Refresh();
     }
 }

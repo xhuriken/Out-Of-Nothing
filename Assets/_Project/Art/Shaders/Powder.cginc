@@ -16,18 +16,49 @@ float2 GetScreenPlace (float4 pos)
     return pos.xy * (1080 / _ScreenParams.y);
 }
 
-// Veins of the smoke, from 0 to 1. Waves that bend each other: no texture, and it never repeats.
-// With GetScreenPlace() for everything, a light shows the veins that are really there
+// Folds of the smoke, from 0 to 1. Each step turns the place, bends it, and adds finer folds: no texture, and it never repeats
+float Fold (float2 p, float time, int steps)
+{
+    float smoke = 0;
+    float weight = 1;
+    float total = 0;
+    for (int i = 0; i < steps; i++)
+    {
+        p = float2(0.4536 * p.x - 0.8912 * p.y, 0.8912 * p.x + 0.4536 * p.y);
+        p.x += sin(p.y + time * (0.1 + 0.04 * i) + i * 2.1) * 0.74;
+        p.y += sin(p.x * 1.3 - time * (0.07 + 0.05 * i) + i * 4.7) * 0.74;
+        p *= 1.66;
+        smoke += weight * sin(p.x) * cos(p.y);
+        total += weight;
+        weight *= 0.6;
+    }
+    return saturate(0.36 + 0.95 * smoke / total);
+}
+
+// Veins of the smoke, from 0 to 1. With GetScreenPlace(), two dusts that touch share them
 float Veins (float2 place, float time)
 {
-    float2 p = place * 0.0052;
-    float size = 1;
-    for (int i = 0; i < 4; i++)
-    {
-        p += sin(p.yx * size + time * (0.11 + 0.05 * i) + i * 2.1) * (0.75 / size);
-        size *= 1.75;
-    }
-    return 0.5 + 0.5 * sin(p.x * 1.7 + p.y * 2.3);
+    return Fold(place * 0.0045, time, 4);
+}
+
+// The pointer, then the place where the smoke closes behind it, on the reference screen from its lower left corner. Set by PowderGraphic
+float4 _PowderPointer;
+
+// The pointer pushes the smoke aside. Gives where the smoke of a place comes from, and "clear", 1 where nothing is left
+float2 Part (float2 place, out float clear)
+{
+    float4 pointer = _PowderPointer;
+    #if UNITY_UV_STARTS_AT_TOP
+    if (_ProjectionParams.x > 0) pointer.yw = 1080 - pointer.yw;
+    #endif
+
+    float2 wake = pointer.zw - pointer.xy;
+    float2 away = place - pointer.xy;
+    float along = saturate(dot(away, wake) / (dot(wake, wake) + 1));
+    away -= wake * along;
+    float push = exp(-dot(away, away) / lerp(16900, 2500, along)); // 130 wide at the pointer, 50 at the end
+    clear = push * (1 - 0.4 * along);
+    return place - away * push * 0.65;
 }
 
 // How thick one size of grains is. The grid that holds them is turned, or its lines would show

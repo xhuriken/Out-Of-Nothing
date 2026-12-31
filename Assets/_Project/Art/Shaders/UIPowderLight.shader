@@ -1,4 +1,4 @@
-// A soft light inside the dust of the menus: it falls off from its center, and the veins of the smoke catch it. See PowderLight.cs.
+// A soft light inside the dust of the menus: it falls off from its center, leans to the pointer, and the veins of the smoke catch it. See PowderLight.cs.
 Shader "OutOfNothing/UIPowderLight"
 {
     Properties
@@ -40,7 +40,7 @@ Shader "OutOfNothing/UIPowderLight"
                 float4 vertex : POSITION;
                 fixed4 color : COLOR;
                 float4 shape : TEXCOORD0; // xy: place from the center, zw: half size
-                float2 light : TEXCOORD1; // x: strength, y: 1 when it breathes
+                float2 light : TEXCOORD1; // x: strength, y: how much it breathes
             };
 
             struct v2f
@@ -63,11 +63,19 @@ Shader "OutOfNothing/UIPowderLight"
 
             fixed4 frag (v2f i) : SV_Target
             {
-                float fall = saturate(1 - length(i.shape.xy / i.shape.zw));
-                fall *= fall;
-                float breath = lerp(1, 0.55 + 0.45 * sin(_Time.y * 2.1), i.light.y);
-                float veins = Veins(GetScreenPlace(i.pos), _Time.y);
-                return fixed4(i.color.rgb * (i.color.a * i.light.x * breath * fall * (0.05 + 0.22 * veins * veins)), 0);
+                // The light shows finer veins than the ones of the dust: it is close to them
+                float clear;
+                float veins = Fold(Part(GetScreenPlace(i.pos), clear) * 0.0085, _Time.y * 1.2, 4);
+
+                // The smoke bends its edge, but never past the rectangle
+                float2 place = i.shape.xy / i.shape.zw;
+                float far = dot(place, place);
+                float edge = saturate(1 - far) * saturate(1 - far * (1.25 - 0.6 * veins));
+
+                // A heart that stays, and the smoke that catches the light around it
+                float light = exp(-4 * far) * (0.08 + 0.07 * veins) + exp(-1.2 * far) * 0.17 * veins * veins;
+                light *= edge * lerp(1, 0.62 + 0.38 * sin(_Time.y * 2.1), i.light.y);
+                return fixed4(i.color.rgb * (i.color.a * i.light.x * light), 0);
             }
             ENDCG
         }

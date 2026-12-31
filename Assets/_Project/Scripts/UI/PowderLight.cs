@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// A soft light inside the dust: around it, the smoke takes its color and shows its veins. It is as wide as its rectangle, goes under what it lights,
+/// A soft light inside the dust: around it, the smoke takes its color and shows its veins. It is never wider than its rectangle, goes under what it lights,
 /// and only draws on the dust. It is drawn by UIPowderLight.shader. The color of the graphic is the color of the light.
 /// </summary>
 [RequireComponent(typeof(CanvasRenderer))]
@@ -13,6 +13,11 @@ public class PowderLight : Graphic
     [SerializeField, Range(0f, 1f)] private float _strength;
     [Tooltip("The light goes down and up by itself, for what waits for the player.")]
     [SerializeField] private bool _isBreathing;
+
+    private const float BreathFade = 0.4f;
+
+    private float _breath; // From 0 to 1, so it never stops in the middle of a breath
+    private Tween _breathing;
 
     /// <summary>
     /// How much the light shows, from 0 to 1.
@@ -40,8 +45,21 @@ public class PowderLight : Graphic
             if (_isBreathing == value) return;
 
             _isBreathing = value;
-            SetVerticesDirty();
+            _breathing?.Kill();
+            _breathing = DOVirtual.Float(_breath, value ? 1f : 0f, BreathFade, SetBreath).SetUpdate(true).SetLink(gameObject);
         }
+    }
+
+    private void SetBreath(float breath)
+    {
+        _breath = breath;
+        SetVerticesDirty();
+    }
+
+    protected override void Awake()
+    {
+        base.Awake();
+        _breath = _isBreathing ? 1f : 0f;
     }
 
     /// <summary>
@@ -50,9 +68,11 @@ public class PowderLight : Graphic
     public void Glow(Color light, float strength, float duration)
     {
         DOTween.Kill(this);
+        if (_strength <= 0f && strength <= 0f) return;
 
-        // A light that was off has no color to leave
+        // A light that was off has no color to leave, and one that goes off keeps its own
         if (_strength <= 0f) color = light;
+        else if (strength <= 0f) light = color;
         Color from = color;
         float start = _strength;
         DOVirtual.Float(0f, 1f, duration, progress =>
@@ -71,7 +91,7 @@ public class PowderLight : Graphic
         Vector2 half = rect.size * 0.5f;
         UIVertex vertex = UIVertex.simpleVert;
         vertex.color = color;
-        vertex.uv1 = new Vector4(_strength, _isBreathing ? 1f : 0f, 0f, 0f);
+        vertex.uv1 = new Vector4(_strength, _breath, 0f, 0f);
         OutlineGraphic.AddQuad(mesh, vertex, rect.center, -half, half, half);
     }
 }
