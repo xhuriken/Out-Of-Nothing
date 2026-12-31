@@ -45,6 +45,27 @@ public class SelectionFilterTests : InputPlayModeBench
         foreach (BallEntity ball in _balls) Assert.Less(Vector2.Distance(ball.Rb.position, center), 1f);
     }
 
+    [UnityTest]
+    public IEnumerator AClickOnASelectedMachine_SwitchesThemAll()
+    {
+        yield return CreateScene();
+        MachineEntity second = Spawn<MachineEntity>("Prefabs/Machines/GeneratorMachine.prefab", new Vector2(-4f, -4f));
+        MachineEntity alone = Spawn<MachineEntity>("Prefabs/Machines/GeneratorMachine.prefab", new Vector2(12f, -4f));
+        second.IsOn = false;
+        yield return DrawBox();
+
+        yield return SetMouse(_machine.transform.position, MouseButton.Left);
+        yield return SetMouse(_machine.transform.position);
+        Assert.IsFalse(_machine.IsOn);
+        Assert.IsFalse(second.IsOn, "it was already off");
+        Assert.IsTrue(alone.IsOn, "not selected");
+
+        yield return SetMouse(_machine.transform.position, MouseButton.Left);
+        yield return SetMouse(_machine.transform.position);
+        Assert.IsTrue(_machine.IsOn);
+        Assert.IsTrue(second.IsOn);
+    }
+
     private IEnumerator CreateScene()
     {
         Spawn<MultiSelectorMachine>("Prefabs/Machines/MultiSelectorMachine.prefab", new Vector2(-12f, 0f));

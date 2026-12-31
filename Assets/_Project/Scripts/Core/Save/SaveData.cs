@@ -114,6 +114,11 @@ public class SaveData
     public bool knowsEverything;
 
     /// <summary>
+    /// What Nothing remembers of the player. New in a save from before it.
+    /// </summary>
+    public VoiceMemory voice = new VoiceMemory();
+
+    /// <summary>
     /// Whether the player already saw the title of the Sun.
     /// </summary>
     public bool hasSeenTheSun;
@@ -127,6 +132,12 @@ public class SaveData
     /// Whether the player already saw the title of the pulsar.
     /// </summary>
     public bool hasSeenThePulsar;
+
+    /// <summary>
+    /// How many worlds Nothing already ate, and how many times its points a ball gives. See Heritage.
+    /// </summary>
+    public int heritages;
+    public int appetite = 1;
 
     /// <summary>
     /// Every ball of the world.

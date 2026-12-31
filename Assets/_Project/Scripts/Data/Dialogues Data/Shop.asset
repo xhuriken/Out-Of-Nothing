@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MonologueEventSO
   selectionMode: 0
   lines:
-  - text: You can cultivate others if you want.
+  - text: Look. Other balls.
     exposureTime: 0
   conditionType: 5
   triggerOnlyOnce: 1

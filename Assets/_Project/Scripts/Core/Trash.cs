@@ -12,6 +12,11 @@ public static class Trash
     private static readonly Color MachineColor = new Color(0.91f, 0.43f, 0.09f);
 
     /// <summary>
+    /// Raised when the player throws something away.
+    /// </summary>
+    public static event System.Action Thrown;
+
+    /// <summary>
     /// Tells if the player can throw something away. The First Ball, the Sun, the shop and the black hole always stay.
     /// </summary>
     public static bool CanTake(IDraggable target)
@@ -34,17 +39,25 @@ public static class Trash
     }
 
     /// <summary>
-    /// Makes a ball or a machine shrink, then removes it. A machine first lets the balls inside it go.
+    /// Removes a ball or a machine, and gives back its points.
     /// </summary>
     public static void Throw(IDraggable target)
     {
+        Thrown?.Invoke();
         int points = GetPoints(target) / 2;
         if (points > 0 && IncrementManager.Instance != null)
         {
             IncrementManager.Instance.AddPoints(points);
             ScoreCoins.GiveBack(((Component)target).transform.position, points);
         }
+        Remove(target);
+    }
 
+    /// <summary>
+    /// Makes a ball or a machine shrink, then removes it. A machine first lets the balls inside it go.
+    /// </summary>
+    public static void Remove(IDraggable target)
+    {
         if (target is BallEntity ball)
         {
             ball.PlayDuplicationParticles();

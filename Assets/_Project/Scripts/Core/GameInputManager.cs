@@ -41,6 +41,19 @@ public class GameInputManager : MonoBehaviour
     [Tooltip("Changes what the box takes: everything, the balls or the machines. Place of the key on a QWERTY keyboard.")]
     private Key _filterKey = Key.C;
 
+    [Header("Keyboard")]
+    [SerializeField]
+    [Tooltip("Turns the machine under the mouse, or what the player holds.")]
+    private Key _turnKey = Key.R;
+
+    [SerializeField]
+    [Tooltip("Brings the view back to the center. Place of the key on a QWERTY keyboard: it is A on an AZERTY one.")]
+    private Key _centerKey = Key.Q;
+
+    [SerializeField]
+    [Tooltip("Shows the whole zone, then dives where the mouse is.")]
+    private Key _wholeZoneKey = Key.E;
+
     private Camera _mainCamera;
     private Vector2 _lastMouseScreenPosition;
 
@@ -64,6 +77,11 @@ public class GameInputManager : MonoBehaviour
     // A ball on a machine is thrown away before the machine only from this close
     private const float TrashPearlRadius = 0.3f;
 
+    // As long as the key is held: time before the second turn, then between two turns, in seconds
+    private const float TurnDelay = 0.3f;
+    private const float TurnPeriod = 0.09f;
+    private float _nextTurn;
+
     // How fast the dragged balls come to the hand when they stick together, in units per second
     private const float MagnetSpeed = 12f;
 
@@ -78,14 +96,29 @@ public class GameInputManager : MonoBehaviour
     private readonly List<IDraggable> _objectsToDeselect = new List<IDraggable>();
 
     /// <summary>
+    /// Raised when the player takes something, once for each object of a selection.
+    /// </summary>
+    public static event System.Action<IDraggable> Taken;
+
+    /// <summary>
+    /// The player has just closed a selection box, with this number of objects in it.
+    /// </summary>
+    public static event System.Action<int> Selected;
+
+    /// <summary>
+    /// The player has just chosen another filter for the Multi Selector.
+    /// </summary>
+    public static event System.Action<SelectionFilter> FilterChanged;
+
+    /// <summary>
     /// Gets the object that is dragged alone, or null when nothing or a whole selection is dragged.
     /// </summary>
     public IDraggable CurrentDraggedObject => _draggedObjects.Count == 1 ? _draggedObjects[0].target : null;
 
     /// <summary>
-    /// True while the menu or a rhythm game has the hands of the player.
+    /// True while the menu, a rhythm game or the end of the world has the hands of the player.
     /// </summary>
-    private static bool IsLocked => (MenuController.Instance != null && MenuController.Instance.IsOpen) || Pulsar.TakesInput;
+    private static bool IsLocked => (MenuController.Instance != null && MenuController.Instance.IsOpen) || Pulsar.TakesInput || NightmareTransitionHelper.IsRunning || HeritageSequence.IsRunning;
 
     /// <summary>
     /// Gets the interaction radius around the cursor, in world units.
@@ -136,6 +169,7 @@ public class GameInputManager : MonoBehaviour
         if (IsLocked)
         {
             ReleaseEverything();
+            if (NightmareTransitionHelper.IsRunning || HeritageSequence.IsRunning) _filterSign.Show(false, _filter);
             return;
         }
 
@@ -144,6 +178,8 @@ public class GameInputManager : MonoBehaviour
             ClearSelection();
         }
         UpdateFilter();
+        UpdateView();
+        UpdateTurn();
 
         UpdateHoverState();
 
@@ -268,20 +304,62 @@ public class GameInputManager : MonoBehaviour
                 scrollValue = context.ReadValue<float>();
             }
 
-            if (_blueprint != null)
-            {
-                _blueprint.Turn(scrollValue);
-            }
-            else if (CurrentDraggedObject != null)
-            {
-                CurrentDraggedObject.OnDragRotate(scrollValue);
-            }
-            else
-            {
-                // If not dragging any object, scroll zooms the camera
-                CameraController.Instance?.AdjustZoom(scrollValue, GetCursorWorldPosition());
-            }
+            // With an empty hand, scroll zooms the camera
+            if (!TurnHeldThing(scrollValue)) CameraController.Instance?.AdjustZoom(scrollValue, GetCursorWorldPosition());
         }
+    }
+
+    /// <summary>
+    /// Turns the drawing or the object in the hand of the player.
+    /// </summary>
+    /// <param name="side">Above 0 to turn counterclockwise.</param>
+    /// <returns>False if the player does not hold one.</returns>
+    private bool TurnHeldThing(float side)
+    {
+        if (_blueprint != null) _blueprint.Turn(side);
+        else if (CurrentDraggedObject != null) CurrentDraggedObject.OnDragRotate(side);
+        else return false;
+
+        return true;
+    }
+
+    /// <summary>
+    /// The key turns what the player holds, or the machine under the mouse without taking it. Held, it goes on.
+    /// </summary>
+    private void UpdateTurn()
+    {
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard == null || !keyboard[_turnKey].isPressed) return;
+
+        bool isFirst = keyboard[_turnKey].wasPressedThisFrame;
+        if (!isFirst && Time.time < _nextTurn) return;
+
+        _nextTurn = Time.time + (isFirst ? TurnDelay : TurnPeriod);
+        bool isCrafting = CraftingManager.Instance != null && CraftingManager.Instance.IsCrafting;
+        if (isCrafting || TurnHeldThing(-1f) || _draggedObjects.Count > 0 || !_canExamine) return;
+
+        MachineEntity machine = FindClosestTarget<MachineEntity>(_examinedPlace, _cursorActionRadius, ~0);
+        if (machine != null) machine.TurnInPlace(-1f);
+    }
+
+    /// <summary>
+    /// Moves the view with the keyboard. The keys are places on the keyboard: WASD is ZQSD on an AZERTY one.
+    /// </summary>
+    private void UpdateView()
+    {
+        Keyboard keyboard = Keyboard.current;
+        CameraController view = CameraController.Instance;
+        if (keyboard == null || view == null) return;
+
+        Vector2 direction = Vector2.zero;
+        if (keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed) direction.x++;
+        if (keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed) direction.x--;
+        if (keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed) direction.y++;
+        if (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed) direction.y--;
+        view.Slide(direction.normalized);
+
+        if (keyboard[_centerKey].wasPressedThisFrame) view.ShowCenter();
+        else if (keyboard[_wholeZoneKey].wasPressedThisFrame) view.ToggleWholeZone(_examinedPlace);
     }
 
     public void OnCraft(InputAction.CallbackContext context)
@@ -354,7 +432,30 @@ public class GameInputManager : MonoBehaviour
 
         // 6. A machine turns off, or on again
         MachineEntity machine = FindClosestTarget<MachineEntity>(cursorPos, _cursorActionRadius, ~0);
-        if (machine != null && machine.HasSwitch) machine.IsOn = !machine.IsOn;
+        if (machine != null)
+        {
+            if (machine.HasSwitch) Switch(machine, !machine.IsOn);
+            return;
+        }
+
+        // 7. Nothing feels it
+        BlackHole hole = FindAnyObjectByType<BlackHole>();
+        if (hole != null) hole.Poke(cursorPos);
+    }
+
+    /// <summary>
+    /// Turns a machine on or off. When it is in the selection, every selected machine follows it.
+    /// </summary>
+    private void Switch(MachineEntity machine, bool isOn)
+    {
+        machine.IsOn = isOn;
+        if (!_selectedObjects.ContainsKey(machine)) return;
+
+        foreach (IDraggable selected in _selectedObjects.Keys)
+        {
+            // Without its Multi Selector, the selection would be lost
+            if (selected is MachineEntity { HasSwitch: true } other && !(other is MultiSelectorMachine)) other.IsOn = isOn;
+        }
     }
 
     #region Helpers
@@ -590,6 +691,7 @@ public class GameInputManager : MonoBehaviour
     /// </summary>
     private bool StartDrag(IDraggable target, Vector2 offset)
     {
+        Taken?.Invoke(target);
         if (!target.OnDragStart()) return false;
 
         Component component = (Component)target;
@@ -702,6 +804,7 @@ public class GameInputManager : MonoBehaviour
 
         _isSelecting = false;
         _selectionBox.Close();
+        Selected?.Invoke(_selectedObjects.Count);
     }
 
     /// <summary>
@@ -718,6 +821,7 @@ public class GameInputManager : MonoBehaviour
                 if (!_filter.Takes(selected)) _objectsToDeselect.Add(selected);
             }
             DeselectListedObjects();
+            FilterChanged?.Invoke(_filter);
         }
         _filterSign.Show(MultiSelectorMachine.IsAnyActive, _filter);
     }

@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using DG.Tweening;
 using Shapes;
 using UnityEngine;
 
@@ -25,7 +24,6 @@ public class MirrorMachine : MachineEntity
     [Tooltip("Small reflections that slide on the glass.")]
     private Transform _glints;
 
-    private const float TurnDuration = 0.08f;
     private const float LightDuration = 0.25f;
     private const float GlintSpeed = 0.5f;
     private const float GlintRange = 1.1f;
@@ -38,7 +36,6 @@ public class MirrorMachine : MachineEntity
     private Color _color;
     private Color _beamColor;
     private float _litTime = float.NegativeInfinity;
-    private float _aim; // Angle asked by the player
 
     /// <summary>
     /// Every mirror of the game.
@@ -105,27 +102,17 @@ public class MirrorMachine : MachineEntity
         _litTime = Time.time;
     }
 
-    public override bool OnDragStart()
-    {
-        _aim = transform.eulerAngles.z;
-        return base.OnDragStart();
-    }
-
     /// <summary>
     /// Goes to the next step, or to the angle that sends a beam to a Clicker or to another mirror if there is one before it.
     /// </summary>
-    public override void OnDragRotate(float scrollDelta)
+    protected override float GetNextAngle(float angle, float side)
     {
-        if (Mathf.Approximately(scrollDelta, 0f)) return;
-
         _stops.Clear();
         BeaconMachine.FindMirrorStops(this, _stops);
         LaserMachine.FindMirrorStops(this, _stops);
 
         // Both sides are the same: half a turn changes nothing
-        _aim = AimSteps.GetNext(_aim, Mathf.Sign(scrollDelta), _turnStep, _stops, 180f);
-        DOTween.Kill(transform);
-        transform.DORotate(new Vector3(0f, 0f, _aim), TurnDuration).SetTarget(transform);
+        return AimSteps.GetNext(angle, side, _turnStep, _stops, 180f);
     }
 
     private void Update()

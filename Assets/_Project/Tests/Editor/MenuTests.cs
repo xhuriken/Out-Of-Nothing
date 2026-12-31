@@ -208,7 +208,7 @@ public class MenuTests : InputPlayModeBench
     public void ResetSettings_PutsEverySliderInTheMiddle()
     {
         SettingId[] sliders = System.Enum.GetValues(typeof(SettingId)).Cast<SettingId>().Where(id => GameSettings.GetOptions(id) == null).ToArray();
-        SettingId[] kept = sliders.Append(SettingId.FrameRate).Append(SettingId.Autosave).ToArray();
+        SettingId[] kept = sliders.Append(SettingId.FrameRate).Append(SettingId.Autosave).Append(SettingId.KeyboardLights).ToArray();
         float[] before = kept.Select(GameSettings.Get).ToArray();
         try
         {

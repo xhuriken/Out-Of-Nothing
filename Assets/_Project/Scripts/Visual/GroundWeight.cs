@@ -9,11 +9,12 @@ public struct GroundBody
     /// <summary>
     /// Bytes of one body.
     /// </summary>
-    public const int Size = 3 * 4 * sizeof(float);
+    public const int Size = 4 * 4 * sizeof(float);
 
     public Vector4 Place;
     public Vector4 Shape;
     public Vector4 Light;
+    public Vector4 Form;
 }
 
 /// <summary>
@@ -69,6 +70,16 @@ public class GroundWeight : MonoBehaviour
     public float LightStrength { get => _lightStrength; set => _lightStrength = value; }
 
     /// <summary>
+    /// A part of this light, for what dims a body whatever its light is. 1 for all of it.
+    /// </summary>
+    public float Glow { get; set; } = 1f;
+
+    /// <summary>
+    /// How a body that is not round goes back to a circle: what to add to each place around it, as a 2 x 2 matrix by rows. Zero for a round one.
+    /// </summary>
+    public Vector4 Form { get; set; }
+
+    /// <summary>
     /// Distance over which the light fades, from the radius to the body.
     /// </summary>
     public float LightFade { get => _lightFade; set => _lightFade = value; }
@@ -76,7 +87,7 @@ public class GroundWeight : MonoBehaviour
     /// <summary>
     /// How dark the ground gets around the body, under its light.
     /// </summary>
-    public float Shade => _shade;
+    public float Shade { get => _shade; set => _shade = value; }
 
     private void OnEnable()
     {
@@ -109,7 +120,8 @@ public class GroundWeight : MonoBehaviour
         Color color = _light.linear;
         body.Place = new Vector4(position.x, position.y, trail.x, trail.y);
         body.Shape = new Vector4(_radius * scale, _pull, _lightFade * scale, _shade);
-        body.Light = new Vector4(color.r, color.g, color.b, _lightStrength);
+        body.Light = new Vector4(color.r, color.g, color.b, _lightStrength * Glow);
+        body.Form = Form;
         return body.Shape.x > 0f && CameraController.IsInView(position, body.Shape.x + MaxTrail);
     }
 }

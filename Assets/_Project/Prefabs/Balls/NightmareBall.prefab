@@ -306,9 +306,15 @@ MonoBehaviour:
   m_GameObject: {fileID: 1867172579473571741}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4541cc6b6324d7c4fbce63fb77e3726b, type: 3}
+  m_Script: {fileID: 11500000, guid: db0e9de3b0429c142832849e412810f4, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DefaultBehavior
+  m_EditorClassIdentifier: Assembly-CSharp::NightmareBall
+  _eyeMaterial: {fileID: 2100000, guid: 094572b3d61ea58c1e3a7d56b2f84c07, type: 2}
+  _greyMaterial: {fileID: 2100000, guid: 2b6794d5f830c7ae305c9f78d41a6e29, type: 2}
+  _screenMaterial: {fileID: 2100000, guid: 1a5683c4e72fb69d2f4b8e67c3095d18, type: 2}
+  _threadMaterial: {fileID: 2100000, guid: 3c78a5e60941d8bf416da089e52b7f3a, type: 2}
+  _blackHole: {fileID: 5088892304724699252, guid: 00cdc9da06a954145a5d01809e0a69c5, type: 3}
+  _viewPart: 0.125
 --- !u!114 &842704882329054912
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -15,6 +15,7 @@ MonoBehaviour:
   selectionMode: 0
   lines:
   - text: The lazy person's tool... you're absolutely right...
+    young: It clicks. Not you.
     exposureTime: 3
   conditionType: 3
   triggerOnlyOnce: 1

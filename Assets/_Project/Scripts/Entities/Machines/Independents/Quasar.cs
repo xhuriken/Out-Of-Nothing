@@ -106,6 +106,7 @@ public class Quasar : MonoBehaviour
 
     // The Sun is eaten from this distance to the edge of the hole
     private const float ContactDistance = 0.5f;
+    private const float SorryReach = 0.6f;
 
     private const float TurnAcceleration = 150f;
 
@@ -233,7 +234,10 @@ public class Quasar : MonoBehaviour
     /// <summary>
     /// Says if the hole can tear the fire of a Sun.
     /// </summary>
-    public bool Reaches(BlackHole hole, SunMachine sun) => GetGap(hole, sun) < _reach;
+    public bool Reaches(BlackHole hole, SunMachine sun) => GetGap(hole, sun) < Reach;
+
+    // Nothing was sorry for the first one: it holds itself back
+    private float Reach => NothingVoice.HasTold("sun") ? _reach * SorryReach : _reach;
 
     private static float GetGap(BlackHole hole, SunMachine sun)
     {
@@ -288,7 +292,7 @@ public class Quasar : MonoBehaviour
     /// </summary>
     private void Eat()
     {
-        bool canEat = _sun != null && _sun.CanBeEaten && GetGap(_hole, _sun) < _reach + 0.5f;
+        bool canEat = _sun != null && _sun.CanBeEaten && GetGap(_hole, _sun) < Reach + 0.5f;
         _fireLength = Mathf.MoveTowards(_fireLength, canEat ? 1f : 0f, Time.deltaTime / (canEat ? FireDuration : 0.6f));
         if (!canEat)
         {
@@ -297,7 +301,7 @@ public class Quasar : MonoBehaviour
         }
 
         float gap = GetGap(_hole, _sun);
-        float closeness = Mathf.InverseLerp(_reach, ContactDistance, gap);
+        float closeness = Mathf.InverseLerp(Reach, ContactDistance, gap);
         _fire = Mathf.Max(0.05f, Mathf.SmoothStep(0f, 1f, closeness));
         ReadSun();
 

@@ -34,6 +34,64 @@ public class FireBallTests : BallPlayModeTests
     }
 
     [UnityTest]
+    public IEnumerator FireBall_BurnsTheBallItTouches_ButNotAnotherFireBall()
+    {
+        Spawn("RedBallSO", new Vector2(3f, 0f));
+        Spawn("FireBallSO", Vector2.zero).Rb.linearVelocity = Vector2.right * 8f;
+        yield return Play(1.5f);
+        Assert.AreEqual(0, CountBalls("RedBall"));
+        Assert.AreEqual(1, CountBalls("FireBall"));
+
+        Spawn("FireBallSO", new Vector2(-6f, 6f));
+        Spawn("FireBallSO", new Vector2(-9f, 6f)).Rb.linearVelocity = Vector2.right * 8f;
+        yield return Play(1.5f);
+        Assert.AreEqual(3, CountBalls("FireBall"));
+    }
+
+    [UnityTest]
+    public IEnumerator Machine_BurnsDown_AfterSomeContacts()
+    {
+        MachineEntity machine = Create("Machines/GeneratorMachine").GetComponent<MachineEntity>();
+        yield return null;
+        for (int i = 1; i < MachineBurns.MaxBurns; i++)
+        {
+            BallEntity ball = Spawn("FireBallSO", new Vector2(0f, 4f));
+            ball.Rb.linearVelocity = Vector2.down * 12f;
+            yield return Play(0.6f);
+            Assert.AreEqual(i, machine.GetComponent<MachineBurns>().Count);
+            BallPoolManager.Instance.ReleaseBall(ball);
+        }
+
+        Spawn("FireBallSO", new Vector2(0f, 4f)).Rb.linearVelocity = Vector2.down * 12f;
+        yield return Play(1f);
+        Assert.IsTrue(machine == null);
+    }
+
+    [UnityTest]
+    public IEnumerator Machine_BurnsDown_WhenAFireBallStaysAgainstIt()
+    {
+        MachineEntity machine = Create("Machines/GeneratorMachine").GetComponent<MachineEntity>();
+        yield return null;
+        BallEntity ball = Spawn("FireBallSO", new Vector2(0f, 3f));
+
+        // Something keeps it against the machine
+        for (float time = 0f; time < 5f; time += 0.1f)
+        {
+            ball.Rb.linearVelocity = Vector2.down;
+            yield return Play(0.1f);
+        }
+        Assert.IsTrue(machine != null, "too early");
+        Assert.Greater(machine.GetComponent<MachineBurns>().Count, 0);
+
+        for (float time = 0f; time < 6f && machine != null; time += 0.1f)
+        {
+            ball.Rb.linearVelocity = Vector2.down;
+            yield return Play(0.1f);
+        }
+        Assert.IsTrue(machine == null);
+    }
+
+    [UnityTest]
     public IEnumerator FireBall_DoesNotBurnOnTheSun()
     {
         CreateSun();

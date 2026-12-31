@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using DG.Tweening;
 using UnityEngine;
 
@@ -31,6 +32,7 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     [SerializeField] protected float _currentEnergy;
     private Rigidbody2D _rb;
     private bool _isAttracted;
+    private float _birthTime;
     private bool _isOn = true;
     private Animator[] _animators;
     private Collider2D[] _outline;
@@ -40,7 +42,20 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
 
     // One notch of the wheel
     private const float TurnStep = 15f;
-    private const float TurnDuration = 0.05f;
+    private const float TurnDuration = 0.08f;
+
+    // Two machines side by side touch a bit
+    private const float TouchDepth = 0.05f;
+
+    // How long a machine turned in its place still shows what it aims at
+    private const float AimDuration = 1.5f;
+
+    // Reused by the search of a free angle
+    private static readonly List<Collider2D> _neighbors = new List<Collider2D>();
+
+    private Tween _turn;
+    private float _askedAngle;
+    private float _turnTime = float.NegativeInfinity;
 
     // A slower yellow ball next to the machine is a cable
     private const float MinCableSpeed = 1.5f;
@@ -79,6 +94,16 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     public MachineLight Light { get; private set; }
 
     public bool IsBeingDragged => _isBeingDragged;
+
+    /// <summary>
+    /// True while the player chooses where the machine looks: in the hand, or just after a turn in its place.
+    /// </summary>
+    public bool IsAiming => _isBeingDragged || Time.time - _turnTime < AimDuration;
+
+    /// <summary>
+    /// How long the machine has been in the game, in seconds. It starts again when a game is loaded.
+    /// </summary>
+    public float LifeTime => Time.time - _birthTime;
 
     /// <summary>
     /// Set by the black hole while it pulls the machine. The machine lets its ball go and takes no other one.
@@ -258,6 +283,7 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     protected virtual void Awake()
     {
         _rb = GetComponent<Rigidbody2D>();
+        _birthTime = Time.time;
         PhysicsCollider = GetComponent<Collider2D>();
         _outline = Array.FindAll(GetComponentsInChildren<Collider2D>(true), IsBody);
         _captureHandler = GetComponent<BallCaptureHandler>();
@@ -434,12 +460,89 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     {
         if (_rotationMode == MachineRotationMode.None || Mathf.Approximately(scrollDelta, 0f)) return;
 
-        DOTween.Kill(transform);
-        float targetZ = (Mathf.Round(transform.eulerAngles.z / TurnStep) + Mathf.Sign(scrollDelta)) * TurnStep;
+        TurnTo(GetNextAngle(AskedAngle, Mathf.Sign(scrollDelta)));
+    }
+    #endregion
 
-        transform.DORotate(new Vector3(0f, 0f, targetZ), TurnDuration, RotateMode.FastBeyond360)
-            .SetEase(Ease.OutBack)
-            .SetTarget(transform);
+    #region Rotation
+    /// <summary>
+    /// Angle the player asked for. The machine may still be on its way to it.
+    /// </summary>
+    private float AskedAngle => _turn.IsActive() ? _askedAngle : transform.eulerAngles.z;
+
+    /// <summary>
+    /// False while something else moves the machine or its ball.
+    /// </summary>
+    protected virtual bool CanTurnInPlace => !_isAttracted;
+
+    /// <summary>
+    /// Turns the machine without taking it. It keeps its ball, and jumps over the angles where it would enter a neighbor.
+    /// </summary>
+    /// <param name="side">1 to turn counterclockwise, -1 for the other way.</param>
+    /// <returns>False if the machine cannot turn.</returns>
+    public bool TurnInPlace(float side)
+    {
+        if (_rotationMode == MachineRotationMode.None || _isBeingDragged || !CanTurnInPlace) return false;
+
+        // A machine that is already inside a neighbor turns freely
+        float start = AskedAngle;
+        bool needsRoom = HasRoomAt(start);
+        float angle = start;
+        do
+        {
+            angle = GetNextAngle(angle, side);
+            if (Mathf.Abs(angle - start) >= 360f) return false;
+        }
+        while (needsRoom && !HasRoomAt(angle));
+
+        // Its ball leaves on the same side of the machine as before
+        if (_captureHandler != null) _captureHandler.EntryDirection = Quaternion.Euler(0f, 0f, angle - start) * _captureHandler.EntryDirection;
+        _turnTime = Time.time;
+        TurnTo(angle);
+        return true;
+    }
+
+    /// <summary>
+    /// Finds the angle after one notch of the wheel, in degrees. It goes past 360 instead of starting again from 0.
+    /// </summary>
+    protected virtual float GetNextAngle(float angle, float side) => (Mathf.Round(angle / TurnStep) + side) * TurnStep;
+
+    private void TurnTo(float angle)
+    {
+        // Only its own tween: the machine may also be growing
+        _turn?.Kill();
+        _askedAngle = angle;
+        _turn = transform.DORotate(new Vector3(0f, 0f, angle), TurnDuration).SetTarget(transform);
+    }
+
+    /// <summary>
+    /// Tells if the machine would enter nothing at this angle. The balls do not count: it pushes them.
+    /// </summary>
+    private bool HasRoomAt(float angle)
+    {
+        // Turned for the test only. Physics sees it before the next step, so nothing collides
+        Quaternion rotation = transform.rotation;
+        transform.rotation = Quaternion.Euler(0f, 0f, angle);
+        Physics2D.SyncTransforms();
+        bool hasRoom = true;
+        foreach (Collider2D part in _outline)
+        {
+            if (hasRoom && part.isActiveAndEnabled) hasRoom = !IsInNeighbor(part);
+        }
+        transform.rotation = rotation;
+        Physics2D.SyncTransforms();
+        return hasRoom;
+    }
+
+    private bool IsInNeighbor(Collider2D part)
+    {
+        part.Overlap(new ContactFilter2D { useTriggers = false }, _neighbors);
+        foreach (Collider2D neighbor in _neighbors)
+        {
+            if (neighbor.transform.IsChildOf(transform) || neighbor.GetComponentInParent<BallEntity>() != null) continue;
+            if (part.Distance(neighbor).distance < -TouchDepth) return true;
+        }
+        return false;
     }
     #endregion
 

@@ -47,9 +47,11 @@ public class WishManager : MonoBehaviour
     [SerializeField]
     [Tooltip("Seconds without a word of Nothing before a new wish. Each line starts them again.")]
     private float _silence = 30f;
-    [SerializeField]
-    [Tooltip("Seconds between two reminders, as long as the wish is not done.")]
-    private float _patience = 60f;
+
+    // Seconds without any progress before a reminder. Each one comes twice later than the one before
+    private const float FirstReminder = 180f;
+    private const float LastReminder = 900f;
+    private const float DreamRefusalPause = 60f;
 
     // A wish that a save cuts comes back sooner than a new one
     private const float ReturnDelay = 6f;
@@ -58,7 +60,7 @@ public class WishManager : MonoBehaviour
     private const float WordDuration = 1.4f;
 
     // A factory can give the wrong ball all the time: Nothing does not repeat itself
-    private const float RefusalPause = 12f;
+    private const float RefusalPause = 30f;
 
     // Part of a feast that is worth a word when it was not enough
     private const double GoodTry = 0.3;
@@ -94,6 +96,7 @@ public class WishManager : MonoBehaviour
     private int _savedProgress;
     private float _quiet; // Seconds since the last words of Nothing
     private float _sinceSaid;
+    private float _reminder;
     private float _nextRefusal;
 
     // The last words of a wish. They wait for the end of a quasar or a pulsar
@@ -120,6 +123,16 @@ public class WishManager : MonoBehaviour
     /// When Nothing last said its wish.
     /// </summary>
     public float SaidTime { get; private set; } = Mathf.NegativeInfinity;
+
+    /// <summary>
+    /// How many wishes are done.
+    /// </summary>
+    public int DoneCount => _index;
+
+    /// <summary>
+    /// True once Nothing has nothing left to ask.
+    /// </summary>
+    public bool IsSated => Current == null && _wishes.Count > 0 && _index >= _wishes.Count;
 
     /// <summary>
     /// Whether a line just explained the wish: the names of its balls can wait a bit. Not when the player asks again.
@@ -161,10 +174,13 @@ public class WishManager : MonoBehaviour
     private static bool HidesThings => Instance != null && MonologueManager.Instance != null && !Instance._knowsEverything;
 
     // What the hole eats then still counts, but Nothing has other things to say
-    private static bool IsBigEventRunning => Quasar.IsRunning || Pulsar.IsRunning;
+    private static bool IsBigEventRunning => Quasar.IsRunning || Pulsar.IsRunning || HeritageSequence.IsRunning;
 
     // To test the journey: it ends the wish, or the silence before the next one
     private static bool IsSkipping => Debug.isDebugBuild && Keyboard.current != null && Keyboard.current.shiftKey.isPressed && Keyboard.current.nKey.wasPressedThisFrame;
+
+    // To test what comes after the journey: all the wishes at once
+    private static bool IsSkippingAll => Debug.isDebugBuild && Keyboard.current != null && Keyboard.current.shiftKey.isPressed && Keyboard.current.bKey.wasPressedThisFrame;
 
     private void Awake()
     {
@@ -195,6 +211,7 @@ public class WishManager : MonoBehaviour
         if (MonologueManager.Instance == null) return;
 
         LookAround();
+        if (IsSkippingAll && _index < _wishes.Count) FulfillAll();
         TellNews();
         if (Current == null)
         {
@@ -202,7 +219,12 @@ public class WishManager : MonoBehaviour
 
             Tell(_farewell);
             _farewell = null;
-            if (_index >= _wishes.Count) return;
+            if (_index >= _wishes.Count)
+            {
+                // What is left to eat: said once, and only in the first world
+                if (Heritage.Count == 0 && NothingVoice.Instance != null) NothingVoice.Instance.Suggest("heritage.hint");
+                return;
+            }
 
             _quiet = MonologueManager.Instance.IsSpeaking ? 0f : _quiet + Time.deltaTime;
             bool isTime = _quiet >= (_hasBegun ? ReturnDelay : _silence) || IsSkipping;
@@ -229,6 +251,7 @@ public class WishManager : MonoBehaviour
         _isMeasureFed = false;
         _ready = new int[wish.balls.Count];
         _feast = 0d;
+        _reminder = FirstReminder;
         Ask(wish.ask);
     }
 
@@ -240,7 +263,9 @@ public class WishManager : MonoBehaviour
         Sentence = sentence;
         SaidTime = Time.time;
         _sinceSaid = 0f;
-        IsExplained = HasLine;
+
+        // While it chose not to talk, there are only the words
+        IsExplained = HasLine && !NothingVoice.IsSilent;
         if (IsExplained) Tell(Paint(sentence), Current);
     }
 
@@ -293,7 +318,7 @@ public class WishManager : MonoBehaviour
                 BallDataSO next = Current.GetBall(Progress);
                 if (ball == next) Advance();
                 else if (Current.kind == WishKind.Order) Refuse($"No. {GetName(next)}."); // Its word shakes, see WishWords
-                else if (Current.kind == WishKind.Dream && Time.time >= _nextRefusal) Refuse(Current.wrong, _patience);
+                else if (Current.kind == WishKind.Dream && Time.time >= _nextRefusal) Refuse(Current.wrong, DreamRefusalPause);
                 break;
         }
     }
@@ -302,6 +327,8 @@ public class WishManager : MonoBehaviour
     {
         Progress++;
         StepTime = Time.time;
+        _sinceSaid = 0f;
+        _reminder = FirstReminder;
         if (Progress >= Current.count) Fulfill();
         else if (Progress == Current.count - 1) Speak(Current.last);
         else if (Progress == Current.count / 2) Speak(Current.half);
@@ -342,6 +369,24 @@ public class WishManager : MonoBehaviour
     }
 
     /// <summary>
+    /// For the developers: ends all the wishes. The player gets what they give, without a notice for each thing.
+    /// </summary>
+    private void FulfillAll()
+    {
+        if (Current != null) MonologueManager.Instance.Forget(Current);
+        Current = null;
+        _farewell = null;
+        _index = _wishes.Count;
+        _hasBegun = false;
+        _savedProgress = 0;
+        StepTime = Time.time;
+        _told.Clear();
+        _openSlots.Clear();
+        _canKnowMore = true;
+        Debug.Log("[WishManager] All the wishes are done.");
+    }
+
+    /// <summary>
     /// The shop shows that one of its slots has opened, even closed.
     /// </summary>
     private static void ShowInShop(BallDataSO ball)
@@ -351,12 +396,15 @@ public class WishManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Nothing reminds the player of its wish from time to time, each time in the other way.
+    /// Nothing reminds a player who does not move forward, less and less often, each time in the other way. The sign under the score is always there.
     /// </summary>
     private void UpdatePatience()
     {
         _sinceSaid += Time.deltaTime;
-        if (_sinceSaid >= _patience) Ask(Sentence == Current.ask ? Current.again : Current.ask);
+        if (_sinceSaid < _reminder) return;
+
+        _reminder = Mathf.Min(_reminder * 2f, LastReminder);
+        Ask(Sentence == Current.ask ? Current.again : Current.ask);
     }
 
     #endregion

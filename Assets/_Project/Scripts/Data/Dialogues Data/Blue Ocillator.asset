@@ -15,6 +15,7 @@ MonoBehaviour:
   selectionMode: 0
   lines:
   - text: Nothing is lost, everything is transformed...
+    young: Red goes in. Blue comes out.
     exposureTime: 3
   conditionType: 3
   triggerOnlyOnce: 1

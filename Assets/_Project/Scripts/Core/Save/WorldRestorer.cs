@@ -38,6 +38,7 @@ public class WorldRestorer
     {
         ClearBallsAndMachines();
         _blueprint = data.blueprint;
+        Heritage.Restore(data);
 
         if (IncrementManager.Instance != null)
         {
@@ -56,6 +57,9 @@ public class WorldRestorer
 
         // Before the balls: they must not count as new
         if (WishManager.Instance != null) WishManager.Instance.Restore(data);
+
+        // After a heritage it is the same memory: the player did not leave
+        if (NothingVoice.Instance != null && NothingVoice.Instance.Memory != data.voice) NothingVoice.Instance.Restore(data.voice);
 
         SunMachine.HasShownTitle = data.hasSeenTheSun;
         Quasar.HasShownTitle = data.hasSeenTheQuasar;

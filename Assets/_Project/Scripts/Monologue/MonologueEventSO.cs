@@ -7,6 +7,9 @@ public struct MonologueLine
     [Tooltip("The text to show. You can use Text Animator tags (e.g. <wave>Hello</wave>).")]
     public string text;
 
+    [Tooltip("What Nothing says instead while it still learns to talk. Empty for the same words at every age.")]
+    public string young;
+
     [Tooltip("How long (in seconds) the text stays on screen after the typewriter animation finishes.")]
     public float exposureTime;
 }

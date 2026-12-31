@@ -35,6 +35,17 @@ public class MenuPanel : MonoBehaviour
     }
 
     /// <summary>
+    /// Moves down what is under an element that was hidden, by its height.
+    /// </summary>
+    public void MakeRoom(RectTransform row)
+    {
+        foreach (RectTransform element in _content.transform)
+        {
+            if (element.anchoredPosition.y < row.anchoredPosition.y) element.anchoredPosition += Vector2.down * row.sizeDelta.y;
+        }
+    }
+
+    /// <summary>
     /// Opens the panel, from where it is now.
     /// </summary>
     /// <param name="swaps">Another panel leaves the same place: the mist goes back over it, and returns with this one.</param>

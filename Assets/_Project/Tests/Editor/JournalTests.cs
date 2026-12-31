@@ -50,7 +50,7 @@ public class JournalTests : BallPlayModeTests
         JournalPage page = Open(canvas, red);
         ItemData item = Object.Instantiate(red);
         item.pages = Enumerable.Range(1, 3).Select(i => new DocPage { title = $"Part {i}", text = string.Join(" ", Enumerable.Repeat("word", 40)) }).ToList();
-        page.Show(item, Color.red, new List<(ItemData, int)>(), new List<ItemData> { Item("Machines/Piston Machine") });
+        page.Show(item, item.description, Color.red, new List<(ItemData, int)>(), new List<ItemData> { Item("Machines/Piston Machine") });
         List<DocPage> shown = new List<DocPage>();
         page.Reading += (scene, _) => shown.Add(scene);
         yield return WaitUnscaled(1f);

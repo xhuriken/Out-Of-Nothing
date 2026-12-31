@@ -38,6 +38,7 @@ public static class WorldCapture
         }
 
         if (WishManager.Instance != null) WishManager.Instance.Capture(data);
+        if (NothingVoice.Instance != null) data.voice = NothingVoice.Instance.Capture();
 
         BlackHole blackHole = Object.FindAnyObjectByType<BlackHole>();
         if (blackHole != null)
@@ -62,6 +63,8 @@ public static class WorldCapture
 
         BlueprintMachine plan = Object.FindAnyObjectByType<BlueprintMachine>();
         if (plan != null) data.blueprint = plan.Drawing;
+        else if (Heritage.Drawing != null) data.blueprint = Heritage.Drawing;
+        Heritage.Capture(data);
         return data;
     }
 

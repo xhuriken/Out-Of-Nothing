@@ -1,11 +1,12 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Serialization;
 using DG.Tweening;
 
 /// <summary>
 /// Controls the camera's orthographic size dynamically via scroll input.
 /// Zoom out stops a bit after the whole GameZone is visible, to show what is around it.
-/// Also allows panning the camera using the middle mouse click. The camera never shows more than the largest view, from close as from far.
+/// Also allows panning the camera using the middle mouse click or the keyboard. The camera never shows more than the largest view, from close as from far.
 /// </summary>
 public class CameraController : MonoBehaviour
 {
@@ -33,10 +34,18 @@ public class CameraController : MonoBehaviour
     [Tooltip("Smooth time for camera orthographic size transitions.")]
     [SerializeField] private float _smoothTime = 0.2f;
 
-    [Tooltip("How many notches one notch counts for when holding Control.")]
-    [SerializeField] private float _ctrlZoomMultiplier = 5f;
+    [Tooltip("How many notches one notch counts for when holding Shift.")]
+    [FormerlySerializedAs("_ctrlZoomMultiplier")]
+    [SerializeField] private float _fastZoomMultiplier = 5f;
+
+    [Tooltip("How far the keyboard slides the view in one second: 1 for half of its height. It feels the same at every zoom level.")]
+    [SerializeField] private float _slideSpeed = 2.4f;
 
     private const float UnlockDuration = 1.2f;
+
+    // Time the view takes to slide at full speed, and to stop
+    private const float SlideRampDuration = 0.12f;
+    private const float JumpDuration = 0.45f;
 
     private Camera _camera;
     private float _targetOrthoSize;
@@ -45,6 +54,12 @@ public class CameraController : MonoBehaviour
     private Vector2 _dragStartMousePos;
     private Vector3 _dragStartCameraPos;
     private bool _isPanning;
+
+    // Part of the full speed the keyboard slides the view at now
+    private Vector2 _slide;
+
+    // Zoom to dive back to from the view of the whole zone
+    private float _closeSize;
 
     // The view of the player, to come back to when the lock ends
     private bool _isLocked;
@@ -86,6 +101,7 @@ public class CameraController : MonoBehaviour
         {
             _targetOrthoSize = _camera.orthographicSize;
         }
+        _closeSize = _normalViewSize;
         ReadView();
     }
 
@@ -173,9 +189,9 @@ public class CameraController : MonoBehaviour
         // Ensure target ortho size starts clamped within bounds if it was out of bounds
         _targetOrthoSize = Mathf.Clamp(_targetOrthoSize, minZoomSize, maxDezoomSize);
 
-        if (Keyboard.current != null && (Keyboard.current.leftCtrlKey.isPressed || Keyboard.current.rightCtrlKey.isPressed))
+        if (Keyboard.current != null && Keyboard.current.shiftKey.isPressed)
         {
-            notches *= _ctrlZoomMultiplier;
+            notches *= _fastZoomMultiplier;
         }
 
         notches *= GameSettings.Get(SettingId.ZoomSpeed);
@@ -210,10 +226,67 @@ public class CameraController : MonoBehaviour
     }
 
     /// <summary>
+    /// Slides the view. Call it at each frame, with zero too: the view stops smoothly.
+    /// </summary>
+    /// <param name="direction">Where to go. Not longer than 1.</param>
+    public void Slide(Vector2 direction)
+    {
+        if (_camera == null || _isLocked || _isPanning)
+        {
+            _slide = Vector2.zero;
+            return;
+        }
+
+        _slide = Vector2.MoveTowards(_slide, direction, Time.deltaTime / SlideRampDuration);
+        if (_slide == Vector2.zero) return;
+
+        DOTween.Kill(transform); // Like with the mouse, the player is stronger than a move of the view
+        Vector2 move = _slide * (_slideSpeed * _camera.orthographicSize * Time.deltaTime);
+        transform.position = ClampCameraPosition(transform.position + (Vector3)move);
+    }
+
+    /// <summary>
+    /// Brings the view back to the center of the zone, with the zoom the game starts with.
+    /// </summary>
+    public void ShowCenter()
+    {
+        if (_camera == null || _isLocked) return;
+
+        MoveView(Mathf.Min(_normalViewSize, WholeViewSize), GetZoneCenter(), JumpDuration, Ease.OutCubic);
+    }
+
+    /// <summary>
+    /// Shows the whole zone. From there, dives on a place with the zoom the player had before.
+    /// </summary>
+    public void ToggleWholeZone(Vector2 place)
+    {
+        if (_camera == null || _isLocked) return;
+
+        if (_targetOrthoSize < WholeViewSize * 0.99f)
+        {
+            _closeSize = _targetOrthoSize;
+            MoveView(WholeViewSize, GetZoneCenter(), JumpDuration, Ease.OutCubic);
+        }
+        else
+        {
+            MoveView(Mathf.Min(_closeSize, WholeViewSize), place, JumpDuration, Ease.OutCubic);
+        }
+    }
+
+    private float WholeViewSize => Mathf.Max(ZoneViewSize, _maxZoomSize);
+
+    private static Vector2 GetZoneCenter()
+    {
+        GameZone zone = GameZone.Instance;
+        return zone == null ? Vector2.zero : new Vector2(zone.MinX + zone.MaxX, zone.MinY + zone.MaxY) * 0.5f;
+    }
+
+    /// <summary>
     /// Brings the view to a place and holds it there: the player cannot move it or zoom until Unlock().
     /// </summary>
     /// <param name="viewSize">Orthographic size of the view.</param>
-    public void LockOn(Vector2 place, float viewSize, float duration)
+    /// <param name="isRealTime">True to move even when the time of the game is stopped.</param>
+    public void LockOn(Vector2 place, float viewSize, float duration, bool isRealTime = false)
     {
         if (_camera == null) return;
 
@@ -224,7 +297,7 @@ public class CameraController : MonoBehaviour
         }
         _isLocked = true;
         _isPanning = false;
-        MoveView(Mathf.Clamp(viewSize, _maxZoomSize, Mathf.Max(_maxZoomSize, MaxDezoomSize)), place, duration, Ease.InOutSine);
+        MoveView(Mathf.Clamp(viewSize, _maxZoomSize, Mathf.Max(_maxZoomSize, MaxDezoomSize)), place, duration, Ease.InOutSine, isRealTime);
     }
 
     /// <summary>
@@ -239,9 +312,18 @@ public class CameraController : MonoBehaviour
     }
 
     /// <summary>
+    /// Gives the view back to the player, where it is now.
+    /// </summary>
+    public void Release()
+    {
+        _isLocked = false;
+        if (_camera != null) _targetOrthoSize = _camera.orthographicSize;
+    }
+
+    /// <summary>
     /// Smoothly brings the view to a size and a place, inside the largest view.
     /// </summary>
-    private void MoveView(float orthoSize, Vector2 position, float duration, Ease ease)
+    private void MoveView(float orthoSize, Vector2 position, float duration, Ease ease, bool isRealTime = false)
     {
         _targetOrthoSize = orthoSize;
 
@@ -250,10 +332,12 @@ public class CameraController : MonoBehaviour
 
         _camera.DOOrthoSize(orthoSize, duration)
             .SetEase(ease)
+            .SetUpdate(isRealTime)
             .SetTarget(_camera);
 
         transform.DOMove(ClampCameraPosition(new Vector3(position.x, position.y, transform.position.z), orthoSize), duration)
             .SetEase(ease)
+            .SetUpdate(isRealTime)
             .SetTarget(transform);
     }
 
@@ -380,22 +464,19 @@ public class CameraController : MonoBehaviour
 
     /// <summary>
     /// Smoothly forces the camera orthographic size to a target value.
-    /// Can configure ease parameters (like amplitude and period for elastic ease).
     /// </summary>
-    public void AnimateOrthoSize(float targetSize, float duration, Ease ease = Ease.OutQuad, float easeAmplitude = -1f, float easePeriod = -1f)
+    /// <param name="overshoot">How far an ease like OutBack goes past the target before it comes back.</param>
+    /// <param name="delay">Seconds before the view starts to move.</param>
+    public void AnimateOrthoSize(float targetSize, float duration, Ease ease = Ease.OutQuad, float overshoot = 1f, float delay = 0f)
     {
         if (_camera == null || _isLocked) return;
 
         _targetOrthoSize = targetSize;
         DOTween.Kill(_camera);
 
-        var tween = _camera.DOOrthoSize(_targetOrthoSize, duration)
-            .SetEase(ease)
+        _camera.DOOrthoSize(_targetOrthoSize, duration)
+            .SetEase(ease, overshoot)
+            .SetDelay(delay)
             .SetTarget(_camera);
-
-        if (easeAmplitude >= 0f && easePeriod >= 0f)
-        {
-            tween.SetEase(ease, easeAmplitude, easePeriod);
-        }
     }
 }

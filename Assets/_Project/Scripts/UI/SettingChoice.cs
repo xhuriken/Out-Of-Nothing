@@ -22,6 +22,11 @@ public class SettingChoice : MenuControl
     private const float ArrowPush = 9f;
     private const float ArrowGap = 4f;
 
+    /// <summary>
+    /// The setting it changes.
+    /// </summary>
+    public SettingId Setting => _setting;
+
     private int _index;
     private float _valueHome;
     private float _previousHome;

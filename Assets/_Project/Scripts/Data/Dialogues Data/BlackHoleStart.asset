@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MonologueEventSO
   selectionMode: 0
   lines:
-  - text: Well, from nothing, we create everything. I'm hungry. Feed me now...
+  - text: Hungry... Feed me.
     exposureTime: 3
   conditionType: 2
   triggerOnlyOnce: 1

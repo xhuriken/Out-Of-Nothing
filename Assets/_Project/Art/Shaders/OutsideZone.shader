@@ -2,6 +2,7 @@
 // map. They wrap around the walls, move away with the ticks of the factory, and break into dots until there is nothing.
 // When the black hole eats, grains of this ground glitter: a few near the walls first, then more of them and farther.
 // The walls are drawn here too, so they bend with the ground when a ball hits them (ElasticGround.hlsl).
+// When a white ball makes the zone larger, each part of the walls gives way once its wave is there, then swings like the skin of a drum.
 Shader "OutOfNothing/OutsideZone"
 {
     Properties
@@ -113,17 +114,31 @@ Shader "OutOfNothing/OutsideZone"
                 return (1 - smoothstep(0.3, 1, length(frac(p) - spot) * size / radius)) * twinkle * twinkle * smoothstep(seed, seed + 0.2, awake);
             }
 
+            // Half of the size of the walls that a place of the world sees, while the wave of a white ball runs
+            float2 GetWaveSize (float delay)
+            {
+                float time = max(delay, 0) * 1.15;
+                return lerp(_ZoneWaveSizes.xy, _ZoneWaveSizes.zw, 1 - exp(-4.2 * time) * cos(9 * time));
+            }
+
             fixed4 frag (v2f i) : SV_Target
             {
                 // Distance to the outer side of the walls, with round corners. It is negative in the zone
                 float2 world = _CopySize.x > 0 ? i.world : i.world - GetShockOffset(i.world);
-                float2 past = abs(world) - _ZoneHalfSize + _CornerRadius;
+                bool hasWave = _CopySize.x <= 0 && _ZoneWave.z > 0;
+                float delay = hasWave ? GetWaveDelay(world) - 0.12 : -1; // The walls hold for a moment, then give way
+                float2 past = abs(world) - (hasWave ? GetWaveSize(delay) : _ZoneHalfSize) + _CornerRadius;
                 float side = length(max(past, 0)) + min(max(past.x, past.y), 0) - _CornerRadius;
+
+                // Each click on a white ball pushes the closest walls
+                float2 fromHeat = i.world - _GroundHeat.xy;
+                float kick = _CopySize.x > 0 ? 0 : _GroundKick * exp(-dot(fromHeat, fromHeat) / 60);
+                side -= 0.35 * kick;
                 float away = max(side, 0);
                 float pixel = fwidth(side);
                 float wall = saturate(0.5 - side / pixel);
                 float alpha = saturate(0.5 + (side + _WallThickness) / pixel);
-                float zoneHeight = _ZoneHalfSize.y * 2;
+                float zoneHeight = 2 * (hasWave ? lerp(_ZoneWaveSizes.y, _ZoneWaveSizes.w, smoothstep(0, 1.5, _ZoneWave.w)) : _ZoneHalfSize.y);
                 if (_CopySize.x > 0)
                 {
                     // A copy ends under the dust. While it opens, its hills keep the size they have around a zone 20 high
@@ -143,6 +158,11 @@ Shader "OutOfNothing/OutsideZone"
 
                 // Near the walls, only the distance counts: the first lines follow the zone
                 float height = ground * _LinesPerHill * smoothstep(0, hill, away) + away * _LinesPerUnit / zoneScale - advance;
+                if (hasWave)
+                {
+                    float front = (delay + 0.12) * 26;
+                    height -= 1.6 * exp(-front * front / 18) * sin(front * 0.8) * exp(-_ZoneWave.w * 1.1);
+                }
                 float slope = max(fwidth(height), 0.0001);
                 float level = round(height);
                 float width = _LineWidth * (fmod(abs(level - _Rings.y), 4) < 0.5 ? 1.8 : 1); // One line out of four is larger, like on a map
@@ -165,7 +185,12 @@ Shader "OutOfNothing/OutsideZone"
                 }
 
                 color += _Color.rgb * contour * shown * light;
-                return fixed4(lerp(color, _WallColor.rgb, wall), alpha);
+
+                // The walls are white where they just gave way, then they cool down
+                float hot = saturate(kick * 0.9 + smoothstep(0, 0.08, delay) * exp(-max(delay, 0) * 2.4));
+                color = lerp(color, lerp(_WallColor.rgb, 1, hot), wall);
+                color += float3(0.75, 0.8, 1) * hot * exp(-away * 1.6) * (1 - wall) * 0.3;
+                return fixed4(_CopySize.x > 0 ? color : RevealGround(color, world, ground), alpha);
             }
             ENDCG
         }

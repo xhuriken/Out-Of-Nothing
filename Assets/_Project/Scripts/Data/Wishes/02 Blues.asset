@@ -18,11 +18,11 @@ MonoBehaviour:
   count: 8
   points: 0
   ask: "Blue. More blue."
-  again: "Blue. Click it, it makes others."
+  again: "Blue. You know how. Click."
   half: "Good... again."
   last: "One more."
   wrong: 
-  done: "Enough. I know blue now. Look for something heavier."
+  done: "Enough blue. Something heavy."
   newBalls:
   - {fileID: 11400000, guid: d7cdc62acaecd73468aaebc623cf8888, type: 2}
   newRecipes:

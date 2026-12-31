@@ -13,6 +13,12 @@
 
 
 
+## [2026-12-31] - Fusion de noyade dans la brume du menu
+**Date** : 2026-12-31
+
+- **Menu** : le réglage `Keyboard lights` a sa place sous `Cursor size` dans la nouvelle page de réglages, et ce qui est dessous descend (`MenuPanel.MakeRoom`). L'au revoir avant de quitter et le menu bloqué pendant le cauchemar et l'héritage sont gardés.
+- **Journal** : la page du trou noir a le nom et les dernières phrases de Nothing, dans la nouvelle page à crans. La boule qu'il a gardée a sa fumée violette.
+
 ## [2026-12-31] - Transitions de la brume sans saut, et mieux rythmées
 **Date** : 2026-12-31
 
@@ -82,6 +88,102 @@
 - **`extract_shapes.py`** : il s'arrête à la racine d'un prefab imbriqué au lieu de planter.
 - **Vérification** : compilé, aucun shader en erreur, menu et journal regardés en Play. Le sillage est vérifié sur une copie du shader hors d'Unity (lent, rapide, arrêt), pas encore en Play. `PowderTests` pas lancé.
 
+## [2026-12-31] - La première partie sort du noir
+**Date** : 2026-12-31
+
+- **La naissance** (`NightmareTransitionHelper.BeginBirth`) : sans sauvegarde, le jeu commence dans le noir. Une lueur rouge vient de très loin et devient la First Ball, puis la zone réapparaît autour d'elle. C'est la fin du cauchemar, sans le cauchemar. Nothing attend la fin pour parler.
+- **Le silence d'avant** (`MonologueManager.HasVoice`) : Nothing ne dit rien tant que le trou noir n'est pas là en entier. La phrase d'accueil disparaît, et ses premiers mots sont ceux de `BlackHoleStart` (« Hungry... Feed me. »), une fois né. Ses phrases d'avant l'âge de bien parler sont toutes simples : `MonologueLine.young` pour les machines, et les deux premières envies raccourcies. L'astuce du menu vient après. Pareil après un héritage.
+- **Développeurs** : Maj + O recharge la scène comme pour un nouveau joueur (`SaveManager.TestFirstGame`). La partie est sauvegardée juste avant, puis la vraie sauvegarde n'est plus lue, écrite ni effacée jusqu'à l'arrêt du jeu.
+- **Vérification** : compilé, pas encore vu en jeu.
+
+## [2026-12-31] - L'héritage : EVERYTHING
+**Date** : 2026-12-31
+
+- **Quand** (`Heritage.CanBegin`) : une fois les 11 envies comblées. Avant, le trou noir recrache toujours le Shop. Après, il l'avale au troisième contact. Nothing donne l'indice une fois (`heritage.hint`).
+- **Ce qui passe** (`Heritage.Pass`) : la First Ball, seule, le journal, les recettes, les boules du Shop, la mémoire de Nothing et le dessin de la machine à plans. Le reste disparaît et la zone reprend sa première taille. Le Shop revient à 20 points, comme au début.
+- **L'appétit** (`Heritage.Appetite`) : chaque boule mangée vaut plus de fois ses points. Le premier héritage donne autant que de chiffres dans le score avalé, et chaque suivant ajoute les siens : 48 210 points donnent x5, puis 480 000 donnent x11. Il monte toujours. Il compte aussi pour le pulsar. Affiché à côté du score (`HeritageSign`).
+- **La scène** : `HeritageTimeline` a tous les moments, `Heritage.shader` dessine, `HeritageTitle` fait le titre, `HeritageSequence` enchaîne. Le vrai Shop tombe dans le vrai trou, puis la scène prend la place du jeu avec deux images de lui : l'ancien monde (trou compris) et la First Ball seule. Même vue, mêmes positions : rien ne saute. La First Ball est la même du début à la fin, et c'est elle le O de NOTHING. Le monde change derrière, pendant que NOTHING est immobile, avec les données d'une sauvegarde (`SaveManager.ReplaceWorld`). À la fin, la scène suit la vraie First Ball.
+- **Les fois d'après** : une fois et demie plus vite, et deux phrases au lieu de six.
+- **Sauvegarde** : avant la scène, puis dès la fin. Quitter au milieu rend le monde d'avant.
+- **Développeurs** : Maj + B comble toutes les envies d'un coup (`WishManager`). Dans l'éditeur, la touche I lance la scène tout de suite. `BlackHole.ImploseNothing`, l'ancienne implosion, ne sert plus.
+- **Vérification** : compilé, et images dessinées par Unity hors du mode Play. La scène entière n'a pas encore tourné en jeu. `HeritageTests`, à lancer dans le Test Runner.
+
+## [2026-12-31] - La boule blanche fait céder les murs
+**Date** : 2026-12-31
+
+- **L'onde** (`ZoneWave`, enfant `Wave` du prefab `ZONE`) : au dernier clic, la boule s'ouvre et une onde part d'elle. Elle met 1 s pour atteindre le coin le plus loin, quelle que soit la taille de la zone.
+- **Les murs** (`OutsideZone.shader`) : chaque bout de mur cède quand l'onde le touche, devient blanc, puis tremble autour de sa nouvelle place. Les lignes du dehors ondulent avec eux. Seule l'image tremble : les vrais murs s'écartent dans `GameZone`, sans rebond.
+- **L'image** (`ZoneWave.shader`) : l'onde tord tout ce qu'elle traverse, trou noir compris. Elle copie l'écran, mais seulement pendant qu'elle passe.
+- **Le sol** (`ElasticGround.hlsl`, `LightWave`) : son relief s'allume en lignes fines, comme la carte du dehors, là où l'onde passe.
+- **Les clics d'avant** : le relief s'allume autour de la boule, plus loin à chaque clic. La boule se remplit de lumière et pousse un peu les murs proches.
+- **La caméra** part 0,3 s après l'onde. `AnimateOrthoSize` prend un délai et un dépassement, à la place des réglages de l'ease élastique.
+- **Mode créatif** : les boutons de taille de la zone ne lancent pas d'onde.
+- **Vérification** : à voir en jeu. `ZoneWaveTests`, à lancer dans le Test Runner.
+
+## [2026-12-31] - Nothing apprend la touche du filtre
+**Date** : 2026-12-31
+
+- **La leçon** (`FilterLesson`, créée par `NothingVoice`) : à la première sélection de plusieurs objets, Nothing dit d'appuyer sur C. Quand le joueur passe sur le filtre des boules, il dit une seule fois qu'elles se tiennent entre elles : l'aimant n'a pas de touche.
+- **Les rappels** : tant que le joueur n'appuie pas, il le redit à une sélection suivante, après 2 minutes de jeu, puis 4, 8 et 16 au plus. Une fois la touche utilisée, il n'en parle plus jamais (`VoiceMemory.knowsFilter` et `knowsMagnet`, dans la sauvegarde).
+- **Les phrases** : `filter.*` et `magnet` dans `NothingLines.json`. `NothingVoice.Teach` écrit une phrase qui peut revenir.
+- **Interrupteur de groupe** : un clic sur une machine sélectionnée éteint ou rallume toutes les machines sélectionnées, dans le même état qu'elle. Le Multi Selector ne suit pas, sauf si on clique sur lui : sans lui, la sélection serait perdue.
+- **Piston** : `_maxThrowSpeed` passe de 22 à 20. Posé un peu au-dessus du mur, il envoyait encore sa marron de l'autre côté de la première zone.
+- **Vérification** : compilé hors de Unity. `InputSelectionTests` et `SelectionFilterTests`, à lancer dans le Test Runner.
+
+## [2026-12-31] - Nothing sort du jeu
+**Date** : 2026-12-31
+
+- **Tout est dans `Scripts/Outside/`** (`NothingOutside`), créé par `NothingVoice`. Les phrases sont dans `NothingLines.json`.
+- **Quand** : seulement quand il parle bien (`NothingVoice.TalksWell`, 800 boules mangées ou 5 envies comblées). Pareil pour les lumières du clavier. La batterie fait exception : il la sent dès le début.
+- **La photo** (`PhotoModel`) : Impr. écran, Win + Maj + S ou F12, si le trou noir est à l'écran, ou dès que Windows copie une image. Pas prêt à la première, il pose pendant 14 s ensuite, et ferme l'oeil à la dixième. Le jeu ne lit jamais l'image : il sait seulement qu'une image a été copiée.
+- **L'année** (`YearMeal`) : le 31 décembre à 23:59:30, des anneaux écrivent l'année au-dessus de lui. À minuit, il mange les chiffres un par un. Une fois par an, avec l'heure du PC, jusqu'à deux minutes après minuit.
+- **La barre des tâches** (`TaskbarFace`, `WindowIcon`) : l'icône grossit avec lui et ferme l'oeil quand une autre fenêtre passe devant. Après 5 minutes, elle l'entrouvre et le titre devient « Out Of Nothing: I can hear you. ». Windows et jeu construit seulement : dans l'éditeur, on ne touche pas à la fenêtre de Unity.
+- **La batterie** (`SharedBattery`) : débranché, il baisse sa lumière. Rebranché, une décharge le traverse, toutes les 8 s au plus. La prise est lue directement dans Windows.
+- **La souris** (`MouseThief`) : un curseur immobile 5 s à côté de lui glisse vers lui, puis revient. Seul le dessin bouge, la vraie souris jamais. Une fois par heure de jeu au plus, après 60 boules mangées.
+- **Le dessin** (`DrawingGift`, `ChildDrawing`) : 7 minutes après la fin de l'histoire du cadeau, il dessine l'usine dans `for you.png`, à côté de la sauvegarde. Le clic suivant sur lui ouvre l'image, une fois.
+- **Le stream** (`StreamWatch`, `StreamGreeting`) : après 10 minutes de jeu pendant un stream d'OBS Studio, il voit qu'il y a du monde et dit bonjour au chat, une fois par stream. Le jeu cherche seulement les lignes « Streaming Start » et « Streaming Stop » du journal d'OBS, sur un autre fil. Streamlabs, une version portable d'OBS et les autres logiciels ne sont pas vus.
+- **Son corps** (`HolePose`) : seulement l'apparence. Il attire et mange comme avant, et reprend sa forme dès qu'un quasar, un pulsar ou le cauchemar commence. Ses filaments et le sol autour suivent la déformation (`HoleForm.hlsl`, `GroundWeight.Form`).
+- **Développeurs** : Maj + 1 la photo, 2 l'année, 3 la barre des tâches (aperçu), 4 la batterie, 5 la souris, 6 le dessin, 7 le stream.
+- **Vérification** : compilé hors de Unity, dessin et icônes regardés. L'icône de Windows n'a jamais tourné. `NothingOutsideTests`, à lancer dans le Test Runner.
+
+## [2026-12-31] - Nothing prend les lumières du clavier
+**Date** : 2026-12-31
+
+- **L'histoire** (`light` dans `NothingLines.json`, `KeyboardStory`) : après une heure de jeu, si l'usine le nourrit bien, il remarque les lumières du clavier. Il les éteint une par une, chaque boule mangée allume une touche à sa couleur, une longue série en mitraille partout, et un festin fait une vague. Une minute plus tard, il les rend.
+- **Après** : son cœur bat à la fin des autres histoires et quand il se repose, un Soleil qui s'allume éclaire tout, l'œil du cauchemar suit la souris, et un gros festin relance la mitraille, une fois par quart d'heure au plus.
+- **Sans clavier compatible, rien n'existe** : aucune phrase, aucun réglage. Il faut une couleur par touche. Un clavier à zones ne suffit pas.
+- **Les claviers** (`KeyboardLink`) : Razer (Synapse), SteelSeries et portables MSI (GG), Logitech G (G HUB), Corsair (iCUE), et tous ceux du Dynamic Lighting de Windows. Corsair demande `iCUESDK.x64_2019.dll` dans `Assets/Plugins/x86_64` : sans ce fichier, seul le chemin de Windows reste.
+- **Sécurité** (`KeyboardDriver`) : tout se passe sur un autre fil, le jeu n'attend jamais. Les lumières sont rendues à la fin d'un acte, quand le jeu n'est plus devant, quand il se fige plus de 1,5 s, quand il se ferme, et à la première erreur. Si le jeu plante, le logiciel de la marque les reprend tout seul. On ne parle qu'à l'ordinateur du joueur, et aucune touche n'est lue.
+- **Yeux** (`KeyboardCanvas`) : seules des touches isolées clignotent vite. Ce qui couvre tout le clavier apparaît en fondu.
+- **Réglage** : `Keyboard lights`, On ou Off, visible seulement une fois que le joueur a vu l'histoire commencer.
+- **Développeurs** : Maj + L joue tout en moins d'une minute, avec un clavier dessiné à l'écran. Maj + L encore arrête.
+- **Vérification** : Razer et SteelSeries testés avec de faux serveurs, hors de Unity. Logitech, Corsair et Windows seulement compilés, à essayer sur de vrais claviers. `KeyboardLightsTests`, à lancer dans le Test Runner.
+
+## [2026-12-31] - Nothing parle du joueur, et parle moins de ses envies
+**Date** : 2026-12-31
+
+- **Les phrases** (`Resources/NothingLines.json`) : 106 remarques et 15 histoires. On en change une dans ce fichier, sans toucher au code. Chaque remarque a sa version `young` pour les deux premiers âges. Vide : il attend d'être plus grand.
+- **Il apprend à parler** (`NothingVoice.Age`) : quatre âges, avec ce qu'il a mangé (100, 800, 5000 boules) ou ses envies comblées (2, 5, 9). Le plus avancé des deux compte.
+- **Il reste rare** (`NothingVoice`) : une remarque à la fois. Il se tait 15 minutes avant une phrase d'ambiance, 8 avant une première fois, 3 avant une réponse au joueur. Rien pendant un quasar, un pulsar, un titre ou un menu ouvert, ni juste après une envie. Chaque phrase sort une fois par partie, les fêtes une fois par an.
+- **Les histoires se suivent** (`NothingStories`) : une seule à la fois, environ 8 minutes entre deux phrases, et les petites remarques attendent la fin. La phrase d'avant revient au-dessus, petite et sombre. Les trois dernières sont dans le journal, sur la page du trou noir. Une histoire dont le moment ne vient pas laisse sa place et reprend plus tard. 20 minutes de repos entre deux.
+- **Effets** : il se repose 30 s (Sa faim), il s'appelle Nothing dans le journal (Son nom), la First Ball tourne autour de lui, les boules noires ne sont plus attirées seules, les boules données à la main valent le double pendant une heure, il garde une boule en cadeau (0 point, point violet dans le journal), un rebond s'entend dans le trou de près (`InnerBounce`), le deuxième Soleil peut être plus proche, 30 minutes de silence.
+- **Celui d'avant** (`PastGame`) : la première machine et le meilleur score d'une partie supprimée restent dans les réglages de Unity (`PlayerPrefs`), hors de la sauvegarde.
+- **Les envies** (`WishManager`) : plus de rappel toutes les 60 s. Le premier vient après 3 minutes sans avancer, puis 6, 12 et 15. Un refus se dit toutes les 30 s au plus. Le signe sous le score reste toujours là.
+- **Sauvegarde** : `SaveData.voice` (`VoiceMemory`). Une ancienne partie se charge avec une mémoire vide.
+- **Développeurs** : Maj + V dit la phrase suivante de l'histoire en cours, sans attendre.
+- **Pas fait** : les phrases sur Steam, le projet n'a pas encore Steamworks.
+- **Vérification** : `NothingVoiceTests`, à lancer dans le Test Runner.
+
+## [2026-12-31] - Des touches pour le confort
+**Date** : 2026-12-31
+
+- **R** (`GameInputManager.UpdateTurn`, `MachineEntity.TurnInPlace`) : tourne la machine sous la souris sans la prendre, d'un cran comme la molette. Maintenue, elle continue. Elle tourne aussi ce qui est dans la main, plan compris.
+- **La machine garde sa boule**, qui sort du même côté de la machine. Un angle où elle entrerait dans une voisine ou un mur est sauté. Le Beacon et le laser montrent leur rayon pendant 1,5 s, comme dans la main.
+- **ZQSD et flèches** (`CameraController.Slide`) : font glisser la vue, plus vite de loin. Les touches sont des places sur le clavier : WASD en QWERTY.
+- **A** : retour au centre, avec le zoom du début. **E** : toute la zone. Une deuxième fois, la vue plonge là où est la souris, avec le zoom d'avant.
+- **Zoom rapide** : Maj + molette. Contrôle ouvre seulement la poubelle.
+- **Rotation** : un seul code dans `MachineEntity`. Le Beacon, le laser et le miroir ne donnent plus que leur prochain angle (`GetNextAngle`).
+- **Vérification** : `ComfortKeysTests`, à lancer dans le Test Runner.
 ## [2026-12-31] - Fusion de la branche de Matheo (noyade)
 **Date** : 2026-12-31
 
@@ -136,6 +238,34 @@
 - **Machine sans courant** : une machine qui n'a qu'une partie de son prix et ne reçoit plus rien depuis deux mesures s'éteint. Avant, elle restait allumée pour toujours.
 - **Vérification** : 4000 usines tirées au sort avec le vrai code du réseau. Là où le courant suffit, le stockage se vidait et se remplissait dans 1243 usines, contre 92 maintenant, presque toujours pour aider une machine qui raterait sa frappe. Nouveaux tests dans `EnergyNetworkTests` et `EnergyManagerTests`.
 
+## [2026-12-31] - La boule de feu brûle ce qu'elle touche
+**Date** : 2026-12-31
+
+- **Boules** (`FireBallBehavior`) : une boule touchée brûle et disparaît, sans point rendu. Jamais une autre boule de feu, la First Ball, une boule tenue par une machine ou un craft, ni celles qui cuisent près d'un Soleil (`SunMachine.IsCooking`). Dans un flipper, elle joue sans brûler.
+- **Machines** (`MachineBurns`) : 5 contacts la détruisent. Une boule de feu qui reste collée laisse une brûlure toutes les 1,5 s : la machine tombe en 7 à 8 s. Chaque brûlure fume à sa place, avec des flammes à partir de 3, et refroidit en 12 s. Le Soleil et le bouclier ne craignent rien.
+- **Porter la boule de feu à la main** ne brûle pas les machines, mais brûle toujours les boules.
+- **`Trash.Remove`** : enlève une chose sans rendre de points.
+- **Vérification** : `FireBallTests`, à lancer dans le Test Runner.
+
+## [2026-12-31] - Le cauchemar : un œil
+**Date** : 2026-12-31
+
+- **Boule** (`NightmareBall`, `NightmareEye.shader`) : son anneau a 20 morceaux, un par clic. Chaque clic en dresse un comme un cil, ouvre l'œil et enlève des couleurs au monde (`NightmareGrey.shader`). L'œil suit la souris et passe du violet au rouge.
+- **Du trou noir à l'œil** (`NightmareSequence`) : ses cercles tombent sur son bord un par un et forment l'anneau, puis la paupière se trace. La vue vient dessus et reste bloquée. Le retour est le même chemin à l'envers.
+- **Le trou noir reste dedans** : la boule garde son intérieur, la lumière violette et le shader noir qui la ronge en filaments, et son attraction du sol (`TakeLookOfHole`). On le voit aussi autour de l'iris, et il devient rouge avec l'œil.
+- **Si on arrête de cliquer** : après 2,2 s, les cils se recouchent un par un. Avant, le compte restait entier pendant 10 s.
+- **Dessin de l'œil** : traits aussi fins que le bord du trou noir, vrais cils courbes, pli de paupière, et une boule du jeu comme pupille, avec sa fente de lumière et des fibres autour.
+- **Fin du monde** (`NightmareTransitionHelper`, `NightmareThreads`, `NightmareScreen.shader`) : le temps s'arrête, la vue recule au centre de la map pour la montrer en entier, chaque chose s'étire et s'enroule vers l'œil. Une caméra prend d'abord la chose en photo, puis `NightmareThread.shader` déforme sa vraie image : un seul dessin pour toute l'usine. Ensuite le score tombe à 0. Puis l'œil remplit l'écran et se ferme. La ligne devient un point qui s'éteint.
+- **Montée en puissance** : plus l'œil avale, plus il grossit, plus ses cils s'agitent, plus l'image tremble. Le sol entier est aspiré et s'assombrit, le noir se referme sur la map et des rayons filent vers lui (`DrawPower` dans `NightmareScreen.shader`). Les choses partent de plus en plus vite.
+- **Le noir** : 10 s sans rien, la scène recharge derrière. Puis `NIGHTMARE` apparaît d'un coup, comme THE SUN mais sans chute de lettres (`MegaStructureTitle.Strike`) : quatre images d'impact blanc, noir et rouge, les lettres tremblent, puis un long fondu de 6,5 s.
+- **Le retour** : une lueur rouge vient de très loin et se resserre en First Ball (`MonologueManager.GiveFirstBall`). La vue recule, et le sol sort du noir autour d'elle par ses collines (`RevealGround` dans `ElasticGround.hlsl`).
+- **Silence** : Nothing ne dit rien de tout le cauchemar (`SaveManager.IsNightmare`). Ses phrases attendent la fin. Les 16 taches floues sont parties.
+- **Scène `TestCauchemar`** : une grande usine chargée depuis `TestCauchemar.json` (`SaveManager._testWorld`). Rien n'est lu ni effacé sur le disque. Play ou F5 la remet comme avant.
+- **Pendant la fin** : pas de menu, pas de curseur, pas de clic (`NightmareTransitionHelper.IsRunning`).
+- **Corrigé au passage** : la centrifugeuse levait une erreur quand une de ses boules disparaissait, et l'animation du curseur continuait après le rechargement.
+- **`ShaderQuad`** : un carré dessiné par un matériau, posé dans le monde ou sur toute la vue.
+- **Vérification** : `NightmareTests`, `BlackHoleBirthTests.Nightmare_...`, à lancer dans le Test Runner.
+
 ## [2026-12-31] - Le Blueprint
 **Date** : 2026-12-31
 
@@ -154,7 +284,7 @@
 
 - **Zone** (`SelectionBoxLook`, `SelectionBox.shader`) : contour en pointillés qui tourne, coins épais, et un champ de points traversé par une onde qui part du premier coin. Tout bat avec le tempo.
 - **Objets choisis** (`SelectionHighlight`, `SelectionHalo.shader`) : quatre arcs tournent autour de la vraie forme de l'objet, dans son sens. Un seul dessin par objet, sans travail à chaque image.
-- **Filtre** (`SelectionFilter`) : la touche C passe de tout, aux boules, aux machines. Ce qui ne correspond plus quitte la sélection. Le signe est en bas à droite, seulement s'il y a un Multi Selector.
+- **Filtre** (`SelectionFilter`) : la touche C passe de tout, aux boules, aux machines. Ce qui ne correspond plus quitte la sélection. Le signe est en bas à gauche, seulement s'il y a un Multi Selector.
 - **Aimant** (`SelectionMagnet`) : avec le filtre des boules, les boules choisies se collent en tas, ou autour de la main quand on les déplace.
 - **Recette** : 4 jaunes, 4 bleues et 4 brunes (36 R), sans blanche. Voir `Documentation/BALANCE.md`, 7.3.
 - **Vérification** : `SelectionFilterTests`, à lancer dans le Test Runner.

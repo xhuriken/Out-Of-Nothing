@@ -25,8 +25,8 @@ public class PistonHead : MonoBehaviour
     [Header("Throw")]
     [Tooltip("Speed a ball leaves with, compared to the speed it came with. A bit over 1, so a ball that keeps falling on the plate does not lose height.")]
     [SerializeField] private float _bounciness = 1.1f;
-    [Tooltip("Speed the plate never throws faster than. A ball that keeps falling ends up at this speed. At 22, the brown ball of a piston against a wall stays on its side of the first zone.")]
-    [SerializeField] private float _maxThrowSpeed = 22f;
+    [Tooltip("Speed the plate never throws faster than. A ball that keeps falling ends up at this speed. At 20, the brown ball of a piston against a wall stays on its side of the first zone, even if the piston does not touch the wall.")]
+    [SerializeField] private float _maxThrowSpeed = 20f;
 
     [Header("Rail")]
     [Tooltip("How far the plate can go down.")]

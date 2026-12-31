@@ -83,6 +83,9 @@ public class ClickerMachine : GridMachine
         base.ReleaseCapturedBall();
     }
 
+    // A ball that splits is not held by the machine
+    protected override bool CanTurnInPlace => !_isSplitting && base.CanTurnInPlace;
+
     public override bool OnDragStart()
     {
         // A ball that splits is too fragile to be let go

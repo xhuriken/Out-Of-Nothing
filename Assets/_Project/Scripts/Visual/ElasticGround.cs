@@ -62,6 +62,7 @@ public class ElasticGround : MonoBehaviour
 
     private static readonly int GroundShadowId = Shader.PropertyToID("_GroundShadow");
     private static readonly int GroundShadowDepthId = Shader.PropertyToID("_GroundShadowDepth");
+    private static readonly int GroundRevealId = Shader.PropertyToID("_GroundReveal");
 
     private static ElasticGround _instance;
 
@@ -103,6 +104,7 @@ public class ElasticGround : MonoBehaviour
         SendBeams();
         Shader.SetGlobalVector(GroundAreaId, Vector4.zero);
         ShowShadow(Vector2.zero, 0f, 0f, 0f);
+        RevealAll();
 
         ReleaseMap();
         _bodyBuffer?.Release();
@@ -129,6 +131,17 @@ public class ElasticGround : MonoBehaviour
         Shader.SetGlobalVector(GroundShadowId, new Vector4(center.x, center.y, radius, width));
         Shader.SetGlobalFloat(GroundShadowDepthId, depth);
     }
+
+    /// <summary>
+    /// Hides the ground and the walls in the dark, except around a place. It stays until the next call.
+    /// </summary>
+    /// <param name="reach">How far the ground shows. Under -6, there is nothing.</param>
+    public static void Reveal(Vector2 center, float reach) => Shader.SetGlobalVector(GroundRevealId, new Vector4(center.x, center.y, reach, 1f));
+
+    /// <summary>
+    /// Shows all the ground.
+    /// </summary>
+    public static void RevealAll() => Shader.SetGlobalVector(GroundRevealId, Vector4.zero);
 
     private void Add(Vector2 center, Vector2 push)
     {

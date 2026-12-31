@@ -96,6 +96,7 @@ public class BlackHolePhysics : MonoBehaviour
     {
         if (_blackHole == null || Reach <= 0f)
         {
+            _attractedObjectsThisFrame.Clear();
             return;
         }
 
@@ -120,6 +121,12 @@ public class BlackHolePhysics : MonoBehaviour
             // Nightmare Ball is completely immune to the black hole attraction and consumption
             bool isBall = targetRb.TryGetComponent(out BallEntity ball);
             if (isBall && ball.IsUnmovable)
+            {
+                continue;
+            }
+
+            // Once it ate one and was sorry, a black ball that comes by itself is safe. The player can still throw it
+            if (isBall && ball.Behavior is BlackBallBehavior && !ball.IsFromHand && NothingVoice.HasTold("black"))
             {
                 continue;
             }

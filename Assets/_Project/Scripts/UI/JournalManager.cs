@@ -42,6 +42,7 @@ public class JournalManager : MonoBehaviour, IScrollHandler
     private const float NameLightMargin = 130f;
 
     private const float PointDuration = 0.12f;
+    private const int ShownLines = 3;
 
     private readonly List<JournalSlot> _slots = new List<JournalSlot>();
     private ItemData _chosen;
@@ -224,16 +225,28 @@ public class JournalManager : MonoBehaviour, IScrollHandler
         _written = _chosen;
         bool isKnown = WishManager.GetKnowledge(_chosen) == Knowledge.Known;
         Color accent = GetAccent(_chosen);
-        _name.text = WishManager.GetTitle(_chosen);
+
+        // On its page, Nothing has the name it chose and the last lines of its story: a player who missed one finds it there
+        bool isNothing = _chosen.previewPrefab.TryGetComponent(out BlackHole _);
+        string words = isNothing && NothingVoice.CurrentLines.Count > 0 ? GetLastLines() : _chosen.description;
+        _name.text = isNothing && NothingVoice.HasTold("name") ? "Nothing" : WishManager.GetTitle(_chosen);
         _name.color = Color.Lerp(Color.white, accent, NameTint);
         _facts.text = isKnown ? GetFacts(_chosen) : string.Empty;
         _facts.color = JournalPage.GetReadable(accent);
-        _page.Show(_chosen, accent, GetNeeds(_chosen), GetUses(_chosen));
+        _page.Show(_chosen, words, accent, GetNeeds(_chosen), GetUses(_chosen));
 
         RectTransform light = _nameLight.rectTransform;
         light.sizeDelta = new Vector2(Mathf.Min(_name.preferredWidth, _name.rectTransform.rect.width) + NameLightMargin * 2f, light.sizeDelta.y);
         _nameLight.Glow(accent, NameLight, Mist.Look.tintDuration);
         WishManager.MarkSeen(_chosen);
+    }
+
+    private static string GetLastLines()
+    {
+        IReadOnlyList<string> lines = NothingVoice.CurrentLines;
+        string text = string.Empty;
+        for (int i = Mathf.Max(0, lines.Count - ShownLines); i < lines.Count; i++) text += $"{lines[i]}\n";
+        return $"<i>{text.TrimEnd()}</i>";
     }
 
     /// <param name="page">Null for the item itself.</param>

@@ -83,6 +83,7 @@ Shader "OutOfNothing/GroundHalo"
                 body.place = 0;
                 body.shape = _HaloShape;
                 body.light = _HaloLight;
+                body.form = 0;
                 float4 bend, light;
                 FeelBody(i.place, body, bend, light);
 

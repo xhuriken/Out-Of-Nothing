@@ -5165,6 +5165,7 @@ MonoBehaviour:
   _shakeAmplitude: 0.06
   _shakeFrequency: 100
   _quasarPrefab: {fileID: 2016979178130757453, guid: 6aede8bcbd434e97f13f89af2e8b2650, type: 3}
+  _heritageMaterial: {fileID: 2100000, guid: ace6199869af40d69c467a223689a0d8, type: 2}
 --- !u!114 &5816716308862006155
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -29,6 +29,10 @@ public class JournalSlot : MenuControl
     // Without a color of its own
     private static readonly Color SoftWhite = new Color(0.78f, 0.81f, 0.92f);
 
+    // The ball that Nothing kept has a smoke of its own, always there
+    private const float GiftLight = 0.55f;
+    private static readonly Color GiftColor = new Color(0.62f, 0.2f, 1f);
+
     private Action<ItemData> _clicked;
     private bool _isChosen;
     private Knowledge _knowledge;
@@ -150,9 +154,11 @@ public class JournalSlot : MenuControl
     {
         // To open the page is to see it
         bool isNew = !_isChosen && WishManager.IsNew(Item);
-        float strength = isNew ? NewLight : _isChosen ? ChosenLight : 0f;
+        bool isGift = Item.previewPrefab.TryGetComponent(out BallEntity ball) && NothingVoice.IsGift(ball.Data);
+        float strength = isNew ? NewLight : _isChosen ? ChosenLight : isGift ? GiftLight : 0f;
         if (isLit) strength = _knowledge == Knowledge.Hidden ? MysteryLight : PointedLight;
-        FadeSmoke(_knowledge == Knowledge.Known ? _icon.Accent : SoftWhite, strength, isNew && !isLit);
+        Color color = _knowledge == Knowledge.Known ? _icon.Accent : SoftWhite;
+        FadeSmoke(isGift && !isLit && !isNew ? GiftColor : color, strength, isNew && !isLit);
     }
 
     private void OnLearned(News news)

@@ -41,6 +41,11 @@ public abstract class TimedMachine : MachineEntity
     [Tooltip("Beat chosen by the timer. 0: no timer. Never with a pearl.")]
     private int _timerBeat;
 
+    /// <summary>
+    /// Raised when a ball becomes a module of a machine.
+    /// </summary>
+    public static event System.Action<BeatModule> ModuleTaken;
+
     // Distances of a green or a fire ball in the hand: the machine shows its places, then the ball is over it and takes the nearest place
     private const float CallDistance = 4f;
     private const float DropDistance = 0.5f;
@@ -434,6 +439,7 @@ public abstract class TimedMachine : MachineEntity
     {
         Vector3 start = ball.transform.position;
         BeatModule module = GetModule(ball);
+        ModuleTaken?.Invoke(module);
         BallPoolManager.Instance.ReleaseBall(ball);
 
         SetBeat(module, _gauge.GetNearestBeat(start, GetTakenBeat(module)));

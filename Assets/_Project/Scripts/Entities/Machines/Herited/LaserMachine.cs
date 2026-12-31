@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using DG.Tweening;
 using UnityEngine;
 
 /// <summary>
@@ -56,7 +55,6 @@ public class LaserMachine : MachineEntity, IEnergyConsumer
     private const float BeamHalfWidth = 2f;
     private const float EndFade = 5f;
 
-    private const float TurnDuration = 0.08f;
     private const float FadeSpeed = 6f;
     private const float AimBrightness = 0.35f;
     private const float TitleBrightness = 0.3f;
@@ -94,7 +92,6 @@ public class LaserMachine : MachineEntity, IEnergyConsumer
     private float _burnt; // Part of the current ball, from 0 to 1
     private float _length;
     private float _fire;
-    private float _aim; // Angle asked by the player
     private bool _isAsleep;
 
     /// <summary>
@@ -272,23 +269,13 @@ public class LaserMachine : MachineEntity, IEnergyConsumer
     /// <summary>
     /// Goes to the next step, or to a Sun or a mirror if there is one before it.
     /// </summary>
-    public override void OnDragRotate(float scrollDelta)
+    protected override float GetNextAngle(float angle, float side)
     {
-        if (Mathf.Approximately(scrollDelta, 0f)) return;
-
         Vector2 position = transform.position;
         _stops.Clear();
         foreach (Vector2 target in FindTargets(position, _range, null)) _stops.Add(Vector2.SignedAngle(Vector2.right, target - position));
 
-        _aim = AimSteps.GetNext(_aim, Mathf.Sign(scrollDelta), _turnStep, _stops, 360f);
-        DOTween.Kill(transform);
-        transform.DORotate(new Vector3(0f, 0f, _aim), TurnDuration).SetTarget(transform);
-    }
-
-    public override bool OnDragStart()
-    {
-        _aim = transform.eulerAngles.z;
-        return base.OnDragStart();
+        return AimSteps.GetNext(angle, side, _turnStep, _stops, 360f);
     }
 
     /// <summary>
@@ -335,7 +322,7 @@ public class LaserMachine : MachineEntity, IEnergyConsumer
     private void ShowBeam()
     {
         // A pale beam helps to aim
-        float brightness = IsBeingDragged ? AimBrightness : _fire;
+        float brightness = IsAiming ? Mathf.Max(AimBrightness, _fire) : _fire;
         if (MegaStructureTitle.IsShown) brightness *= TitleBrightness;
 
         float strength = _data != null ? Mathf.Lerp(0.6f, 1.9f, Power / MaxPower) : 0.7f;

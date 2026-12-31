@@ -70,6 +70,7 @@ public class MonologueManager : MonoBehaviour
     private float _shopSpawnSafetyMargin = 1.5f;
 
     private bool _hasTriggered20PointsEvent = false;
+    private bool _hasGivenFirstBall;
 
     // Runtime state tracking
     private readonly HashSet<MonologueEventSO> _triggeredEvents = new HashSet<MonologueEventSO>();
@@ -87,6 +88,8 @@ public class MonologueManager : MonoBehaviour
             return;
         }
         Instance = this;
+
+        gameObject.AddComponent<NothingVoice>();
 
         // Auto-find MonologueUI in the scene if not set
         if (monologueUI == null)
@@ -135,7 +138,8 @@ public class MonologueManager : MonoBehaviour
         }
 
         MonologueLine line = monologueEvent.GetLine();
-        TriggerMonologueDirect(line.text, line.exposureTime);
+        bool isYoung = NothingVoice.Instance != null && !NothingVoice.Instance.TalksWell && !string.IsNullOrEmpty(line.young);
+        TriggerMonologueDirect(isYoung ? line.young : line.text, line.exposureTime);
     }
 
     /// <summary>
@@ -153,6 +157,15 @@ public class MonologueManager : MonoBehaviour
         }
 
         monologueUI.ShowLine(text, exposureTime, topic);
+    }
+
+    /// <summary>
+    /// Goes on with a story: the line before is shown again, small and dark, over the new one.
+    /// </summary>
+    /// <param name="before">Null without one.</param>
+    public void Continue(string before, string text, float exposureTime)
+    {
+        if (monologueUI != null) monologueUI.ShowLine(text, exposureTime, null, before);
     }
 
     /// <summary>
@@ -175,6 +188,27 @@ public class MonologueManager : MonoBehaviour
     /// Whether Nothing is writing a line, or has others to write.
     /// </summary>
     public bool IsSpeaking => monologueUI != null && monologueUI.IsSpeaking;
+
+    /// <summary>
+    /// Nothing is the Black Hole: it says nothing before it is there, whole.
+    /// </summary>
+    private static bool HasVoice
+    {
+        get
+        {
+            BlackHole hole = FindAnyObjectByType<BlackHole>();
+            return hole != null && !hole.IsAppearing;
+        }
+    }
+
+    /// <summary>
+    /// The first words of Nothing, once it is born.
+    /// </summary>
+    private IEnumerator Co_SayFirstWords(MonologueEventSO words)
+    {
+        while (!HasVoice) yield return null;
+        TriggerMonologue(words);
+    }
 
     // --- EVALUATION UTILITIES ---
 
@@ -213,7 +247,7 @@ public class MonologueManager : MonoBehaviour
         // Double check condition in case it triggered via another pathway during the delay
         if (ShouldEvaluate(mEvent))
         {
-            TriggerMonologue(mEvent);
+            if (HasVoice) TriggerMonologue(mEvent);
             _triggeredEvents.Add(mEvent);
 
             // Welcome event logic: spawn FirstBall
@@ -249,10 +283,15 @@ public class MonologueManager : MonoBehaviour
                 RequestShopSpawn();
             }
 
+            bool hasVoice = HasVoice;
             foreach (var mEvent in monologueEvents)
             {
                 if (mEvent == null) continue;
                 if (!ShouldEvaluate(mEvent)) continue;
+
+                // The others wait for the Black Hole
+                bool isBirth = mEvent == _blackHoleStartEvent || mEvent.name == "BlackHoleStart";
+                if (!hasVoice && !isBirth) continue;
 
                 if (mEvent.ConditionType == MonologueConditionType.BallCount)
                 {
@@ -262,12 +301,13 @@ public class MonologueManager : MonoBehaviour
                     // Trigger on positive transition (not-met -> met)
                     if (currentlyMet && !previouslyMet)
                     {
-                        TriggerMonologue(mEvent);
                         _triggeredEvents.Add(mEvent);
+                        if (!isBirth) TriggerMonologue(mEvent);
 
                         // 10 balls event (represented by BlackHoleStart) triggers the Black Hole spawn
-                        if (mEvent == _blackHoleStartEvent || mEvent.name == "BlackHoleStart")
+                        if (isBirth)
                         {
+                            StartCoroutine(Co_SayFirstWords(mEvent));
                             if (_blackHoleSpawnDelay > 0f)
                             {
                                 StartCoroutine(Co_SpawnBlackHoleAfterDelay(_blackHoleSpawnDelay));
@@ -332,10 +372,12 @@ public class MonologueManager : MonoBehaviour
 
     // --- CRAFTING EVALUATION ---
     /// <summary>
-    /// Triggers the monologues that wait for this craft.
+    /// Triggers the monologues that wait for this craft. Before the Black Hole, they wait for the next one.
     /// </summary>
     private void OnCraftExecuted(CraftRecipeSO recipe)
     {
+        if (!HasVoice) return;
+
         foreach (var mEvent in monologueEvents)
         {
             if (mEvent == null || mEvent.ConditionType != MonologueConditionType.CraftCompleted) continue;
@@ -360,6 +402,7 @@ public class MonologueManager : MonoBehaviour
         while (true)
         {
             yield return wait;
+            if (!HasVoice) continue;
 
             foreach (var mEvent in monologueEvents)
             {
@@ -379,10 +422,26 @@ public class MonologueManager : MonoBehaviour
     }
 
     /// <summary>
+    /// The nightmare will give the First Ball itself: the welcome must not.
+    /// </summary>
+    public void HoldFirstBall() => _hasGivenFirstBall = true;
+
+    /// <summary>
+    /// Gives the First Ball at once, already whole: the light of the nightmare turned into it.
+    /// </summary>
+    public void GiveFirstBall()
+    {
+        _hasGivenFirstBall = true;
+        if (_firstBallPrefab != null) Instantiate(_firstBallPrefab, Vector3.zero, Quaternion.identity);
+    }
+
+    /// <summary>
     /// Spawns the First Ball at (0,0,0), out of nothing.
     /// </summary>
     private void SpawnFirstBall()
     {
+        if (_hasGivenFirstBall) return;
+
         if (_firstBallPrefab == null)
         {
             Debug.LogError("MonologueManager: Cannot spawn First Ball because _firstBallPrefab is missing.");

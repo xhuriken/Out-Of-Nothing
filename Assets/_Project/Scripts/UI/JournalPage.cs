@@ -79,9 +79,10 @@ public class JournalPage : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndD
     /// <summary>
     /// Writes the page of an item. The same item again stays where the player was.
     /// </summary>
+    /// <param name="words">What the first part says of an item that the player knows.</param>
     /// <param name="needs">The balls of its recipe, and how many of each.</param>
     /// <param name="uses">The machines it is used for.</param>
-    public void Show(ItemData item, Color accent, List<(ItemData item, int count)> needs, List<ItemData> uses)
+    public void Show(ItemData item, string words, Color accent, List<(ItemData item, int count)> needs, List<ItemData> uses)
     {
         foreach (JournalSection section in _sections) Destroy(section.gameObject);
         _sections.Clear();
@@ -89,7 +90,7 @@ public class JournalPage : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndD
         // A hint has no doc: only the words of Nothing, or what is missing
         bool isKnown = WishManager.GetKnowledge(item) == Knowledge.Known;
         Color titleColor = GetReadable(accent);
-        JournalSection first = Add(string.Empty, isKnown ? item.description : WishManager.GetHint(item), null);
+        JournalSection first = Add(string.Empty, isKnown ? words : WishManager.GetHint(item), null);
         foreach (var (ball, count) in needs) first.AddLink(ball, count, Click);
         if (isKnown)
         {

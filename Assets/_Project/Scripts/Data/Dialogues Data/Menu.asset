@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MonologueEventSO
   selectionMode: 0
   lines:
-  - text: Click Tab... for curiosity
+  - text: Press Tab. Look.
     exposureTime: 0
   conditionType: 2
   triggerOnlyOnce: 1

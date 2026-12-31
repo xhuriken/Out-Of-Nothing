@@ -21,6 +21,20 @@ public class FirstBallBehavior : BallBehavior
     [Tooltip("The velocity applied to expel the ball away from the Black Hole.")]
     private float _expelVelocity = 24f;
 
+    // Once Nothing likes it close, it turns around the hole, out of its attraction. Only from near: the player can still take it away
+    private const float OrbitHeight = 3.4f;
+    private const float OrbitReach = 7f;
+    private const float OrbitSpeed = 1.3f;
+    private const float OrbitCorrection = 1.2f;
+    private const float OrbitGrip = 1.8f;
+    private const float MaxOrbitSpeed = 6f; // Thrown, it flies
+
+    /// <summary>
+    /// Raised when the black hole spits it out.
+    /// </summary>
+    public static event Action Refused;
+
+    private BlackHole _blackHole;
     private float _cooldownTimer = 0f;
     private int _blackHoleContactCount = 0;
 
@@ -59,6 +73,26 @@ public class FirstBallBehavior : BallBehavior
     }
 
     /// <summary>
+    /// Turns slowly around the hole, at the end of the story of the First Ball.
+    /// </summary>
+    public override void ExecuteFixedUpdate(BallEntity ball, float fixedDeltaTime)
+    {
+        if (_cooldownTimer > 0f || !NothingVoice.HasTold("first")) return;
+        if (_blackHole == null) _blackHole = FindAnyObjectByType<BlackHole>();
+        if (_blackHole == null || !_blackHole.isActiveAndEnabled) return;
+
+        Vector2 offset = ball.Rb.position - (Vector2)_blackHole.transform.position;
+        float distance = offset.magnitude;
+        Vector2 velocity = ball.Rb.linearVelocity;
+        if (distance < 0.01f || distance > _blackHole.GRadius + OrbitReach || velocity.magnitude > MaxOrbitSpeed) return;
+
+        Vector2 outward = offset / distance;
+        float rise = Mathf.Clamp((_blackHole.GRadius + OrbitHeight - distance) * OrbitCorrection, -OrbitSpeed, OrbitSpeed);
+        Vector2 wanted = Vector2.Perpendicular(outward) * OrbitSpeed + outward * rise;
+        ball.Passport.RequestVelocity(Vector2.Lerp(velocity, wanted, 1f - Mathf.Exp(-OrbitGrip * fixedDeltaTime)), PhysicsPriority.Behavior, VelocityMode.Override);
+    }
+
+    /// <summary>
     /// Handles the First Ball's repulsion when it hits the Black Hole.
     /// </summary>
     public void HandleBlackHoleCollision(BallEntity ball, BlackHole blackHole)
@@ -70,6 +104,7 @@ public class FirstBallBehavior : BallBehavior
 
         _cooldownTimer = 1f;
         _blackHoleContactCount++;
+        Refused?.Invoke();
 
         // Trigger monologue on the 5th collision (unique event)
         if (_blackHoleContactCount == 5)

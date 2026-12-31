@@ -15,6 +15,7 @@ MonoBehaviour:
   selectionMode: 0
   lines:
   - text: Shift and right click... Soooo coool...
+    young: Shift and right click. Many things.
     exposureTime: 3
   conditionType: 3
   triggerOnlyOnce: 1

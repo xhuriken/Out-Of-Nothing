@@ -15,6 +15,7 @@ MonoBehaviour:
   selectionMode: 0
   lines:
   - text: An endless production...
+    young: Red. Always red. Good.
     exposureTime: 3
   conditionType: 3
   triggerOnlyOnce: 1

@@ -53,7 +53,6 @@ public class BeaconMachine : MachineEntity, IEnergyConsumer
     [Tooltip("Ring that grows when a ball arrives.")]
     private Disc _wave;
 
-    private const float TurnDuration = 0.08f;
     private const int MaxBounces = 5;
 
     // The balls go through the machine on their way out
@@ -101,7 +100,6 @@ public class BeaconMachine : MachineEntity, IEnergyConsumer
     private Color _color;
     private Color _barColor;
     private float _waveTime = float.NegativeInfinity;
-    private float _aim; // Angle asked by the player
 
     public float ConsumptionPerAction => _consumptionPerAction;
 
@@ -242,27 +240,17 @@ public class BeaconMachine : MachineEntity, IEnergyConsumer
         base.OnDisable();
     }
 
-    public override bool OnDragStart()
-    {
-        _aim = transform.eulerAngles.z;
-        return base.OnDragStart();
-    }
-
     /// <summary>
     /// Goes to the next step, or to a Clicker or a mirror if there is one before it.
     /// </summary>
-    public override void OnDragRotate(float scrollDelta)
+    protected override float GetNextAngle(float angle, float side)
     {
-        if (Mathf.Approximately(scrollDelta, 0f)) return;
-
         // The antenna looks to the left of the machine
         Vector2 position = transform.position;
         _stops.Clear();
         foreach (Vector2 target in FindTargets(position, _range, null)) _stops.Add(Vector2.SignedAngle(Vector2.left, target - position));
 
-        _aim = AimSteps.GetNext(_aim, Mathf.Sign(scrollDelta), _turnStep, _stops, 360f);
-        DOTween.Kill(transform);
-        transform.DORotate(new Vector3(0f, 0f, _aim), TurnDuration).SetTarget(transform);
+        return AimSteps.GetNext(angle, side, _turnStep, _stops, 360f);
     }
 
     /// <summary>
@@ -344,11 +332,11 @@ public class BeaconMachine : MachineEntity, IEnergyConsumer
     private void ShowBeam(bool isReady)
     {
         // Easier to see while the player aims the antenna or one of the mirrors
-        bool isAiming = IsBeingDragged;
+        bool isAiming = IsAiming;
         foreach (Bounce bounce in _bounces)
         {
-            isAiming |= bounce.Mirror.IsBeingDragged;
-            if (isReady || IsBeingDragged) bounce.Mirror.LightUp(_color);
+            isAiming |= bounce.Mirror.IsAiming;
+            if (isReady || IsAiming) bounce.Mirror.LightUp(_color);
         }
 
         // The beam is drawn from the tip of the antenna
@@ -356,15 +344,15 @@ public class BeaconMachine : MachineEntity, IEnergyConsumer
         float length = Vector2.Distance(first.Start, first.End);
         first.Start = Vector2.MoveTowards(first.Start, first.End, BeamStart);
         _path[0] = first;
-        _beam.Show(_path, _width, isReady || IsBeingDragged, isAiming);
+        _beam.Show(_path, _width, isReady || IsAiming, isAiming);
 
         Color color = _color;
         color.a = SideAlpha;
         for (int i = 0; i < _beamSides.Length; i++)
         {
             Line side = _beamSides[i];
-            side.gameObject.SetActive(IsBeingDragged);
-            if (!IsBeingDragged) continue;
+            side.gameObject.SetActive(IsAiming);
+            if (!IsAiming) continue;
 
             float y = (i == 0 ? 0.5f : -0.5f) * _width;
             side.Start = new Vector2(-BeamStart, y);

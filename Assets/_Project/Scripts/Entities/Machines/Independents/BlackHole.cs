@@ -107,6 +107,11 @@ public class BlackHole : MonoBehaviour
     [Tooltip("What the hole becomes when it eats a lit Sun.")]
     private Quasar _quasarPrefab;
 
+    [Header("Heritage")]
+    [SerializeField]
+    [Tooltip("Draws the end of the world, with Heritage.shader.")]
+    private Material _heritageMaterial;
+
     private Disc _disc;
     private Color _baseColor;
     private Color _currentColor;
@@ -117,6 +122,7 @@ public class BlackHole : MonoBehaviour
     private BlackHoleVisuals _visuals;
     private BlackHoleBirth _birth;
     private float _gRadiusShakeOffset = 0f;
+    private float _glow = 1f;
 
     /// <summary>
     /// Gets or sets a value indicating whether the main disc radius/thickness is overridden by custom animations.
@@ -164,6 +170,21 @@ public class BlackHole : MonoBehaviour
     public static event Action<BallDataSO, double> BallEaten;
 
     /// <summary>
+    /// The same with the ball itself, which is still there.
+    /// </summary>
+    public static event Action<BallEntity, double> Eaten;
+
+    /// <summary>
+    /// Fired when it eats a machine, just before the machine is gone.
+    /// </summary>
+    public static event Action<MachineEntity> MachineEaten;
+
+    /// <summary>
+    /// Fired when the player clicks on it.
+    /// </summary>
+    public static event Action Poked;
+
+    /// <summary>
     /// Gets or sets the event horizon radius. Fires the OnRadiusChanged event.
     /// </summary>
     public float GRadius
@@ -173,6 +194,20 @@ public class BlackHole : MonoBehaviour
         {
             _gRadius = value - _gRadiusShakeOffset;
             OnRadiusChanged?.Invoke(GRadius);
+        }
+    }
+
+    /// <summary>
+    /// How bright the hole and the ground around it are, 1 for its normal light.
+    /// </summary>
+    public float Glow
+    {
+        get => _glow;
+        set
+        {
+            _glow = value;
+            _visuals.Ground.Glow = value;
+            UpdateDiscColor();
         }
     }
 
@@ -195,13 +230,13 @@ public class BlackHole : MonoBehaviour
 
 #if UNITY_EDITOR
     /// <summary>
-    /// Lets a developer start the implosion with the I key and the quasar with the K key, in the editor only.
+    /// Lets a developer start the heritage with the I key and the quasar with the K key, in the editor only.
     /// </summary>
     private void Update()
     {
         if (Keyboard.current != null && Keyboard.current.iKey.wasPressedThisFrame)
         {
-            ImploseNothing();
+            BeginHeritage(FindAnyObjectByType<Shop>());
         }
         if (Keyboard.current != null && Keyboard.current.kKey.wasPressedThisFrame)
         {
@@ -230,6 +265,17 @@ public class BlackHole : MonoBehaviour
     }
 
     /// <summary>
+    /// Tells that the player clicked on a place, if the hole is there.
+    /// </summary>
+    public bool Poke(Vector2 place)
+    {
+        if (Vector2.Distance(place, transform.position) > GRadius) return false;
+
+        Poked?.Invoke();
+        return true;
+    }
+
+    /// <summary>
     /// Starts to eat a lit Sun, if it is close enough. Without a Sun, the hole becomes a quasar at once.
     /// Nothing happens while there is already one.
     /// </summary>
@@ -239,6 +285,19 @@ public class BlackHole : MonoBehaviour
 
         Instantiate(_quasarPrefab).Begin(this, sun);
     }
+
+    /// <summary>
+    /// Eats the shop, then the whole world. See HeritageSequence.
+    /// </summary>
+    public void BeginHeritage(Shop shop)
+    {
+        if (Quasar.Current == null && Pulsar.Current == null) HeritageSequence.Begin(this, shop, _heritageMaterial);
+    }
+
+    /// <summary>
+    /// Radius of its black disc, with its ring.
+    /// </summary>
+    public float VisibleRadius => _disc != null ? _disc.Radius + _disc.Thickness * 0.5f : GRadius;
 
     /// <summary>
     /// Destroys or recycles the entity and triggers the black hole growth.
@@ -277,9 +336,11 @@ public class BlackHole : MonoBehaviour
             // Award points based on the consumed ball's SO configuration
             if (ball.Data != null)
             {
-                points = bonus * (ball.Behavior != null ? ball.Behavior.GetPointValue(ball) : ball.Data.pointValue);
+                bonus *= NothingVoice.GetBonus(ball) * Heritage.Appetite;
+                points = NothingVoice.TakesAsGift(ball) ? 0d : bonus * (ball.Behavior != null ? ball.Behavior.GetPointValue(ball) : ball.Data.pointValue);
                 if (IncrementManager.Instance != null) IncrementManager.Instance.AddPoints(points);
                 BallEaten?.Invoke(ball.Data, points);
+                Eaten?.Invoke(ball, points);
             }
 
             if (BallPoolManager.Instance != null)
@@ -299,6 +360,7 @@ public class BlackHole : MonoBehaviour
         else if (targetObject.TryGetComponent(out MachineEntity machine))
         {
             isTargetValid = true;
+            MachineEaten?.Invoke(machine);
             machine.gameObject.SetActive(false); // Force synchronous OnDisable to update networks
             Destroy(machine.gameObject);
         }
@@ -311,7 +373,7 @@ public class BlackHole : MonoBehaviour
 
         if (isTargetValid)
         {
-            PlayFlash();
+            Flash();
             OnEntityEaten?.Invoke();
         }
 
@@ -326,10 +388,11 @@ public class BlackHole : MonoBehaviour
     {
         if (_disc != null)
         {
+            float light = _flashIntensityMultiplier * _glow;
             Color targetColor = new Color(
-                _currentColor.r * _flashIntensityMultiplier,
-                _currentColor.g * _flashIntensityMultiplier,
-                _currentColor.b * _flashIntensityMultiplier,
+                _currentColor.r * light,
+                _currentColor.g * light,
+                _currentColor.b * light,
                 _currentColor.a
             );
             _disc.ColorOuter = targetColor;
@@ -339,7 +402,7 @@ public class BlackHole : MonoBehaviour
     /// <summary>
     /// Plays a high-intensity HDR color flash animation on the main Disc.
     /// </summary>
-    private void PlayFlash()
+    public void Flash()
     {
         if (_disc == null)
         {

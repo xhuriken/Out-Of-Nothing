@@ -72,6 +72,27 @@ public class InputSelectionTests : InputPlayModeBench
     }
 
     [UnityTest]
+    public IEnumerator ASelectionAndTheKeyOfTheFilterAreTold()
+    {
+        int selected = 0;
+        SelectionFilter filter = SelectionFilter.All;
+        void OnSelected(int count) => selected = count;
+        void OnFilterChanged(SelectionFilter next) => filter = next;
+        GameInputManager.Selected += OnSelected;
+        GameInputManager.FilterChanged += OnFilterChanged;
+
+        yield return StartMultiDrag();
+        yield return SetMouse(Vector2.zero);
+        yield return HoldKey(Key.C);
+        yield return HoldKey();
+
+        GameInputManager.Selected -= OnSelected;
+        GameInputManager.FilterChanged -= OnFilterChanged;
+        Assert.That(selected, Is.EqualTo(3));
+        Assert.That(filter, Is.EqualTo(SelectionFilter.Balls));
+    }
+
+    [UnityTest]
     public IEnumerator MultiSelectorIsActiveOnlyWhileOneIsInTheScene()
     {
         Assert.That(MultiSelectorMachine.IsAnyActive, Is.False);

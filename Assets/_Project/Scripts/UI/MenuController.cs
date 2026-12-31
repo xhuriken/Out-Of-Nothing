@@ -27,8 +27,20 @@ public class MenuController : MonoBehaviour
     private const float ShakeDuration = 0.6f;
 
     private Tab _tab;
+    private bool _hasKeyboardSetting;
 
     public bool IsOpen { get; private set; }
+
+    /// <summary>
+    /// True while the settings or the journal cover the words of the game.
+    /// </summary>
+    public bool IsTabOpen => _tab != Tab.None;
+    public bool IsJournalOpen => _tab == Tab.Journal;
+
+    /// <summary>
+    /// Raised when the player asks for a save.
+    /// </summary>
+    public static event System.Action SavedByHand;
 
     private void Awake()
     {
@@ -38,6 +50,9 @@ public class MenuController : MonoBehaviour
             return;
         }
         Instance = this;
+
+        // This scene starts behind the dark: the score must not show for one frame
+        if (NightmareTransitionHelper.IsRunning) _hud.alpha = 0f;
     }
 
     private void Update()
@@ -46,7 +61,7 @@ public class MenuController : MonoBehaviour
         if (_column.IsOpen) _journalButton.HasNews = WishManager.HasNews;
 
         Keyboard keyboard = Keyboard.current;
-        if (keyboard == null) return;
+        if (keyboard == null || NightmareTransitionHelper.IsRunning || HeritageSequence.IsRunning) return;
 
         if (keyboard.escapeKey.wasPressedThisFrame)
         {
@@ -79,6 +94,20 @@ public class MenuController : MonoBehaviour
 
     public void QuitGame()
     {
+        // Once in a game, Nothing says goodbye first
+        float wait = NothingVoice.Instance != null ? NothingVoice.Instance.SayGoodbye() : 0f;
+        if (wait <= 0f)
+        {
+            Quit();
+            return;
+        }
+
+        Close();
+        DOVirtual.DelayedCall(wait, Quit).SetLink(gameObject);
+    }
+
+    private static void Quit()
+    {
         Application.Quit();
 #if UNITY_EDITOR
         UnityEditor.EditorApplication.isPlaying = false;
@@ -88,12 +117,24 @@ public class MenuController : MonoBehaviour
     // Called by the buttons of the settings
     public void SaveGame()
     {
+        SavedByHand?.Invoke();
         if (SaveManager.Instance != null) SaveManager.Instance.SaveGame(true);
     }
 
     public void DeleteSave()
     {
         if (SaveManager.Instance != null) SaveManager.Instance.TriggerNightmareDeleteSequence();
+    }
+
+    /// <summary>
+    /// Shows or hides what the game writes over the zone.
+    /// </summary>
+    /// <param name="duration">In real seconds.</param>
+    public void ShowHud(bool isShown, float duration)
+    {
+        _hud.DOKill();
+        if (duration <= 0f) _hud.alpha = isShown ? 1f : 0f;
+        else _hud.DOFade(isShown ? 1f : 0f, duration).SetUpdate(true).SetLink(gameObject);
     }
 
     public void ResetSettings() => GameSettings.ResetAll();
@@ -113,6 +154,21 @@ public class MenuController : MonoBehaviour
         SetTab(tab, swaps);
     }
 
+    /// <summary>
+    /// The setting of the keyboard lights only exists once the player saw them. What is under it goes down to make room.
+    /// </summary>
+    private void ShowKeyboardSetting()
+    {
+        if (_hasKeyboardSetting || !NothingVoice.KnowsKeyboard) return;
+
+        SettingChoice choice = System.Array.Find(_settings.GetComponentsInChildren<SettingChoice>(true), other => other.Setting == SettingId.KeyboardLights);
+        if (choice == null) return;
+
+        _hasKeyboardSetting = true;
+        _settings.MakeRoom((RectTransform)choice.transform);
+        choice.gameObject.SetActive(true);
+    }
+
     /// <param name="swaps">The journal and the column take the place of each other.</param>
     private void SetTab(Tab tab, bool swaps)
     {
@@ -120,9 +176,12 @@ public class MenuController : MonoBehaviour
 
         _tab = tab;
 
-        // Without the menu, all the mist dissolves at once
-        if (tab == Tab.Settings) _settings.Open();
-        else _settings.Close(!IsOpen);
+        if (tab == Tab.Settings)
+        {
+            ShowKeyboardSetting();
+            _settings.Open();
+        }
+        else _settings.Close(!IsOpen); // Without the menu, all the mist dissolves at once
         _journal.SetOpen(tab == Tab.Journal, swaps, !IsOpen);
         _settingsButton.IsChosen = tab == Tab.Settings;
 

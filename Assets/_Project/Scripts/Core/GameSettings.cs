@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-public enum SettingId { Music, Sfx, ScreenMode, Resolution, FrameRate, Brightness, Glow, ScreenShake, ZoomSpeed, CursorSize, Autosave }
+public enum SettingId { Music, Sfx, ScreenMode, Resolution, FrameRate, Brightness, Glow, ScreenShake, ZoomSpeed, CursorSize, Autosave, KeyboardLights }
 
 /// <summary>
 /// The settings of the player, kept from one game to the next. What needs a value reads it here, at the moment it uses it.
@@ -75,7 +75,8 @@ public static class GameSettings
         {
             Default = 2f,
             Options = new[] { new Option("Off", 0f), new Option("1 min", 1f), new Option("2 min", 2f), new Option("5 min", 5f), new Option("10 min", 10f) }
-        }
+        },
+        [SettingId.KeyboardLights] = new Setting { Options = new[] { new Option("Off", 0f), new Option("On", 1f) } }
     };
 
     private static List<Vector2Int> _resolutions;

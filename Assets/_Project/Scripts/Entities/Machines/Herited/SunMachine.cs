@@ -171,6 +171,11 @@ public class SunMachine : MachineEntity
     public static IReadOnlyList<SunMachine> All => _all;
 
     /// <summary>
+    /// Raised when a Sun blows up.
+    /// </summary>
+    public static event System.Action Exploded;
+
+    /// <summary>
     /// True once the player saw the title. It only shows the first time.
     /// </summary>
     public static bool HasShownTitle { get; set; }
@@ -293,6 +298,21 @@ public class SunMachine : MachineEntity
     }
 
     #region Balls
+
+    /// <summary>
+    /// Tells if a Sun is turning this ball into a fire ball.
+    /// </summary>
+    public static bool IsCooking(BallEntity ball)
+    {
+        foreach (SunMachine sun in _all)
+        {
+            foreach (Cooking cooking in sun._cookings)
+            {
+                if (cooking.Ball == ball) return true;
+            }
+        }
+        return false;
+    }
 
     private void FixedUpdate()
     {
@@ -625,6 +645,8 @@ public class SunMachine : MachineEntity
         CameraShake.Shake(2f, 1.4f);
         SunScreen screen = _screen;
         _screen = null;
+
+        Exploded?.Invoke();
 
         // Off first: the blast must not find it
         gameObject.SetActive(false);

@@ -311,8 +311,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4a0b714e2c8ac314993fc01c3b608561, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WhiteBallBehavior
-  _expansionDuration: 1.2
-  _blastWave: 3
-  _cameraEaseType: 24
-  _cameraElasticAmplitude: 1
-  _cameraElasticPeriod: 0.1
+  _expansionDuration: 1.5
+  _shake: 0.5
+  _burstDuration: 0.4
+  _burstScale: 5
+  _cameraDelay: 0.3
+  _cameraDuration: 1.1
+  _cameraOvershoot: 1
