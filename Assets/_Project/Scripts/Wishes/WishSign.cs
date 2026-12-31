@@ -25,6 +25,7 @@ public class WishSign : Graphic, IPointerEnterHandler
     private const float RadiansPerStep = 0.2f;
     private const int Dashes = 8;
     private const float DashPart = 0.58f;
+    private const float DreamThickness = 0.52f;
     private const float InnerShade = 0.7f;
     private const float DreamScale = 1.35f;
     private const float PairScale = 0.62f;
@@ -41,10 +42,14 @@ public class WishSign : Graphic, IPointerEnterHandler
     // Motion
     private const float FillSpeed = 14f;
     private const float QueueSpeed = 12f;
-    private const float BirthDuration = 0.3f;
+    private const float BirthDuration = 0.35f;
+    private const float LeaveDuration = 0.18f;
     private const float EndDelay = 0.9f;
-    private const float PopDuration = 0.35f;
-    private const float PopSize = 0.3f;
+    private const float FoundDuration = 0.6f;
+    private const float NextDelay = 0.25f; // Between two balls of a line that is born, as a part of the birth
+    private const float SwellRise = 0.07f;
+    private const float SwellFall = 0.35f;
+    private const float SwellSize = 0.2f;
     private const float ShakeDuration = 0.45f;
     private const float ShakeReach = 6f;
     private const float ShakeSpeed = 55f;
@@ -52,11 +57,51 @@ public class WishSign : Graphic, IPointerEnterHandler
     private const float RepeatPause = 4f;
 
     private WishSO _wish;
+    private bool _isLeaving;
     private float _scale;
+    private float _found; // How much of the dream shows its ball
     private float _fill;
     private float _queue;
     private float _endTime;
     private float _nextRepeat;
+
+    // Half of the ball, with its ring
+    private float BallReach => _ballRadius + _ballThickness * 0.5f;
+
+    // Balls that wait behind the next one, at most as many as the line shows
+    private float InLine => Mathf.Clamp(_wish.count - 1f - _queue, 0f, Waiting);
+
+    /// <summary>
+    /// Whether there is a wish on the screen, or one that comes now.
+    /// </summary>
+    public bool IsShown => _wish != null || _manager.Current != null;
+
+    /// <summary>
+    /// Whether it shows a wish that is over, for a moment.
+    /// </summary>
+    public bool IsLeaving => _wish != null && _wish != _manager.Current;
+
+    /// <summary>
+    /// What it covers now, in its own space, for the dust under it. Empty when there is nothing to show.
+    /// </summary>
+    public Rect Extent
+    {
+        get
+        {
+            // The last ball of an order leaves nothing behind it
+            if (_wish == null || _isLeaving || (_wish.kind == WishKind.Order && _queue > _wish.count - 0.5f)) return Rect.zero;
+
+            float reach = _wish.kind switch
+            {
+                WishKind.Order => BallReach * NextScale,
+                WishKind.Dream => BallReach * DreamScale,
+                _ => _outlineRadius + _outlineThickness * 0.5f
+            };
+            float left = _wish.kind == WishKind.Order ? Mathf.Max(reach, GetPlaceInLine(InLine) + BallReach * WaitingScale) : reach;
+            Vector2 center = rectTransform.rect.center;
+            return Rect.MinMaxRect(center.x - left, center.y - reach, center.x + reach, center.y + reach);
+        }
+    }
 
     public void OnPointerEnter(PointerEventData pointer)
     {
@@ -68,25 +113,42 @@ public class WishSign : Graphic, IPointerEnterHandler
 
     private void Update()
     {
-        if (!Application.isPlaying) return;
+        // Behind an open tab the score is hidden, and the sign waits
+        if (!Application.isPlaying || canvasRenderer.GetInheritedAlpha() <= 0f) return;
 
         WishSO current = _manager.Current;
         if (_scale <= 0f && _wish != current)
         {
             _wish = current;
+            _isLeaving = false;
             _fill = 0f;
             _queue = _manager.Progress;
+            _found = IsFound ? 1f : 0f;
         }
         if (_wish == null) return;
 
         // A wish that is over stays a moment, full, then leaves
         bool isOver = _wish != current;
         if (!isOver) _endTime = Time.time + EndDelay;
-        bool isLeaving = isOver && Time.time > _endTime;
-        _scale = Mathf.MoveTowards(_scale, isLeaving ? 0f : 1f, Time.deltaTime / BirthDuration);
+        _isLeaving = isOver && Time.time > _endTime;
+        _scale = Mathf.MoveTowards(_scale, _isLeaving ? 0f : 1f, Time.deltaTime / (_isLeaving ? LeaveDuration : BirthDuration));
+        _found = Mathf.MoveTowards(_found, IsFound ? 1f : 0f, Time.deltaTime / FoundDuration);
         _fill = Mathf.Lerp(_fill, isOver ? 1f : _manager.Fill, 1f - Mathf.Exp(-FillSpeed * Time.deltaTime));
         _queue = Mathf.Lerp(_queue, isOver ? _wish.count : _manager.Progress, 1f - Mathf.Exp(-QueueSpeed * Time.deltaTime));
         SetVerticesDirty();
+    }
+
+    // The ball of a dream shows its color once there was one in the game
+    private bool IsFound => _wish != null && _wish.kind == WishKind.Dream && WishManager.IsKnown(_wish.balls[0]);
+
+    /// <summary>
+    /// Swells for a moment when the wish moves forward.
+    /// </summary>
+    private float GetSwell()
+    {
+        float since = Time.time - _manager.StepTime;
+        float swell = since < SwellRise ? Mathf.Clamp01(since / SwellRise) : 1f - Mathf.Clamp01((since - SwellRise) / SwellFall);
+        return 1f + SwellSize * Mathf.SmoothStep(0f, 1f, swell);
     }
 
     #region Drawing
@@ -96,11 +158,12 @@ public class WishSign : Graphic, IPointerEnterHandler
         mesh.Clear();
         if (_wish == null || _scale <= 0f) return;
 
-        float since = Time.time - _manager.StepTime;
-        float pop = 1f - Mathf.Clamp01(since / PopDuration);
-        float scale = Mathf.SmoothStep(0f, 1f, _scale) * (1f + PopSize * pop * pop);
-        float shake = 1f - Mathf.Clamp01((Time.time - _manager.RefusalTime) / ShakeDuration);
-        Vector2 center = rectTransform.rect.center + Vector2.right * (ShakeReach * shake * Mathf.Sin(Time.time * ShakeSpeed));
+        float birth = Mathf.SmoothStep(0f, 1f, _scale);
+        float scale = birth * GetSwell();
+        float sinceRefusal = Time.time - _manager.RefusalTime;
+        float shake = 1f - Mathf.Clamp01(sinceRefusal / ShakeDuration);
+        Vector2 center = rectTransform.rect.center;
+        if (shake > 0f) center.x += ShakeReach * shake * Mathf.Sin(sinceRefusal * ShakeSpeed);
 
         switch (_wish.kind)
         {
@@ -112,12 +175,12 @@ public class WishSign : Graphic, IPointerEnterHandler
                 break;
             case WishKind.Feast:
                 DrawOutline(mesh, center, scale, Color.white, 1);
-                DrawMeasure(mesh, center, scale * 0.5f);
+                DrawMeasure(mesh, center, scale * 0.5f, birth);
                 break;
             case WishKind.Pace:
                 DrawOutline(mesh, center, scale, _wish.balls[0].color, _wish.count);
                 DrawBalls(mesh, center, scale);
-                DrawMeasure(mesh, center, scale);
+                DrawMeasure(mesh, center, scale, birth);
                 break;
             default:
                 DrawOutline(mesh, center, scale, _wish.balls[0].color, 1);
@@ -126,18 +189,21 @@ public class WishSign : Graphic, IPointerEnterHandler
         }
     }
 
+    /// <summary>
+    /// The dashes tremble. Once the ball is there, they join and take its color.
+    /// </summary>
     private void DrawDream(VertexHelper mesh, Vector2 center, float scale)
     {
-        // Its color shows once there was one in the game
-        if (WishManager.IsKnown(_wish.balls[0]))
-        {
-            DrawBall(mesh, center, scale * DreamScale, _wish.balls[0], 1f);
-            return;
-        }
+        float found = Mathf.SmoothStep(0f, 1f, _found);
+        Color outer = Color.Lerp(DreamColor, _wish.balls[0].color, found);
+        Color inner = Color.Lerp(DreamColor, _wish.balls[0].color * InnerShade, found);
+        outer.a = inner.a = 1f;
+        float thickness = _ballThickness * Mathf.Lerp(DreamThickness, 1f, found);
+        float dash = Mathf.Lerp(DashPart, 1f, found);
 
-        center += Tremble * new Vector2(Mathf.Sin(Time.time * 31f), Mathf.Cos(Time.time * 27f));
+        center += Tremble * (1f - found) * new Vector2(Mathf.Sin(Time.time * 31f), Mathf.Cos(Time.time * 27f));
         float step = 2f * Mathf.PI / Dashes;
-        for (int i = 0; i < Dashes; i++) DrawArc(mesh, center, _ballRadius * DreamScale * scale, _ballThickness * 0.7f * scale, DreamColor, DreamColor, i * step, (i + DashPart) * step, false);
+        for (int i = 0; i < Dashes; i++) DrawArc(mesh, center, _ballRadius * DreamScale * scale, thickness * DreamScale * scale, inner, outer, i * step, (i + dash) * step, false);
     }
 
     /// <summary>
@@ -156,24 +222,29 @@ public class WishSign : Graphic, IPointerEnterHandler
 
     private void DrawLine(VertexHelper mesh, Vector2 center)
     {
-        float birth = Mathf.SmoothStep(0f, 1f, _scale);
         int first = Mathf.FloorToInt(_queue);
         for (int i = Mathf.Min(first + Waiting + 1, _wish.count - 1); i >= first; i--)
         {
             // 0 for the next ball, 1 for the one after it. The one that was just eaten goes under 0
             float place = i - _queue;
             float near = Mathf.Clamp01(place);
+            float birth = Mathf.SmoothStep(0f, 1f, _scale * (1f + NextDelay * Waiting) - NextDelay * Mathf.Clamp(place, 0f, Waiting));
             float size = Mathf.Lerp(NextScale, WaitingScale, near) * birth;
-            float left = near * FirstGap + Mathf.Max(0f, place - 1f) * Gap;
             float alpha = Mathf.Lerp(1f, 0.75f, near) * Mathf.Clamp01(Waiting + 1f - place);
             if (place < 0f)
             {
                 alpha = (1f + place) * (1f + place);
                 size *= 1f - place * 0.3f;
             }
-            DrawBall(mesh, center + Vector2.left * left, size, _wish.GetBall(i), alpha);
+            DrawBall(mesh, center + Vector2.left * GetPlaceInLine(place), size, _wish.GetBall(i), alpha);
         }
     }
+
+    /// <summary>
+    /// How far a ball is from the next one.
+    /// </summary>
+    /// <param name="place">1 for the first that waits.</param>
+    private static float GetPlaceInLine(float place) => Mathf.Clamp01(place) * FirstGap + Mathf.Max(0f, place - 1f) * Gap;
 
     private void DrawBall(VertexHelper mesh, Vector2 center, float scale, BallDataSO ball, float alpha)
     {
@@ -206,10 +277,10 @@ public class WishSign : Graphic, IPointerEnterHandler
     /// <summary>
     /// The dot that turns once in each measure, like on the machines.
     /// </summary>
-    private void DrawMeasure(VertexHelper mesh, Vector2 center, float scale)
+    private void DrawMeasure(VertexHelper mesh, Vector2 center, float scale, float birth)
     {
         float turn = WishManager.MeasureProgress * 2f * Mathf.PI;
-        DrawDot(mesh, center + GetDirection(turn) * (_outlineRadius * scale), _outlineThickness, Color.white);
+        DrawDot(mesh, center + GetDirection(turn) * (_outlineRadius * scale), _outlineThickness * birth, Color.white);
     }
 
     // 0 is the top, then clockwise
