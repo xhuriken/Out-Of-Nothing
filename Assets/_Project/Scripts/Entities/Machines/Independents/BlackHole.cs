@@ -107,6 +107,11 @@ public class BlackHole : MonoBehaviour
     [Tooltip("What the hole becomes when it eats a lit Sun.")]
     private Quasar _quasarPrefab;
 
+    [Header("Heritage")]
+    [SerializeField]
+    [Tooltip("Draws the end of the world, with Heritage.shader.")]
+    private Material _heritageMaterial;
+
     private Disc _disc;
     private Color _baseColor;
     private Color _currentColor;
@@ -225,13 +230,13 @@ public class BlackHole : MonoBehaviour
 
 #if UNITY_EDITOR
     /// <summary>
-    /// Lets a developer start the implosion with the I key and the quasar with the K key, in the editor only.
+    /// Lets a developer start the heritage with the I key and the quasar with the K key, in the editor only.
     /// </summary>
     private void Update()
     {
         if (Keyboard.current != null && Keyboard.current.iKey.wasPressedThisFrame)
         {
-            ImploseNothing();
+            BeginHeritage(FindAnyObjectByType<Shop>());
         }
         if (Keyboard.current != null && Keyboard.current.kKey.wasPressedThisFrame)
         {
@@ -282,6 +287,19 @@ public class BlackHole : MonoBehaviour
     }
 
     /// <summary>
+    /// Eats the shop, then the whole world. See HeritageSequence.
+    /// </summary>
+    public void BeginHeritage(Shop shop)
+    {
+        if (Quasar.Current == null && Pulsar.Current == null) HeritageSequence.Begin(this, shop, _heritageMaterial);
+    }
+
+    /// <summary>
+    /// Radius of its black disc, with its ring.
+    /// </summary>
+    public float VisibleRadius => _disc != null ? _disc.Radius + _disc.Thickness * 0.5f : GRadius;
+
+    /// <summary>
     /// Destroys or recycles the entity and triggers the black hole growth.
     /// </summary>
     /// <param name="bonus">How many times its normal points a ball gives.</param>
@@ -318,7 +336,7 @@ public class BlackHole : MonoBehaviour
             // Award points based on the consumed ball's SO configuration
             if (ball.Data != null)
             {
-                bonus *= NothingVoice.GetBonus(ball);
+                bonus *= NothingVoice.GetBonus(ball) * Heritage.Appetite;
                 points = NothingVoice.TakesAsGift(ball) ? 0d : bonus * (ball.Behavior != null ? ball.Behavior.GetPointValue(ball) : ball.Data.pointValue);
                 if (IncrementManager.Instance != null) IncrementManager.Instance.AddPoints(points);
                 BallEaten?.Invoke(ball.Data, points);

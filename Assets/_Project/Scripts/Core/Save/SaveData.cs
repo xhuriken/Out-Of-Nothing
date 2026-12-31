@@ -134,6 +134,12 @@ public class SaveData
     public bool hasSeenThePulsar;
 
     /// <summary>
+    /// How many worlds Nothing already ate, and how many times its points a ball gives. See Heritage.
+    /// </summary>
+    public int heritages;
+    public int appetite = 1;
+
+    /// <summary>
     /// Every ball of the world.
     /// </summary>
     public List<BallSaveData> balls = new List<BallSaveData>();

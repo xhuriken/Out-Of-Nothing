@@ -38,6 +38,7 @@ public class GameZone : MonoBehaviour
 
     // Height at the start of a new world
     private float _startHeight;
+    private float _startThickness;
 
     // Size the zone is growing to: x = width, y = height, z = thickness.
     // Equal to the current size when no expansion is running.
@@ -52,6 +53,11 @@ public class GameZone : MonoBehaviour
     /// This is the size to save: the current one can be halfway through an animation.
     /// </summary>
     public Vector3 TargetSize => _targetSize;
+
+    /// <summary>
+    /// Size of the zone in a new world (x = width, y = height, z = thickness). It keeps the shape of the current one.
+    /// </summary>
+    public Vector3 StartSize => new Vector3(_startHeight * _ratio, _startHeight, _startThickness);
 
     /// <summary>
     /// How many times higher the zone is than at the start of a new world, once the running expansion ends.
@@ -111,6 +117,7 @@ public class GameZone : MonoBehaviour
         _edgeCollider = GetComponent<EdgeCollider2D>();
         if (Camera.main != null) _ratio = Camera.main.aspect;
         _startHeight = _size;
+        _startThickness = _tickness;
         _targetSize = new Vector3(Width, Height, _tickness);
         UpdateBoundaries();
     }

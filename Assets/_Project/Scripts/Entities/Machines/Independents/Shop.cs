@@ -93,7 +93,10 @@ public class Shop : MonoBehaviour, IDraggable
     private Color _newsColor;
     private float _news; // How much the light of the new ball shows
 
+    // Contacts since Nothing can eat it
     private int _blackHoleContactCount = 0;
+    private bool _wasRefused;
+    private float _fallSize = 1f;
     private float _attractionScaleFactor = 1f;
     private float _attractionGlitchOffset = 0f;
     private bool _isExpelling = false;
@@ -606,7 +609,6 @@ public class Shop : MonoBehaviour, IDraggable
         }
 
         _nextContactTime = Time.time + 1f;
-        _blackHoleContactCount++;
 
         // Force drop dragging to prevent conflict with repulsion physics
         if (GameInputManager.Instance != null)
@@ -614,6 +616,16 @@ public class Shop : MonoBehaviour, IDraggable
             GameInputManager.Instance.ForceDrop(this);
         }
 
+        // Before the end of its wishes, it only spits the shop out
+        if (!Heritage.CanBegin)
+        {
+            if (!_wasRefused) TriggerMonologue(null, "Not that one. Not yet.", 3f);
+            _wasRefused = true;
+            StartCoroutine(Co_ExpelFromBlackHole(blackHole));
+            return;
+        }
+
+        _blackHoleContactCount++;
         if (_blackHoleContactCount == 1)
         {
             TriggerMonologue(_firstContactMonologue, "Are you sure you want to do that?", 3f);
@@ -626,14 +638,29 @@ public class Shop : MonoBehaviour, IDraggable
         }
         else if (_blackHoleContactCount >= 3)
         {
-            // Call the black hole implosion sequence
-            blackHole.ImploseNothing();
-
-            // Destroy the parent object if available: it only holds the shop
-            GameObject targetToDestroy = transform.parent != null ? transform.parent.gameObject : gameObject;
-            targetToDestroy.SetActive(false);
-            Destroy(targetToDestroy);
+            blackHole.BeginHeritage(this);
         }
+    }
+
+    /// <summary>
+    /// The black hole has it: nobody can use it anymore, and it only gets smaller until it is gone.
+    /// </summary>
+    /// <param name="size">1 for its normal size.</param>
+    public void ShowFall(float size)
+    {
+        StopAllCoroutines();
+        transform.DOKill();
+        _isExpelling = true;
+        _circleCollider.enabled = false;
+        _rb.simulated = false;
+        if (_ballShopContainer != null) _ballShopContainer.SetActive(false);
+
+        GRadius = Mathf.Max(0.01f, _baseGRadius * size);
+        _discComponent.Radius = _baseGRadius * size + _mainDiscOffset * size;
+        _discComponent.Thickness *= _fallSize <= 0f ? 1f : size / _fallSize;
+        _fallSize = Mathf.Max(size, 0.001f);
+        _ground.Radius *= size;
+        _ground.LightStrength = _groundStrength * size;
     }
 
     /// <summary>

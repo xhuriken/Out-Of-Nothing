@@ -138,7 +138,8 @@ public class MonologueManager : MonoBehaviour
         }
 
         MonologueLine line = monologueEvent.GetLine();
-        TriggerMonologueDirect(line.text, line.exposureTime);
+        bool isYoung = NothingVoice.Instance != null && !NothingVoice.Instance.TalksWell && !string.IsNullOrEmpty(line.young);
+        TriggerMonologueDirect(isYoung ? line.young : line.text, line.exposureTime);
     }
 
     /// <summary>
@@ -188,6 +189,27 @@ public class MonologueManager : MonoBehaviour
     /// </summary>
     public bool IsSpeaking => monologueUI != null && monologueUI.IsSpeaking;
 
+    /// <summary>
+    /// Nothing is the Black Hole: it says nothing before it is there, whole.
+    /// </summary>
+    private static bool HasVoice
+    {
+        get
+        {
+            BlackHole hole = FindAnyObjectByType<BlackHole>();
+            return hole != null && !hole.IsAppearing;
+        }
+    }
+
+    /// <summary>
+    /// The first words of Nothing, once it is born.
+    /// </summary>
+    private IEnumerator Co_SayFirstWords(MonologueEventSO words)
+    {
+        while (!HasVoice) yield return null;
+        TriggerMonologue(words);
+    }
+
     // --- EVALUATION UTILITIES ---
 
     /// <summary>
@@ -225,7 +247,7 @@ public class MonologueManager : MonoBehaviour
         // Double check condition in case it triggered via another pathway during the delay
         if (ShouldEvaluate(mEvent))
         {
-            TriggerMonologue(mEvent);
+            if (HasVoice) TriggerMonologue(mEvent);
             _triggeredEvents.Add(mEvent);
 
             // Welcome event logic: spawn FirstBall
@@ -261,10 +283,15 @@ public class MonologueManager : MonoBehaviour
                 RequestShopSpawn();
             }
 
+            bool hasVoice = HasVoice;
             foreach (var mEvent in monologueEvents)
             {
                 if (mEvent == null) continue;
                 if (!ShouldEvaluate(mEvent)) continue;
+
+                // The others wait for the Black Hole
+                bool isBirth = mEvent == _blackHoleStartEvent || mEvent.name == "BlackHoleStart";
+                if (!hasVoice && !isBirth) continue;
 
                 if (mEvent.ConditionType == MonologueConditionType.BallCount)
                 {
@@ -274,12 +301,13 @@ public class MonologueManager : MonoBehaviour
                     // Trigger on positive transition (not-met -> met)
                     if (currentlyMet && !previouslyMet)
                     {
-                        TriggerMonologue(mEvent);
                         _triggeredEvents.Add(mEvent);
+                        if (!isBirth) TriggerMonologue(mEvent);
 
                         // 10 balls event (represented by BlackHoleStart) triggers the Black Hole spawn
-                        if (mEvent == _blackHoleStartEvent || mEvent.name == "BlackHoleStart")
+                        if (isBirth)
                         {
+                            StartCoroutine(Co_SayFirstWords(mEvent));
                             if (_blackHoleSpawnDelay > 0f)
                             {
                                 StartCoroutine(Co_SpawnBlackHoleAfterDelay(_blackHoleSpawnDelay));
@@ -344,10 +372,12 @@ public class MonologueManager : MonoBehaviour
 
     // --- CRAFTING EVALUATION ---
     /// <summary>
-    /// Triggers the monologues that wait for this craft.
+    /// Triggers the monologues that wait for this craft. Before the Black Hole, they wait for the next one.
     /// </summary>
     private void OnCraftExecuted(CraftRecipeSO recipe)
     {
+        if (!HasVoice) return;
+
         foreach (var mEvent in monologueEvents)
         {
             if (mEvent == null || mEvent.ConditionType != MonologueConditionType.CraftCompleted) continue;
@@ -372,6 +402,7 @@ public class MonologueManager : MonoBehaviour
         while (true)
         {
             yield return wait;
+            if (!HasVoice) continue;
 
             foreach (var mEvent in monologueEvents)
             {

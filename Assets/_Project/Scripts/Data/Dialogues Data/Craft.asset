@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MonologueEventSO
   selectionMode: 0
   lines:
-  - text: Click Space , Power of creation...
+  - text: Press Space. Make things.
     exposureTime: 0
   conditionType: 5
   triggerOnlyOnce: 1

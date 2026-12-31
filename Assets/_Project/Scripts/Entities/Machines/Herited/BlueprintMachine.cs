@@ -43,6 +43,14 @@ public class BlueprintMachine : MachineEntity
 
     public override bool IsUnique => true;
 
+    /// <summary>
+    /// The player knows the drawing of another world: this machine has it at once.
+    /// </summary>
+    private void Start()
+    {
+        if (_drawing.IsEmpty && Heritage.Drawing != null && !Heritage.Drawing.IsEmpty) Drawing = Heritage.Drawing;
+    }
+
     // A click already uses it
     public override bool HasSwitch => false;
 

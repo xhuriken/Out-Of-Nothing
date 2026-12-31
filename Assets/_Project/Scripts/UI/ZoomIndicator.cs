@@ -63,7 +63,7 @@ public class ZoomIndicator : MonoBehaviour
         {
             _lastOrthoSize = orthoSize;
             _lastZoomTime = Time.unscaledTime;
-            if (!_isVisible && !SaveManager.IsNightmare) Fade(true); // There, the view moves by itself
+            if (!_isVisible && !SaveManager.IsNightmare && !HeritageSequence.IsRunning) Fade(true); // There, the view moves by itself
         }
         else if (_isVisible && Time.unscaledTime - _lastZoomTime > _hideDelay)
         {

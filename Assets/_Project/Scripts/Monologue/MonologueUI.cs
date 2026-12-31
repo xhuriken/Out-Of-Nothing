@@ -36,7 +36,7 @@ public class MonologueUI : MonoBehaviour
     private const float Breath = 0.5f;
     private const float Hurry = 2.5f;
 
-    // Nothing says nothing during the nightmare
+    // Nothing says nothing during the nightmare and the heritage
     private const float SilenceDuration = 0.35f;
 
     /// <summary>
@@ -99,7 +99,7 @@ public class MonologueUI : MonoBehaviour
     /// <param name="exposureTime">Time before the word leaves, if no other one comes.</param>
     public void Say(string text, float exposureTime, object topic = null)
     {
-        if (typewriter == null || SaveManager.IsNightmare) return;
+        if (typewriter == null || SaveManager.IsNightmare || HeritageSequence.IsRunning) return;
 
         foreach (Line line in _lines.FindAll(line => line.IsWord)) Remove(line);
         Push(text, exposureTime, topic, true);
@@ -129,13 +129,13 @@ public class MonologueUI : MonoBehaviour
     }
 
     /// <summary>
-    /// Fades the whole panel out, with what Nothing wants, as long as the nightmare lasts. New lines wait for its end.
+    /// Fades the whole panel out, with what Nothing wants, as long as the nightmare or the heritage lasts. New lines wait for its end.
     /// </summary>
     private bool KeepSilence()
     {
         if (monologuePanel == null) return false;
 
-        bool isSilent = SaveManager.IsNightmare;
+        bool isSilent = SaveManager.IsNightmare || HeritageSequence.IsRunning;
         if (_panel == null)
         {
             if (!isSilent) return false;

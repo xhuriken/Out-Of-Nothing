@@ -22,7 +22,7 @@ MonoBehaviour:
   half: "Red... again."
   last: "One more."
   wrong: 
-  done: "Enough red. I want to know what cold tastes like."
+  done: "Enough red. Something cold."
   newBalls:
   - {fileID: 11400000, guid: 8d01071631ac25e4fa82dc5636359ba7, type: 2}
   newRecipes: []

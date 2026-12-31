@@ -39,6 +39,10 @@ public class SaveManager : MonoBehaviour
     // The end of a test world gives a new game, like a real one. It comes back with F5, or when the game starts again
     private static bool _isTestWorldDeleted;
 
+    // For the developers: the scene plays like the first game of a player. The real save is not read, written or deleted until the game stops
+    private static bool _isFirstGameTest;
+    private bool HasTestWorld => _testWorld != null || _isFirstGameTest;
+
     /// <summary>
     /// True from the moment the Black Hole turns into the Nightmare Ball, until it is back or a new game begins.
     /// </summary>
@@ -72,10 +76,17 @@ public class SaveManager : MonoBehaviour
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ForgetTestWorld() => _isTestWorldDeleted = false;
+    private static void ForgetTestWorld()
+    {
+        _isTestWorldDeleted = false;
+        _isFirstGameTest = false;
+    }
 
     private void Update()
     {
+        if (IsTestingFirstGame) TestFirstGame();
+        if (_isFirstGameTest) return;
+
         if (_testWorld != null)
         {
             if (Keyboard.current != null && Keyboard.current.f5Key.wasPressedThisFrame && !NightmareTransitionHelper.IsRunning)
@@ -121,6 +132,7 @@ public class SaveManager : MonoBehaviour
         SunMachine.HasShownTitle = false;
         Quasar.HasShownTitle = false;
         Pulsar.HasShownTitle = false;
+        Heritage.Forget();
 
         if (_testWorld != null)
         {
@@ -129,10 +141,18 @@ public class SaveManager : MonoBehaviour
             return;
         }
 
+        if (_isFirstGameTest)
+        {
+            _isWorldReady = true;
+            BeginFirstGame();
+            return;
+        }
+
         switch (_file.Read(out SaveData data))
         {
             case SaveReadResult.Missing:
                 _isWorldReady = true;
+                BeginFirstGame();
                 break;
 
             case SaveReadResult.Loaded:
@@ -147,6 +167,28 @@ public class SaveManager : MonoBehaviour
                 Debug.LogError("[SaveManager] The save comes from a newer version of the game. It is left as it is, and this session will not be saved.");
                 break;
         }
+    }
+
+    /// <summary>
+    /// A new game: the First Ball comes out of the dark. After a nightmare, the end of the other world already shows it.
+    /// </summary>
+    private void BeginFirstGame()
+    {
+        if (NightmareTransitionHelper.IsRunning || MonologueManager.Instance == null || _nightmareBallPrefab == null) return;
+
+        NightmareTransitionHelper.BeginBirth(_nightmareBallPrefab.GetComponentInChildren<NightmareBall>(true).ScreenMaterial);
+    }
+
+    // Shift and O
+    private static bool IsTestingFirstGame => Debug.isDebugBuild && Keyboard.current != null && Keyboard.current.shiftKey.isPressed && Keyboard.current.oKey.wasPressedThisFrame;
+
+    private void TestFirstGame()
+    {
+        if (IsNightmare || HeritageSequence.IsRunning) return;
+
+        SaveGame();
+        _isFirstGameTest = true;
+        ReloadScene();
     }
 
     /// <summary>
@@ -165,6 +207,11 @@ public class SaveManager : MonoBehaviour
     /// Finds a type of ball from its id. Null if there is none.
     /// </summary>
     public BallDataSO FindBallType(string id) => _ballDataList.Find(ball => ball != null && ball.id == id);
+
+    /// <summary>
+    /// Changes the world while the game runs. The save on the disk stays as it is.
+    /// </summary>
+    public void ReplaceWorld(SaveData data) => RestoreWorld(data);
 
     private void RestoreWorld(SaveData data)
     {
@@ -198,7 +245,7 @@ public class SaveManager : MonoBehaviour
     /// </summary>
     public void SaveGame(bool showsIndicator = false)
     {
-        if (_testWorld != null) return;
+        if (HasTestWorld) return;
 
         if (!CanSave())
         {
@@ -232,7 +279,7 @@ public class SaveManager : MonoBehaviour
         }
 
         // Their Suns, their balls and their shield only mean something with them
-        if (Quasar.IsRunning || Pulsar.IsRunning)
+        if (Quasar.IsRunning || Pulsar.IsRunning || HeritageSequence.IsRunning)
         {
             return false;
         }
@@ -253,7 +300,7 @@ public class SaveManager : MonoBehaviour
     /// </summary>
     public void TriggerNightmareDeleteSequence()
     {
-        if (_nightmare.IsRunning || NightmareTransitionHelper.IsRunning)
+        if (_nightmare.IsRunning || NightmareTransitionHelper.IsRunning || HeritageSequence.IsRunning)
         {
             return;
         }
@@ -284,12 +331,12 @@ public class SaveManager : MonoBehaviour
     {
         // This world is over, even if the player quits during the animation
         _isWorldReady = false;
-        if (_testWorld == null && NothingVoice.Instance != null) PastGame.Remember(NothingVoice.Instance.Memory);
+        if (!HasTestWorld && NothingVoice.Instance != null) PastGame.Remember(NothingVoice.Instance.Memory);
 
         try
         {
             if (_testWorld != null) _isTestWorldDeleted = true;
-            else _file.Delete();
+            else if (!_isFirstGameTest) _file.Delete();
         }
         catch (Exception e)
         {

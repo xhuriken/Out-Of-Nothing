@@ -167,5 +167,6 @@ public class IncrementManager : MonoBehaviour
         }
 
         Instance = this;
+        if (_textPoints != null) HeritageSign.Create(_textPoints);
     }
 }

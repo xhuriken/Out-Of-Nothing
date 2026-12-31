@@ -13,6 +13,26 @@
 
 
 
+## [2026-12-31] - La première partie sort du noir
+**Date** : 2026-12-31
+
+- **La naissance** (`NightmareTransitionHelper.BeginBirth`) : sans sauvegarde, le jeu commence dans le noir. Une lueur rouge vient de très loin et devient la First Ball, puis la zone réapparaît autour d'elle. C'est la fin du cauchemar, sans le cauchemar. Nothing attend la fin pour parler.
+- **Le silence d'avant** (`MonologueManager.HasVoice`) : Nothing ne dit rien tant que le trou noir n'est pas là en entier. La phrase d'accueil disparaît, et ses premiers mots sont ceux de `BlackHoleStart` (« Hungry... Feed me. »), une fois né. Ses phrases d'avant l'âge de bien parler sont toutes simples : `MonologueLine.young` pour les machines, et les deux premières envies raccourcies. L'astuce du menu vient après. Pareil après un héritage.
+- **Développeurs** : Maj + O recharge la scène comme pour un nouveau joueur (`SaveManager.TestFirstGame`). La partie est sauvegardée juste avant, puis la vraie sauvegarde n'est plus lue, écrite ni effacée jusqu'à l'arrêt du jeu.
+- **Vérification** : compilé, pas encore vu en jeu.
+
+## [2026-12-31] - L'héritage : EVERYTHING
+**Date** : 2026-12-31
+
+- **Quand** (`Heritage.CanBegin`) : une fois les 11 envies comblées. Avant, le trou noir recrache toujours le Shop. Après, il l'avale au troisième contact. Nothing donne l'indice une fois (`heritage.hint`).
+- **Ce qui passe** (`Heritage.Pass`) : la First Ball, seule, le journal, les recettes, les boules du Shop, la mémoire de Nothing et le dessin de la machine à plans. Le reste disparaît et la zone reprend sa première taille. Le Shop revient à 20 points, comme au début.
+- **L'appétit** (`Heritage.Appetite`) : chaque boule mangée vaut plus de fois ses points. Le premier héritage donne autant que de chiffres dans le score avalé, et chaque suivant ajoute les siens : 48 210 points donnent x5, puis 480 000 donnent x11. Il monte toujours. Il compte aussi pour le pulsar. Affiché à côté du score (`HeritageSign`).
+- **La scène** : `HeritageTimeline` a tous les moments, `Heritage.shader` dessine, `HeritageTitle` fait le titre, `HeritageSequence` enchaîne. Le vrai Shop tombe dans le vrai trou, puis la scène prend la place du jeu avec deux images de lui : l'ancien monde (trou compris) et la First Ball seule. Même vue, mêmes positions : rien ne saute. La First Ball est la même du début à la fin, et c'est elle le O de NOTHING. Le monde change derrière, pendant que NOTHING est immobile, avec les données d'une sauvegarde (`SaveManager.ReplaceWorld`). À la fin, la scène suit la vraie First Ball.
+- **Les fois d'après** : une fois et demie plus vite, et deux phrases au lieu de six.
+- **Sauvegarde** : avant la scène, puis dès la fin. Quitter au milieu rend le monde d'avant.
+- **Développeurs** : Maj + B comble toutes les envies d'un coup (`WishManager`). Dans l'éditeur, la touche I lance la scène tout de suite. `BlackHole.ImploseNothing`, l'ancienne implosion, ne sert plus.
+- **Vérification** : compilé, et images dessinées par Unity hors du mode Play. La scène entière n'a pas encore tourné en jeu. `HeritageTests`, à lancer dans le Test Runner.
+
 ## [2026-12-31] - La boule blanche fait céder les murs
 **Date** : 2026-12-31
 

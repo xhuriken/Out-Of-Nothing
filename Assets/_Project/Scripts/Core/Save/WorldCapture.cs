@@ -63,6 +63,8 @@ public static class WorldCapture
 
         BlueprintMachine plan = Object.FindAnyObjectByType<BlueprintMachine>();
         if (plan != null) data.blueprint = plan.Drawing;
+        else if (Heritage.Drawing != null) data.blueprint = Heritage.Drawing;
+        Heritage.Capture(data);
         return data;
     }
 

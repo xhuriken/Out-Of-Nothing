@@ -656,6 +656,7 @@ public class Pulsar : MonoBehaviour
         }
         if (points == 0d) return;
 
+        points *= Heritage.Appetite;
         Score += points;
         IncrementManager.Instance?.AddPoints(points);
     }

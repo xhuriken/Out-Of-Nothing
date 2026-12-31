@@ -312,6 +312,15 @@ public class CameraController : MonoBehaviour
     }
 
     /// <summary>
+    /// Gives the view back to the player, where it is now.
+    /// </summary>
+    public void Release()
+    {
+        _isLocked = false;
+        if (_camera != null) _targetOrthoSize = _camera.orthographicSize;
+    }
+
+    /// <summary>
     /// Smoothly brings the view to a size and a place, inside the largest view.
     /// </summary>
     private void MoveView(float orthoSize, Vector2 position, float duration, Ease ease, bool isRealTime = false)

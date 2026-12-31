@@ -63,7 +63,7 @@ public class NothingOutside : MonoBehaviour
     private void Update()
     {
         if (_voice == null) return;
-        if (NightmareTransitionHelper.IsRunning)
+        if (NightmareTransitionHelper.IsRunning || HeritageSequence.IsRunning)
         {
             if (_pose != null) _pose.CanPose = false;
             return;

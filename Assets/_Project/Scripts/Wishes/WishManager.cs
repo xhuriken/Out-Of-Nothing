@@ -174,10 +174,13 @@ public class WishManager : MonoBehaviour
     private static bool HidesThings => Instance != null && MonologueManager.Instance != null && !Instance._knowsEverything;
 
     // What the hole eats then still counts, but Nothing has other things to say
-    private static bool IsBigEventRunning => Quasar.IsRunning || Pulsar.IsRunning;
+    private static bool IsBigEventRunning => Quasar.IsRunning || Pulsar.IsRunning || HeritageSequence.IsRunning;
 
     // To test the journey: it ends the wish, or the silence before the next one
     private static bool IsSkipping => Debug.isDebugBuild && Keyboard.current != null && Keyboard.current.shiftKey.isPressed && Keyboard.current.nKey.wasPressedThisFrame;
+
+    // To test what comes after the journey: all the wishes at once
+    private static bool IsSkippingAll => Debug.isDebugBuild && Keyboard.current != null && Keyboard.current.shiftKey.isPressed && Keyboard.current.bKey.wasPressedThisFrame;
 
     private void Awake()
     {
@@ -208,6 +211,7 @@ public class WishManager : MonoBehaviour
         if (MonologueManager.Instance == null) return;
 
         LookAround();
+        if (IsSkippingAll && _index < _wishes.Count) FulfillAll();
         TellNews();
         if (Current == null)
         {
@@ -215,7 +219,12 @@ public class WishManager : MonoBehaviour
 
             Tell(_farewell);
             _farewell = null;
-            if (_index >= _wishes.Count) return;
+            if (_index >= _wishes.Count)
+            {
+                // What is left to eat: said once, and only in the first world
+                if (Heritage.Count == 0 && NothingVoice.Instance != null) NothingVoice.Instance.Suggest("heritage.hint");
+                return;
+            }
 
             _quiet = MonologueManager.Instance.IsSpeaking ? 0f : _quiet + Time.deltaTime;
             bool isTime = _quiet >= (_hasBegun ? ReturnDelay : _silence) || IsSkipping;
@@ -357,6 +366,24 @@ public class WishManager : MonoBehaviour
         Current = null;
         StepTime = Time.time;
         _quiet = 0f;
+    }
+
+    /// <summary>
+    /// For the developers: ends all the wishes. The player gets what they give, without a notice for each thing.
+    /// </summary>
+    private void FulfillAll()
+    {
+        if (Current != null) MonologueManager.Instance.Forget(Current);
+        Current = null;
+        _farewell = null;
+        _index = _wishes.Count;
+        _hasBegun = false;
+        _savedProgress = 0;
+        StepTime = Time.time;
+        _told.Clear();
+        _openSlots.Clear();
+        _canKnowMore = true;
+        Debug.Log("[WishManager] All the wishes are done.");
     }
 
     /// <summary>

@@ -136,7 +136,7 @@ public class NothingVoice : MonoBehaviour
 
     private void Update()
     {
-        if (NightmareTransitionHelper.IsRunning) return;
+        if (NightmareTransitionHelper.IsRunning || HeritageSequence.IsRunning) return;
 
         Memory.playTime += Time.deltaTime;
         _senses.Feel();
@@ -262,6 +262,11 @@ public class NothingVoice : MonoBehaviour
     }
 
     /// <summary>
+    /// A line of the file, for a scene that says it itself.
+    /// </summary>
+    public string GetLine(string id) => _remarks.TryGetValue(id, out Remark remark) ? remark.text : string.Empty;
+
+    /// <summary>
     /// It will not say this line: something else already told it.
     /// </summary>
     public void Skip(string id)
@@ -279,7 +284,7 @@ public class NothingVoice : MonoBehaviour
     {
         get
         {
-            if (Quasar.Current != null || Pulsar.Current != null || SaveManager.IsNightmare || MegaStructureTitle.IsShown || Time.timeSinceLevelLoad < LoadPause) return false;
+            if (Quasar.Current != null || Pulsar.Current != null || SaveManager.IsNightmare || HeritageSequence.IsRunning || HeritageSequence.IsExplaining || MegaStructureTitle.IsShown || Time.timeSinceLevelLoad < LoadPause) return false;
             if (MenuController.Instance != null && MenuController.Instance.IsTabOpen) return false;
 
             BlackHole hole = _senses.Hole;

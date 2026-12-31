@@ -57,6 +57,7 @@ public class NightmareTransitionHelper : MonoBehaviour
     private const float TitleSilence = 1.4f;
 
     // The light, then the ball
+    private const float BirthDark = 1.2f; // Before it, for the first game
     private const float GlowDuration = 7f;
     private const float HaloDuration = 1.6f;
     private const float BallViewSize = 4.5f;
@@ -105,14 +106,47 @@ public class NightmareTransitionHelper : MonoBehaviour
 
         Time.timeScale = 1f;
         yield return WaitInDark();
-        if (MonologueManager.Instance != null) MonologueManager.Instance.HoldFirstBall();
-        if (MenuController.Instance != null) MenuController.Instance.ShowHud(false, 0f);
-        if (CameraController.Instance != null) CameraController.Instance.LockOn(Vector2.zero, BallViewSize, 0f, true);
+        HoldNewWorld();
 
         yield return ShowName(darkStart);
         yield return GiveFirstBall();
         yield return RevealZone();
         Destroy(gameObject);
+    }
+
+    /// <summary>
+    /// The first game of the player begins like the one after a nightmare: a red light comes from very far in the dark, and becomes the First Ball.
+    /// </summary>
+    /// <param name="dark">Material of the dark. See NightmareBall.ScreenMaterial.</param>
+    public static void BeginBirth(Material dark)
+    {
+        IsRunning = true;
+        NightmareTransitionHelper helper = new GameObject("Birth").AddComponent<NightmareTransitionHelper>();
+        helper.StartCoroutine(helper.RunBirth(dark));
+    }
+
+    private IEnumerator RunBirth(Material dark)
+    {
+        _screen = new ShaderQuad("Dark", dark, transform, EyeLayer, EyeOrder);
+        _screen.Properties.SetFloat(LidsId, -1f);
+        _screen.Properties.SetFloat(LineId, -1f);
+        _screen.Properties.SetFloat(PointId, 0f);
+        HoldNewWorld();
+        for (float time = 0f; time < BirthDark; time += DeltaTime) yield return WaitInDark();
+
+        yield return GiveFirstBall();
+        yield return RevealZone();
+        Destroy(gameObject);
+    }
+
+    /// <summary>
+    /// Nothing of the new world shows before its First Ball.
+    /// </summary>
+    private static void HoldNewWorld()
+    {
+        if (MonologueManager.Instance != null) MonologueManager.Instance.HoldFirstBall();
+        if (MenuController.Instance != null) MenuController.Instance.ShowHud(false, 0f);
+        if (CameraController.Instance != null) CameraController.Instance.LockOn(Vector2.zero, BallViewSize, 0f, true);
     }
 
     private void OnDestroy()

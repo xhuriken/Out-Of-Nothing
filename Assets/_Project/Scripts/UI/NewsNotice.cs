@@ -51,7 +51,7 @@ public class NewsNotice : MonoBehaviour
     // Under the sign, or in its place
     private float Place => _home - (_sign.IsShown ? UnderSign : 0f);
 
-    private static bool IsBusy => Quasar.IsRunning || Pulsar.IsRunning || (MenuController.Instance != null && MenuController.Instance.IsOpen);
+    private static bool IsBusy => Quasar.IsRunning || Pulsar.IsRunning || HeritageSequence.IsRunning || (MenuController.Instance != null && MenuController.Instance.IsOpen);
 
     private void Awake()
     {

@@ -132,7 +132,7 @@ public class GameCursor : MonoBehaviour
         Cursor.visible = isMenuOpen;
 
         // Nothing to touch at the end of the world
-        if (NightmareTransitionHelper.IsRunning)
+        if (NightmareTransitionHelper.IsRunning || HeritageSequence.IsRunning)
         {
             transform.localScale = Vector3.zero;
             return;
