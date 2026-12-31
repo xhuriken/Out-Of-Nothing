@@ -34,7 +34,7 @@ public static class Trash
     }
 
     /// <summary>
-    /// Makes a ball or a machine shrink, then removes it. A machine first lets the balls inside it go.
+    /// Removes a ball or a machine, and gives back its points.
     /// </summary>
     public static void Throw(IDraggable target)
     {
@@ -44,7 +44,14 @@ public static class Trash
             IncrementManager.Instance.AddPoints(points);
             ScoreCoins.GiveBack(((Component)target).transform.position, points);
         }
+        Remove(target);
+    }
 
+    /// <summary>
+    /// Makes a ball or a machine shrink, then removes it. A machine first lets the balls inside it go.
+    /// </summary>
+    public static void Remove(IDraggable target)
+    {
         if (target is BallEntity ball)
         {
             BallParticles.EmitSplit(ball.transform.position, ball.Data.color);

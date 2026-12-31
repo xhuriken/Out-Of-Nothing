@@ -292,6 +292,21 @@ public class SunMachine : MachineEntity
 
     #region Balls
 
+    /// <summary>
+    /// Tells if a Sun is turning this ball into a fire ball.
+    /// </summary>
+    public static bool IsCooking(BallEntity ball)
+    {
+        foreach (SunMachine sun in _all)
+        {
+            foreach (Cooking cooking in sun._cookings)
+            {
+                if (cooking.Ball == ball) return true;
+            }
+        }
+        return false;
+    }
+
     private void FixedUpdate()
     {
         if (_isLit && !_isEaten) HeatBalls();
