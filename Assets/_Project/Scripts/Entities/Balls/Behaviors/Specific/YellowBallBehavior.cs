@@ -150,6 +150,19 @@ public class YellowBallBehavior : BallBehavior, IEnergyStorage
         ball.Passport.ApplyExternalForce(away * (_clickKick * progress * ball.Weight), PhysicsPriority.Behavior, ForceMode2D.Impulse);
     }
 
+    /// <summary>
+    /// It forgets the clicks at once: it neither shakes nor stays white.
+    /// </summary>
+    public override void OnFrozen(BallEntity ball)
+    {
+        ball.CurrentClickCount = 0;
+        _overload = 0f;
+        _shake = 0f;
+        ball.Renderer.transform.localPosition = Vector3.zero;
+        ball.Renderer.ColorInner = _calmInner;
+        ball.Renderer.ColorOuter = _calmOuter;
+    }
+
     private float GetClickProgress() => (float)_me.CurrentClickCount / _me.Data.clicksRequiredForDuplication;
 
     /// <summary>

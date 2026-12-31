@@ -189,6 +189,11 @@ public class OrangeBallBehavior : BallBehavior
         StopRocket(ball);
     }
 
+    public override void OnFrozen(BallEntity ball)
+    {
+        StopRocket(ball);
+    }
+
     /// <summary>
     /// A machine that throws the ball ends its flight, but not the ignition of a click made inside the machine.
     /// </summary>

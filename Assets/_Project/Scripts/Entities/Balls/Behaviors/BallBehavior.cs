@@ -33,6 +33,11 @@ public abstract class BallBehavior : MonoBehaviour
     public virtual void OnDragEnd(BallEntity ball) { }
 
     /// <summary>
+    /// Triggered when a craft takes the ball. What the ball was doing ends there: once free, it starts from rest.
+    /// </summary>
+    public virtual void OnFrozen(BallEntity ball) { }
+
+    /// <summary>
     /// Triggered when a bumper throws the ball.
     /// </summary>
     /// <param name="direction">Where the bumper throws it.</param>

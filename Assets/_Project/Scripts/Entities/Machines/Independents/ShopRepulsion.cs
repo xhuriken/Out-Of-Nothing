@@ -82,6 +82,13 @@ public class ShopRepulsion : MonoBehaviour
                 continue;
             }
 
+            // A ball of a craft does not move
+            bool isBall = targetRb.TryGetComponent(out BallEntity ball);
+            if (isBall && ball.IsFrozen)
+            {
+                continue;
+            }
+
             Vector2 direction = targetRb.position - (Vector2)transform.position;
             float distanceToCenter = direction.magnitude;
             if (distanceToCenter <= 0f)
@@ -166,7 +173,7 @@ public class ShopRepulsion : MonoBehaviour
                 {
                     // Push dynamic balls using physics forces
                     float force = _repelForce * forceMultiplier;
-                    if (targetRb.TryGetComponent(out BallEntity _))
+                    if (isBall)
                     {
                         force *= 1.5f; // Extra push for balls to feel dynamic
                     }

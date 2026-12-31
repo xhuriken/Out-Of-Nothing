@@ -142,6 +142,11 @@ public class BallEntity : MonoBehaviour, IDraggable
     public bool IsDuplicating => _isDuplicating;
 
     /// <summary>
+    /// True while a craft keeps the ball still. Only the craft and the hand of the player move it.
+    /// </summary>
+    public bool IsFrozen { get; private set; }
+
+    /// <summary>
     /// Time of a whole duplication, in seconds.
     /// </summary>
     public float DuplicationDuration => _prepDuration + _splitDuration;
@@ -353,7 +358,8 @@ public class BallEntity : MonoBehaviour, IDraggable
         }
 
         _isBeingDragged = true;
-        //_rb.linearVelocity = Vector2.zero;
+        // The walls and the machines stop it in the hand, like any other ball
+        if (IsFrozen) _passport.SetLockState(false);
         _behavior?.OnDragStart(this);
         return true;
     }
@@ -367,7 +373,12 @@ public class BallEntity : MonoBehaviour, IDraggable
     public void OnDragEnd()
     {
         _isBeingDragged = false;
-        //_rb.linearVelocity = Vector2.zero;
+        if (IsFrozen)
+        {
+            // The craft still has it: it stays where the player puts it
+            _passport.SetLockState(true);
+            return;
+        }
         _behavior?.OnDragEnd(this);
     }
 
@@ -434,6 +445,7 @@ public class BallEntity : MonoBehaviour, IDraggable
     /// </summary>
     public void Unlock()
     {
+        IsFrozen = false;
         _isProcessing = false;
         _collider.enabled = true;
         _passport.SetLockState(false);
@@ -529,6 +541,22 @@ public class BallEntity : MonoBehaviour, IDraggable
         transform.rotation = Quaternion.identity;
         _isDuplicating = false;
         Unlock();
+    }
+
+    /// <summary>
+    /// Stops all that the ball does and keeps it still, until Free(). The player can still click it and drag it.
+    /// Whatever its type, it is then a ball at rest: nothing it was doing starts again.
+    /// </summary>
+    public void Freeze()
+    {
+        Free();
+        Jelly.ResetJellyState();
+        EndHeavyMass();
+        _behavior?.OnFrozen(this);
+
+        IsFrozen = true;
+        _isProcessing = true;
+        _passport.SetLockState(!_isBeingDragged);
     }
 
     /// <summary>
