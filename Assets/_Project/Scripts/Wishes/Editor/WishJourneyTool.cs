@@ -5,8 +5,8 @@ using UnityEditor;
 using UnityEngine;
 
 /// <summary>
-/// Puts the journey of Nothing in the prefabs, from the assets of the wishes: their list in the canvas, and in the shop one slot
-/// for each ball, in the order in which the wishes open them. It can run again each time the journey changes.
+/// Puts the journey of Nothing in the prefabs, from the assets of the wishes: their list in the canvas, in the shop one slot
+/// for each ball, and the pages of the journal, both in the order in which the wishes give them. It can run again each time the journey changes.
 /// </summary>
 public static class WishJourneyTool
 {
@@ -28,7 +28,10 @@ public static class WishJourneyTool
             SerializedProperty list = manager.FindProperty("_wishes");
             list.arraySize = wishes.Count;
             for (int i = 0; i < wishes.Count; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = wishes[i];
+            JournalManager journal = canvas.prefabContentsRoot.GetComponentInChildren<JournalManager>(true);
+            manager.FindProperty("_journal").objectReferenceValue = journal;
             manager.ApplyModifiedPropertiesWithoutUndo();
+            SortJournal(journal, manager, wishes);
 
             // The balls that the player finds alone come last
             SerializedProperty found = manager.FindProperty("_discoveries");
@@ -47,6 +50,72 @@ public static class WishJourneyTool
             }
         }
 
-        Debug.Log($"[WishJourneyTool] {wishes.Count} wishes are in the canvas, and the shop follows their order.");
+        Debug.Log($"[WishJourneyTool] {wishes.Count} wishes are in the canvas, and the shop and the journal follow their order.");
+    }
+
+    /// <summary>
+    /// The balls, then the machines, each in the order in which the player gets them. What is still locked comes last.
+    /// </summary>
+    private static void SortJournal(JournalManager journal, SerializedObject manager, List<WishSO> wishes)
+    {
+        List<GameObject> journey = GetJourney(manager, wishes);
+        List<ItemData> items = journal.Items.OrderBy(item => item.type).ThenBy(item => GetPlace(item, journey)).ToList();
+
+        SerializedObject pages = new SerializedObject(journal);
+        SerializedProperty list = pages.FindProperty("_items");
+        for (int i = 0; i < items.Count; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = items[i];
+        pages.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    private static int GetPlace(ItemData item, List<GameObject> journey)
+    {
+        if (!item.isUnlocked) return int.MaxValue;
+
+        int place = journey.IndexOf(item.previewPrefab);
+        if (place >= 0) return place;
+
+        // The black hole and the shop are there before the first wish. No wish gives the Sun: it is the end of the game
+        bool isMachine = item.previewPrefab.TryGetComponent(out MachineEntity _);
+        return isMachine ? journey.Count : -1;
+    }
+
+    /// <summary>
+    /// Gives the prefabs of the balls and of the machines, in the order in which the player gets them.
+    /// </summary>
+    private static List<GameObject> GetJourney(SerializedObject manager, List<WishSO> wishes)
+    {
+        var journey = Read<BallDataSO>(manager, "_firstBalls").Select(GetPrefab).ToList();
+        journey.AddRange(Read<CraftRecipeSO>(manager, "_firstRecipes").Select(recipe => recipe.resultPrefab));
+        foreach (WishSO wish in wishes)
+        {
+            // The player makes the ball of a dream before Nothing gives anything for it
+            if (wish.kind == WishKind.Dream) journey.AddRange(wish.balls.Select(GetPrefab));
+            journey.AddRange(wish.newBalls.Select(GetPrefab));
+            foreach (CraftRecipeSO recipe in wish.newRecipes)
+            {
+                journey.Add(recipe.resultPrefab);
+
+                // A ball found without a wish comes from a machine, which knows it
+                string[] parts = AssetDatabase.GetDependencies(AssetDatabase.GetAssetPath(recipe.resultPrefab), false);
+                SerializedProperty found = manager.FindProperty("_discoveries");
+                for (int i = 0; i < found.arraySize; i++)
+                {
+                    var ball = (BallDataSO)found.GetArrayElementAtIndex(i).FindPropertyRelative("ball").objectReferenceValue;
+                    if (!parts.Contains(AssetDatabase.GetAssetPath(ball))) continue;
+
+                    journey.Add(GetPrefab(ball));
+                    journey.Add(((CraftRecipeSO)found.GetArrayElementAtIndex(i).FindPropertyRelative("recipe").objectReferenceValue).resultPrefab);
+                }
+            }
+        }
+        return journey;
+    }
+
+    private static GameObject GetPrefab(BallDataSO ball) => ball.prefab.gameObject;
+
+    private static IEnumerable<T> Read<T>(SerializedObject target, string list) where T : UnityEngine.Object
+    {
+        SerializedProperty property = target.FindProperty(list);
+        for (int i = 0; i < property.arraySize; i++) yield return (T)property.GetArrayElementAtIndex(i).objectReferenceValue;
     }
 }

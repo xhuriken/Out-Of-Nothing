@@ -13,6 +13,7 @@ public class WishTests : BallPlayModeTests
 {
     // Places in the journey
     private const int Reds = 0;
+    private const int Blues = 1;
     private const int Light = 2;
     private const int RedPace = 3;
     private const int RedBlue = 4;
@@ -65,6 +66,20 @@ public class WishTests : BallPlayModeTests
         CollectionAssert.AreEqual(given.Prepend(Data("RedBallSO")).Append(Data("BlackBallSO")), slots.Select(slot => slot.identity.BallData));
     }
 
+    [Test]
+    public void Journal_FollowsTheOrderOfTheWishes()
+    {
+        JournalManager journal = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "Canvas.prefab").GetComponentInChildren<JournalManager>(true);
+        string[] order =
+        {
+            "FirstBall", "RedBall", "BlueBall", "BrownBall", "YellowBall", "WhiteBall", "GreenBall", "OrangeBall", "PurpleBall", "BallShit", "BlackBall", "FireBall", "NightmareBall",
+            "BlackHole", "Shop", "Bumper", "PistonMachine", "GeneratorMachine", "RedMaterialisorMachine", "BlueMachine", "ClickMachine", "PressMachine", "MultiSelectorMachine",
+            "SmallBatteryMachine", "CentrifugeMachine", "AcceleratorMachine", "DoubleGeneratorMachine", "PinballCoreMachine", "PinballTarget", "MediumBatteryMachine", "BeaconMachine",
+            "MirrorMachine", "QuadGeneratorMachine", "DefibrillatorMachine", "PenMachine", "FusionMachine", "LargeBatteryMachine", "LaserMachine", "SunMachine"
+        };
+        CollectionAssert.AreEqual(order, journal.Items.Select(item => item.previewPrefab.name), "Run Tools > Out Of Nothing > Apply The Wish Journey");
+    }
+
     [UnityTest]
     public IEnumerator Quantity_OpensTheNextSlot_AndTheJournalWaitsForTheBall()
     {
@@ -97,6 +112,167 @@ public class WishTests : BallPlayModeTests
         Assert.IsFalse(WishManager.IsKnown(generator));
         Feed("YellowBallSO");
         Assert.IsTrue(WishManager.IsKnown(generator));
+    }
+
+    /// <summary>
+    /// The case of the bug: Nothing asked for a yellow ball, and the journal said nothing of it, nor of the piston that makes it.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Journal_ShowsWhatIsMissing_AsAHint()
+    {
+        ItemData piston = Item("Machines/Piston Machine");
+        ItemData yellow = Item("Balls/Yellow Ball");
+        ItemData brown = Item("Balls/BrownBall");
+        yield return StartWishes(Blues);
+        Assert.AreEqual(Knowledge.Hidden, WishManager.GetKnowledge(piston));
+        Assert.AreEqual(Knowledge.Hidden, WishManager.GetKnowledge(brown));
+        Assert.AreEqual(Knowledge.Hinted, WishManager.GetSlotKnowledge(Data("BrownBallSO")), "the reward of this wish");
+        Assert.AreEqual(Knowledge.Hidden, WishManager.GetSlotKnowledge(Data("GreenBallSO")), "the reward of another wish");
+        for (int i = 0; i < 8; i++) Feed("BlueBallSO");
+        Assert.AreEqual(Knowledge.Known, WishManager.GetSlotKnowledge(Data("BrownBallSO")));
+        Assert.AreEqual(Knowledge.Hinted, WishManager.GetKnowledge(brown));
+        Assert.AreEqual(Knowledge.Hinted, WishManager.GetKnowledge(piston));
+        Assert.AreEqual(Knowledge.Hidden, WishManager.GetKnowledge(yellow));
+
+        // Nothing dreams of the yellow ball. It keeps its name for itself, even in a save
+        SaveData data = Capture();
+        data.hasWishBegun = true;
+        _wishes.Restore(data);
+        Assert.AreEqual(Knowledge.Hinted, WishManager.GetKnowledge(yellow));
+        Assert.AreEqual("???", WishManager.GetTitle(yellow));
+        Assert.AreEqual("Piston", WishManager.GetTitle(piston));
+        Assert.IsNotEmpty(WishManager.GetHint(yellow));
+        Assert.IsNotEmpty(WishManager.GetHint(piston));
+
+        Spawn("BrownBallSO");
+        Assert.AreEqual(Knowledge.Known, WishManager.GetKnowledge(piston));
+        Spawn("YellowBallSO");
+        Assert.AreEqual(Knowledge.Known, WishManager.GetKnowledge(yellow));
+        Assert.AreEqual(yellow.itemName, WishManager.GetTitle(yellow));
+        Assert.IsEmpty(WishManager.GetHint(yellow));
+    }
+
+    /// <summary>
+    /// Each step is told once: the slot of a ball and its page do not come together. A save that loads tells nothing, but keeps what the player did not look at.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator News_AreToldOnce_AndWaitForThePlayer()
+    {
+        ItemData piston = Item("Machines/Piston Machine");
+        ItemData brown = Item("Balls/BrownBall");
+        var told = new List<string>();
+        void Listen(News news) => told.Add($"{news.Item.previewPrefab.name} {news.Knowledge} {news.IsInShop}");
+        yield return StartWishes(Blues);
+        Assert.IsFalse(WishManager.HasNews);
+        WishManager.Learned += Listen;
+        try
+        {
+            for (int i = 0; i < 8; i++) Feed("BlueBallSO");
+            yield return Play(0.1f);
+            CollectionAssert.AreEqual(new[] { "BlueBall Known False", "BrownBall Known True", "PistonMachine Hinted False" }, told);
+
+            told.Clear();
+            Spawn("BrownBallSO");
+            Spawn("BrownBallSO");
+            yield return Play(0.1f);
+            CollectionAssert.AreEqual(new[] { "BrownBall Known False", "PistonMachine Known False" }, told);
+
+            told.Clear();
+            WishManager.MarkSeen(piston);
+            _wishes.Restore(Capture());
+            yield return Play(0.1f);
+            Assert.IsEmpty(told);
+            Assert.IsFalse(WishManager.IsNew(piston));
+            Assert.IsTrue(WishManager.IsNew(brown));
+            Assert.IsTrue(WishManager.HasNews);
+            Assert.IsTrue(WishManager.IsNewInShop(Data("BrownBallSO")));
+
+            _wishes.Restore(JsonUtility.FromJson<SaveData>("{\"wish\":2}"));
+            yield return Play(0.1f);
+            Assert.IsEmpty(told);
+            Assert.IsFalse(WishManager.HasNews);
+        }
+        finally
+        {
+            WishManager.Learned -= Listen;
+        }
+    }
+
+    /// <summary>
+    /// The case of the bug: the next wish came with the last words of the one before.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Silence_ComesBetweenTwoWishes_AndStartsAgainWithEachLine()
+    {
+        Assert.GreaterOrEqual(new SerializedObject(FindInCanvas()).FindProperty("_silence").floatValue, 30f);
+        yield return StartWishes(Light);
+        SerializedObject wishes = new SerializedObject(_wishes);
+        wishes.FindProperty("_silence").floatValue = 3f;
+        wishes.ApplyModifiedPropertiesWithoutUndo();
+        Feed("YellowBallSO");
+        yield return WaitForSilence();
+        yield return Play(2f);
+        MonologueManager.Instance.TriggerMonologueDirect("Boing.", 0f);
+        yield return WaitForSilence();
+        yield return Play(2.5f);
+        Assert.IsNull(_wishes.Current);
+        yield return Play(1f);
+        Assert.IsNotNull(_wishes.Current);
+    }
+
+    /// <summary>
+    /// The ground breathes in the color of the new ball until the shop opens, then the ball itself, until the player points at it.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Shop_ShowsItsNewBall()
+    {
+        yield return StartWishes(Blues);
+        Shop shop = Object.FindAnyObjectByType<Shop>();
+        GroundWeight ground = shop.transform.root.GetComponentInChildren<GroundWeight>();
+        Color rest = ground.Light;
+        for (int i = 0; i < 8; i++) Feed("BlueBallSO");
+        yield return Play(1f);
+        Assert.AreNotEqual(rest, ground.Light);
+
+        shop.ToggleShopActiveState();
+        yield return Play(1.5f);
+        Assert.AreEqual(rest, ground.Light);
+        BallShop brown = GetSlot(shop, "BrownBallSO");
+        Assert.IsTrue(brown.IsNew);
+        brown.SetHovered(true);
+        Assert.IsFalse(brown.IsNew);
+        Assert.IsFalse(WishManager.IsShopNew);
+    }
+
+    /// <summary>
+    /// An empty ring, then a grey ball, then its colors. The shop is open, so the player sees each change.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Slot_FollowsTheJourney()
+    {
+        yield return StartWishes(Blues);
+        Shop shop = Object.FindAnyObjectByType<Shop>();
+        shop.ToggleShopActiveState();
+        yield return Play(1f);
+        BallShop green = GetSlot(shop, "GreenBallSO");
+        EntityLook look = green.GetComponentInChildren<EntityLook>(true);
+        Assert.IsFalse(look.gameObject.activeSelf);
+        Assert.IsTrue(green.IsLocked);
+
+        // The green ball is the reward of this one
+        _wishes.Restore(new SaveData { wish = RedBlue });
+        yield return Play(1f);
+        Color shown = look.GetComponentInChildren<Shapes.Disc>().ColorOuter;
+        Assert.IsTrue(look.gameObject.activeSelf);
+        Assert.IsTrue(green.IsLocked);
+        Assert.AreEqual(shown.r, shown.g, 0.001f);
+
+        _wishes.Restore(new SaveData { wish = RedBlue + 1 });
+        yield return Play(1f);
+        Assert.IsFalse(green.IsLocked);
+        shown = look.GetComponentInChildren<Shapes.Disc>().ColorOuter;
+        Color real = green.identity.BallData.prefab.Renderer.ColorOuter;
+        Assert.AreEqual(0f, Vector4.Distance(real, shown), 0.001f);
     }
 
     [UnityTest]
@@ -244,6 +420,12 @@ public class WishTests : BallPlayModeTests
         return JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(data));
     }
 
+    private static IEnumerator WaitForSilence()
+    {
+        yield return Play(0.1f);
+        while (MonologueManager.Instance.IsSpeaking) yield return null;
+    }
+
     private static IEnumerator WaitForMeasure()
     {
         float last = WishManager.MeasureProgress;
@@ -256,6 +438,10 @@ public class WishTests : BallPlayModeTests
     }
 
     private static WishManager FindInCanvas() => AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "Canvas.prefab").GetComponentInChildren<WishManager>(true);
+
+    private static BallShop GetSlot(Shop shop, string ball) => shop.GetComponentsInChildren<BallShop>(true).Single(slot => slot.identity.BallData == Data(ball));
+
+    private static ItemData Item(string name) => AssetDatabase.LoadAssetAtPath<ItemData>($"Assets/_Project/Scripts/Data/ItemData/{name}.asset");
 
     private static BallDataSO Data(string name) => AssetDatabase.LoadAssetAtPath<BallDataSO>($"Assets/_Project/Scripts/Entities/Balls/SO_Datas/{name}.asset");
 
