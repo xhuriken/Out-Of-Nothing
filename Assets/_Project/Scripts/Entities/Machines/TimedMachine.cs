@@ -277,6 +277,19 @@ public abstract class TimedMachine : MachineEntity
         }
     }
 
+    public override int ModulePoints => GetPoints(BeatModule.Pearl) + GetPoints(BeatModule.Timer) + GetPoints(BeatModule.Fire);
+
+    /// <summary>
+    /// Points of the ball of a module. 0 when it is not there.
+    /// </summary>
+    public int GetPoints(BeatModule module) => GetBeat(module) == 0 ? 0 : GetPrefab(module).Points;
+
+    private BeatPearl GetPrefab(BeatModule module)
+    {
+        if (module == BeatModule.Fire) return _pearlPrefab.FireVersion;
+        return module == BeatModule.Timer ? _pearlPrefab.TimerVersion : _pearlPrefab;
+    }
+
     /// <summary>
     /// Place of a module, from 1 to 4. 0 when it is not there.
     /// </summary>
@@ -452,8 +465,7 @@ public abstract class TimedMachine : MachineEntity
         BeatPearl pearl = _modules[(int)module];
         if (pearl == null)
         {
-            BeatPearl prefab = module == BeatModule.Fire ? _pearlPrefab.FireVersion : module == BeatModule.Timer ? _pearlPrefab.TimerVersion : _pearlPrefab;
-            pearl = Instantiate(prefab, transform);
+            pearl = Instantiate(GetPrefab(module), transform);
             pearl.Setup(this, _gauge);
             _modules[(int)module] = pearl;
         }

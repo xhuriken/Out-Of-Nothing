@@ -66,6 +66,8 @@ public class BumperMachine : TimedMachine
     private Color _heartColor;
     private float _light = 1f;
 
+    public override int ModulePoints => base.ModulePoints + (_filter == null ? 0 : _filter.pointValue);
+
     /// <summary>
     /// The only ball the bumper pushes. Null: it pushes them all.
     /// </summary>
@@ -177,6 +179,13 @@ public class BumperMachine : TimedMachine
             .SetRecyclable(true)
             .OnComplete(() =>
             {
+                // Thrown away in the middle of a push: the ball goes on alone
+                if (this == null)
+                {
+                    ball.Free();
+                    return;
+                }
+
                 Vector2 pushDirection = PushDirection;
                 ball.Throw(pushDirection * _repulsionForce);
                 ball.Behavior?.OnBumped(ball, pushDirection);

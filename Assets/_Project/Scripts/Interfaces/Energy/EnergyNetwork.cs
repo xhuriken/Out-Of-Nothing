@@ -43,6 +43,11 @@ public class EnergyNetwork
     private readonly List<Taker> _machines = new List<Taker>();
 
     /// <summary>
+    /// True if a generator of the network is on.
+    /// </summary>
+    public bool HasGenerators => _generators.Exists(generator => generator.HasSpark);
+
+    /// <summary>
     /// True if the network has a generator that is on, or a cable with a spark: a machine linked to it can receive energy.
     /// </summary>
     public bool HasProducers

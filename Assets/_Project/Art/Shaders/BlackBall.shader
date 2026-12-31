@@ -20,6 +20,7 @@ Shader "OutOfNothing/BlackBall"
         [PerRendererData] _Seed ("Seed", Float) = 0
         [PerRendererData] _Bite ("Bite", Range(0, 1)) = 0
         [PerRendererData] _Rage ("Rage", Range(0, 1)) = 0
+        [PerRendererData] _Ghost ("Ghost", Range(0, 1)) = 0
         [PerRendererData] _Hunger ("Hunger", Range(0, 1)) = 0
         [PerRendererData] _Death ("Death", Range(0, 1)) = 0
         [PerRendererData] _Reach ("Half of the quad", Float) = 2.2
@@ -73,6 +74,7 @@ Shader "OutOfNothing/BlackBall"
             float4 _Grabs[GRABS]; // xy: place of the prey, z: its radius, w: how far the tentacle is (0 when not used)
             float _Mouths[GRABS]; // From 0 for no mouth to 1
             float _Rage;
+            float _Ghost;
             float _Hunger;
             float _Death;
             float4 _RageColor;
@@ -285,6 +287,10 @@ Shader "OutOfNothing/BlackBall"
                 float gray = dot(color, float3(0.3, 0.5, 0.2));
                 color = lerp(color, gray * float3(0.9, 0.9, 0.88), 0.85 * _Hunger);
                 color = lerp(color, float3(0.147, 0.147, 0.14), smoothstep(0.55, 1, _Death) * 0.8);
+
+                // A ghost: the flesh is like smoke, and what shines stays
+                float shine = saturate(3 * max(color.r, max(color.g, color.b)));
+                alpha *= lerp(1, lerp(0.3, 0.85, shine), _Ghost);
                 return fixed4(color, alpha);
             }
             ENDCG

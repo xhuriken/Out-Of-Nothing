@@ -1,60 +1,69 @@
 using UnityEngine;
-using Shapes;
-using DG.Tweening;
 
 /// <summary>
-/// Dynamically draws a yellow outline ring around a selected object using Shapes.Disc.
-/// Includes a pulsing yoyo scale animation.
+/// Shows that an object is selected: arcs that turn around its real shape. SelectionHalo.shader draws them, so it costs nothing once it is there.
 /// </summary>
 public class SelectionHighlight : MonoBehaviour
 {
-    private Disc _highlightDisc;
+    // Room between the object and the arcs, then around them for the light
+    private const float Gap = 0.15f;
+    private const float Margin = 0.45f;
+    private const float MachineCorner = 0.3f;
 
-    private void Start()
+    private const string SortingLayer = "SomeParts";
+    private const int SortingOrder = 50;
+
+    private static readonly int HalfId = Shader.PropertyToID("_Half");
+    private static readonly int CornerId = Shader.PropertyToID("_Corner");
+    private static readonly int BirthId = Shader.PropertyToID("_Birth");
+    private static readonly Vector2[] BoxCorners = { new Vector2(-0.5f, -0.5f), new Vector2(0.5f, -0.5f), new Vector2(0.5f, 0.5f), new Vector2(-0.5f, 0.5f) };
+
+    private static Mesh _quad;
+
+    private GameObject _halo;
+
+    /// <summary>
+    /// Draws the arcs around the object.
+    /// </summary>
+    public void Setup(Material material)
     {
-        // Create a child GameObject to hold the Shapes Disc so that scaling/rotation is isolated
-        GameObject child = new GameObject("SelectionHighlightRing");
-        child.transform.SetParent(transform, false);
+        Rect shape = ObjectShape.Find(transform, out bool isRound);
+        Vector2 half = shape.size * 0.5f + Vector2.one * Gap;
+        Vector2 quad = half + Vector2.one * Margin;
 
-        _highlightDisc = child.AddComponent<Disc>();
-        _highlightDisc.Color = new Color(1f, 0.92f, 0.016f, 0.85f); // Bright yellow
-        _highlightDisc.Type = DiscType.Ring;
-        
-        // Find radius from collider bounds or default to 1.0f
-        float radius = 1.0f;
-        Collider2D col = GetComponent<Collider2D>();
-        if (col != null)
-        {
-            // Compute a radius that bounds the shape nicely
-            radius = Mathf.Max(col.bounds.extents.x, col.bounds.extents.y) * 1.25f;
-            
-            // Adjust radius for parent's lossyScale to keep visual thickness/radius uniform
-            Vector3 lossyScale = transform.lossyScale;
-            float maxScale = Mathf.Max(lossyScale.x, lossyScale.y);
-            if (maxScale > 0.001f)
-            {
-                radius /= maxScale;
-            }
-        }
-        
-        _highlightDisc.Radius = radius;
-        _highlightDisc.Thickness = 0.06f; // Standard outline thickness
+        _halo = new GameObject("Selection", typeof(MeshFilter), typeof(MeshRenderer));
+        _halo.transform.SetParent(transform, false);
+        _halo.transform.localPosition = shape.center;
+        _halo.transform.localScale = new Vector3(quad.x * 2f, quad.y * 2f, 1f);
+        _halo.GetComponent<MeshFilter>().sharedMesh = GetQuad();
 
-        // Pulse Animation using DOTween
-        _highlightDisc.transform.localScale = Vector3.zero;
-        _highlightDisc.transform.DOScale(Vector3.one, 0.2f).SetEase(Ease.OutBack);
-        
-        _highlightDisc.transform.DOScale(Vector3.one * 1.08f, 0.8f)
-            .SetLoops(-1, LoopType.Yoyo)
-            .SetEase(Ease.InOutSine);
+        MeshRenderer renderer = _halo.GetComponent<MeshRenderer>();
+        renderer.sharedMaterial = material;
+        renderer.sortingLayerName = SortingLayer;
+        renderer.sortingOrder = SortingOrder;
+
+        MaterialPropertyBlock properties = new MaterialPropertyBlock();
+        properties.SetVector(HalfId, new Vector4(half.x, half.y, quad.x, quad.y));
+        properties.SetFloat(CornerId, isRound ? Mathf.Min(half.x, half.y) : MachineCorner);
+        properties.SetFloat(BirthId, Time.timeSinceLevelLoad);
+        renderer.SetPropertyBlock(properties);
     }
 
     private void OnDestroy()
     {
-        if (_highlightDisc != null)
+        if (_halo != null) Destroy(_halo);
+    }
+
+    private static Mesh GetQuad()
+    {
+        if (_quad != null) return _quad;
+
+        _quad = new Mesh
         {
-            _highlightDisc.transform.DOKill();
-            Destroy(_highlightDisc.gameObject);
-        }
+            vertices = System.Array.ConvertAll(BoxCorners, corner => (Vector3)corner),
+            uv = System.Array.ConvertAll(BoxCorners, corner => corner + Vector2.one * 0.5f),
+            triangles = new[] { 0, 2, 1, 0, 3, 2 }
+        };
+        return _quad;
     }
 }

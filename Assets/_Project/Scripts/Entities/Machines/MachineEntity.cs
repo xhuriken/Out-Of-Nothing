@@ -157,6 +157,16 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     protected virtual float StorageFactor => 1f;
 
     /// <summary>
+    /// True if only one machine of this kind can be in the game.
+    /// </summary>
+    public virtual bool IsUnique => false;
+
+    /// <summary>
+    /// Points of the balls that the player put on the machine.
+    /// </summary>
+    public virtual int ModulePoints => 0;
+
+    /// <summary>
     /// True if the player can see the machine. Its gauge and its animations have nothing to do out of the screen.
     /// </summary>
     protected bool IsOnScreen => CameraController.IsInView(transform.position, LookRadius);

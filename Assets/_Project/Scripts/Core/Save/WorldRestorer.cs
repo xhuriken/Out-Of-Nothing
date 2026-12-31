@@ -17,6 +17,7 @@ public class WorldRestorer
     private readonly GameObject _blackHolePrefab;
     private readonly GameObject _shopPrefab;
     private readonly GameObject _firstBallPrefab;
+    private Blueprint _blueprint;
 
     /// <summary>
     /// Creates a restorer that builds the world from the given ball types and prefabs.
@@ -36,6 +37,7 @@ public class WorldRestorer
     public void Restore(SaveData data)
     {
         ClearBallsAndMachines();
+        _blueprint = data.blueprint;
 
         if (IncrementManager.Instance != null)
         {
@@ -190,6 +192,16 @@ public class WorldRestorer
             return;
         }
 
+        MachineEntity machine = BuildMachine(prefab, data, FindBallType);
+        if (machine is BlueprintMachine plan) plan.Drawing = _blueprint;
+    }
+
+    /// <summary>
+    /// Creates a machine as it is described.
+    /// </summary>
+    /// <param name="findBall">Gives the type of a ball from its id, or null.</param>
+    public static MachineEntity BuildMachine(GameObject prefab, MachineSaveData data, System.Func<string, BallDataSO> findBall)
+    {
         GameObject machine = Object.Instantiate(prefab, data.position, Quaternion.Euler(0f, 0f, data.rotationZ));
         MachineEntity entity = machine.GetComponent<MachineEntity>();
 
@@ -217,9 +229,9 @@ public class WorldRestorer
         if (machine.TryGetComponent(out AcceleratorMachine accelerator)) accelerator.MotorUses = data.motorUses;
 
         entity.IsOn = !data.isOff;
-        if (entity is BumperMachine bumper) bumper.Filter = FindBallType(data.filterBallId);
+        if (entity is BumperMachine bumper) bumper.Filter = findBall(data.filterBallId);
 
-        BallDataSO testBall = FindBallType(data.testBallId);
+        BallDataSO testBall = findBall(data.testBallId);
         if (testBall != null && machine.TryGetComponent(out RedMaterialisatorMachine spawner)) spawner.SetTestBall(testBall);
         if (testBall != null && machine.TryGetComponent(out LaserMachine laser)) laser.Fill(testBall, data.storedBalls);
         if (machine.TryGetComponent(out SunMachine sun))
@@ -227,6 +239,7 @@ public class WorldRestorer
             sun.IsLit = data.isLit;
             sun.PowerOffset = data.powerOffset;
         }
+        return entity;
     }
 
     private BallDataSO FindBallType(string id) => _ballTypes.Find(ballType => ballType != null && ballType.id == id);

@@ -60,6 +60,7 @@ public class YellowBallBehavior : BallBehavior, IEnergyStorage
     [SerializeField] private float _currentEnergy;
 
     private BallEntity _me;
+    private float _poweredTime; // Last time a generator was in its network
 
     // End of the time without links that a bumper gives. 0 when there is none
     private float _plugTime;
@@ -93,6 +94,16 @@ public class YellowBallBehavior : BallBehavior, IEnergyStorage
     public EnergyNetwork CurrentNetwork { get; set; }
     public SparkPort Port { get; } = new SparkPort();
 
+    /// <summary>
+    /// True if the ball is linked to a generator, even far away.
+    /// </summary>
+    public bool IsPowered => CurrentNetwork != null && CurrentNetwork.HasGenerators;
+
+    /// <summary>
+    /// Time since a generator was in its network, in seconds. A new ball starts to count when it comes.
+    /// </summary>
+    public float UnpoweredTime => Time.time - _poweredTime;
+
     public bool AcceptsSparks => true;
     public bool GivesAlone => false; // One yellow ball per beat gives its spark, in the whole network
     public float ConsumptionPerAction => 0f; // Batteries do not consume energy for actions
@@ -105,6 +116,7 @@ public class YellowBallBehavior : BallBehavior, IEnergyStorage
         _me = ball;
         _currentEnergy = _maxStorage;
         _plugTime = 0f;
+        _poweredTime = Time.time;
         _shownCharge = 1f;
         _glow = 0f;
         _seenPassBeat = Port.PassBeat;
@@ -239,6 +251,7 @@ public class YellowBallBehavior : BallBehavior, IEnergyStorage
     private void Update()
     {
         PlugAgain();
+        if (IsPowered) _poweredTime = Time.time;
         CalmDown();
 
         bool hasNewColor = ShowCharge();

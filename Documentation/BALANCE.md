@@ -226,7 +226,9 @@ The end of the game pays 6 to 18 times more than the factory that leads to it. T
 | :--- | :--- | :--- | :--- |
 | `pointValue` and clicks of 7.1 | see 7.1 | see 7.1 | **Applied** (6 `BallDataSO`) |
 | `Press` recipe | 4 brown | **3 brown** | **Applied** |
-| `MultiSelector` recipe | 2 white (218 R) | **1 white** (118 R) | **Applied** |
+| `MultiSelector` recipe | 2 white (218 R) | **4 yellow, 4 blue, 4 brown** (36 R) | **Applied** |
+| `Blueprint` recipe | - | **4 green, 4 blue, 2 orange** (57.6 R) | **Applied** |
+| Price of a copy | - | **twice the points of all its balls** | **Applied** (`Blueprint.cs`, `PriceFactor`) |
 | `Generator` recipe | 4 yellow | **4 yellow, 1 blue** (7 R) | **Applied** |
 | Shop, orange / purple / black | 300 / 400 / 600 | **200 / 250 / 400** | **Applied** (`Shop.prefab`) |
 | Sun, `_count` | 15 of each color | **8** | **Applied** (`SunScreen.prefab`) |
@@ -246,6 +248,9 @@ Kept on purpose:
 ### 7.3 Why these values
 
 - **Generator:** 17 clicks instead of 12, payback 3.5 measures. The other machines take about 1.5 measures more. Cost per spark: 1.75, 1.50, then 1.30 R, so each bigger generator is worth it.
+- **Multi Selector:** no white ball anymore: it was only a price to pay in the shop. 36 R or 52 clicks, with the three colors of its stage. It is still twice the price of any machine of that time (Piston 18 R, Press 15 R), because it is only comfort.
+- **Trash:** it gives back half of the points of a thing, rounded down for each one. Feeding a ball to Nothing always gives more, and a copy of a blueprint thrown away gives back a quarter of its price.
+- **Blueprint:** a copy is paid with points. At the price of its balls, feeding Nothing or copying would be the same thing. At twice this price, the machine made by hand stays the good deal, and a copy pays for the time it saves. A generator, a Red Materialisator, a Blue Oscillator and two cables: 70 points. A ball taken back from a copy gives half of what it cost. Fire balls are never copied.
 - **Shop:** the balls are worth about twice as much, so the prices go down less than in 5.8. Clicks between two tickets, with the best ball in hand: 150 (blue), 100 (brown), 125 (green), 127 (orange), 159 (purple), 233 (black). Before: 150, 200, 250, 450, 480, 500.
 - **Sun:** 8 and not 6. One blast gives back 261 R for 374 R, so 70%. A cold Sun added in the blast brings 42 R more than it costs, for 11 measures of a Fusion machine: a small reward for a dangerous show, not a loop to live on. Before: 270 R.
 - **Quasar, Pulsar:** the points of the balls are about twice as high (average 3.5 -> 7.2), so these factors keep their scores: about 8400 for a Quasar (before: 6800) and 7200 for a Pulsar at 80% (before: 7000).
@@ -296,5 +301,7 @@ Machine and its share of generators (7 R for 4 sparks), divided by the points it
 - **Double generator with green.** The Centrifuge needs green balls too, and takes 8 sparks per measure: exactly one double.
 - **Quadruple with orange.** The Accelerator, the Pinball and the Fusion machine all come around orange, and one Generator each is not enough any more.
 - **Large battery last.** A Fusion takes 45 sparks. A large battery holds 32 of them.
+
+- **Blueprint with orange.** It comes with wish 6, 12 greens. The player starts to build the same factory again at this moment.
 
 **The journey** is the one of Matheo's page "Envies de Nothing": 11 wishes, in `Scripts/Data/Wishes`. The page has one generator and no battery, so only the places of the other models come from here.

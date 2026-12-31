@@ -25,6 +25,10 @@ public class BlackBallLook : MonoBehaviour
     private const float Reach = 2.2f;
     private const float GrabMargin = 0.3f;
 
+    // How fast it becomes a ghost, per second. A ghost is drawn over the machines
+    private const float GhostSpeed = 5f;
+    private const int GhostOrder = 90;
+
     // Same number as in BlackBall.shader
     private const int MaxGrabs = 8;
 
@@ -38,6 +42,7 @@ public class BlackBallLook : MonoBehaviour
     private static readonly int ReachId = Shader.PropertyToID("_Reach");
     private static readonly int GrabsId = Shader.PropertyToID("_Grabs");
     private static readonly int MouthsId = Shader.PropertyToID("_Mouths");
+    private static readonly int GhostId = Shader.PropertyToID("_Ghost");
     private static readonly int LookId = Shader.PropertyToID("_Look");
     private static readonly int PokeId = Shader.PropertyToID("_Poke");
 
@@ -51,6 +56,8 @@ public class BlackBallLook : MonoBehaviour
     private float _seed;
     private float _shownRage;
     private float _shownHunger;
+    private float _shownGhost;
+    private int _order;
     private readonly Vector4[] _grabs = new Vector4[MaxGrabs];
     private readonly float[] _mouths = new float[MaxGrabs];
     private int _grabCount;
@@ -74,6 +81,11 @@ public class BlackBallLook : MonoBehaviour
     public float Hunger { get; set; }
 
     /// <summary>
+    /// Makes it see-through, from 0 to 1: only its outline, its eyes and its veins stay.
+    /// </summary>
+    public float Ghost { get; set; }
+
+    /// <summary>
     /// Closes its eyes for good, from 0 to 1.
     /// </summary>
     public float Death { get; set; }
@@ -92,6 +104,7 @@ public class BlackBallLook : MonoBehaviour
         _shownEvolution = _evolution;
         _shownRage = Rage;
         _shownHunger = Hunger;
+        _shownGhost = Ghost;
     }
 
     /// <summary>
@@ -156,6 +169,7 @@ public class BlackBallLook : MonoBehaviour
         _shownEvolution = Mathf.Lerp(_shownEvolution, _evolution, growth);
         _shownRage = Mathf.Lerp(_shownRage, Rage, growth);
         _shownHunger = Mathf.Lerp(_shownHunger, Hunger, growth);
+        _shownGhost = Mathf.MoveTowards(_shownGhost, Ghost, GhostSpeed * deltaTime);
         _look = Vector2.Lerp(_look, Target, 1f - Mathf.Exp(-_eyeSpeed * deltaTime));
         _bite = Mathf.MoveTowards(_bite, 0f, deltaTime / _biteDuration);
         _poke.z = Mathf.MoveTowards(_poke.z, 1f, deltaTime / _pokeDuration);
@@ -165,7 +179,9 @@ public class BlackBallLook : MonoBehaviour
         {
             _renderer = GetComponent<MeshRenderer>();
             _properties = new MaterialPropertyBlock();
+            _order = _renderer.sortingOrder;
         }
+        _renderer.sortingOrder = _shownGhost > 0f ? GhostOrder : _order;
         transform.localScale = Vector3.one * (_shownRadius * _reach * 2f);
         for (int i = _grabCount; i < MaxGrabs; i++)
         {
@@ -179,6 +195,7 @@ public class BlackBallLook : MonoBehaviour
         _properties.SetFloat(RageId, _shownRage);
         _properties.SetFloat(HungerId, _shownHunger);
         _properties.SetFloat(DeathId, Death);
+        _properties.SetFloat(GhostId, _shownGhost);
         _properties.SetFloat(ReachId, _reach);
         _properties.SetVectorArray(GrabsId, _grabs);
         _properties.SetFloatArray(MouthsId, _mouths);

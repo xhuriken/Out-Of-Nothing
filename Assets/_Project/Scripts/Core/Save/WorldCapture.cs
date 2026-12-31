@@ -59,6 +59,9 @@ public static class WorldCapture
         data.hasSeenThePulsar = Pulsar.HasShownTitle;
         CaptureBalls(data.balls);
         CaptureMachines(data.machines);
+
+        BlueprintMachine plan = Object.FindAnyObjectByType<BlueprintMachine>();
+        if (plan != null) data.blueprint = plan.Drawing;
         return data;
     }
 
@@ -123,29 +126,37 @@ public static class WorldCapture
             // It only lives with its quasar, which is not saved
             if (machine is ShieldMachine) continue;
 
-            SunMachine sun = machine as SunMachine;
-            LaserMachine laser = machine as LaserMachine;
-            TimedMachine timed = machine as TimedMachine;
-            machines.Add(new MachineSaveData
-            {
-                prefabName = GetPrefabName(machine.name),
-                position = machine.transform.position,
-                rotationZ = machine.transform.eulerAngles.z,
-                currentEnergy = GetEnergy(machine),
-                storedBalls = machine is PressMachine press ? press.StoredBalls : laser != null ? laser.StoredBalls : 0,
-                isSpoiled = machine is PressMachine { IsSpoiled: true },
-                motorUses = machine is AcceleratorMachine accelerator ? accelerator.MotorUses : 0,
-                testBallId = machine is RedMaterialisatorMachine spawner && spawner.TestBall != null ? spawner.TestBall.id : laser != null && laser.StoredData != null ? laser.StoredData.id : string.Empty,
-                isLit = sun != null && sun.IsLit,
-                powerOffset = sun != null ? sun.PowerOffset : 0f,
-                pearlBeat = timed != null ? timed.PearlBeat : 0,
-                fireBeat = timed != null ? timed.FireBeat : 0,
-                timerBeat = timed != null ? timed.TimerBeat : 0,
-                timerMeasures = timed != null ? timed.TimerMeasures : 0,
-                timerStep = timed != null ? timed.TimerStep : 0,
-                isOff = !machine.IsOn,
-                filterBallId = machine is BumperMachine bumper && bumper.Filter != null ? bumper.Filter.id : string.Empty
-            });
+            machines.Add(CaptureMachine(machine));
         }
+    }
+
+    /// <summary>
+    /// Describes one machine.
+    /// </summary>
+    public static MachineSaveData CaptureMachine(MachineEntity machine)
+    {
+        SunMachine sun = machine as SunMachine;
+        LaserMachine laser = machine as LaserMachine;
+        TimedMachine timed = machine as TimedMachine;
+        return new MachineSaveData
+        {
+            prefabName = GetPrefabName(machine.name),
+            position = machine.transform.position,
+            rotationZ = machine.transform.eulerAngles.z,
+            currentEnergy = GetEnergy(machine),
+            storedBalls = machine is PressMachine press ? press.StoredBalls : laser != null ? laser.StoredBalls : 0,
+            isSpoiled = machine is PressMachine { IsSpoiled: true },
+            motorUses = machine is AcceleratorMachine accelerator ? accelerator.MotorUses : 0,
+            testBallId = machine is RedMaterialisatorMachine spawner && spawner.TestBall != null ? spawner.TestBall.id : laser != null && laser.StoredData != null ? laser.StoredData.id : string.Empty,
+            isLit = sun != null && sun.IsLit,
+            powerOffset = sun != null ? sun.PowerOffset : 0f,
+            pearlBeat = timed != null ? timed.PearlBeat : 0,
+            fireBeat = timed != null ? timed.FireBeat : 0,
+            timerBeat = timed != null ? timed.TimerBeat : 0,
+            timerMeasures = timed != null ? timed.TimerMeasures : 0,
+            timerStep = timed != null ? timed.TimerStep : 0,
+            isOff = !machine.IsOn,
+            filterBallId = machine is BumperMachine bumper && bumper.Filter != null ? bumper.Filter.id : string.Empty
+        };
     }
 }

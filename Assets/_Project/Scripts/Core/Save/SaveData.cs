@@ -74,6 +74,11 @@ public class SaveData
     public List<string> triggeredMonologueEvents = new List<string>();
 
     /// <summary>
+    /// The drawing in the blueprint machine.
+    /// </summary>
+    public Blueprint blueprint = new Blueprint();
+
+    /// <summary>
     /// How many wishes of Nothing are done: all that they gave comes from this number. -1 in a save from before the wishes.
     /// </summary>
     public int wish = -1;

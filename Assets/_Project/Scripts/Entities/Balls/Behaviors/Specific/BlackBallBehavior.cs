@@ -5,8 +5,9 @@ using UnityEngine;
 using Random = UnityEngine.Random;
 
 /// <summary>
-/// The black ball: it moves by itself to the nearest useless ball and eats it. It goes around the machines and the black hole,
-/// and leaves the balls that work near a machine, but not the ones that got stuck there, and the yellow balls with energy. It also goes around the balls that it cannot eat.
+/// The black ball: it moves by itself to the nearest useless ball and eats it. It goes around the black hole and the balls that it cannot eat.
+/// It walks through the machines like a ghost: nothing holds it there, and it pushes nothing. In the hand or thrown, it is solid again, once it is out of them.
+/// It leaves the balls that work near a machine, but not the ones that got stuck there, and the yellow balls that are linked to a generator.
 /// Several black balls share the zone: each one hunts what is closer to it than to the others.
 /// It leaves the new balls alone for a while, even out of control: the player has time to use them.
 /// A BallShit attracts the nearest black ball, and only that one, before anything else, from anywhere and at once.
@@ -43,10 +44,10 @@ public class BlackBallBehavior : BallBehavior
     [Tooltip("A ball this close to the edge of a machine belongs to a factory.")]
     private float _factoryDistance = 3f;
     [SerializeField]
-    [Tooltip("Near a machine, a ball that goes nowhere for this long is stuck: it is useless too. In seconds. Longer than the slowest machine.")]
+    [Tooltip("Near a machine, a ball that goes nowhere for this long is stuck: it is useless too. In seconds. Longer than the slowest machine. The same for a yellow ball without a generator.")]
     private float _stuckDuration = 25f;
     [SerializeField]
-    [Tooltip("It leaves a new ball alone for this long, in seconds. The same after the hand, a machine or a duplication lets a ball go.")]
+    [Tooltip("It leaves a new ball alone for this long, in seconds. The same after the hand, a machine or a duplication lets a ball go, and after a yellow ball loses its generator.")]
     private float _patience = 20f;
 
     [Header("Growth")]
@@ -169,6 +170,8 @@ public class BlackBallBehavior : BallBehavior
     private const float DeathDuration = 2.6f;
     private const float DeathWave = 0.8f;
 
+    private const string MachineLayer = "Machine";
+
     // In parts of the radius of the ball
     private const float GroundRadius = 2.6f;
 
@@ -209,6 +212,7 @@ public class BlackBallBehavior : BallBehavior
     private float _nextMachine;
     private float _holdTime;
     private float _hunger; // 1: dead
+    private bool _isGhost; // It is in a machine
 
     /// <summary>
     /// Points of all the balls it ate. The black hole pays them.
@@ -253,8 +257,11 @@ public class BlackBallBehavior : BallBehavior
         _nextMachine = 0f;
         _holdTime = 0f;
         _hunger = 0f;
+        _isGhost = false;
+        ball.Rb.excludeLayers = 0;
         _look.Hunger = 0f;
         _look.Death = 0f;
+        _look.Ghost = 0f;
         _stunEnd = 0f;
         _wanderAngle = Random.Range(0f, 360f);
         _nextSearch = Time.time + Random.Range(0f, SearchPeriod); // Not all at the same time
@@ -281,6 +288,8 @@ public class BlackBallBehavior : BallBehavior
 
     public override void ExecuteFixedUpdate(BallEntity ball, float fixedDeltaTime)
     {
+        UpdateGhost();
+
         // The black hole is stronger
         if (ball.IsAttracted || ball.IsDuplicating || Time.time < _stunEnd) return;
 
@@ -322,6 +331,35 @@ public class BlackBallBehavior : BallBehavior
         Rigidbody2D rb = ball.Rb;
         Vector2 force = (wanted - rb.linearVelocity) * _acceleration + wanted * rb.linearDamping;
         ball.Passport.ApplyExternalForce(force * rb.mass, PhysicsPriority.Behavior);
+    }
+
+    /// <summary>
+    /// While it walks, no machine stops it nor takes it. Inside one, it does not touch the balls either: the factory goes on.
+    /// Taken by the hand there, it stays a ghost until it is out.
+    /// </summary>
+    private void UpdateGhost()
+    {
+        bool isWalking = !_me.IsAttracted && !_me.IsDuplicating && !_me.IsBeingDragged && Time.time >= _stunEnd;
+        _isGhost = (isWalking || _isGhost) && !_me.IsAttracted && _machineMeal == null && IsInMachine();
+        _look.Ghost = _isGhost ? 1f : 0f;
+
+        int excluded = 0;
+        if (_isGhost) excluded = 1 << LayerMask.NameToLayer(MachineLayer) | 1 << _me.gameObject.layer;
+        else if (isWalking) excluded = 1 << LayerMask.NameToLayer(MachineLayer);
+        if (_me.Rb.excludeLayers != excluded) _me.Rb.excludeLayers = excluded;
+    }
+
+    private bool IsInMachine()
+    {
+        FindObstacles();
+        foreach (Obstacle obstacle in _obstacles)
+        {
+            if (obstacle.Machine == null) continue;
+
+            float distance = obstacle.Radius + _me.Collider.radius;
+            if (((Vector2)obstacle.Transform.position - _me.Rb.position).sqrMagnitude < distance * distance) return true;
+        }
+        return false;
     }
 
     private float GetSpeed()
@@ -637,8 +675,8 @@ public class BlackBallBehavior : BallBehavior
         if (ball.Behavior is OrangeBallBehavior orange && orange.IsJackpot) return false;
         if (ball.Behavior is BallShitBehavior shit && shit.Level > 0 && ball.Collider.radius > _me.Collider.radius) return false; // Too big for its mouth
 
-        // Electricity keeps it away, even out of control
-        if (ball.Behavior is YellowBallBehavior yellow && yellow.CurrentEnergy > EnergyNetwork.Tolerance) return false;
+        // The current of a generator keeps it away, even out of control
+        if (ball.Behavior is YellowBallBehavior { IsPowered: true }) return false;
         return CraftingManager.Instance == null || !CraftingManager.Instance.IsBallSelected(ball);
     }
 
@@ -650,10 +688,12 @@ public class BlackBallBehavior : BallBehavior
     {
         if (ball.Pen != null) return true;
         if (ball.FreeTime < _patience && !(ball.Behavior is BallShitBehavior)) return false;
+        YellowBallBehavior cable = ball.Behavior as YellowBallBehavior;
+        if (cable != null && cable.UnpoweredTime < _patience) return false;
         if (IsRaging || ball.Behavior is BlackBallBehavior) return true;
 
-        // A cable never moves: it is not stuck
-        if (ball.IdleTime >= _stuckDuration && !(ball.Behavior is YellowBallBehavior)) return true;
+        // A cable never moves: without a generator for this long, it is useless too
+        if (ball.IdleTime >= _stuckDuration && (cable == null || cable.UnpoweredTime >= _stuckDuration)) return true;
 
         Vector2 position = ball.Rb.position;
         foreach (Obstacle obstacle in _obstacles)
@@ -725,11 +765,10 @@ public class BlackBallBehavior : BallBehavior
         }
         foreach (Obstacle obstacle in _obstacles)
         {
-            if (obstacle.Transform == null || (IsRaging && obstacle.Machine != null)) continue;
+            if (obstacle.Transform == null) continue;
 
-            // The fence already keeps it away from the machines. And it does not avoid the post of a pen it wants to enter
-            if (_me.Pen != null && obstacle.Machine != null) continue;
-            if (obstacle.Machine is PenMachine pen && _prey != null && _prey.Pen == pen) continue;
+            // It goes straight to its prey, through the machines. With nothing to eat, it leaves them alone, and in a pen the fence does it
+            if (obstacle.Machine != null && (_prey != null || IsRaging || _me.Pen != null)) continue;
 
             float room = AvoidDistance;
             if (_prey != null)
