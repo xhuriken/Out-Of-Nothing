@@ -13,6 +13,17 @@
 
 
 
+## [2026-12-31] - Le craft fige ses boules, la marron se pose, les générateurs s'éteignent
+**Date** : 2026-12-31
+
+- **Craft** (`BallEntity.Freeze`) : une boule sélectionnée s'arrête net et oublie ce qu'elle faisait : fusée de l'orange, saut de la violette, cercle de la verte, pause de la bleue, duplication. Elle ne bouge plus qu'à la main, même près du trou noir ou du Shop. Quand on la relâche, elle repart de zéro. Avant, le craft la bloquait sans arrêter son comportement, et la fin de l'aperçu la remettait en jeu alors qu'elle était encore sélectionnée. Ajouter une boule ne pousse plus les autres.
+- **FirstBall** : on ne peut plus la sélectionner.
+- **BrownBall** : passé le milieu de la zone, elle tombe de l'autre côté. Elle garde 70 % de sa vitesse à chaque mur (`_wallBounciness`), donc ses rebonds baissent jusqu'à l'arrêt. Avant, le mur la renvoyait toujours à 25.
+- **Piston** : `_maxThrowSpeed` passe de 25 à 22. À 25, un piston posé contre un mur envoyait sa marron de l'autre côté de la première zone, et elle ne revenait plus.
+- **Générateurs** : un clic éteint, un autre rallume. Éteint, il est gris comme une machine sans courant, garde ses liens et ne donne rien. C'est sauvegardé (`isOff`).
+- **WhiteBall** : 100, 200, 400... Le prix double pour chaque blanche en jeu et pour chaque agrandissement déjà fait. Il se calcule depuis la taille de la zone, donc rien de plus dans la sauvegarde. Réglage : `PriceGrowth` de son emplacement dans `Shop.prefab`.
+- **Vérification** : dans l'éditeur ouvert. `CraftRunTests` (5 tests du craft figé et de la FirstBall), `GeneratorSwitchTests`, `ShopTests.WhiteBall_CostsMoreEachTime`, les 4 tests de la marron de `BallImpactTests`, `PistonTests.BrownBall_MakesOneYellowBallPerBounce`, `EnergyTopologyTests` et `EnergyNetworkTests` passent. Le reste de `CraftRunTests`, `EnergyManagerTests` et `ElectricLinksTests` ne sont pas relancés. La cadence du piston dans `BALANCE.md` est calculée depuis la nouvelle vitesse, pas mesurée
+
 ## [2026-12-31] - Le parcours de Matheo, et des rappels
 **Date** : 2026-12-31
 

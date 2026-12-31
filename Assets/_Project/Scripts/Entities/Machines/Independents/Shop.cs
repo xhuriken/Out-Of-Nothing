@@ -295,7 +295,7 @@ public class Shop : MonoBehaviour, IDraggable
 
         if (selectedBall.identity == null) return;
 
-        double price = selectedBall.identity.Price;
+        double price = selectedBall.Price;
         if (IncrementManager.Instance != null && IncrementManager.Instance.Points >= price)
         {
             IncrementManager.Instance.RemovePoints(price);

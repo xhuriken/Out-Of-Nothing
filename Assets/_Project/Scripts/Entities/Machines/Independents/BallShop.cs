@@ -15,6 +15,9 @@ public class BallShop : MonoBehaviour
         [Tooltip("The price in points required to purchase this ball.")]
         public double Price;
 
+        [Tooltip("What the price is multiplied by for each white ball in the game, and for each one that already made the zone larger. 1 for a price that does not move.")]
+        [Min(1f)] public float PriceGrowth = 1f;
+
         [Tooltip("The data configuration asset for this ball type.")]
         public BallDataSO BallData;
     }
@@ -49,6 +52,7 @@ public class BallShop : MonoBehaviour
     private float _lastFlashTime = -1f;
     private Color _priceColor = Color.white;
     private bool _wasLocked;
+    private double _shownPrice;
 
     // Over the black disc of the slot
     private const int LookOrder = 2;
@@ -86,6 +90,11 @@ public class BallShop : MonoBehaviour
     private Color RestPriceColor => IsLocked ? Color.gray : _priceColor;
 
     /// <summary>
+    /// Gets the price of the ball now, in points.
+    /// </summary>
+    public double Price => _identity.PriceGrowth > 1f ? _identity.Price * System.Math.Pow(_identity.PriceGrowth, WhiteBallBehavior.CountAll()) : _identity.Price;
+
+    /// <summary>
     /// Gets the identity configuration for this shop slot.
     /// </summary>
     public BallIdentityData identity => _identity;
@@ -119,9 +128,10 @@ public class BallShop : MonoBehaviour
     private void ShowPrice()
     {
         _wasLocked = IsLocked;
+        _shownPrice = Price;
         if (_priceText == null) return;
 
-        _priceText.text = _wasLocked ? "???" : ShortNumber.Format(_identity.Price);
+        _priceText.text = _wasLocked ? "???" : ShortNumber.Format(_shownPrice);
         _priceText.color = RestPriceColor;
     }
 
@@ -333,6 +343,7 @@ public class BallShop : MonoBehaviour
     private void Update()
     {
         if (_wasLocked && !IsLocked) Open();
+        else if (Price != _shownPrice) ShowPrice(); // A white ball can come or leave while the shop is open
         if (_wasLocked && gameObject.activeInHierarchy && _priceText != null)
         {
             if (Time.time >= _nextRuneChangeTime)
