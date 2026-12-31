@@ -3,7 +3,7 @@ using UnityEngine;
 
 /// <summary>
 /// The brown ball: a heavy ball that falls towards the nearest wall, from anywhere in the zone.
-/// Nothing touches the wall: it throws the ball back further than the others, and the ball falls again.
+/// It bounces lower and lower, until it rests against the wall. Thrown past the middle of the zone, it falls on the other side.
 /// </summary>
 [Serializable]
 public class BrownBallBehavior : BallBehavior
@@ -13,10 +13,10 @@ public class BrownBallBehavior : BallBehavior
     [SerializeField] private float _attractionForce = 210f;
     [Tooltip("Brake of the ball along the wall. Nothing brakes its fall: the Linear Damping of its Rigidbody2D stays at 0.")]
     [SerializeField] private float _sidewaysDamping = 3f;
-    [Tooltip("Another wall only takes the ball over when it is closer by this distance. A ball that is thrown past the middle of the zone falls back where it comes from.")]
+    [Tooltip("A wall on the side only takes the ball over when it is closer by this distance: thrown along a wall, the ball falls back where it comes from.")]
     [SerializeField] private float _wallChangeDistance = 4f;
-    [Tooltip("Speed the wall gives to the ball, whatever the impact. The other balls leave at 15 or more.")]
-    [SerializeField] private float _wallBounceSpeed = 25f;
+    [Tooltip("Part of its speed the ball keeps when it hits a wall. The lower it is, the sooner the ball rests.")]
+    [SerializeField, Range(0f, 1f)] private float _wallBounciness = 0.7f;
 
     [Header("Core")]
     [Tooltip("Heavy core that moves inside the ring: it leans towards the wall, and keeps going when the ball stops.")]
@@ -51,16 +51,7 @@ public class BrownBallBehavior : BallBehavior
     /// </summary>
     public override void ExecuteFixedUpdate(BallEntity ball, float fixedDeltaTime)
     {
-        if (ball.IsBeingDragged || ball.IsProcessing)
-        {
-            _side = Vector2.zero;
-            return;
-        }
-
-        // find the nearest side of the zone (Vector 3 direction)
-        Vector2 nearest = GameZone.Instance.GetNearestSide(ball.Rb.position, out float distance);
-        if (_side == Vector2.zero || GameZone.Instance.GetDistance(ball.Rb.position, _side) > distance + _wallChangeDistance) _side = nearest;
-        Vector2 direction = _side;
+        Vector2 direction = FindSide(ball.Rb.position);
         Vector2 velocity = ball.Rb.linearVelocity;
         Vector2 sideways = velocity - direction * Vector2.Dot(velocity, direction);
 
@@ -72,9 +63,33 @@ public class BrownBallBehavior : BallBehavior
     }
 
     /// <summary>
-    /// The wall always throws the ball back at the same speed, so it goes as far each time.
+    /// Finds the wall the ball falls to. It keeps the same one as long as it stays on its half of the zone.
     /// </summary>
-    public override float GetWallBounceSpeed(float impactSpeed, float wallSpeed) => _wallBounceSpeed;
+    private Vector2 FindSide(Vector2 position)
+    {
+        GameZone zone = GameZone.Instance;
+        Vector2 nearest = zone.GetNearestSide(position, out float distance);
+        float fall = zone.GetDistance(position, _side);
+        bool isPastTheMiddle = zone.GetDistance(position, -_side) < fall;
+        if (_side == Vector2.zero || isPastTheMiddle || fall > distance + _wallChangeDistance) _side = nearest;
+        return _side;
+    }
+
+    /// <summary>
+    /// Whatever moved the ball, it falls from its new place.
+    /// </summary>
+    public override void OnDragEnd(BallEntity ball) => _side = Vector2.zero;
+
+    public override void OnThrown(BallEntity ball) => _side = Vector2.zero;
+
+    public override void OnTeleported(BallEntity ball) => _side = Vector2.zero;
+
+    public override void OnFrozen(BallEntity ball) => Initialize(ball);
+
+    /// <summary>
+    /// The wall takes a part of its speed each time, so it does not bounce forever.
+    /// </summary>
+    public override float GetWallBounceSpeed(float impactSpeed, float wallSpeed) => impactSpeed * _wallBounciness;
 
     /// <summary>
     /// Moves the core like a weight on a spring.

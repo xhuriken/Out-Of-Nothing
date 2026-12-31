@@ -82,7 +82,7 @@ public class PistonTests : BallPlayModeTests
             hits++;
             if (piston.CurrentEnergy == piston.MaxStorage) fullHits++;
         };
-        // High enough to hit at full speed from the first fall. From lower, it takes a few bounces to get there
+        // High enough to charge the piston from the first fall. From lower, it takes a few bounces to get there
         BallEntity brown = Spawn("BrownBallSO", piston.transform.position + new Vector3(0.3f, 8f));
 
         // A new red ball comes as soon as the box is empty
@@ -98,8 +98,8 @@ public class PistonTests : BallPlayModeTests
             nextRed = Time.time + 0.5f;
         }
 
-        Assert.Greater(deepest, 0.9f, "it pushes the plate to the end");
-        Assert.Greater(top, GameZone.Instance.Height / 2f, "it goes past the middle of the zone, and still falls back on the piston");
+        Assert.Greater(deepest, 0.8f, "it pushes the plate almost to the end");
+        Assert.That(top, Is.InRange(6f, GameZone.Instance.Height / 2f), "past the middle of the zone, it would fall on the other side");
         Assert.Greater(hits, 6);
         Assert.AreEqual(hits, fullHits);
         Assert.That(CountBalls("YellowBall"), Is.InRange(hits - 1, hits));
