@@ -2,14 +2,16 @@ using DG.Tweening;
 using UnityEngine;
 
 /// <summary>
-/// The place of a menu where the real ball or the real machine shows. A look is made of meshes, which fade neither with a canvas group nor with the grains:
-/// it grows when the dust comes under it, and shrinks when the dust leaves.
+/// The place of a menu where the real ball or the real machine shows. A look is made of meshes, which cannot be cut by the edge of the mist:
+/// it is only there while the mist is all around it, and the veil of the mist hides it before.
 /// </summary>
 [RequireComponent(typeof(CanvasRenderer))]
 public class ItemIcon : MonoBehaviour
 {
     [Tooltip("Biggest side of the ball or of the machine.")]
     [SerializeField] private float _size = 64f;
+    [Tooltip("The light in the smoke around it. Can be empty.")]
+    [SerializeField] private PowderLight _light;
 
     private const float BirthDuration = 0.28f;
 
@@ -17,14 +19,14 @@ public class ItemIcon : MonoBehaviour
     private const int Order = 200;
 
     private CanvasRenderer _renderer;
-    private PowderGraphic _dust;
+    private PowderGraphic _mist;
     private EntityLook _look;
     private EntityLook _last; // Under the new one until it is born
 
     private void Awake()
     {
         _renderer = GetComponent<CanvasRenderer>();
-        _dust = GetComponentInParent<MenuPanel>(true).Dust;
+        _mist = GetComponentInParent<MenuPanel>(true).Mist;
     }
 
     /// <summary>
@@ -40,19 +42,12 @@ public class ItemIcon : MonoBehaviour
         _look = EntityLook.Create(item.previewPrefab, transform);
         _look.Fit(_size, layer, Order);
         if (isHint) _look.TurnIntoGhost();
+        if (_light != null) _light.Surround(_look);
 
         // Each look also has a ground, just behind it
         if (_last != null) _last.Sort(layer, Order - 2);
-        if (isActiveAndEnabled) Appear(0f);
+        if (_last != null && isActiveAndEnabled) _look.Appear(BirthDuration).OnComplete(RemoveLast);
         else RemoveLast();
-    }
-
-    /// <summary>
-    /// Plays the birth of what it shows, if there is something.
-    /// </summary>
-    public void Appear(float delay)
-    {
-        if (_look != null) _look.Appear(BirthDuration, delay).OnComplete(RemoveLast);
     }
 
     private void RemoveLast()
@@ -68,6 +63,6 @@ public class ItemIcon : MonoBehaviour
 
     private void LateUpdate()
     {
-        transform.localScale = Vector3.one * (_renderer.GetInheritedAlpha() * _dust.GetCover(transform.position));
+        transform.localScale = Vector3.one * (_mist.GetDepth(transform.position) > _size * 0.5f ? _renderer.GetInheritedAlpha() : 0f);
     }
 }

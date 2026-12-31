@@ -11,7 +11,6 @@ internal static partial class DemoScenes
     private const int HandOrder = 100;
     private static readonly Color HandColor = new Color(1f, 0f, 0.063f);
     private static readonly Color HandDot = new Color(1f, 0.41f, 0f);
-    private static readonly Color Yellow = new Color(1f, 0.92f, 0.016f);
 
     /// <summary>
     /// Fills an empty stage with the scene of a page.
@@ -35,6 +34,12 @@ internal static partial class DemoScenes
             case DemoKind.Hit: Hit(stage, item, page); break;
             case DemoKind.Energy: Power(stage, props, item, false); break;
             case DemoKind.Switch: Power(stage, props, item, true); break;
+            case DemoKind.Scan: Scan(stage, props, item); break;
+            case DemoKind.Build: Build(stage, props, item); break;
+            case DemoKind.Sort: Sort(stage, props, page); break;
+            case DemoKind.Gate: Gate(stage, props, page); break;
+            case DemoKind.Deliver: Deliver(stage, props, page); break;
+            case DemoKind.Refund: Refund(stage, props); break;
             case DemoKind.Upgrade: Upgrade(stage, props, item, page); break;
             case DemoKind.Pinball: PlayPinball(stage, props, page); break;
             case DemoKind.Beacon: Call(stage, props, page); break;
@@ -42,8 +47,8 @@ internal static partial class DemoScenes
             case DemoKind.Mirror: Reflect(stage, props, item, page); break;
             case DemoKind.Ignite: Ignite(stage, props, page); break;
             case DemoKind.Cook: Cook(stage, props, page); break;
-            case DemoKind.Select: Select(stage, page); break;
-            case DemoKind.Carry: Carry(stage, page); break;
+            case DemoKind.Select: Select(stage, props, page); break;
+            case DemoKind.Carry: Carry(stage, props, page); break;
             case DemoKind.Pen: Guard(stage, item, page); break;
         }
     }
@@ -173,26 +178,40 @@ internal static partial class DemoScenes
     }
 
     /// <summary>
-    /// It falls to the nearest wall, which throws it back. The bottom of the window is the wall.
+    /// It falls to the nearest wall and bounces until it rests. The bottom of the scene is the wall.
     /// </summary>
     private static void Fall(DemoStage stage, ItemData item)
     {
-        // The wall throws it back at 25 units per second, and it falls at 42 more each second
-        const float Bounce = 1.19f;
-        const float Height = 7.4f;
+        const float Gravity = 42f;
+        const float Bounciness = 0.7f;
+        const float MinSpeed = 1f;
         const float Radius = 0.36f;
+        const float Squash = 0.05f; // Seconds, before and after the wall
         stage.View = new Vector2(5.1f, 4.2f);
-        stage.Duration = 4f * Bounce;
         float ground = Radius - stage.View.y;
-        DemoActor ball = stage.Add(item.previewPrefab, Vector2.up * ground, 1f);
+        DemoActor ball = stage.Add(item.previewPrefab, Vector2.zero);
         ball.IsWhole = true;
+        stage.Play(0f, 0.15f, progress => ball.Size = progress);
+        float height = -2f * ground;
+        float impact = Mathf.Sqrt(2f * Gravity * height);
         stage.Always(time =>
         {
-            float part = time % Bounce / Bounce;
-            float touch = Mathf.Clamp01(1f - Mathf.Min(part, 1f - part) / 0.04f);
-            ball.Shape = new Vector2(1f + 0.18f * touch, 1f - 0.18f * touch);
-            ball.Place = Vector2.up * (ground - 0.18f * Radius * touch + 4f * Height * part * (1f - part));
+            // The fall is the second half of a bounce
+            float speed = impact;
+            float since = time + impact / Gravity;
+            while (speed > MinSpeed && since > 2f * speed / Gravity)
+            {
+                since -= 2f * speed / Gravity;
+                speed *= Bounciness;
+            }
+
+            bool isResting = speed <= MinSpeed;
+            float near = isResting ? 0f : Mathf.Clamp01(1f - Mathf.Min(since, 2f * speed / Gravity - since) / Squash);
+            float touch = 0.2f * near * speed / impact;
+            ball.Shape = new Vector2(1f + touch, 1f - touch);
+            ball.Place = Vector2.up * (ground - Radius * touch + (isResting ? 0f : speed * since - 0.5f * Gravity * since * since));
         });
+        stage.EndAfter(stage.Shrink(ball, impact / Gravity * (1f + 2f * Bounciness / (1f - Bounciness)) + 0.6f));
     }
 
     /// <summary>
@@ -465,12 +484,13 @@ internal static partial class DemoScenes
 
     #region Tools
 
+    private const float PushSpeed = 22f;
+
     /// <summary>
     /// The balls come from below and the bumper throws them on the side of its arrow. With a filter, the other ones go through.
     /// </summary>
     private static void Filter(DemoStage stage, DemoProps props, DocPage page)
     {
-        const float PushSpeed = 22f;
         Vector2 hold = new Vector2(0.4f, 0f);
         stage.View = new Vector2(4.6f, 3.6f);
         DemoActor bumper = stage.AddMachine(props.bumper, Vector2.zero);
@@ -485,31 +505,63 @@ internal static partial class DemoScenes
         {
             DemoActor ball = stage.Add(page.enter[i]);
             float start = Lead + 1.3f * i;
-            Vector2 from = stage.GetEdge(hold, Vector2.down);
             if (filter != null && page.enter[i] != filter)
             {
-                ball.End = from;
-                end = stage.Leave(ball, start, Vector2.up);
+                end = Cross(stage, ball, start, hold);
                 continue;
             }
 
-            float caught = stage.Play(start, stage.View.y / DemoStage.Speed, progress =>
-            {
-                ball.Size = 1f;
-                ball.Place = Vector2.Lerp(from, hold, progress);
-            });
+            float caught = Rise(stage, ball, start, hold);
             pushes.Add(caught + 0.08f);
-            Vector2 to = stage.GetEdge(hold, Vector2.right);
-            end = stage.Play(caught + 0.08f, (to.x - hold.x) / PushSpeed * 1.6f, progress => ball.Place = Vector2.Lerp(hold, to, progress), Ease.OutQuad);
+            end = Push(stage, ball, caught + 0.08f, hold);
         }
 
+        BumpOn(stage, body, pushes);
+        stage.EndAfter(end);
+    }
+
+    /// <summary>
+    /// A ball comes from below and stops on the bumper.
+    /// </summary>
+    private static float Rise(DemoStage stage, DemoActor ball, float start, Vector2 hold)
+    {
+        Vector2 from = stage.GetEdge(hold, Vector2.down);
+        return stage.Play(start, (hold.y - from.y) / DemoStage.Speed, progress =>
+        {
+            ball.Size = 1f;
+            ball.Place = Vector2.Lerp(from, hold, progress);
+        });
+    }
+
+    /// <summary>
+    /// A ball goes through the bumper, from below to the top.
+    /// </summary>
+    private static float Cross(DemoStage stage, DemoActor ball, float start, Vector2 hold)
+    {
+        ball.End = stage.GetEdge(hold, Vector2.down);
+        return stage.Leave(ball, start, Vector2.up);
+    }
+
+    /// <summary>
+    /// The bumper throws a ball to the right, out of the scene.
+    /// </summary>
+    private static float Push(DemoStage stage, DemoActor ball, float start, Vector2 hold)
+    {
+        Vector2 to = stage.GetEdge(hold, Vector2.right);
+        return stage.Play(start, (to.x - hold.x) / PushSpeed * 1.6f, progress => ball.Place = Vector2.Lerp(hold, to, progress), Ease.OutQuad);
+    }
+
+    /// <summary>
+    /// The bumper swells each time it pushes.
+    /// </summary>
+    private static void BumpOn(DemoStage stage, DemoPart body, List<float> pushes)
+    {
         stage.Always(time =>
         {
             float bump = 0f;
             foreach (float push in pushes) bump += time < push ? 0f : Mathf.Sin(Mathf.PI * Mathf.Clamp01((time - push) / 0.233f));
             body.Set(Vector2.zero, 1f + 0.15f * bump);
         });
-        stage.EndAfter(end);
     }
 
     /// <summary>
@@ -600,9 +652,7 @@ internal static partial class DemoScenes
         hand.Go(Second + 0.4f, 0.6f, aside);
         foreach ((DemoActor picked, float start) in new[] { (ball, First), (bumper, Second) })
         {
-            DemoActor ring = AddRing(stage, picked.Place, picked == ball ? 0.45f : 1.25f);
-            stage.Play(start, 0.25f, progress => ring.Size = progress, Ease.OutBack);
-            stage.Shrink(ring, End, 0.15f);
+            stage.Shrink(Surround(stage, props, picked, start), End, 0.15f);
         }
 
         stage.Play(End, 0.25f, progress =>
@@ -612,18 +662,6 @@ internal static partial class DemoScenes
         }, Ease.InQuad);
         stage.EndAfter(stage.GiveBirth(ball, End + 2f, place, 0.4f));
         stage.Always(time => SetFilter(bumper, page.enter[0].color, GetPart(time - Second, 0.3f) * (1f - GetPart(time - End - 2f, 0.3f))));
-    }
-
-    /// <summary>
-    /// The ring around what is selected.
-    /// </summary>
-    private static DemoActor AddRing(DemoStage stage, Vector2 place, float radius)
-    {
-        Color color = Yellow;
-        color.a = 0.85f;
-        DemoActor ring = stage.AddDisc(out Disc _, color, radius, 0.06f, HandOrder - 1);
-        ring.Place = place;
-        return ring;
     }
 
     /// <summary>
@@ -670,93 +708,6 @@ internal static partial class DemoScenes
         stage.Play(end + 0.1f, 0.25f, progress => pearl.Size = PearlSize * (1f - progress), Ease.InQuad);
         stage.EndAfter(end + 0.2f);
         stage.Drain(machine, strikes);
-    }
-
-    #endregion
-
-    #region Selection
-
-    private static readonly Vector2[] Group = { new Vector2(-0.8f, 0.7f), new Vector2(0.75f, 0.85f), new Vector2(0.1f, -0.65f) };
-
-    /// <summary>
-    /// The hand draws a box around the balls, and rings mark them.
-    /// </summary>
-    private static void Select(DemoStage stage, DocPage page)
-    {
-        stage.View = new Vector2(4.6f, 3.6f);
-        Vector2 from = new Vector2(-1.8f, 1.8f);
-        Vector2 to = new Vector2(1.8f, -1.7f);
-        List<(DemoActor, DemoActor ring)> balls = AddGroup(stage, page, Vector2.zero, 0f);
-        Hand hand = new Hand(stage, from);
-        hand.Hold(0.5f, true);
-        const float Start = 0.6f;
-        float drawn = hand.Go(Start, 1.1f, to);
-
-        DemoActor box = stage.AddShape(new GameObject("Box").AddComponent<Rectangle>(), Yellow, HandOrder - 2);
-        Rectangle area = box.Body.GetComponent<Rectangle>();
-        stage.Always(time =>
-        {
-            box.Size = time > Start && time < drawn + 0.25f ? 1f : 0f;
-            Vector2 size = hand.Place - from;
-            box.Place = from + size / 2f;
-            area.Width = Mathf.Abs(size.x);
-            area.Height = Mathf.Abs(size.y);
-            Color color = Yellow;
-            color.a = 0.12f * (1f - GetPart(time - drawn, 0.25f));
-            area.Color = color;
-        });
-
-        hand.Hold(drawn, false);
-        for (int i = 0; i < balls.Count; i++)
-        {
-            DemoActor ring = balls[i].ring;
-            stage.Play(drawn + 0.05f * i, 0.25f, progress => ring.Size = progress, Ease.OutBack);
-            stage.Shrink(ring, drawn + 1.6f, 0.2f);
-        }
-        hand.Go(drawn + 1.7f, 0.7f, from);
-        stage.EndAfter(drawn + 2.4f);
-    }
-
-    /// <summary>
-    /// The hand drags one ball and the others follow, there and back.
-    /// </summary>
-    private static void Carry(DemoStage stage, DocPage page)
-    {
-        stage.View = new Vector2(4.6f, 3.6f);
-        Vector2 left = new Vector2(-2f, -0.4f);
-        Vector2 way = new Vector2(3.8f, 0.7f);
-        List<(DemoActor ball, DemoActor ring)> balls = AddGroup(stage, page, left, 1f);
-        Hand hand = new Hand(stage, left + Group[0]);
-        hand.Hold(0.4f, true);
-        float there = hand.Go(0.6f, 1.2f, left + Group[0] + way);
-        float back = hand.Go(there + 0.5f, 1.2f, left + Group[0]);
-        hand.Hold(back + 0.1f, false);
-        stage.Always(time =>
-        {
-            // The others are late, like behind an elastic
-            for (int i = 0; i < balls.Count; i++)
-            {
-                float late = time - 0.06f * i;
-                float go = Mathf.SmoothStep(0f, 1f, GetPart(late - 0.6f, 1.2f)) - Mathf.SmoothStep(0f, 1f, GetPart(late - there - 0.5f, 1.2f));
-                if (i > 0) balls[i].ball.Place = left + Group[i] + way * go;
-                else balls[i].ball.Place = hand.Place;
-                balls[i].ring.Place = balls[i].ball.Place;
-            }
-        });
-        stage.EndAfter(back + 0.3f);
-    }
-
-    private static List<(DemoActor ball, DemoActor ring)> AddGroup(DemoStage stage, DocPage page, Vector2 center, float ringSize)
-    {
-        List<(DemoActor, DemoActor)> group = new List<(DemoActor, DemoActor)>();
-        for (int i = 0; i < page.enter.Count && i < Group.Length; i++)
-        {
-            DemoActor ball = stage.Add(page.enter[i], center + Group[i], 1f);
-            DemoActor ring = AddRing(stage, center + Group[i], 0.45f);
-            ring.Size = ringSize;
-            group.Add((ball, ring));
-        }
-        return group;
     }
 
     #endregion

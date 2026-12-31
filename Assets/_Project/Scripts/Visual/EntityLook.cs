@@ -98,6 +98,11 @@ public class EntityLook : MonoBehaviour
     public Vector2 Size => _bounds.size;
 
     /// <summary>
+    /// Gets if its body is a circle, like the one of a ball.
+    /// </summary>
+    public bool IsRound => _birth != Birth.Machine;
+
+    /// <summary>
     /// Creates the look of a prefab, at its real size.
     /// </summary>
     /// <param name="prefab">The real prefab of a ball or of a machine.</param>

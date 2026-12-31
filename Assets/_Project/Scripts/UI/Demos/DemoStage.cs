@@ -10,7 +10,7 @@ using UnityEngine.Rendering;
 /// </summary>
 internal class DemoActor
 {
-    // The balls get smaller at this distance of the edges, so nothing ever goes out of the window
+    // The balls get smaller at this distance of the walls, so nothing ever goes through them
     private const float EdgeFade = 0.9f;
 
     public readonly Transform Body;
@@ -28,7 +28,7 @@ internal class DemoActor
     public Vector2 End;
 
     /// <summary>
-    /// True for what can touch the edges.
+    /// True for what can touch the walls.
     /// </summary>
     public bool IsWhole;
 
@@ -249,7 +249,7 @@ internal class DemoStage
     public DemoActor Add(BallDataSO ball, Vector2 place = default, float size = 0f) => Add(ball.prefab.gameObject, place, size);
 
     /// <summary>
-    /// Adds a machine. It stays there and can touch the edges.
+    /// Adds a machine. It stays there and can touch the walls.
     /// </summary>
     public DemoActor AddMachine(GameObject prefab, Vector2 place)
     {
@@ -276,6 +276,22 @@ internal class DemoStage
         shape.Color = color;
         shape.SortingOrder = order;
         return Add(new DemoActor(shape.transform, null, Vector2.zero, 0f) { IsWhole = true });
+    }
+
+    /// <summary>
+    /// Adds a flat piece with a material of the game, hidden until something gives it a size.
+    /// </summary>
+    public DemoActor AddQuad(out MeshRenderer renderer, Material material, Vector2 size, int order)
+    {
+        Transform body = new GameObject(material.name).transform;
+        body.SetParent(Root, false);
+        renderer = new GameObject("Quad").AddComponent<MeshRenderer>();
+        renderer.gameObject.AddComponent<MeshFilter>().sharedMesh = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
+        renderer.transform.SetParent(body, false);
+        renderer.transform.localScale = new Vector3(size.x, size.y, 1f);
+        renderer.sharedMaterial = material;
+        renderer.sortingOrder = order;
+        return Add(new DemoActor(body, null, Vector2.zero, 0f) { IsWhole = true });
     }
 
     private DemoActor Add(DemoActor actor)
@@ -310,7 +326,7 @@ internal class DemoStage
     }
 
     /// <summary>
-    /// Finds where the way from a place goes out of the window.
+    /// Finds where the way from a place reaches a wall.
     /// </summary>
     public Vector2 GetEdge(Vector2 place, Vector2 direction)
     {

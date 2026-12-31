@@ -19,12 +19,23 @@ MonoBehaviour:
   type: 0
   pages:
   - title: Cable
-    text: At rest, it links to what is near, and the sparks run through it. Yellow, it keeps one for later. Gray, it is empty.
+    text: At rest, it links to what is near, and the sparks run through it. Yellow,
+      it keeps one for later. Gray, it is empty.
     demo: 14
     enter: []
     leave: []
+  - title: On the way
+    text: Thrown by a bumper, it links to nothing for a second. It keeps its spark,
+      and goes in a centrifuge.
+    demo: 30
+    enter:
+    - {fileID: 11400000, guid: 8d01071631ac25e4fa82dc5636359ba7, type: 2}
+    - {fileID: 11400000, guid: 4cec66ca4a186e640ab24beb347eeb1b, type: 2}
+    leave:
+    - {fileID: 11400000, guid: b87d463b792347048e114244ef356e71, type: 2}
   - title: Too much
-    text: Each click throws it farther. The fifth one makes it explode and push what is around. Leave it alone for a moment and it calms down.
+    text: Each click throws it farther. The fifth one makes it explode and push what
+      is around. Leave it alone for a moment and it calms down.
     demo: 11
     enter:
     - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}

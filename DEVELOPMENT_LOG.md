@@ -13,6 +13,75 @@
 
 
 
+## [2026-12-31] - Transitions de la brume sans saut, et mieux rythmées
+**Date** : 2026-12-31
+
+- **Sauts** (`PowderGraphic`) : trois causes. Les vagues des bords montaient d'un coup au début de chaque mouvement, elles suivent maintenant la vitesse des points (`Stir`). Un mouvement interrompu repartait de l'arrêt, il garde son élan et ralentit (`Body.Measure`, `Move`). La grande brume disparaissait d'un coup dans la bande, elle s'y range un peu à l'intérieur (`Shrink`).
+- **Fumée poussée** (`PowderField.shader`, `GetSpeed`) : les points qui bougent poussent la fumée autour d'eux, puis elle revient. Réglages `smokePush` et `smokePushFade`.
+- **Menu et journal** (`panelSwapping`, `swapDuration`) : la brume se retire à moitié puis revient. Ce qui est écrit part et revient avec elle, d'un côté à l'autre, et change au moment de la première forme.
+- **Dissolution des textes** (`GetCover`) : elle se fait par taches, comme celle de Tab, au lieu d'un fondu égal partout. Elle a un sens pour les panneaux.
+- **Rythme** (`JournalManager`) : la couleur de la fumée part au clic. Le titre et le texte n'attendent plus la fenêtre. Réglages `pageHides`, `pageShows` et `tintDuration`. Depuis le menu, la page et sa fenêtre s'ouvrent tout de suite.
+- **Vérification** : compilé, aucun shader en erreur. Menu vers journal, ouverture du menu, page et changement d'objet regardés en Play, au ralenti. Pas regardés : journal vers menu, le cran, une page déjà ouverte depuis le menu, un mouvement interrompu à vitesse réelle. Tests pas lancés.
+
+## [2026-12-31] - Les formes des animations de la brume se dessinent
+**Date** : 2026-12-31
+
+- **Une animation, un réglage** (`PowderMotion`) : chaque mouvement de la brume a sa courbe de vitesse, le retard de chacun de ses 12 points, et autant de formes de passage qu'on veut. Il y en a dix : panneau (entrée, sortie), page (depuis les bords ou la bande, vers le centre ou la bande), fenêtre (ouverture, fermeture) et cran (fermeture, ouverture). Les valeurs de départ redonnent les mouvements d'avant.
+- **Formes de passage** : elles notent l'écart de chaque point avec son trajet droit, en part de la taille du contour. Elles suivent donc une fenêtre ou un écran de n'importe quelle taille. Les réglages, à droite, jouent celles des panneaux en miroir, et un cran vers le haut joue celles du cran vers le bas à l'envers.
+- **Aperçu** (`PowderMotionDrawer`) : dans `Tools > Out Of Nothing > Mist And Smoke`, sous chaque durée. On choisit un moment, on déplace un point, et la forme est ajoutée. `Play` rejoue l'animation dans l'aperçu, et dans le jeu pendant le Play (`PowderGraphic.Replay`).
+- **Retour par défaut** : un bouton pour tout, un autre par animation. Ctrl+Z annule.
+- **Bord de l'écran** : la brume dépasse maintenant de l'écran selon la force des vagues (`PowderLook.Inside`, `Outside`). Avant, c'était une longueur fixe, et le jeu perçait quand les vagues étaient fortes.
+- **Vérification** : compilé. Les calculs sont vérifiés dans l'éditeur : départ, arrivée, passage, miroir, et courbes à 1 % des anciennes. Aperçu et journal regardés en Play. Restent à essayer : déplacer un point à la souris, `Play` dans le jeu, les boutons de retour par défaut. `PowderTests` a un test de plus, pas lancé.
+
+## [2026-12-31] - Une seule brume pour tous les menus
+**Date** : 2026-12-31
+
+- **Une seule brume** (`PowderGraphic`, objet `Mist` de `Canvas.prefab`) : il n'y a plus un `PowderGraphic` par panneau. Une seule surface couvre l'écran, et les panneaux lui donnent leur forme.
+- **Des contours par points** (`PowderContour`, `PowderShape`) : la brume est faite de quatre contours de 12 points, gauche, droite, plein écran et trou. Une animation déplace les points d'un contour à l'autre (`Move`), chacun avec son retard. La forme de chaque panneau se règle dans la scène, comme un polygon collider.
+- **Champ** (`PowderField.shader`) : la forme est dessinée une fois par image dans une petite texture, avec du bruit. La brume, la fumée et les lumières lisent toutes cette texture.
+- **Grains** (`UIPowder.shader`) : ils sortent toujours de la brume, quelle que soit sa forme.
+- **Dissolution** : fermer le menu dissout toute la brume (`Dissolve`). Les textes, les icônes et les pages passent par `PowderCover` : la même brume est dessinée par-dessus eux, en grains (`Veil`). Ils ne glissent plus et ne grandissent plus.
+- **Journal** : le trou se ferme d'un côté et se rouvre de l'autre à chaque cran, et vers son milieu pour un autre objet. La fenêtre n'a plus de murs par défaut.
+- **Réglages** (`PowderLook.asset`, menu `Tools > Out Of Nothing > Mist And Smoke`) : tous les curseurs de la brume, de la fumée et des animations, en groupes repliables. Les murs et la sortie par le centre y sont aussi. `Journal walls` est retiré des réglages du jeu.
+- **Échap** : sur une page du journal, il désélectionne l'objet. Une deuxième fois, il revient au menu.
+- **Matériaux** : une seule marque de stencil suffit, donc les huit variantes `Journal` et `Settings` sont supprimées.
+- **Vérification** : compilé, aucun shader en erreur. Menu, réglages, journal, cran, repli et dissolution regardés en Play, au ralenti. `PowderTests` et `MenuTests` sont adaptés, pas lancés.
+
+## [2026-12-31] - Journal à crans, fumée discrète, marges communes
+**Date** : 2026-12-31
+
+- **Page à crans** (`JournalPage`, `JournalSection`) : toutes les parties sont toujours là, centrées en hauteur avec la fenêtre, et seule celle qu'on lit est ouverte. Un cran de molette replie une partie et déplie la suivante, avec un ressort. Il n'y a plus de défilement, donc plus de vide en haut ni en bas.
+- **Fumée** (`Mist` dans `Powder.cginc`) : des nuages doux remplacent les traits. Elle est presque absente, et ressort par la lumière du titre et de l'objet choisi, et par de lentes zones au hasard. La souris la pousse moins. Elle laisse un espace autour de ce qui est choisi (`_PowderSpots`, `PowderLight.FindSpots`).
+- **Vent** (`PowderGraphic.Blow`, `Draw`) : toute la fumée part avec le cran, ou vers la fenêtre quand elle se ferme.
+- **Animations** : entre deux parties, un banc de brume passe dans le sens du cran, d'un seul coup. Entre deux objets, la fenêtre se ferme et se rouvre en cercle. En plein écran, la brume arrive des bords vers la fenêtre, et au repli elle remplit la fenêtre puis quitte les bords en premier (`PowderGraphic.Spread`). Le bord droit de la bande ne bouge plus.
+- **Réglage** `Journal walls` (On / Off) : la fenêtre avec les murs et la zone extérieure, ou sans.
+- **Marges** : `MenuPanel.Margin` est la seule marge des menus. Chaque panneau l'applique à son contenu, et les éléments se placent à partir de là. `Back` est aligné avec les boutons du menu principal.
+
+## [2026-12-31] - Le journal « La marge », une seule brume
+**Date** : 2026-12-31
+
+- **Mise en page** (`JournalManager`, `Canvas.prefab`) : le journal prend la place de la colonne du menu. Le curseur boules / machines est tout en haut, sans nombre, la grille en dessous sur 4 colonnes, `Back` en bas. Rien n'est ouvert : le jeu reste visible à côté. Un objet choisi : la même brume s'élargit, le nom reste à gauche au-dessus de la fenêtre, et le texte est dans une colonne à droite de l'écran.
+- **Billes de la page** (`JournalSection`) : une bille par paragraphe, reliée à la suivante par des points, entre le texte et la fenêtre. Le paragraphe lu s'arrête toujours à la même hauteur. Un clic sur un paragraphe y va. `JournalRail` est supprimé.
+- **Couches** : jeu, zone de représentation, brume noire, fumée, textes et icônes. Le journal n'a plus qu'un `PowderGraphic`, donc une seule couche de grains, et la brume sert de masque à la zone (`JournalViewer`). Les murs et les lignes de la zone extérieure entourent la scène et passent sous la brume. Les boules rétrécissent près des murs au lieu de les traverser.
+- **Brume et fumée** (`UIPowder.shader`) : de lentes vagues déforment tous les bords, dehors comme autour de la fenêtre. La fumée commence à la même distance de chaque bord et monte lentement. Rien ne luit contre la vidéo.
+- **Grains** (`FallingGrains`) : autour de la fenêtre, ils tombent vers son milieu, plus vite que ceux du bord de la brume. Deux couches se relaient, sinon ils s'étireraient.
+- **Ouverture** (`PowderGraphic.SetHole`) : la fenêtre s'ouvre et se ferme en cercle.
+- **Forme de la fenêtre** : elle suit la taille de ce qu'elle montre, ronde pour une boule, large pour une usine.
+- **Changement de vidéo** (`PowderGraphic.Bank`) : un banc de brume traverse la fenêtre en diagonale, et la scène change quand il cache tout. Un banc qui part peut revenir. La vague de fumée (`Stir`) est supprimée.
+- **Six scènes** (`DemoTools.cs`) : `Scan`, `Build`, `Sort`, `Gate`, `Deliver`, `Refund`. La sélection y montre le vrai halo et la vraie boîte du jeu. La BrownBall s'arrête maintenant dans sa scène, comme dans le jeu.
+- **Textes** : Blueprint (Copy, Build), Multi Selector (Only some), Bumper (On the beat), YellowBall (On the way), Shop (Give back, pour la poubelle). BlueBall, GreenBall, BrownBall, BlackBall, Generator et Centrifuge corrigés. Le Blueprint passe après l'Accelerator, puisqu'il demande des oranges.
+- **Vérification** : compilé, journal et nouvelles scènes regardés en Play. `JournalTests`, `MenuTests` et `PowderTests` sont adaptés, pas lancés.
+
+## [2026-12-31] - Brume du menu et planches du journal
+**Date** : 2026-12-31
+
+- **Fumée** (`UIPowder.shader`) : elle va jusque dans les grains et se défait avec eux. Avant, elle mourait au bord, puis les grains noirs se découpaient net sur la fumée du voisin. Les veines déforment aussi le bord du panneau.
+- **Lumière des boules** (`UIPowderLight.shader`, `PowderLight.Surround`) : la couleur reste autour de la boule ou de la machine, l'intérieur reste propre. Branché dans le menu, la grille, les recettes et le signe des nouveautés. `EntityLook.IsRound` donne la forme.
+- **Trait derrière la souris** (`Part` dans `Powder.cginc`) : les deux bouts du sillage sont arrondis (`SoftSaturate`), donc plus de ligne droite, quelle que soit la vitesse.
+- **Planches du journal** : `Documentation/Prototypes/Journal/index.html`, quatre mises en page à essayer, avec les vrais textes et les vraies machines. `build.py` les relit dans le projet. Le choix s'est porté sur « La marge », voir l'entrée du dessus.
+- **`extract_shapes.py`** : il s'arrête à la racine d'un prefab imbriqué au lieu de planter.
+- **Vérification** : compilé, aucun shader en erreur, menu et journal regardés en Play. Le sillage est vérifié sur une copie du shader hors d'Unity (lent, rapide, arrêt), pas encore en Play. `PowderTests` pas lancé.
+
 ## [2026-12-31] - Fusion de la branche de Matheo (noyade)
 **Date** : 2026-12-31
 

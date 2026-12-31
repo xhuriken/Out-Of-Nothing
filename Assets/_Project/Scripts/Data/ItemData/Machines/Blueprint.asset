@@ -13,8 +13,20 @@ MonoBehaviour:
   m_Name: Blueprint
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: Blueprint
-  description: Select a part of your factory, then click on it to keep the drawing. Click
-    again to take the drawing, and pay with points to build it somewhere else.
+  description: Copies a part of your factory.
   previewPrefab: {fileID: 3800000000000000001, guid: a04e92c5d71b8f6de80b25a4bfd6c379, type: 3}
   isUnlocked: 1
   type: 1
+  pages:
+  - title: Copy
+    text: Select up to eight machines and their cables, then click the blueprint.
+      It keeps the drawing.
+    demo: 26
+    enter: []
+    leave: []
+  - title: Build
+    text: With nothing selected, click it to take the drawing. The wheel turns it,
+      a click pays for it and builds it, the right button puts it back.
+    demo: 27
+    enter: []
+    leave: []

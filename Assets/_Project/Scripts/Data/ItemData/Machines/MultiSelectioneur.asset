@@ -19,15 +19,27 @@ MonoBehaviour:
   type: 1
   pages:
   - title: The box
-    text: Hold shift and drag with the right button to draw a box around what you want. C changes what it takes.
+    text: Hold shift and drag with the right button to draw a box around what you
+      want.
     demo: 23
     enter:
     - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
     - {fileID: 11400000, guid: 8d01071631ac25e4fa82dc5636359ba7, type: 2}
     - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
     leave: []
+  - title: Only some
+    text: 'C changes what the box takes: everything, only the balls, or only the
+      machines. The balls alone stick together.'
+    demo: 28
+    enter:
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+    - {fileID: 11400000, guid: 8d01071631ac25e4fa82dc5636359ba7, type: 2}
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+    - {fileID: 11400000, guid: 4cec66ca4a186e640ab24beb347eeb1b, type: 2}
+    leave: []
   - title: All together
-    text: Drag one of them, and the others follow. Drag the empty ground to let them go. The balls alone stick together.
+    text: Drag one of them, and the others follow. Drag the empty ground to let them
+      go.
     demo: 24
     enter:
     - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}

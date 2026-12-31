@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using DG.Tweening;
 using Shapes;
@@ -28,7 +29,7 @@ internal static partial class DemoScenes
             case ClickerMachine _: ClickInside(stage, item, page); break;
             case RedMaterialisatorMachine _: Materialise(stage, item, page); break;
             case PressMachine _: Press(stage, props, item, page); break;
-            case CentrifugeMachine _: Spin(stage, item, page); break;
+            case CentrifugeMachine _: Spin(stage, item.previewPrefab, page); break;
             case AcceleratorMachine _: Accelerate(stage, props, item, page); break;
             case DefibrillatorMachine _: Revive(stage, item, page); break;
             case FusionMachine _: Fuse(stage, props, item, page); break;
@@ -241,7 +242,8 @@ internal static partial class DemoScenes
     /// <summary>
     /// The two balls turn faster and faster while they fall to the center, and their colors mix.
     /// </summary>
-    private static void Spin(DemoStage stage, ItemData item, DocPage page)
+    /// <param name="push">Brings the second ball to a place, when a bumper does it. It returns the moment it arrives.</param>
+    private static void Spin(DemoStage stage, GameObject prefab, DocPage page, Func<DemoActor, Vector2, float> push = null)
     {
         const float Slot = 0.8f;
         const float WaitingSpin = 70f;
@@ -249,12 +251,13 @@ internal static partial class DemoScenes
         const float Braking = 700f;
         float windUp = 2f * Beat;
 
-        DemoActor machine = stage.AddMachine(item.previewPrefab, Vector2.zero);
+        DemoActor machine = stage.AddMachine(prefab, Vector2.zero);
         DemoActor first = stage.Add(page.enter[0]);
         DemoActor second = stage.Add(page.enter[1]);
         BallDataSO result = page.leave[0];
         stage.Come(first, Lead, Vector2.down, Vector2.right * Slot);
-        float full = stage.Come(second, Lead + 0.5f, Vector2.right, Vector2.left * Slot);
+        Vector2 slot = Vector2.left * Slot;
+        float full = push != null ? push(second, slot) : stage.Come(second, Lead + 0.5f, Vector2.right, slot);
         float strike = full + Wait + windUp;
 
         // The rotor has three blades: it stops where another blade was, so nobody sees the loop

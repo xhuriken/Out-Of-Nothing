@@ -36,16 +36,6 @@ public class JournalSwitch : MenuControl, IInitializePotentialDragHandler, IDrag
     public bool IsOnMachines { get; private set; }
 
     /// <summary>
-    /// Writes how many of each there are.
-    /// </summary>
-    public void SetCounts(int balls, int machines)
-    {
-        _balls.text = $"Balls {balls}";
-        _machines.text = $"Machines {machines}";
-        Place(_place);
-    }
-
-    /// <summary>
     /// Goes to a side.
     /// </summary>
     public void Show(bool isOnMachines)

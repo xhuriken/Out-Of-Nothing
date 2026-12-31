@@ -5,31 +5,26 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 
 /// <summary>
-/// The journal: every ball and every machine of the game. It closes like a jaw, with the details in the upper part and the grid in the lower one.
+/// The journal: every ball and every machine of the game. The items are in a strip on the left, in the place of the column of the menu, and the game stays visible beside it.
+/// For the page of an item the same mist goes on over the rest of the screen, with the name and a large window, and the text on the right.
 /// The numbers and the recipes are read from the game itself, so there is nothing to copy here.
-/// The wheel turns the page of the item from anywhere over the journal.
+/// A notch of the wheel turns the page of the item from anywhere over the journal.
 /// </summary>
 public class JournalManager : MonoBehaviour, IScrollHandler
 {
-    [Header("Jaw")]
-    [SerializeField] private MenuPanel _details;
-    [SerializeField] private MenuPanel _grid;
-    [Tooltip("Height of the upper part when no item is chosen.")]
-    [SerializeField] private float _closedHeight = 150f;
-    [Tooltip("Height of the upper part with the details of an item. It goes over the lower one, so the jaw is shut.")]
-    [SerializeField] private float _openHeight = 760f;
+    [Header("Mist")]
+    [SerializeField] private MenuPanel _panel;
 
-    [Header("Grid")]
+    [Header("Items")]
     [SerializeField] private JournalSlot _slotPrefab;
     [SerializeField] private RectTransform _balls;
     [SerializeField] private RectTransform _machines;
     [SerializeField] private JournalSwitch _switch;
+    [Tooltip("Says the name of the item under the mouse.")]
+    [SerializeField] private TMP_Text _pointedName;
 
-    [Header("Details")]
-    [SerializeField] private CanvasGroup _title;
-    [Tooltip("As long as no item is chosen, it says the name of the one under the mouse.")]
-    [SerializeField] private TMP_Text _titleText;
-    [SerializeField] private CanvasGroup _sheet;
+    [Header("Page")]
+    [SerializeField] private RectTransform _sheet;
     [SerializeField] private TMP_Text _name;
     [Tooltip("Behind the name, in the color of the item.")]
     [SerializeField] private PowderLight _nameLight;
@@ -40,41 +35,37 @@ public class JournalManager : MonoBehaviour, IScrollHandler
     [Header("Content")]
     [SerializeField] private List<ItemData> _items;
 
-    private const float JawDuration = 0.5f;
-    private const float JawRumble = 0.8f;
-    private const float SheetDuration = 0.16f;
-    private const float ViewerLead = 0.12f;
-
     // The item gives a bit of its color to everything around its page
     private const float TintStrength = 0.45f;
-    private const float TintDuration = 0.5f;
     private const float NameTint = 0.15f;
     private const float NameLight = 0.5f;
     private const float NameLightMargin = 130f;
 
-    // The title waits a bit before it comes back: the mouse often goes from an item to the next
-    private const string TitleName = "Journal";
-    private const float TitleDuration = 0.2f;
-    private const float TitleDelay = 0.2f;
+    private const float PointDuration = 0.12f;
 
     private readonly List<JournalSlot> _slots = new List<JournalSlot>();
     private ItemData _chosen;
+    private ItemData _written; // The page of the last item stays until the mist hides it
     private JournalSlot _pointed;
+    private PowderCover _cover; // Over the page
+    private Sequence _turning;
 
     /// <summary>
     /// Every item, in the order of the grids.
     /// </summary>
     public IReadOnlyList<ItemData> Items => _items;
 
-    public bool IsOpen => _grid.IsOpen;
+    public bool IsOpen => _panel.IsOpen;
+
+    private PowderGraphic Mist => _panel.Mist;
 
     private void Awake()
     {
-        SetJaw(_closedHeight);
         _switch.Changed += ShowCategory;
         _page.Reading += ShowScene;
         _page.Clicked += Choose;
-        _sheet.alpha = 0f;
+        _pointedName.alpha = 0f;
+        _cover = Mist.AddCover(_sheet, Vector2.zero);
         _sheet.gameObject.SetActive(false);
     }
 
@@ -85,20 +76,30 @@ public class JournalManager : MonoBehaviour, IScrollHandler
     /// <summary>
     /// Opens or closes the journal. It opens again where the player left it.
     /// </summary>
-    public void SetOpen(bool isOpen)
+    /// <param name="swaps">The menu was or comes in its place.</param>
+    /// <param name="dissolves">All the mist leaves with it.</param>
+    public void SetOpen(bool isOpen, bool swaps = false, bool dissolves = false)
     {
+        if (IsOpen == isOpen) return;
+
         if (isOpen)
         {
             if (_slots.Count == 0) Fill();
 
             // The player can know more than the last time
             foreach (JournalSlot slot in _slots) slot.Refresh();
+            _panel.Open(swaps, () => EnterPage(!swaps || _written != _chosen));
+            if (_chosen == null) return;
+
+            // The mist and the window do not wait for the texts
+            WidenMist();
+            if (swaps) ShowScene(_page.Read, 0);
+            return;
         }
 
-        _details.SetOpen(isOpen);
-        _grid.SetOpen(isOpen);
-        if (!isOpen || _chosen == null) _viewer.Hide();
-        else Write();
+        // The column takes the mist of the strip
+        _panel.Close(true, swaps);
+        if (_chosen != null) ClosePage(!dissolves);
     }
 
     /// <summary>
@@ -106,40 +107,94 @@ public class JournalManager : MonoBehaviour, IScrollHandler
     /// </summary>
     public void Choose(ItemData item)
     {
-        bool hadDetails = _chosen != null;
+        bool wasWide = _chosen != null;
         _chosen = item == _chosen ? null : item;
         foreach (JournalSlot slot in _slots) slot.IsChosen = slot.Item == _chosen;
-        if (_chosen != null)
+        if (_chosen == null)
         {
-            _switch.Show(_chosen.type == ItemData.ItemType.Machine);
-            _sheet.gameObject.SetActive(true);
-            _details.Dust.Stir();
-            Write();
-        }
-        else
-        {
-            _viewer.Hide();
-            _details.Dust.Tint(Color.black, 0f, TintDuration);
-            _grid.Dust.Tint(Color.black, 0f, TintDuration);
+            ClosePage(true);
+            return;
         }
 
-        bool hasDetails = _chosen != null;
-        if (hasDetails != hadDetails) _details.Rumble(JawRumble);
-        DOTween.Kill(this);
+        _switch.Show(_chosen.type == ItemData.ItemType.Machine);
+        if (!wasWide)
+        {
+            OpenPage();
+            return;
+        }
 
-        // The viewer shuts before the jaw goes over it
-        Animate(DOTween.To(() => ((RectTransform)_details.transform).sizeDelta.y, SetJaw, hasDetails ? _openHeight : _closedHeight, JawDuration)
-            .SetEase(Ease.OutCubic).SetDelay(hasDetails ? 0f : ViewerLead));
-        Animate(_title.DOFade(hasDetails ? 0f : 1f, SheetDuration));
-        if (hasDetails)
+        // The window already shuts while the last page goes back in the mist
+        TintMist();
+        _viewer.Show(_chosen, CraftingManager.FindRecipe(_chosen.previewPrefab), 0);
+        Turn().Append(MenuPanel.MoveCover(_cover, 1f, Mist.Look.pageHides)).AppendCallback(Write).Append(MenuPanel.MoveCover(_cover, 0f, Mist.Look.pageShows));
+    }
+
+    /// <summary>
+    /// Closes the page of an item, if there is one.
+    /// </summary>
+    /// <returns>False without a page.</returns>
+    public bool Fold()
+    {
+        if (_chosen == null) return false;
+
+        Choose(_chosen);
+        return true;
+    }
+
+    /// <summary>
+    /// Sends the mist over the whole screen, then shows the page of the chosen item in it.
+    /// </summary>
+    private void OpenPage()
+    {
+        WidenMist();
+        EnterPage(true);
+    }
+
+    private void WidenMist()
+    {
+        TintMist();
+        Mist.Widen(_viewer.transform.position);
+    }
+
+    // The mist gives its color to the smoke as soon as the player chooses
+    private void TintMist() => Mist.Tint(GetAccent(_chosen), TintStrength, Mist.Look.tintDuration);
+
+    /// <summary>
+    /// The title and the text come with the mist: they only show where it is.
+    /// </summary>
+    /// <param name="showsScene">False when the window already shows it.</param>
+    private void EnterPage(bool showsScene)
+    {
+        if (_chosen == null) return;
+
+        _sheet.gameObject.SetActive(true);
+        _cover.Amount = 1f;
+        Write();
+        if (showsScene) ShowScene(_page.Read, 0);
+        Turn().Append(MenuPanel.MoveCover(_cover, 0f, Mist.Look.pageShows));
+    }
+
+    /// <summary>
+    /// Hides the page in the mist and shuts the window.
+    /// </summary>
+    /// <param name="folds">The mist goes back to the strip.</param>
+    private void ClosePage(bool folds)
+    {
+        Mist.Tint(Color.black, 0f, Mist.Look.tintDuration);
+        _viewer.Hide();
+        if (folds) Mist.Fold(_viewer.transform.position, Mist.Look.windowCloses);
+        Turn().Append(MenuPanel.MoveCover(_cover, 1f, Mist.Look.pageHides)).AppendCallback(() =>
         {
-            _sheet.alpha = 0f;
-            Animate(_sheet.DOFade(1f, SheetDuration));
-        }
-        else
-        {
-            Animate(_sheet.DOFade(0f, SheetDuration * 0.5f).OnComplete(() => _sheet.gameObject.SetActive(false)));
-        }
+            _sheet.gameObject.SetActive(false);
+            _cover.Amount = 0f;
+        });
+    }
+
+    private Sequence Turn()
+    {
+        _turning?.Kill();
+        _turning = DOTween.Sequence().SetUpdate(true).SetLink(gameObject);
+        return _turning;
     }
 
     private void Fill()
@@ -152,7 +207,6 @@ public class JournalManager : MonoBehaviour, IScrollHandler
             _slots.Add(slot);
         }
 
-        _switch.SetCounts(_balls.childCount, _machines.childCount);
         ShowCategory(_switch.IsOnMachines);
     }
 
@@ -163,10 +217,11 @@ public class JournalManager : MonoBehaviour, IScrollHandler
     }
 
     /// <summary>
-    /// Writes the page of the chosen item, with what the player knows of it now, and shows it in the window.
+    /// Writes the page of the chosen item, with what the player knows of it now.
     /// </summary>
     private void Write()
     {
+        _written = _chosen;
         bool isKnown = WishManager.GetKnowledge(_chosen) == Knowledge.Known;
         Color accent = GetAccent(_chosen);
         _name.text = WishManager.GetTitle(_chosen);
@@ -174,24 +229,21 @@ public class JournalManager : MonoBehaviour, IScrollHandler
         _facts.text = isKnown ? GetFacts(_chosen) : string.Empty;
         _facts.color = JournalPage.GetReadable(accent);
         _page.Show(_chosen, accent, GetNeeds(_chosen), GetUses(_chosen));
-        ShowScene(_page.Read);
 
         RectTransform light = _nameLight.rectTransform;
         light.sizeDelta = new Vector2(Mathf.Min(_name.preferredWidth, _name.rectTransform.rect.width) + NameLightMargin * 2f, light.sizeDelta.y);
-        _nameLight.Glow(accent, NameLight, TintDuration);
-        _details.Dust.Tint(accent, TintStrength, TintDuration);
-        _grid.Dust.Tint(accent, TintStrength, TintDuration);
+        _nameLight.Glow(accent, NameLight, Mist.Look.tintDuration);
         WishManager.MarkSeen(_chosen);
     }
 
     /// <param name="page">Null for the item itself.</param>
-    private void ShowScene(DocPage page)
+    /// <param name="step">The way the page went, 0 for another item.</param>
+    private void ShowScene(DocPage page, int step)
     {
-        // The page can still settle while everything leaves
-        if (_chosen == null || !IsOpen) return;
+        if (_chosen == null || _written != _chosen || !IsOpen) return;
 
-        if (page == null) _viewer.Show(_chosen, CraftingManager.FindRecipe(_chosen.previewPrefab), GetAccent(_chosen));
-        else _viewer.Play(_chosen, page);
+        if (page == null) _viewer.Show(_chosen, CraftingManager.FindRecipe(_chosen.previewPrefab), step);
+        else _viewer.Play(_chosen, page, step);
     }
 
     private void Learn(News news)
@@ -200,12 +252,14 @@ public class JournalManager : MonoBehaviour, IScrollHandler
 
         // The page takes its color from the slot
         _slots.Find(slot => slot.Item == _chosen).Refresh();
+        TintMist();
         Write();
+        ShowScene(_page.Read, 0);
     }
 
     public void OnScroll(PointerEventData wheel)
     {
-        if (_chosen != null) _page.Scroll(wheel.currentInputModule.ConvertPointerEventScrollDeltaToTicks(wheel.scrollDelta).y);
+        if (_chosen != null && _written == _chosen) _page.Scroll(wheel.currentInputModule.ConvertPointerEventScrollDeltaToTicks(wheel.scrollDelta).y);
     }
 
     private Color GetAccent(ItemData item) => _slots.Find(slot => slot.Item == item).Accent;
@@ -246,7 +300,7 @@ public class JournalManager : MonoBehaviour, IScrollHandler
     }
 
     /// <summary>
-    /// The title of the closed journal becomes the name of the item under the mouse.
+    /// Says the name of the item under the mouse.
     /// </summary>
     private void Point(JournalSlot slot, bool isPointed)
     {
@@ -254,25 +308,16 @@ public class JournalManager : MonoBehaviour, IScrollHandler
         if (!isPointed && slot != _pointed) return;
 
         _pointed = isPointed && WishManager.GetKnowledge(slot.Item) != Knowledge.Hidden ? slot : null;
-        if (_pointed != null) WriteTitle(WishManager.GetTitle(slot.Item), JournalPage.GetReadable(slot.Accent), 0f);
-        else WriteTitle(TitleName, Color.white, TitleDelay);
-    }
-
-    private void WriteTitle(string text, Color color, float delay)
-    {
-        DOTween.Kill(_titleText);
-        Sequence change = DOTween.Sequence().SetUpdate(true).SetTarget(_titleText).SetLink(gameObject);
-        change.AppendInterval(delay);
-        if (_titleText.text != text) change.Append(Fade(0f, TitleDuration * 0.4f));
-        change.AppendCallback(() =>
+        if (_pointed != null)
         {
-            color.a = _titleText.alpha;
-            _titleText.text = text;
-            _titleText.color = color;
-        });
-        change.Append(Fade(1f, TitleDuration));
-
-        Tween Fade(float alpha, float duration) => DOTween.To(() => _titleText.alpha, value => _titleText.alpha = value, alpha, duration).SetEase(Ease.OutQuad);
+            Color color = JournalPage.GetReadable(slot.Accent);
+            color.a = _pointedName.alpha;
+            _pointedName.color = color;
+            _pointedName.text = WishManager.GetTitle(slot.Item);
+        }
+        DOTween.Kill(_pointedName);
+        DOTween.To(() => _pointedName.alpha, value => _pointedName.alpha = value, _pointed != null ? 1f : 0f, PointDuration)
+            .SetUpdate(true).SetTarget(_pointedName).SetLink(gameObject);
     }
 
     private static string GetFacts(ItemData item)
@@ -302,16 +347,5 @@ public class JournalManager : MonoBehaviour, IScrollHandler
     {
         float count = energy / EnergyNetwork.SparkEnergy;
         return count == 1f ? "1 spark" : $"{count:0.#} sparks";
-    }
-
-    private void SetJaw(float height)
-    {
-        RectTransform upper = (RectTransform)_details.transform;
-        upper.sizeDelta = new Vector2(upper.sizeDelta.x, height);
-    }
-
-    private void Animate(Tween tween)
-    {
-        tween.SetUpdate(true).SetTarget(this).SetLink(gameObject);
     }
 }

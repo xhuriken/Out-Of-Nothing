@@ -23,7 +23,12 @@ internal class DemoProps
     public GameObject beacon;
     public GameObject pinballCore;
     public GameObject pinballTarget;
+    public GameObject centrifuge;
 
     [Header("Effects")]
     public ElectricArcs arcs;
+    [Tooltip("Around what is selected.")]
+    public Material halo;
+    [Tooltip("The box of the Multi Selector.")]
+    public Material box;
 }

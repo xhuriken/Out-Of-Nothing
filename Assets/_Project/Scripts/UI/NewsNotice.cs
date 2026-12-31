@@ -137,6 +137,7 @@ public class NewsNotice : MonoBehaviour
         EntityLook look = EntityLook.Create(news.Item.previewPrefab, light.transform);
         look.Fit(Size, _words.canvas.sortingLayerID, Order);
         if (isHint) look.TurnIntoGhost();
+        light.Surround(look);
 
         float delay = BirthDelay + NextDelay * _lights.Count;
         look.Appear(BirthDuration, delay);

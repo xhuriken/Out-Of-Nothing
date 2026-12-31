@@ -16,14 +16,10 @@ public class JournalSlot : MenuControl
     [Tooltip("In place of an item the player does not know yet.")]
     [SerializeField] private TMP_Text _mystery;
 
-    private const float FirstBirth = 0.04f;
-    private const float BirthStagger = 0.012f;
-    private const float MysteryDuration = 0.18f;
-
     // The light in the smoke
     private const float PointedLight = 1f;
     private const float NewLight = 0.8f;
-    private const float ChosenLight = 0.45f;
+    private const float ChosenLight = 0.75f;
     private const float MysteryLight = 0.35f;
 
     // The icon goes this part of the way to the mouse
@@ -74,8 +70,7 @@ public class JournalSlot : MenuControl
         Item = item;
         _clicked = clicked;
         _icon.gameObject.SetActive(false);
-        if (isActiveAndEnabled) Enter();
-        else Refresh();
+        Refresh();
     }
 
     /// <summary>
@@ -101,21 +96,7 @@ public class JournalSlot : MenuControl
         if (!Application.isPlaying) return;
 
         WishManager.Learned += OnLearned;
-        if (Item != null) Enter();
-    }
-
-    /// <summary>
-    /// The slots of a grid come one after the other.
-    /// </summary>
-    private void Enter()
-    {
-        Refresh();
-        float delay = FirstBirth + transform.GetSiblingIndex() * BirthStagger;
-        _icon.Appear(delay);
-        Transform mystery = _mystery.transform;
-        mystery.DOKill();
-        mystery.localScale = Vector3.zero;
-        mystery.DOScale(1f, MysteryDuration).SetEase(Ease.OutCubic).SetDelay(delay).SetUpdate(true).SetLink(gameObject);
+        if (Item != null) Refresh();
     }
 
     protected override void OnDisable()

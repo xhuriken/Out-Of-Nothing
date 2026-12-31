@@ -14,7 +14,6 @@ public class RealBall : MonoBehaviour
     [Tooltip("What the game shows on a selected ball. Only for a ball that can be selected.")]
     [SerializeField] private GameObject _haloPrefab;
 
-    private const float BirthDelay = 0.05f;
     private const float SunkScale = 0.9f;
 
     // Just over the ball
@@ -39,11 +38,6 @@ public class RealBall : MonoBehaviour
         _icon.Show(_item);
     }
 
-    private void OnEnable()
-    {
-        _icon.Appear(BirthDelay);
-    }
-
     /// <summary>
     /// Reacts to a click like in the game.
     /// </summary>
@@ -64,7 +58,7 @@ public class RealBall : MonoBehaviour
         {
             if (!isSelected) return;
 
-            // Inside the icon, which shrinks when the dust leaves
+            // Inside the icon, which is only there with the mist
             SortingGroup halo = Instantiate(_haloPrefab, _icon.transform).AddComponent<SortingGroup>();
             halo.sortingLayerID = GetComponentInParent<Canvas>(true).sortingLayerID;
             halo.sortingOrder = HaloOrder;
