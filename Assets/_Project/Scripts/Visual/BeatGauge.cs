@@ -56,8 +56,10 @@ public class BeatGauge : MonoBehaviour
     private const float MarkLight = 0.85f;
     private const float PaleMarkLight = 0.2f;
 
-    // What is left of the colors of the machine without current
-    private const float DarkLight = 0.45f;
+    /// <summary>
+    /// What is left of the colors of a machine without current.
+    /// </summary>
+    public const float DarkLight = 0.45f;
 
     // Energy that leaves without a strike goes down softly: time for the whole ring
     private const float DropDuration = 1.2f;

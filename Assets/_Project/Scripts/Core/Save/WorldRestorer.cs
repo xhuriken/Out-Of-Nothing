@@ -194,7 +194,7 @@ public class WorldRestorer
         MachineEntity entity = machine.GetComponent<MachineEntity>();
 
         // Before the energy: a fire ball makes the storage larger
-        if (entity is BeatMachine player)
+        if (entity is TimedMachine player)
         {
             player.PearlBeat = data.pearlBeat;
             player.TimerBeat = data.timerBeat;

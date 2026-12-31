@@ -13,6 +13,16 @@
 
 
 
+## [2026-12-31] - Un timer sur le Bumper, et la jaune arrive avec son éclair
+**Date** : 2026-12-31
+
+- **Timer sur le Bumper** : une BlueBall posée à la main sur un de ses 4 points. Il ne pousse que pendant ce temps-là (0,67 s), une mesure sur 2, 4 ou 8. Avec une GreenBall : ce temps à chaque mesure. Le reste du temps il est sombre et les boules passent à travers. Une boule qui attend dessus part quand il s'allume. En craft, une boule lui donne toujours sa couleur. C'est sauvegardé.
+- **`TimedMachine`** : nouvelle classe entre `MachineEntity` et `BeatMachine`. Elle prend la perle, le timer, le feu et la main du joueur. `BeatMachine` garde la frappe. Le Bumper hérite de `TimedMachine` sans devenir une machine qui frappe.
+- **GreenBall** : lâchée à la main sur un Bumper sans perle ni timer, elle devient sa perle. Il ne la pousse plus.
+- **YellowBall** : poussée par un Bumper, elle quitte le réseau pendant 1 seconde (`_unpluggedDuration`). Une machine ne lui prend plus son éclair en route, donc elle entre dans la Centrifugeuse.
+- **Machines électriques** : un générateur allumé dans leur rayon passe avant une boule, même plus proche.
+- **Vérification** : compilé dans l'éditeur, `EnergyTopologyTests` et `EnergyNetworkTests` passent (63 sur 63) pour la priorité au générateur. `TimerTests`, `MachineUpgradeTests` et `CentrifugeTests` sont complétés, pas lancés.
+
 ## [2026-12-31] - Le craft fige ses boules, la marron se pose, les générateurs s'éteignent
 **Date** : 2026-12-31
 
