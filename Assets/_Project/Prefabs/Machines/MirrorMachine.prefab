@@ -987,7 +987,6 @@ MonoBehaviour:
   _connectionRadius: 3.5
   _physicalRadius: 1.7
   _maxStorage: 0
-  _isRunning: 1
   _isBeingDragged: 0
   _currentEnergy: 0
   _halfLength: 1.7

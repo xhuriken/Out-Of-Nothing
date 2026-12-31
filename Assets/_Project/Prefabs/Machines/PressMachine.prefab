@@ -146,7 +146,6 @@ MonoBehaviour:
   _connectionRadius: 3.5
   _physicalRadius: 1.5
   _maxStorage: 16
-  _isRunning: 1
   _isBeingDragged: 0
   _currentEnergy: 0
   _gauge: {fileID: 2434156071953585698}
