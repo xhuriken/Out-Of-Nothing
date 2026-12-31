@@ -41,6 +41,19 @@ public class GameInputManager : MonoBehaviour
     [Tooltip("Changes what the box takes: everything, the balls or the machines. Place of the key on a QWERTY keyboard.")]
     private Key _filterKey = Key.C;
 
+    [Header("Keyboard")]
+    [SerializeField]
+    [Tooltip("Turns the machine under the mouse, or what the player holds.")]
+    private Key _turnKey = Key.R;
+
+    [SerializeField]
+    [Tooltip("Brings the view back to the center. Place of the key on a QWERTY keyboard: it is A on an AZERTY one.")]
+    private Key _centerKey = Key.Q;
+
+    [SerializeField]
+    [Tooltip("Shows the whole zone, then dives where the mouse is.")]
+    private Key _wholeZoneKey = Key.E;
+
     private Camera _mainCamera;
     private Vector2 _lastMouseScreenPosition;
 
@@ -63,6 +76,11 @@ public class GameInputManager : MonoBehaviour
 
     // A ball on a machine is thrown away before the machine only from this close
     private const float TrashPearlRadius = 0.3f;
+
+    // As long as the key is held: time before the second turn, then between two turns, in seconds
+    private const float TurnDelay = 0.3f;
+    private const float TurnPeriod = 0.09f;
+    private float _nextTurn;
 
     // How fast the dragged balls come to the hand when they stick together, in units per second
     private const float MagnetSpeed = 12f;
@@ -145,6 +163,8 @@ public class GameInputManager : MonoBehaviour
             ClearSelection();
         }
         UpdateFilter();
+        UpdateView();
+        UpdateTurn();
 
         UpdateHoverState();
 
@@ -269,20 +289,62 @@ public class GameInputManager : MonoBehaviour
                 scrollValue = context.ReadValue<float>();
             }
 
-            if (_blueprint != null)
-            {
-                _blueprint.Turn(scrollValue);
-            }
-            else if (CurrentDraggedObject != null)
-            {
-                CurrentDraggedObject.OnDragRotate(scrollValue);
-            }
-            else
-            {
-                // If not dragging any object, scroll zooms the camera
-                CameraController.Instance?.AdjustZoom(scrollValue, GetCursorWorldPosition());
-            }
+            // With an empty hand, scroll zooms the camera
+            if (!TurnHeldThing(scrollValue)) CameraController.Instance?.AdjustZoom(scrollValue, GetCursorWorldPosition());
         }
+    }
+
+    /// <summary>
+    /// Turns the drawing or the object in the hand of the player.
+    /// </summary>
+    /// <param name="side">Above 0 to turn counterclockwise.</param>
+    /// <returns>False if the player does not hold one.</returns>
+    private bool TurnHeldThing(float side)
+    {
+        if (_blueprint != null) _blueprint.Turn(side);
+        else if (CurrentDraggedObject != null) CurrentDraggedObject.OnDragRotate(side);
+        else return false;
+
+        return true;
+    }
+
+    /// <summary>
+    /// The key turns what the player holds, or the machine under the mouse without taking it. Held, it goes on.
+    /// </summary>
+    private void UpdateTurn()
+    {
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard == null || !keyboard[_turnKey].isPressed) return;
+
+        bool isFirst = keyboard[_turnKey].wasPressedThisFrame;
+        if (!isFirst && Time.time < _nextTurn) return;
+
+        _nextTurn = Time.time + (isFirst ? TurnDelay : TurnPeriod);
+        bool isCrafting = CraftingManager.Instance != null && CraftingManager.Instance.IsCrafting;
+        if (isCrafting || TurnHeldThing(-1f) || _draggedObjects.Count > 0 || !_canExamine) return;
+
+        MachineEntity machine = FindClosestTarget<MachineEntity>(_examinedPlace, _cursorActionRadius, ~0);
+        if (machine != null) machine.TurnInPlace(-1f);
+    }
+
+    /// <summary>
+    /// Moves the view with the keyboard. The keys are places on the keyboard: WASD is ZQSD on an AZERTY one.
+    /// </summary>
+    private void UpdateView()
+    {
+        Keyboard keyboard = Keyboard.current;
+        CameraController view = CameraController.Instance;
+        if (keyboard == null || view == null) return;
+
+        Vector2 direction = Vector2.zero;
+        if (keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed) direction.x++;
+        if (keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed) direction.x--;
+        if (keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed) direction.y++;
+        if (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed) direction.y--;
+        view.Slide(direction.normalized);
+
+        if (keyboard[_centerKey].wasPressedThisFrame) view.ShowCenter();
+        else if (keyboard[_wholeZoneKey].wasPressedThisFrame) view.ToggleWholeZone(_examinedPlace);
     }
 
     public void OnCraft(InputAction.CallbackContext context)

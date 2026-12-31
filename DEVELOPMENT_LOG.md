@@ -13,6 +13,17 @@
 
 
 
+## [2026-12-31] - Des touches pour le confort
+**Date** : 2026-12-31
+
+- **R** (`GameInputManager.UpdateTurn`, `MachineEntity.TurnInPlace`) : tourne la machine sous la souris sans la prendre, d'un cran comme la molette. Maintenue, elle continue. Elle tourne aussi ce qui est dans la main, plan compris.
+- **La machine garde sa boule**, qui sort du même côté de la machine. Un angle où elle entrerait dans une voisine ou un mur est sauté. Le Beacon et le laser montrent leur rayon pendant 1,5 s, comme dans la main.
+- **ZQSD et flèches** (`CameraController.Slide`) : font glisser la vue, plus vite de loin. Les touches sont des places sur le clavier : WASD en QWERTY.
+- **A** : retour au centre, avec le zoom du début. **E** : toute la zone. Une deuxième fois, la vue plonge là où est la souris, avec le zoom d'avant.
+- **Zoom rapide** : Maj + molette. Contrôle ouvre seulement la poubelle.
+- **Rotation** : un seul code dans `MachineEntity`. Le Beacon, le laser et le miroir ne donnent plus que leur prochain angle (`GetNextAngle`).
+- **Vérification** : `ComfortKeysTests`, à lancer dans le Test Runner.
+
 ## [2026-12-31] - Le parcours de Matheo, et des rappels
 **Date** : 2026-12-31
 
