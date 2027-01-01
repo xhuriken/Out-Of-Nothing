@@ -45,7 +45,7 @@ public class TaskbarFace : IDisposable
         {
             0 => name,
             1 => $"{name}...",
-            _ => $"{name}: I can hear you."
+            _ => $"{name}: {Words.In("I can hear you.")}"
         };
     }
 

@@ -44,6 +44,8 @@ public class GameCursor : MonoBehaviour
     [Tooltip("Shorter: the trash is there as long as its key is held.")]
     private float _trashSwitchDuration = 0.1f;
 
+    private const float RefusalShake = 0.12f;
+    private const float RefusalDuration = 0.3f;
     private const float LidAngle = 38f;
     private const float LidDuration = 0.18f;
 
@@ -132,7 +134,7 @@ public class GameCursor : MonoBehaviour
         Cursor.visible = isMenuOpen;
 
         // Nothing to touch at the end of the world
-        if (NightmareTransitionHelper.IsRunning || HeritageSequence.IsRunning)
+        if (NightmareTransitionHelper.IsRunning || HeritageSequence.IsRunning || RainbowBirth.IsRunning)
         {
             transform.localScale = Vector3.zero;
             return;
@@ -204,6 +206,18 @@ public class GameCursor : MonoBehaviour
                 _craftRoot.transform.DOPunchRotation(new Vector3(0, 0, -30f), 0.4f, 10, 1f).SetEase(Ease.OutElastic);
             }
         }
+    }
+
+    /// <summary>
+    /// The cursor shakes: what the player asks for cannot be done.
+    /// </summary>
+    public void PlayRefusal()
+    {
+        GameObject root = GetRoot(_currentMode);
+        if (root == null) return;
+
+        DOTween.Complete(this);
+        root.transform.DOPunchPosition(Vector3.right * RefusalShake, RefusalDuration, 14).SetTarget(this).SetLink(root);
     }
 
     /// <summary>

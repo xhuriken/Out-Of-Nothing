@@ -54,7 +54,10 @@ public class SelectionHighlight : MonoBehaviour
         if (_halo != null) Destroy(_halo);
     }
 
-    private static Mesh GetQuad()
+    /// <summary>
+    /// Gets a square of one unit, centered, for what a shader draws around an object.
+    /// </summary>
+    public static Mesh GetQuad()
     {
         if (_quad != null) return _quad;
 

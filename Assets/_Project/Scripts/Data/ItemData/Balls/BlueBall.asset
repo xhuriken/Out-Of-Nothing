@@ -25,8 +25,7 @@ MonoBehaviour:
     enter: []
     leave: []
   - title: Timer
-    text: 'On the ring of a machine, it makes it wait: one strike every two measures.
-      Click it there for four, then eight. A bumper takes it too.'
+    text: "Hold Alt to put it on the ring of a machine. It makes it wait: one strike every two measures. Click it there for four, then eight. A bumper takes it too."
     demo: 16
     enter:
     - {fileID: 11400000, guid: 8d01071631ac25e4fa82dc5636359ba7, type: 2}

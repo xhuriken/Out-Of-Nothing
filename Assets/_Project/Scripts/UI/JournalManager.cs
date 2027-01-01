@@ -70,9 +70,22 @@ public class JournalManager : MonoBehaviour, IScrollHandler
         _sheet.gameObject.SetActive(false);
     }
 
-    private void OnEnable() => WishManager.Learned += Learn;
+    private void OnEnable()
+    {
+        WishManager.Learned += Learn;
+        Words.Changed += Translate;
+    }
 
-    private void OnDisable() => WishManager.Learned -= Learn;
+    private void OnDisable()
+    {
+        WishManager.Learned -= Learn;
+        Words.Changed -= Translate;
+    }
+
+    private void Translate()
+    {
+        if (_chosen != null) Write();
+    }
 
     /// <summary>
     /// Opens or closes the journal. It opens again where the player left it.
@@ -101,6 +114,33 @@ public class JournalManager : MonoBehaviour, IScrollHandler
         // The column takes the mist of the strip
         _panel.Close(true, swaps);
         if (_chosen != null) ClosePage(!dissolves);
+    }
+
+    /// <summary>
+    /// Finds the item of a ball, a machine or anything else of the game.
+    /// </summary>
+    /// <returns>Null without a page, or if the player never heard of it.</returns>
+    public ItemData FindItem(Component thing)
+    {
+        ItemData item;
+        if (thing is BallEntity ball) item = _items.Find(other => other.previewPrefab == ball.Data.prefab.gameObject);
+        else
+        {
+            string prefab = WorldCapture.GetPrefabName(thing.name);
+            item = _items.Find(other => other.previewPrefab.name == prefab);
+
+            // Big generators, and what has another name in the scene
+            if (item == null) item = _items.Find(other => other.previewPrefab.TryGetComponent(thing.GetType(), out _));
+        }
+        return item != null && WishManager.GetKnowledge(item) != Knowledge.Hidden ? item : null;
+    }
+
+    /// <summary>
+    /// Shows the details of an item, even if they are already there.
+    /// </summary>
+    public void Look(ItemData item)
+    {
+        if (_chosen != item) Choose(item);
     }
 
     /// <summary>
@@ -228,7 +268,7 @@ public class JournalManager : MonoBehaviour, IScrollHandler
 
         // On its page, Nothing has the name it chose and the last lines of its story: a player who missed one finds it there
         bool isNothing = _chosen.previewPrefab.TryGetComponent(out BlackHole _);
-        string words = isNothing && NothingVoice.CurrentLines.Count > 0 ? GetLastLines() : _chosen.description;
+        string words = isNothing && NothingVoice.CurrentLines.Count > 0 ? GetLastLines() : Words.In(_chosen.description);
         _name.text = isNothing && NothingVoice.HasTold("name") ? "Nothing" : WishManager.GetTitle(_chosen);
         _name.color = Color.Lerp(Color.white, accent, NameTint);
         _facts.text = isKnown ? GetFacts(_chosen) : string.Empty;
@@ -337,28 +377,30 @@ public class JournalManager : MonoBehaviour, IScrollHandler
     {
         if (item.previewPrefab.TryGetComponent(out BallEntity ball))
         {
-            string clicks = $"{ball.Data.clicksRequiredForDuplication} clicks";
+            string clicks = Fill("{0} clicks", ball.Data.clicksRequiredForDuplication);
 
             // The black hole spits this one out
             if (ball.TryGetComponent(out FirstBallBehavior _) || ball.Data.pointValue == 0) return clicks;
-            return $"{clicks}   {ball.Data.pointValue} {(ball.Data.pointValue > 1 ? "points" : "point")}";
+            return $"{clicks}   {Fill(ball.Data.pointValue > 1 ? "{0} points" : "{0} point", ball.Data.pointValue)}";
         }
 
         return item.previewPrefab.GetComponentInChildren<IEnergyNode>(true) switch
         {
-            BatteryMachine battery => $"Holds {CountSparks(battery.MaxStorage)}",
-            GeneratorMachine generator => $"Gives {generator.Bars} sparks per measure",
-            IEnergyConsumer { ConsumptionPerAction: >= EnergyNetwork.SparkEnergy } consumer => $"Uses {CountSparks(consumer.ConsumptionPerAction)}",
+            BatteryMachine battery => Fill("Holds {0}", CountSparks(battery.MaxStorage)),
+            GeneratorMachine generator => Fill("Gives {0} sparks per measure", generator.Bars),
+            IEnergyConsumer { ConsumptionPerAction: >= EnergyNetwork.SparkEnergy } consumer => Fill("Uses {0}", CountSparks(consumer.ConsumptionPerAction)),
 
             // Less than a spark is the price of one tick: the machine works without a stop
-            IEnergyConsumer { ConsumptionPerAction: > 0f } consumer => $"Uses {CountSparks(consumer.ConsumptionPerAction * PowerTickManager.TicksPerBeat * PowerTickManager.BeatsPerMeasure)} per measure",
+            IEnergyConsumer { ConsumptionPerAction: > 0f } consumer => Fill("Uses {0} per measure", CountSparks(consumer.ConsumptionPerAction * PowerTickManager.TicksPerBeat * PowerTickManager.BeatsPerMeasure)),
             _ => string.Empty
         };
     }
 
+    private static string Fill(string words, object value) => string.Format(Words.In(words), value);
+
     private static string CountSparks(float energy)
     {
         float count = energy / EnergyNetwork.SparkEnergy;
-        return count == 1f ? "1 spark" : $"{count:0.#} sparks";
+        return Fill(count == 1f ? "{0} spark" : "{0} sparks", count.ToString("0.#"));
     }
 }

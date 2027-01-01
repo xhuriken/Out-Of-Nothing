@@ -63,17 +63,21 @@ public class MonologueUI : MonoBehaviour
     }
 
     private CanvasGroup _panel;
+    private ThingLine _thingLine;
     private readonly List<Waiting> _waiting = new List<Waiting>();
     private readonly List<Line> _lines = new List<Line>(); // From the oldest to the newest
 
     /// <summary>
     /// Whether a line is being written, or waits to be.
     /// </summary>
-    public bool IsSpeaking => _waiting.Count > 0 || _lines.Exists(line => !line.IsWord && line.Text.IsTyping);
+    public bool IsSpeaking => _thingLine != null && _thingLine.IsTyping || _waiting.Count > 0 || _lines.Exists(line => !line.IsWord && line.Text.IsTyping);
 
     private void Awake()
     {
-        if (typewriter != null) typewriter.gameObject.SetActive(false);
+        if (typewriter == null) return;
+
+        typewriter.gameObject.SetActive(false);
+        _thingLine = new ThingLine(typewriter, (RectTransform)monologuePanel.transform);
     }
 
     /// <summary>
@@ -94,6 +98,17 @@ public class MonologueUI : MonoBehaviour
     }
 
     /// <summary>
+    /// Writes a small line next to a thing of the zone. See ThingLine.
+    /// </summary>
+    /// <returns>False if the player cannot see the thing: the line needs another place.</returns>
+    public bool ShowOn(Component thing, string text, float exposureTime, object topic = null)
+    {
+        if (_thingLine == null || SaveManager.IsNightmare || HeritageSequence.IsRunning) return false;
+
+        return _thingLine.Write(thing, AddMysteriousTags(text), Mathf.Max(exposureTime, ReadingTime + ReadingTimePerLetter * text.Length), topic);
+    }
+
+    /// <summary>
     /// Says a short word at once, without typing it. It takes the place of the word before, and cuts no line.
     /// </summary>
     /// <param name="exposureTime">Time before the word leaves, if no other one comes.</param>
@@ -111,6 +126,7 @@ public class MonologueUI : MonoBehaviour
     public void Forget(object topic)
     {
         _waiting.RemoveAll(line => line.Topic == topic);
+        _thingLine?.Forget(topic);
         foreach (Line line in _lines.FindAll(line => line.Topic == topic)) Remove(line);
     }
 
@@ -145,6 +161,7 @@ public class MonologueUI : MonoBehaviour
         _panel.alpha = Mathf.MoveTowards(_panel.alpha, isSilent ? 0f : 1f, Time.unscaledDeltaTime / SilenceDuration);
         if (!isSilent) return false;
 
+        _thingLine?.Leave();
         while (_panel.alpha == 0f && _lines.Count > 0) Remove(_lines[0]);
         return true;
     }
@@ -152,6 +169,8 @@ public class MonologueUI : MonoBehaviour
     private void Update()
     {
         if (KeepSilence()) return;
+
+        _thingLine?.Follow();
 
         Line last = _lines.FindLast(line => !line.IsWord);
         if (_waiting.Count > 0 && (last == null || last.Typed > Breath))
@@ -194,6 +213,6 @@ public class MonologueUI : MonoBehaviour
 
         // Only wrap if it doesn't already contain formatting tags for movement/effects
         bool hasEffects = text.Contains("<wiggle") || text.Contains("<glitch") || text.Contains("<shake") || text.Contains("<wave") || text.Contains("<bounce") || text.Contains("<rain");
-        return hasEffects ? text : $"{Birth}<wiggle a=0.08 b=12><i>{text}</i></wiggle>";
+        return hasEffects ? text : $"{Birth}<wiggle a=0.08 b=12><i>{VoiceEffects.Paint(text)}</i></wiggle>";
     }
 }

@@ -11,6 +11,10 @@ public class MachineLight : MonoBehaviour
     private const float OffLight = 0.2f;
     private const float SwitchDuration = 0.25f;
 
+    // It flashes when the switch moves, like a bulb
+    private const float FlashLight = 0.9f;
+    private const float FlashDuration = 0.3f;
+
     private MachineEntity _machine;
 
     // The shapes, with the colors their scripts gave them and the ones they show
@@ -19,6 +23,8 @@ public class MachineLight : MonoBehaviour
     private Color[] _shownColors;
     private float _shownLight = 1f;
     private float _on = 1f; // From 0, off, to 1
+    private bool _wasOn;
+    private float _flash;
 
     /// <summary>
     /// Part of the colors that the current leaves, from 0 to 1. Set by the gauge.
@@ -36,17 +42,21 @@ public class MachineLight : MonoBehaviour
         _shapes = GetComponentsInChildren<ShapeRenderer>(true);
         _givenColors = System.Array.ConvertAll(_shapes, shape => shape.Color);
         _shownColors = (Color[])_givenColors.Clone();
-        _on = _machine.IsOn ? 1f : 0f;
+        _wasOn = _machine.IsOn;
+        _on = _wasOn ? 1f : 0f;
     }
 
     private void LateUpdate()
     {
         _on = Mathf.MoveTowards(_on, _machine.IsOn ? 1f : 0f, Time.deltaTime / SwitchDuration);
-        Show(Mathf.Lerp(OffLight, Current, _on));
+        _flash = Mathf.MoveTowards(_flash, _machine.IsOn == _wasOn ? 0f : 1f, _machine.IsOn == _wasOn ? Time.deltaTime / FlashDuration : 1f);
+        _wasOn = _machine.IsOn;
+        Show(Mathf.Lerp(OffLight, Current, _on) * (1f + FlashLight * _flash * _flash));
     }
 
     /// <summary>
     /// The scripts of the machine can still change their colors: a color that is not the one shown here is a new one.
+    /// When only the alpha is new, as for a ghost in the hand, the color is still the darker one of this light: it must not become the real one.
     /// A ShapeGroup would do it too, but with a single one in the scene, each color given to any shape of the game allocates memory.
     /// </summary>
     /// <param name="light">Part of their colors that is left, from 0 to 1.</param>
@@ -60,12 +70,19 @@ public class MachineLight : MonoBehaviour
             if (_shapes[i] == null) continue;
 
             Color current = _shapes[i].Color;
-            if (current != _shownColors[i]) _givenColors[i] = current;
+            if (HasSameHue(current, _shownColors[i])) _givenColors[i].a = current.a;
+            else _givenColors[i] = current;
 
             Color color = _givenColors[i] * light;
             color.a = _givenColors[i].a;
             _shownColors[i] = color;
             if (current != color) _shapes[i].Color = color;
         }
+    }
+
+    private static bool HasSameHue(Color a, Color b)
+    {
+        a.a = b.a;
+        return a == b;
     }
 }

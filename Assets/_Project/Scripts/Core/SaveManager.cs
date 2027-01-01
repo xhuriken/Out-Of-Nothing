@@ -209,6 +209,11 @@ public class SaveManager : MonoBehaviour
     public BallDataSO FindBallType(string id) => _ballDataList.Find(ball => ball != null && ball.id == id);
 
     /// <summary>
+    /// Finds the prefab of a machine from its name, or null.
+    /// </summary>
+    public GameObject FindMachinePrefab(string prefabName) => _machinePrefabs.Find(prefab => prefab != null && prefab.name == prefabName);
+
+    /// <summary>
     /// Changes the world while the game runs. The save on the disk stays as it is.
     /// </summary>
     public void ReplaceWorld(SaveData data) => RestoreWorld(data);

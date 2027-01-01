@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-public enum SettingId { Music, Sfx, ScreenMode, Resolution, FrameRate, Brightness, Glow, ScreenShake, ZoomSpeed, CursorSize, Autosave, KeyboardLights }
+public enum SettingId { Music, Sfx, ScreenMode, Resolution, FrameRate, Brightness, Glow, ScreenShake, ZoomSpeed, CursorSize, Autosave, KeyboardLights, Controls, Language }
 
 /// <summary>
 /// The settings of the player, kept from one game to the next. What needs a value reads it here, at the moment it uses it.
@@ -37,6 +37,22 @@ public static class GameSettings
     // Frame rates that are not a number of images per second
     private const float ScreenRate = 0f;
     private const float NoLimit = -1f;
+
+    /// <summary>
+    /// The language of the game files. See Words.
+    /// </summary>
+    public const float English = 0f;
+    public const float French = 1f;
+
+    /// <summary>
+    /// The left button takes, and the right one moves the view.
+    /// </summary>
+    public const float NewControls = 1f;
+
+    /// <summary>
+    /// The first controls of the game: the left button only clicks, and the right one takes.
+    /// </summary>
+    public const float ClassicControls = 0f;
 
     private const string KeyPrefix = "Settings.";
 
@@ -76,7 +92,13 @@ public static class GameSettings
             Default = 2f,
             Options = new[] { new Option("Off", 0f), new Option("1 min", 1f), new Option("2 min", 2f), new Option("5 min", 5f), new Option("10 min", 10f) }
         },
-        [SettingId.KeyboardLights] = new Setting { Options = new[] { new Option("Off", 0f), new Option("On", 1f) } }
+        [SettingId.KeyboardLights] = new Setting { Options = new[] { new Option("Off", 0f), new Option("On", 1f) } },
+        [SettingId.Language] = new Setting
+        {
+            Default = Application.systemLanguage == SystemLanguage.French ? French : English,
+            Options = new[] { new Option("English", English), new Option("Français", French) }
+        },
+        [SettingId.Controls] = new Setting { Options = new[] { new Option("New", NewControls), new Option("Classic", ClassicControls) } }
     };
 
     private static List<Vector2Int> _resolutions;
@@ -135,13 +157,18 @@ public static class GameSettings
     }
 
     /// <summary>
-    /// Puts back every setting as in a new game, on the whole screen.
+    /// Uses a value until the game closes, without keeping it. For the tests.
+    /// </summary>
+    public static void Try(SettingId id, float value) => _settings[id].Value = value;
+
+    /// <summary>
+    /// Puts back every setting as in a new game, on the whole screen. Only the language stays.
     /// </summary>
     public static void ResetAll()
     {
         foreach (SettingId id in Enum.GetValues(typeof(SettingId)))
         {
-            if (id is not (SettingId.ScreenMode or SettingId.Resolution)) Set(id, _settings[id].Default);
+            if (id is not (SettingId.ScreenMode or SettingId.Resolution or SettingId.Language)) Set(id, _settings[id].Default);
         }
 
         // Both at once: a mode only changes at the end of the frame

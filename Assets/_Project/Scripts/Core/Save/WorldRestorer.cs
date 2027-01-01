@@ -36,6 +36,7 @@ public class WorldRestorer
     /// </summary>
     public void Restore(SaveData data)
     {
+        if (GameInputManager.Instance != null) GameInputManager.Instance.ForgetPast();
         ClearBallsAndMachines();
         _blueprint = data.blueprint;
         Heritage.Restore(data);
@@ -48,6 +49,7 @@ public class WorldRestorer
         if (GameZone.Instance != null && data.zoneWidth > 0f && data.zoneHeight > 0f)
         {
             GameZone.Instance.SetSize(data.zoneWidth, data.zoneHeight, data.zoneThickness);
+            GameZone.Instance.PushGrowth = data.zonePushGrowth > 0f ? data.zonePushGrowth : 1f;
         }
 
         if (MonologueManager.Instance != null)
@@ -123,7 +125,11 @@ public class WorldRestorer
         blackHole.FinishAppearing();
 
         // It only grows: an old save can hold a smaller radius, taken while it was appearing
-        blackHole.GRadius = Mathf.Max(blackHole.StartRadius, data.blackHoleRadius);
+        float radius = Mathf.Max(blackHole.StartRadius, data.blackHoleRadius);
+        bool isOld = data.blackHoleStage == 0;
+        if (isOld) radius = blackHole.ConvertOldRadius(radius);
+        blackHole.GRadius = radius;
+        blackHole.Room.Restore(isOld ? blackHole.Room.GetStage(radius) : data.blackHoleStage - 1);
     }
 
     private void RestoreShop(SaveData data)
@@ -168,8 +174,17 @@ public class WorldRestorer
         BallEntity ball = type.id == FirstBallId
             ? Object.Instantiate(_firstBallPrefab, data.position, Quaternion.identity).GetComponent<BallEntity>()
             : BallPoolManager.Instance.SpawnBall(type, data.position);
+        Describe(ball, data);
+    }
 
+    /// <summary>
+    /// Gives a new ball everything a save says about it, except its place.
+    /// </summary>
+    public static void Describe(BallEntity ball, BallSaveData data)
+    {
         ball.CurrentClickCount = data.currentClickCount;
+        if (data.isCut) ball.Cut.Cut(Vector2.down, isTorn: false);
+        else if (data.isCracked) ball.ShowCrack(Vector2.down);
         ball.Rb.linearVelocity = data.velocity;
 
         if (ball.Behavior is YellowBallBehavior battery)
@@ -217,6 +232,7 @@ public class WorldRestorer
             player.TimerMeasures = data.timerMeasures;
             player.TimerStep = data.timerStep;
             player.FireBeat = data.fireBeat;
+            player.IsModuleCut = data.isModuleCut;
         }
 
         // The storages were larger in the old saves
@@ -233,7 +249,11 @@ public class WorldRestorer
         if (machine.TryGetComponent(out AcceleratorMachine accelerator)) accelerator.MotorUses = data.motorUses;
 
         entity.IsOn = !data.isOff;
-        if (entity is BumperMachine bumper) bumper.Filter = findBall(data.filterBallId);
+        if (entity is BumperMachine bumper)
+        {
+            bumper.Filter = findBall(data.filterBallId);
+            bumper.IsFilterCut = data.isFilterCut;
+        }
 
         BallDataSO testBall = findBall(data.testBallId);
         if (testBall != null && machine.TryGetComponent(out RedMaterialisatorMachine spawner)) spawner.SetTestBall(testBall);

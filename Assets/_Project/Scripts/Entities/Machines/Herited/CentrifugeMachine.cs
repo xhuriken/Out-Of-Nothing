@@ -159,6 +159,23 @@ public class CentrifugeMachine : GridMachine
         ball.Renderer.ColorOuter = color;
     }
 
+    public override bool FindResult(BallDataSO ball, Vector2 entry, out BallThrow next)
+    {
+        next = new BallThrow(_greenBallData, (Vector2)transform.position + (Vector2)transform.right * BallCaptureHandler.EjectionDistance, transform.right, _ejectionForce);
+        return ball == _blueBallData || ball == _yellowBallData;
+    }
+
+    public override float FindRate(BallDataSO ball, System.Func<BallDataSO, float> comes) => Mathf.Min(Count(_blueHolder, _blueBallData, comes), Count(_yellowHolder, _yellowBallData, comes));
+
+    /// <summary>
+    /// A ball that already waits inside counts too.
+    /// </summary>
+    private static float Count(BallCaptureHandler holder, BallDataSO ball, System.Func<BallDataSO, float> comes)
+    {
+        bool isThere = holder.CapturedBall != null && holder.CapturedBall.Data == ball;
+        return isThere ? Mathf.Max(1f, comes(ball)) : comes(ball);
+    }
+
     /// <summary>
     /// Replaces the two balls by a new one, which is born in the center and leaves on the side of the arrow.
     /// </summary>

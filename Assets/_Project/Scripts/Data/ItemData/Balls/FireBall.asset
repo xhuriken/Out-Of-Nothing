@@ -19,7 +19,7 @@ MonoBehaviour:
   type: 0
   pages:
   - title: One more strike
-    text: On the ring of a machine, it adds a strike to each measure. Each strike still takes its energy.
+    text: Hold Alt to put it on the ring of a machine. It adds a strike to each measure. Each strike still takes its energy.
     demo: 16
     enter:
     - {fileID: 11400000, guid: ab405dbef6c28093de7fc26b850cda49, type: 2}

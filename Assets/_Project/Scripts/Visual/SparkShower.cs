@@ -15,6 +15,7 @@ public class SparkShower : MonoBehaviour
         public float Age;
         public float Life;
         public float Width;
+        public Color Tint; // Transparent for one that gets cold
     }
 
     private const int MaxCount = 500;
@@ -65,9 +66,10 @@ public class SparkShower : MonoBehaviour
     /// <summary>
     /// Adds a spark. Nothing happens when there are already too many.
     /// </summary>
-    public void Emit(Vector2 position, Vector2 velocity, float life, float width)
+    /// <param name="tint">Its color, when it is not hot.</param>
+    public void Emit(Vector2 position, Vector2 velocity, float life, float width, Color tint = default)
     {
-        if (_sparks.Count < MaxCount) _sparks.Add(new Spark { Position = position, Velocity = velocity, Life = life, Width = width });
+        if (_sparks.Count < MaxCount) _sparks.Add(new Spark { Position = position, Velocity = velocity, Life = life, Width = width, Tint = tint });
     }
 
     /// <summary>
@@ -123,7 +125,7 @@ public class SparkShower : MonoBehaviour
     {
         float age = spark.Age / spark.Life;
         Vector2 side = Vector2.Perpendicular(spark.Velocity).normalized * (spark.Width * (1f - 0.5f * age));
-        Color color = Colors[Mathf.Min((int)(age * Colors.Length), Colors.Length - 1)];
+        Color color = spark.Tint.a > 0f ? spark.Tint : Colors[Mathf.Min((int)(age * Colors.Length), Colors.Length - 1)];
         color.a = Mathf.Min(1f, (1f - age) * 2.2f);
 
         for (int i = 0; i < 3; i++)

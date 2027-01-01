@@ -142,7 +142,11 @@ public class BallShop : MonoBehaviour
         _isInteractive = false;
         _isHiding = false;
         
-        if (_priceText != null) _priceColor = _priceText.color;
+        if (_priceText != null)
+        {
+            _priceColor = _priceText.color;
+            _priceText.textWrappingMode = TextWrappingModes.NoWrap; // "3.20K" on one line
+        }
 
         _body = new GameObject("Body").transform;
         _body.SetParent(transform, false);

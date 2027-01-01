@@ -76,7 +76,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::YellowBallBehavior
   _maxStorage: 4
   _unpluggedDuration: 1
-  _colorEmpty: {r: 0.5, g: 0.5, b: 0.5, a: 1}
+  _colorEmpty: {r: 0.42, g: 0.38, b: 0.06, a: 1}
   _clickBurst: 0.6
   _clickKick: 9
   _clickShake: 0.16

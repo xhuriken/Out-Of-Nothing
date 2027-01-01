@@ -19,7 +19,7 @@ MonoBehaviour:
   type: 1
   pages:
   - title: Three balls
-    text: It takes three red balls, by any side. The brown one leaves towards the nearest wall.
+    text: It takes three red balls. The brown one leaves on the right, and falls to the wall in front of it.
     demo: 1
     enter:
     - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}

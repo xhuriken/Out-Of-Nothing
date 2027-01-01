@@ -195,7 +195,7 @@ public class NothingStories
 
         // The second line of the lie depends on what the player did
         bool isOther = !string.IsNullOrEmpty(step.other) && IsBack(told);
-        string line = _voice.Complete(isOther ? step.other : step.text, number: Mathf.Max(3, Memory.kept));
+        string line = _voice.Complete(Words.In(isOther ? step.other : step.text), number: Mathf.Max(3, Memory.kept));
         bool isFar = told.lines.Count > 0 && Memory.playTime - told.time > RecallGap;
         _voice.Tell(line, isFar ? told.lines[told.lines.Count - 1] : null);
 

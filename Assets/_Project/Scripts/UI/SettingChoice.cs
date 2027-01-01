@@ -23,6 +23,11 @@ public class SettingChoice : MenuControl
     private const float ArrowGap = 4f;
 
     /// <summary>
+    /// Tells if a text is its option, which it writes itself.
+    /// </summary>
+    public bool Writes(TMP_Text text) => text == _value;
+
+    /// <summary>
     /// The setting it changes.
     /// </summary>
     public SettingId Setting => _setting;
@@ -103,11 +108,16 @@ public class SettingChoice : MenuControl
 
     private void OnSettingChanged(SettingId id, float value)
     {
+        if (id == SettingId.Language && _setting != id)
+        {
+            id = _setting;
+            value = GameSettings.Get(id);
+        }
         if (id != _setting) return;
 
         GameSettings.Option[] options = GameSettings.GetOptions(id);
         _index = Mathf.Max(0, Array.FindIndex(options, option => Mathf.Approximately(option.Value, value)));
-        _value.text = options[_index].Label;
+        _value.text = Words.In(options[_index].Label);
     }
 
     private void Animate(Tween tween)

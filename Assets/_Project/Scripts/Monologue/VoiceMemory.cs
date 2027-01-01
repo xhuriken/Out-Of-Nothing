@@ -54,6 +54,26 @@ public class StoryMemory
 }
 
 /// <summary>
+/// What is left of a game it played with the player. See NothingGames.
+/// </summary>
+[Serializable]
+public class GameMemory
+{
+    public string id;
+
+    /// <summary>
+    /// How many times the player played it, and let it pass.
+    /// </summary>
+    public int plays;
+    public int passes;
+
+    /// <summary>
+    /// When it ended, in seconds of play.
+    /// </summary>
+    public double time;
+}
+
+/// <summary>
 /// What Nothing remembers of the player. It is a part of the save: the names of the fields are the file format.
 /// </summary>
 [Serializable]
@@ -110,6 +130,25 @@ public class VoiceMemory
     public bool knowsMagnet;
 
     /// <summary>
+    /// The games. In a save from before them, the player already knows what most of them teach.
+    /// </summary>
+    public bool hasGames;
+    public List<GameMemory> games = new List<GameMemory>();
+
+    /// <summary>
+    /// The game in progress. Empty without one.
+    /// </summary>
+    public string game = string.Empty;
+
+    /// <summary>
+    /// How the balls come from the hand of the player, and the purple one he never found.
+    /// </summary>
+    public int throws;
+    public int carries;
+    public int misses;
+    public bool hasHiddenBall;
+
+    /// <summary>
     /// The last year it ate, when it last took the cursor, and the file of its drawing. Empty before it.
     /// </summary>
     public int yearEaten;
@@ -131,6 +170,8 @@ public class VoiceMemory
     public int dayStreak;
     public double lastSession; // Seconds
     public List<int> hours = new List<int>(); // When the last sessions began
+
+    public GameMemory FindGame(string id) => games.Find(game => game.id == id);
 
     public StoryMemory FindStory(string id) => stories.Find(story => story.id == id);
 }

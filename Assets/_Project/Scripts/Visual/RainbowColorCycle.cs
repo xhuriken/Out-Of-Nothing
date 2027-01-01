@@ -22,6 +22,18 @@ public class RainbowColorCycle : MonoBehaviour
     private float _value = 0.6f;
 
     private Disc _disc;
+    private Color _tint;
+    private float _tintPart;
+
+    /// <summary>
+    /// Covers the cycle with a color.
+    /// </summary>
+    /// <param name="part">0 for the cycle alone, 1 for the color alone.</param>
+    public void Tint(Color color, float part)
+    {
+        _tint = color;
+        _tintPart = part;
+    }
 
     /// <summary>
     /// Caches the reference to the Disc component.
@@ -39,7 +51,7 @@ public class RainbowColorCycle : MonoBehaviour
         if (_disc != null)
         {
             float hue = (Time.time * _speed) % 1.0f;
-            _disc.ColorOuter = Color.HSVToRGB(hue, _saturation, _value);
+            _disc.ColorOuter = Color.Lerp(Color.HSVToRGB(hue, _saturation, _value), _tint, _tintPart);
         }
     }
 }

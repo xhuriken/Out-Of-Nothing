@@ -49,12 +49,18 @@ public class WishSO : ScriptableObject
     [Tooltip("Said when a measure is missed, a feast is too small or a dream gets another ball. An order says the right ball by itself.")]
     [TextArea] public string wrong;
     [TextArea] public string done;
+    [Tooltip("Only for a dream: said in place of the others when the player already has the ball.")]
+    [TextArea] public string found;
 
     [Header("Reward")]
     [Tooltip("Their slots open in the shop.")]
     public List<BallDataSO> newBalls = new List<BallDataSO>();
     [Tooltip("Their machines show in the journal, as soon as the player had all their balls.")]
     public List<CraftRecipeSO> newRecipes = new List<CraftRecipeSO>();
+
+    [Min(1)]
+    [Tooltip("How many of these machines come at once. The others come one by one, while the player tries the first ones.")]
+    public int giftsAtOnce = 1;
 
     /// <summary>
     /// Whether the wish is a number of balls that have a name. The others only have their sentence.

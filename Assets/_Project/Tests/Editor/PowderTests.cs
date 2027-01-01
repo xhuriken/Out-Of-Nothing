@@ -91,7 +91,7 @@ public class PowderTests : BallPlayModeTests
         yield return WaitUnscaled(1f);
 
         JournalSlot yellow = FindSlot(journal, "YellowBall");
-        Assert.IsTrue(IsOn(yellow, "Mystery"));
+        Assert.IsTrue(IsOn(yellow, "Mystery"), $"{WishManager.GetKnowledge(yellow.Item)}, in {yellow.transform.parent.name}, {yellow.isActiveAndEnabled}");
         Assert.IsEmpty(yellow.GetComponentsInChildren<EntityLook>());
 
         JournalSlot brown = FindSlot(journal, "BrownBall");

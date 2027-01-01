@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a7222241c763c8b4683da70fe5681bc3, type: 3}
   m_Name: raimbow Hole
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
-  itemName: Shop
+  itemName: Rainbow Hole
   description: Sells balls for score.
   previewPrefab: {fileID: 8066355344277714226, guid: 76b2e03532ed69444944920d72b7ffd3, type: 3}
   isUnlocked: 1

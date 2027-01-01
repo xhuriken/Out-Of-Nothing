@@ -2698,8 +2698,8 @@ MonoBehaviour:
   _range: 60
   _width: 3
   _turnStep: 5
-  _purpleForce: 25
-  _passengerForce: 12
+  _purpleForce: 12
+  _passengerForce: 7
   _consumptionPerAction: 8
   _core: {fileID: 1206204069152649985}
   _antenna: {fileID: 3948053592549530012}

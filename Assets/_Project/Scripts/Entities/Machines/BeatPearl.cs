@@ -4,9 +4,9 @@ using UnityEngine;
 
 /// <summary>
 /// The green ball inside a machine: a pearl on its gauge. Its place says on which beat the machine strikes.
-/// At rest only the small pearl shows. When the player looks at the machine, it grows and shows its three other places.
+/// At rest only the small pearl shows. When the player looks at the machine, it grows. With Alt, it also shows its three other places, large and bright.
 /// Each place lights up on its beat, and opens into a ring when the pearl can go there.
-/// A click on a place moves it there. When the player takes it, it is a ball again.
+/// A click on a place moves it there. When the player takes it with Alt, it is a ball again.
 /// The fire ball uses the same class with another prefab: its place says on which beat the machine strikes one more time.
 /// The blue ball too: it is a timer. Its inside has one part for each measure. They fill one by one, and empty when the machine strikes.
 /// A click on it changes the number of measures. It is larger than the others, so that its parts can be read.
@@ -61,10 +61,18 @@ public class BeatPearl : MonoBehaviour
     private const float PlaceRadius = 0.065f;
     private const float PlaceJump = 0.075f;
     private const float PlaceRestLight = 0.4f;
+
+    // With Alt, the player looks for them: they are larger, brighter, and keep their size from far
+    private const float CalledPlaceRadius = 0.13f;
+    private const float CalledPlaceLight = 0.85f;
+    private const float MaxPlaceScale = 1.8f;
+
+    // Black edge that cuts a place out of the machine behind it
+    private const float ShadeWidth = 0.055f;
     private const float PearlJump = 0.15f;
 
     // The place where the pearl would go is a ring
-    private const float TargetRadius = 0.17f;
+    private const float TargetRadius = 0.24f;
     private const float TargetThickness = 0.06f;
 
     // A dot is a ring without a hole
@@ -100,6 +108,7 @@ public class BeatPearl : MonoBehaviour
 
     private static readonly List<BeatPearl> _pearls = new List<BeatPearl>();
 
+    private readonly Disc[] _shades = new Disc[PowerTickManager.BeatsPerMeasure];
     private readonly PlaceLook[] _looks = new PlaceLook[PowerTickManager.BeatsPerMeasure];
     private TimedMachine _machine;
     private BeatGauge _gauge;
@@ -142,11 +151,26 @@ public class BeatPearl : MonoBehaviour
 
     private void Awake()
     {
+        for (int i = 0; i < _places.Length; i++) _shades[i] = CreateShade(_places[i]);
         _ring = System.Array.Find(_body.GetComponentsInChildren<Disc>(true), disc => disc != _halo);
         if (_ring == null) return;
 
         _ringInner = _ring.ColorInner;
         _ringOuter = _ring.ColorOuter;
+    }
+
+    /// <summary>
+    /// The place draws it: it shows and hides with it.
+    /// </summary>
+    private static Disc CreateShade(Disc place)
+    {
+        Disc shade = Instantiate(place, place.transform);
+        shade.name = "Shade";
+        shade.transform.localPosition = Vector3.zero;
+        shade.Color = Color.black;
+        shade.SortingOrder = place.SortingOrder - 1;
+        shade.gameObject.SetActive(true);
+        return shade;
     }
 
     private void OnEnable()
@@ -215,9 +239,9 @@ public class BeatPearl : MonoBehaviour
         {
             int beat = i + 1;
 
-            // For a ball that comes, the places open one after the other, each on its beat. The pearl hides its own one
-            _looks[i].IsOpen = areOpen && beat != Beat && beat != _machine.GetTakenBeat(Module) && (_looks[i].IsOpen || hasPearl || beat == playing || beat == target);
-            ShowPlace(_places[i], ref _looks[i], beat == target, beat == playing ? jump : 0f);
+            // The pearl hides its own one
+            _looks[i].IsOpen = areOpen && beat != Beat && beat != _machine.GetTakenBeat(Module);
+            ShowPlace(_places[i], _shades[i], ref _looks[i], beat == target, beat == playing ? jump : 0f);
             _places[i].transform.position = _gauge.GetPlace(beat);
         }
     }
@@ -234,13 +258,15 @@ public class BeatPearl : MonoBehaviour
     }
 
     /// <param name="jump">1 on the beat of the place, then 0 before the next one.</param>
-    private void ShowPlace(Disc place, ref PlaceLook look, bool isTarget, float jump)
+    private void ShowPlace(Disc place, Disc shade, ref PlaceLook look, bool isTarget, float jump)
     {
         float step = GetStep(PlaceSpeed);
-        float radius = isTarget ? TargetRadius : PlaceRadius + PlaceJump * jump;
+        bool isCalled = GameInputManager.HandlesModules;
+        float radius = isTarget ? TargetRadius : (isCalled ? CalledPlaceRadius : PlaceRadius) + PlaceJump * jump;
+        if (isCalled) radius *= Mathf.Clamp(CameraController.ViewScale, 1f, MaxPlaceScale);
         look.Radius = Mathf.Lerp(look.Radius, look.IsOpen ? radius : 0f, step);
         look.Hole = Mathf.Lerp(look.Hole, isTarget ? 1f : 0f, step);
-        look.Light = Mathf.Lerp(look.Light, isTarget ? 1f : Mathf.Lerp(PlaceRestLight, 1f, jump), step);
+        look.Light = Mathf.Lerp(look.Light, isTarget ? 1f : Mathf.Lerp(isCalled ? CalledPlaceLight : PlaceRestLight, 1f, jump), step);
 
         bool isShown = look.Radius > MinPlaceRadius;
         if (place.gameObject.activeSelf != isShown) place.gameObject.SetActive(isShown);
@@ -251,6 +277,10 @@ public class BeatPearl : MonoBehaviour
         Color color = _ball.color * look.Light;
         color.a = 1f;
         place.Color = color;
+
+        float edge = look.Radius + ShadeWidth;
+        shade.Thickness = edge + NoHole;
+        shade.Radius = edge - shade.Thickness / 2f;
     }
 
     /// <param name="jump">1 on the beat of the pearl, then 0 before the next one.</param>

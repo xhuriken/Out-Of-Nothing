@@ -94,10 +94,10 @@ public class JournalPage : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndD
         foreach (var (ball, count) in needs) first.AddLink(ball, count, Click);
         if (isKnown)
         {
-            foreach (DocPage page in item.pages) Add(page.title, page.text, page);
+            foreach (DocPage page in item.pages) Add(Words.In(page.title), Words.In(page.text), page);
             if (uses.Count > 0)
             {
-                JournalSection last = Add("Used in", string.Empty, null);
+                JournalSection last = Add(Words.In("Used in"), string.Empty, null);
                 foreach (ItemData machine in uses) last.AddLink(machine, 1, Click);
             }
         }

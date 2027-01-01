@@ -728,6 +728,7 @@ MonoBehaviour:
   _fireBeat: 0
   _timerBeat: 0
   _repulsionForce: 22
+  _rollingForce: 16
   _pushDirectionMode: 1
   _localCenterOffset: {x: 0, y: -0.4}
   _filter: {fileID: 0}

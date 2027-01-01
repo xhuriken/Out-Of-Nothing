@@ -88,6 +88,7 @@ public class MachineUpgradeTests : InputPlayModeBench
         Vector2 outside = Vector2.right * 5f;
         BallEntity ball = SpawnBall("GreenBallSO");
         ball.Rb.position = ball.transform.position = outside;
+        yield return HoldKey(Key.LeftAlt);
         for (int beat = 1; beat <= PowerTickManager.BeatsPerMeasure; beat++)
         {
             // Through the machine, over the place
@@ -112,10 +113,34 @@ public class MachineUpgradeTests : InputPlayModeBench
             yield return SetMouse(outside);
         }
 
+        yield return HoldKey();
         Assert.AreEqual(1, BallPoolManager.Instance.GetActiveBallCount("GreenBall"));
         BallPoolManager.Instance.ReleaseBall(ball);
         Object.Destroy(machine.gameObject);
         yield return null;
+    }
+
+    /// <summary>
+    /// The player moves balls and machines all the time: he must not touch the modules by mistake.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator WithoutAlt_NoModuleGoesInOrOut()
+    {
+        BeatMachine machine = SpawnMachine<BeatMachine>("RedMaterialisorMachine");
+        Vector2 place = machine.GetComponentInChildren<BeatGauge>().GetPlace(2);
+        BallEntity ball = SpawnBall("GreenBallSO");
+        yield return DragTo(ball.transform.position, place);
+        yield return SetMouse(place);
+        yield return Wait(0.5f);
+        Assert.AreEqual(0, machine.PearlBeat);
+        Assert.IsTrue(ball.isActiveAndEnabled);
+        BallPoolManager.Instance.ReleaseBall(ball);
+
+        machine.PearlBeat = 2;
+        yield return DragTo(place, place + Vector2.up * 3f);
+        yield return SetMouse(place + Vector2.up * 3f);
+        Assert.AreEqual(2, machine.PearlBeat);
+        Assert.AreEqual(0, BallPoolManager.Instance.GetActiveBallCount("GreenBall"));
     }
 
     [UnityTest]
@@ -137,6 +162,7 @@ public class MachineUpgradeTests : InputPlayModeBench
         machine.PearlBeat = 2;
         BeatGauge gauge = machine.GetComponentInChildren<BeatGauge>();
         Vector2 place = gauge.GetPlace(4);
+        yield return HoldKey(Key.LeftAlt);
         yield return SetMouse(place);
         yield return Wait(0.5f);
         yield return SetMouse(place, MouseButton.Left);
@@ -167,9 +193,11 @@ public class MachineUpgradeTests : InputPlayModeBench
         CentrifugeMachine machine = SpawnMachine<CentrifugeMachine>("CentrifugeMachine");
         Vector2 place = machine.GetComponentInChildren<BeatGauge>().GetPlace(4);
         BallEntity blue = SpawnBall("BlueBallSO");
+        yield return HoldKey(Key.LeftAlt);
         yield return DragTo(blue.transform.position, place);
         yield return SetMouse(place);
         yield return Wait(0.6f);
+        yield return HoldKey();
         Assert.AreEqual(4, machine.TimerBeat);
         Assert.IsFalse(blue.isActiveAndEnabled);
 
@@ -190,6 +218,7 @@ public class MachineUpgradeTests : InputPlayModeBench
         bumper.Filter = red;
         Vector2 place = bumper.GetComponentInChildren<BeatGauge>().GetPlace(4);
         BallEntity blue = SpawnBall("BlueBallSO");
+        yield return HoldKey(Key.LeftAlt);
         yield return DragTo(blue.transform.position, place);
         yield return SetMouse(place);
         yield return Wait(0.6f);

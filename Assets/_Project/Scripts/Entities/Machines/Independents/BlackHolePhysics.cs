@@ -45,6 +45,9 @@ public class BlackHolePhysics : MonoBehaviour
     [Tooltip("Defines which layers the black hole can interact with (e.g., Balls, Machines).")]
     private LayerMask _targetLayerMask;
 
+    // A ball is easier to pull than a machine
+    private const float BallPull = 1.5f;
+
     private BlackHole _blackHole;
     private ContactFilter2D _targetFilter;
     private readonly List<Collider2D> _collidersInRange = new List<Collider2D>();
@@ -70,6 +73,20 @@ public class BlackHolePhysics : MonoBehaviour
     /// Gets the width of the attraction zone around the event horizon, now.
     /// </summary>
     public float AttractWidth => _attractRadiusOffset * Reach;
+
+    /// <summary>
+    /// How hard it pulls a free ball at a place. Zero out of its reach.
+    /// </summary>
+    public Vector2 GetPull(Vector2 place, float ballRadius)
+    {
+        Vector2 way = (Vector2)transform.position - place;
+        float distance = way.magnitude;
+        float range = AttractWidth;
+        if (range <= 0f || distance <= 0f || distance - ballRadius > _blackHole.GRadius + range) return Vector2.zero;
+
+        float depth = 1f - Mathf.Clamp01((distance - ballRadius - _blackHole.GRadius) / range);
+        return way / distance * (_attractForce * BallPull * depth);
+    }
 
     /// <summary>
     /// Initializes reference to the core BlackHole component and the filter of the range query.
@@ -207,7 +224,7 @@ public class BlackHolePhysics : MonoBehaviour
 
             if (isBall)
             {
-                force *= 1.5f;
+                force *= BallPull;
             }
 
             targetRb.AddForce(pullDirection * force, ForceMode2D.Force);

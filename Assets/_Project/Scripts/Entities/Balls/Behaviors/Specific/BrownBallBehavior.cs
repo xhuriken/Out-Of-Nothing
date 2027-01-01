@@ -30,6 +30,11 @@ public class BrownBallBehavior : BallBehavior
     // Direction of the wall that pulls the ball, zero when it has to find one
     private Vector2 _side;
 
+    // A machine chose this wall: nothing else changes it before the ball is there
+    private bool _isAimed;
+    private Vector2 _nextSide;
+    private const float ArrivalDistance = 0.3f;
+
     private Vector2 _coreOffset;
     private Vector2 _coreSpeed;
     private Vector2 _lastVelocity;
@@ -39,7 +44,7 @@ public class BrownBallBehavior : BallBehavior
     /// </summary>
     public override void Initialize(BallEntity ball)
     {
-        _side = Vector2.zero;
+        ForgetSide();
         _coreOffset = Vector2.zero;
         _coreSpeed = Vector2.zero;
         _lastVelocity = Vector2.zero;
@@ -51,7 +56,7 @@ public class BrownBallBehavior : BallBehavior
     /// </summary>
     public override void ExecuteFixedUpdate(BallEntity ball, float fixedDeltaTime)
     {
-        Vector2 direction = FindSide(ball.Rb.position);
+        Vector2 direction = FindSide(ball.Rb.position, ball.ColliderRadius);
         Vector2 velocity = ball.Rb.linearVelocity;
         Vector2 sideways = velocity - direction * Vector2.Dot(velocity, direction);
 
@@ -65,9 +70,16 @@ public class BrownBallBehavior : BallBehavior
     /// <summary>
     /// Finds the wall the ball falls to. It keeps the same one as long as it stays on its half of the zone.
     /// </summary>
-    private Vector2 FindSide(Vector2 position)
+    private Vector2 FindSide(Vector2 position, float radius)
     {
         GameZone zone = GameZone.Instance;
+        if (zone == null) return Vector2.down; // Test scenes
+        if (_isAimed)
+        {
+            _isAimed = zone.GetDistance(position, _side) > radius + ArrivalDistance;
+            return _side;
+        }
+
         Vector2 nearest = zone.GetNearestSide(position, out float distance);
         float fall = zone.GetDistance(position, _side);
         bool isPastTheMiddle = zone.GetDistance(position, -_side) < fall;
@@ -76,13 +88,34 @@ public class BrownBallBehavior : BallBehavior
     }
 
     /// <summary>
+    /// Chooses the wall the ball falls to on its next throw, even if another one is closer.
+    /// It lasts until the ball is there, or until something else moves it.
+    /// </summary>
+    /// <param name="side">Direction of the wall, as GetNearestSide gives it.</param>
+    public void Aim(Vector2 side) => _nextSide = side;
+
+    private void ForgetSide()
+    {
+        _side = _nextSide = Vector2.zero;
+        _isAimed = false;
+    }
+
+    /// <summary>
     /// Whatever moved the ball, it falls from its new place.
     /// </summary>
-    public override void OnDragEnd(BallEntity ball) => _side = Vector2.zero;
+    public override void OnDragEnd(BallEntity ball) => ForgetSide();
 
-    public override void OnThrown(BallEntity ball) => _side = Vector2.zero;
+    /// <summary>
+    /// The machine that throws it may have chosen its wall just before.
+    /// </summary>
+    public override void OnThrown(BallEntity ball)
+    {
+        _side = _nextSide;
+        _isAimed = _side != Vector2.zero;
+        _nextSide = Vector2.zero;
+    }
 
-    public override void OnTeleported(BallEntity ball) => _side = Vector2.zero;
+    public override void OnTeleported(BallEntity ball) => ForgetSide();
 
     public override void OnFrozen(BallEntity ball) => Initialize(ball);
 

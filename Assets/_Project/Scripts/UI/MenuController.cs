@@ -38,6 +38,20 @@ public class MenuController : MonoBehaviour
     public bool IsJournalOpen => _tab == Tab.Journal;
 
     /// <summary>
+    /// Opens the journal on a thing of the game.
+    /// </summary>
+    /// <returns>False if the journal has no page to show for it.</returns>
+    public bool Look(Component thing)
+    {
+        ItemData item = _journal.FindItem(thing);
+        if (item == null) return false;
+
+        if (!IsJournalOpen) Show(Tab.Journal);
+        _journal.Look(item);
+        return true;
+    }
+
+    /// <summary>
     /// Raised when the player asks for a save.
     /// </summary>
     public static event System.Action SavedByHand;
@@ -51,6 +65,8 @@ public class MenuController : MonoBehaviour
         }
         Instance = this;
 
+        gameObject.AddComponent<MenuWords>();
+
         // This scene starts behind the dark: the score must not show for one frame
         if (NightmareTransitionHelper.IsRunning) _hud.alpha = 0f;
     }
@@ -61,7 +77,7 @@ public class MenuController : MonoBehaviour
         if (_column.IsOpen) _journalButton.HasNews = WishManager.HasNews;
 
         Keyboard keyboard = Keyboard.current;
-        if (keyboard == null || NightmareTransitionHelper.IsRunning || HeritageSequence.IsRunning) return;
+        if (keyboard == null || NightmareTransitionHelper.IsRunning || HeritageSequence.IsRunning || RainbowBirth.IsRunning) return;
 
         if (keyboard.escapeKey.wasPressedThisFrame)
         {

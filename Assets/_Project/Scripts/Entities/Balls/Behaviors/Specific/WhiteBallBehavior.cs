@@ -35,11 +35,11 @@ public class WhiteBallBehavior : BallBehavior
     private bool _isUsed;
 
     /// <summary>
-    /// Counts the white balls in the game, and the ones that already made the zone larger, from its size.
+    /// Counts the white balls in the game, and the ones that already made the zone larger, from its size. The pushes of the black hole do not make the next ball more expensive.
     /// </summary>
     public static int CountAll()
     {
-        int count = GameZone.Instance == null ? 0 : Mathf.Max(0, Mathf.RoundToInt(Mathf.Log(GameZone.Instance.Growth, ZoneGrowth)));
+        int count = GameZone.Instance == null ? 0 : Mathf.Max(0, Mathf.RoundToInt(Mathf.Log(GameZone.Instance.Growth / GameZone.Instance.PushGrowth, ZoneGrowth)));
         foreach (BallEntity ball in BallSystem.Balls)
         {
             if (ball.Behavior is WhiteBallBehavior { _isUsed: false }) count++;
@@ -62,6 +62,8 @@ public class WhiteBallBehavior : BallBehavior
         ball.Renderer.ColorInner = Color.Lerp(ball.Data.color * 0.7f, ball.Data.color, progress);
         ZoneWave.Warm(ball);
     }
+
+    public override bool CanBeCut => false;
 
     public override void OnDuplicate(BallEntity ball)
     {

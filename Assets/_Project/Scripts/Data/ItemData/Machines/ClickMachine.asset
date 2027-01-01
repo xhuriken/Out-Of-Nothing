@@ -26,15 +26,23 @@ MonoBehaviour:
     leave:
     - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
   - title: Split
-    text: "A ball remembers its clicks. Put several Clickers in a row: the last click splits it, and the new ball leaves at the bottom."
+    text: "A ball remembers its clicks. Put several Clickers in a row: the last click splits it, and the new ball leaves at the bottom. Both are cut."
     demo: 1
     enter:
     - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
     leave:
     - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
     - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+  - title: Cut
+    text: "It does not split a cut ball again: it lets it through for free. By hand, you get two cut balls. What a machine makes with them is whole."
+    demo: 1
+    isCut: 1
+    enter:
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
+    leave:
+    - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
   - title: Energy
-    text: "A click takes half a spark. The yellow balls are its cables: it does not click them."
+    text: "A click takes two sparks. The yellow balls are its cables: it does not click them."
     demo: 14
     enter: []
     leave: []

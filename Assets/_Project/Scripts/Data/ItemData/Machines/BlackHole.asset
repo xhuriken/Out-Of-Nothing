@@ -26,7 +26,7 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 8d01071631ac25e4fa82dc5636359ba7, type: 2}
     leave: []
   - title: Too close
-    text: It pulls what is near, and grows a little with each meal. A machine that falls in is lost, and gives nothing.
+    text: It grows with each meal, in its circle. Out of it, nothing moves. Once the circle is full, it pushes the walls and the machines farther. A machine that falls in is lost.
     demo: 9
     enter:
     - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}

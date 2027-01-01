@@ -25,9 +25,44 @@ public class BallSystem : MonoBehaviour
     [Tooltip("Speed a free ball never passes, even hit by an object dragged very fast. Keep it above the bumper (22) and the First Ball leaving the black hole (24).")]
     [SerializeField] private float _maxBallSpeed = 25f;
 
+    [Header("Rolling")]
+    [Tooltip("Brake of a ball that something threw. The Linear Damping of its Rigidbody2D is for a ball at rest: it keeps the piles and the cables in place.")]
+    [SerializeField] private float _rollingBrake = 1.1f;
+    [Tooltip("A thrown ball slower than this is at rest again.")]
+    [SerializeField] private float _restSpeed = 0.8f;
+    [Tooltip("Part of its speed a thrown ball gives back in a hit.")]
+    [SerializeField, Range(0f, 1f)] private float _bounciness = 0.6f;
+
+    private static PhysicsMaterial2D _rollingMaterial;
+
+    /// <summary>
+    /// Brake of a ball that something threw.
+    /// </summary>
+    public static float RollingBrake { get; private set; } = 1.1f;
+
+    /// <summary>
+    /// A thrown ball slower than this is at rest again.
+    /// </summary>
+    public static float RestSpeed { get; private set; } = 0.8f;
+
+    /// <summary>
+    /// Only the thrown balls bounce: in a pile, it would never stop.
+    /// </summary>
+    public static PhysicsMaterial2D RollingMaterial
+    {
+        get
+        {
+            if (_rollingMaterial == null) _rollingMaterial = new PhysicsMaterial2D("Rolling Ball") { bounciness = 0.6f, friction = 0.3f, bounceCombine = PhysicsMaterialCombine2D.Maximum };
+            return _rollingMaterial;
+        }
+    }
+
     private void Awake()
     {
         MaxBallSpeed = _maxBallSpeed;
+        RollingBrake = _rollingBrake;
+        RestSpeed = _restSpeed;
+        RollingMaterial.bounciness = _bounciness;
     }
 
     /// <summary>

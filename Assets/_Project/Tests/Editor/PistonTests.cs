@@ -52,7 +52,7 @@ public class PistonTests : BallPlayModeTests
         Assert.That(bumped, Is.InRange(0.1f, 10f), "a bumper is just strong enough to show it is possible");
         Assert.That(slowBrown, Is.InRange(50f, 95f));
         Assert.AreEqual(100f, brown);
-        Assert.AreEqual(0f, empty, "there is nothing in the box");
+        Assert.AreEqual(100f, empty, "it waits for the next red ball");
     }
 
     [UnityTest]
@@ -67,7 +67,7 @@ public class PistonTests : BallPlayModeTests
     }
 
     [UnityTest]
-    public IEnumerator BrownBall_MakesOneYellowBallPerBounce()
+    public IEnumerator BrownBall_BouncesForever_AndKeepsThePistonFull()
     {
         Create("Managers/Energy&Tick");
         Create("Main/ZONE");
@@ -102,8 +102,38 @@ public class PistonTests : BallPlayModeTests
         Assert.That(top, Is.InRange(6f, GameZone.Instance.Height / 2f), "past the middle of the zone, it would fall on the other side");
         Assert.Greater(hits, 6);
         Assert.AreEqual(hits, fullHits);
-        Assert.That(CountBalls("YellowBall"), Is.InRange(hits - 1, hits));
+        Assert.That(CountBalls("YellowBall"), Is.InRange(2, 4), "one per measure");
         Assert.AreEqual(0.3f, brown.Rb.position.x, 0.05f, "it stays above the plate");
+    }
+
+    /// <summary>
+    /// The brown ball does not bounce with the music, but the yellow balls come with it, wherever the red ones come from.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Factory_GivesOneYellowBallPerMeasure([Values(4.5f, 6f, 9f)] float gap)
+    {
+        Create("Managers/Energy&Tick");
+        Create("Main/ZONE");
+        yield return null;
+        PistonMachine piston = CreatePiston(0f);
+        piston.transform.position = new Vector3(4f, GameZone.Instance.MinY + 1.02f);
+        RedMaterialisatorMachine red = Create("Machines/RedMaterialisorMachine").GetComponent<RedMaterialisatorMachine>();
+        red.transform.position = piston.transform.position + Vector3.left * gap;
+        red.SetTestBall(UnityEditor.AssetDatabase.LoadAssetAtPath<BallDataSO>("Assets/_Project/Scripts/Entities/Balls/SO_Datas/RedBallSO.asset"));
+        Spawn("BrownBallSO", piston.transform.position + new Vector3(0f, 7f));
+
+        var strikes = new List<double>();
+        float last = Mathf.Infinity;
+        for (float end = Time.time + 24f; Time.time < end;)
+        {
+            yield return null;
+            float since = piston.BeatsSinceStrike;
+            if (since < last) strikes.Add(System.Math.Round(PowerTickManager.Instance.BeatTime - since));
+            last = since;
+        }
+
+        Assert.Greater(strikes.Count, 5);
+        for (int i = 1; i < strikes.Count; i++) Assert.AreEqual(PowerTickManager.BeatsPerMeasure, strikes[i] - strikes[i - 1], string.Join(" ", strikes));
     }
 
     [UnityTest]
@@ -128,8 +158,9 @@ public class PistonTests : BallPlayModeTests
         yield return Play(1f);
         Assert.AreEqual(0, CountBalls("YellowBall"));
 
+        // It strikes once per measure
         piston.CurrentEnergy = piston.MaxStorage;
-        yield return Play(1.5f);
+        yield return Play(3.5f);
 
         Assert.AreEqual(0, CountBalls("RedBall"));
         Assert.AreEqual(1, CountBalls("YellowBall"));
@@ -167,6 +198,7 @@ public class PistonTests : BallPlayModeTests
     {
         Create("Main/ZONE");
         PistonMachine piston = CreatePiston(0f);
+        piston.transform.position = new Vector3(0f, GameZone.Instance.MinY + 1.02f); // A brown ball falls to the nearest wall
         yield return Load(piston);
         BallEntity red = piston.GetComponent<BallCaptureHandler>().CapturedBall;
         PistonHead head = piston.GetComponentInChildren<PistonHead>();
@@ -207,7 +239,7 @@ public class PistonTests : BallPlayModeTests
             yield return null;
             Assert.AreEqual(0, arcs.Count);
         }
-        Assert.AreEqual(0f, piston.CurrentEnergy);
+        Assert.Greater(piston.CurrentEnergy, 0f);
     }
 
     private static PistonMachine CreatePiston(float angle)

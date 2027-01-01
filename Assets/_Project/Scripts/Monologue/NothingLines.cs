@@ -16,11 +16,17 @@ public enum RemarkKind
     /// <summary>An answer to what the player has just done.</summary>
     Answer,
 
-    /// <summary>The first time of something, or a round number.</summary>
+    /// <summary>The first time the player makes or uses something. Late, it makes no sense.</summary>
+    Craft,
+
+    /// <summary>A round number.</summary>
     First,
 
     /// <summary>Something to say when nothing happens.</summary>
-    Idle
+    Idle,
+
+    /// <summary>A line of a game. Only NothingGames says it, as often as it needs.</summary>
+    Game
 }
 
 /// <summary>

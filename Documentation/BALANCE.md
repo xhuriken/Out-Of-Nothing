@@ -36,7 +36,7 @@ So 1 R = 3 clicks = 2 sparks = 1 point.
 Other hypotheses [guess]:
 - The player clicks 5 times per second.
 - Machines always have their balls and strike once per measure. A real factory does less.
-- A brown ball hits a piston every 1.26 s, so a piston makes about 2.1 yellow balls per measure. The flight alone is 1.05 s (speed 22, force 210, weight 5), and `PistonTests` asks for more than 6 hits in 10 s.
+- A brown ball hits a piston every 1.26 s, which is enough to keep it full: it strikes once per measure, like every machine, so a piston makes 1 yellow ball per measure. The flight alone is 1.05 s (speed 22, force 210, weight 5), and `PistonTests` asks for more than 6 hits in 10 s.
 
 ---
 
@@ -72,7 +72,7 @@ Stages: **1** red only. **2** shop. **3** electricity (first yellow). **4** firs
 | Machine | Recipe | Factory (R) | By hand (clicks) | Sparks per measure | Part of a generator | Makes in one measure | Payback (measures) | Stage |
 | :--- | :--- | ---: | ---: | ---: | ---: | :--- | ---: | :---: |
 | Bumper | 3 red | 3 | 9 | 0 | 0 | Moves balls | - | 1 |
-| Piston | 2 red, 2 blue, 2 brown | 18 | 26 | 0 | 0 | 2.1 yellow, from red. Needs one more brown to hit it | - | 2 |
+| Piston | 2 red, 2 blue, 2 brown | 18 | 26 | 0 | 0 | 1 yellow, from red. Needs one more brown to hit it | - | 2 |
 | Generator | 4 yellow | 4 | 12 | makes 4 | - | 4 sparks | **2** (5 s) | 3 |
 | Red Materialisator | 5 red, 1 yellow | 6 | 18 | 2 | 1/2 | 1 red | 8 (21 s) | 3 |
 | Clicker | 3 red, 1 brown, 2 yellow | 10 | 20 | 2 | 1/2 | 1 click | 7 with purple, 36 with red | 3 |
@@ -177,7 +177,7 @@ The shop sells a ball for 16 to 19 times its factory cost, but orange and purple
 
 ### 5.9 To watch
 - **Clicker**: for a red ball it uses 3 times the energy of a Red Materialisator. It only wins with green, orange and purple balls, and nothing says it.
-- **A new yellow ball is full**: a Piston gives about 2.1 sparks per measure without a generator. It is not a loop: the red ball took 2 sparks, the yellow one gives 1 back.
+- **A new yellow ball is full**: a Piston gives 1 spark per measure without a generator. It is not a loop: the red ball took 2 sparks, the yellow one gives 1 back.
 - **Large battery**: if each battery gives 1 spark per beat, four small ones give 4 times more at once than a large one, for 28 R against 22.8 R.
 - **Green balls in a Laser**: power 3 for 8 R, like brown for 5 R. Red and orange are the best.
 - **Only the white ball gets more expensive**: 100, 200, 400... It doubles for each white ball in the game and each one that already made the zone larger (`PriceGrowth` of its slot in `Shop.prefab`). The tenth Generator still costs the same as the first. A Red Materialisator with half a Generator pays itself back in 8 measures, so only the room and the time to craft slow the player down.
@@ -306,3 +306,36 @@ Machine and its share of generators (7 R for 4 sparks), divided by the points it
 - **Blueprint with orange.** It comes with wish 6, 12 greens. The player starts to build the same factory again at this moment.
 
 **The journey** is the one of Matheo's page "Envies de Nothing": 11 wishes, in `Scripts/Data/Wishes`. The page has one generator and no battery, so only the places of the other models come from here.
+
+---
+
+## 9. The balls that roll
+
+2027-01-01. The balls braked so hard that a red one stopped 2.7 units after its machine, which is less than the width of a machine. In the save of Matheo, 43 machines out of 58 were bumpers: 129 R, against 165 R for all the other machines.
+
+**The rule:** a ball that something **throws** (a machine, a bumper, a fast hand, or a hit by a ball that rolls) brakes at 1.1 and bounces. Under 0.8 unit per second it is at rest: its brake is 3 again, as before.
+
+So everything that pushes a ball without throwing it keeps its value: the pull of the Sun, the blasts of the Sun and the Pulsar, the shockwave of the Press, the two halves of a split.
+
+| Way out | Speed, old | Speed, new | Distance, old | Distance, new |
+| :--- | ---: | ---: | ---: | ---: |
+| Blue Oscillator, Clicker | 6 | 6 | 2.0 | 5.0 |
+| Red Materialisator | 8 | 8 | 2.7 | 6.8 |
+| Piston | 10 | 10 | 3.3 | 8.6 |
+| Centrifuge, Accelerator | 14 | **10** | 4.7 | 8.6 |
+| Bumper | 22 | **16** | 7.3 | 14.1 |
+| Beacon, purple ball | 25 | **12** | 8.3 | 10.4 |
+| Beacon, the others | 12 | **7** | 4.0 | 5.9 |
+
+Distances are computed from the values, in units, without an obstacle.
+
+**They do not roll:** the brown ball (nothing brakes it, it falls), the black ball (it walks), the First Ball (Nothing would throw it across the zone), the fire ball (it burns what it touches). A bumper still gives them 22.
+**A yellow ball** only rolls when a machine or a bumper throws it, and it links nothing on its way. A hit never makes it roll: the cables stay in place.
+
+**What it changes in the economy:**
+- **The machines make the same number of balls.** Their beat and their energy did not change. All the values of sections 2 to 8 stay.
+- **Moving balls costs about half.** To cross 30 units, a red ball needs 2 bumpers and not 4. A bumper keeps its price of 3 red.
+- **A bumper holds a ball until the next half beat**, 0.08 to 0.33 s more or less. A long line starts later, but gives as much: a bumper can let 6 balls go in each second.
+- **Nothing cleans the floor for free.** A breath that pulled the lost balls was tried on a page and refused.
+
+**To watch:** the time to reach the first Generator, and the number of balls on the floor after an hour.

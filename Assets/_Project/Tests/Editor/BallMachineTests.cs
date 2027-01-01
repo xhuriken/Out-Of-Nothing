@@ -77,6 +77,30 @@ public class BallMachineTests : BallPlayModeTests
         Assert.Greater(Vector2.Dot(ball.Rb.linearVelocity, -bumper.up), 10f);
     }
 
+    /// <summary>
+    /// Several balls wait on the same place. They leave one after the other, and none of them stays on the arrow.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Bumper_ThrowsAWholeCrowd([Values(5, 12)] int count)
+    {
+        Create("Managers/Energy&Tick");
+        yield return null;
+        Collider2D[] parts = Create("Machines/Bumper").GetComponentsInChildren<Collider2D>();
+        int gone = 0;
+        var balls = new List<BallEntity>();
+        for (int i = 0; i < count; i++) balls.Add(Spawn("RedBallSO", new Vector2((i % 3 - 1) * 0.5f, i / 3 * 0.4f - 0.6f)));
+        yield return Play(3f);
+
+        foreach (BallEntity ball in balls)
+        {
+            Assert.IsFalse(ball.IsProcessing);
+            Assert.IsTrue(ball.Collider.enabled);
+            Assert.IsFalse(System.Array.Exists(parts, part => part.isTrigger && part.Distance(ball.Collider).isOverlapped), $"one is still on the bumper, at {ball.Rb.position}");
+            if (ball.Rb.position.y < -3f) gone++;
+        }
+        Assert.Greater(gone, count / 2);
+    }
+
     [UnityTest]
     public IEnumerator Bumper_GrowsWithoutItsColliders()
     {
@@ -109,7 +133,8 @@ public class BallMachineTests : BallPlayModeTests
         bumper.OnPartTriggerEnter("Bumper", ball.Collider);
         Assert.IsFalse(ball.IsProcessing, "too early");
 
-        yield return Play(0.12f);
+        // The pause starts when the ball leaves
+        yield return Play(0.25f);
         bumper.OnPartTriggerEnter("Bumper", ball.Collider);
         Assert.IsTrue(ball.IsProcessing);
         yield return Play(0.2f);
@@ -214,6 +239,101 @@ public class BallMachineTests : BallPlayModeTests
         BallEntity next = Spawn("RedBallSO", clicker.CapturePosition);
         yield return Play(0.2f);
         Assert.AreSame(next, handler.CapturedBall);
+    }
+
+    /// <summary>
+    /// The last click of a Clicker cuts both halves, then it lets them through for free.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Clicker_CutsTheHalves_AndRefusesThem()
+    {
+        Create("Managers/Energy&Tick");
+        ClickerMachine clicker = Create("Machines/ClickMachine").GetComponent<ClickerMachine>();
+        clicker.CurrentEnergy = clicker.ConsumptionPerAction;
+        BallEntity ball = Spawn("RedBallSO", clicker.CapturePosition);
+        ball.CurrentClickCount = ball.Data.clicksRequiredForDuplication - 1;
+        float timeout = Time.time + 8f;
+        while (CountBalls("RedBall") < 2 && Time.time < timeout) yield return null;
+        yield return Play(2f);
+        foreach (BallEntity half in Object.FindObjectsByType<BallEntity>(FindObjectsSortMode.None))
+        {
+            Assert.IsTrue(half.Cut.IsCut);
+            Assert.AreEqual(Shapes.DiscType.Arc, half.Renderer.Type);
+        }
+
+        clicker.CurrentEnergy = clicker.ConsumptionPerAction;
+        ball.Free();
+        ball.Rb.linearVelocity = Vector2.zero;
+        ball.transform.position = clicker.CapturePosition;
+        yield return Play(0.3f);
+        Assert.IsTrue(ball.IsProcessing, "it goes in");
+        yield return Play(1.5f);
+        Assert.IsFalse(ball.IsProcessing, "and out");
+        Assert.AreEqual(0, ball.CurrentClickCount);
+        Assert.AreEqual(clicker.ConsumptionPerAction, clicker.CurrentEnergy);
+        Assert.AreEqual(2, CountBalls("RedBall"));
+    }
+
+    /// <summary>
+    /// The hand splits a whole ball in two whole ones, a cut one in two cut ones. One click of a Clicker is enough to cut them.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Hand_KeepsTheStateOfTheBall([Values(0, 1, 2)] int state)
+    {
+        BallEntity ball = Spawn("RedBallSO", Vector2.zero);
+        if (state == 1) ball.CountMachineClick(Vector2.down);
+        if (state == 2) ball.Cut.Cut(Vector2.down, isTorn: false);
+        yield return Play(ball.Data.clickCooldown * 2f);
+        ball.CurrentClickCount = ball.Data.clicksRequiredForDuplication - 1;
+        ball.ReceiveClick();
+        yield return Play(2f);
+        Assert.AreEqual(2, CountBalls("RedBall"));
+        foreach (BallEntity half in Object.FindObjectsByType<BallEntity>(FindObjectsSortMode.None)) Assert.AreEqual(state > 0, half.Cut.IsCut);
+
+        BallPoolManager.Instance.ReleaseBall(ball);
+        Assert.IsFalse(Spawn("RedBallSO", Vector2.right * 5f).Cut.IsCut, "a new ball is whole");
+    }
+
+    /// <summary>
+    /// A ball that comes at an angle leaves straight, by the middle of the other side.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Clicker_SendsItsBallStraight([Values(-1, 1)] int side)
+    {
+        Create("Managers/Energy&Tick");
+        ClickerMachine clicker = Create("Machines/ClickMachine").GetComponent<ClickerMachine>();
+        clicker.transform.rotation = Quaternion.Euler(0f, 0f, 30f);
+        clicker.CurrentEnergy = clicker.ConsumptionPerAction;
+        Vector2 right = clicker.transform.right;
+        BallEntity ball = Spawn("RedBallSO", right * (side * 1.6f) + (Vector2)clicker.transform.up * 0.5f);
+        ball.Rb.linearVelocity = (right * -side - (Vector2)clicker.transform.up * 0.5f) * 4f;
+        yield return Play(0.1f);
+        Assert.IsTrue(ball.IsProcessing);
+
+        float timeout = Time.time + 6f;
+        while (ball.IsProcessing && Time.time < timeout) yield return null;
+        yield return Play(0.3f);
+        Assert.Less(Vector2.Dot(ball.transform.position, right) * side, -1.2f);
+        Assert.Less(Mathf.Abs(Vector2.Dot(ball.transform.position, clicker.transform.up)), 0.1f);
+    }
+
+    /// <summary>
+    /// Whatever its way in, the blue ball leaves by the exit.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Oscillator_SendsItsBallByItsExit([Values(0, 1, 2, 3)] int turn)
+    {
+        Create("Managers/Energy&Tick");
+        BlueOscillator oscillator = Create("Machines/BlueMachine").GetComponent<BlueOscillator>();
+        oscillator.transform.rotation = Quaternion.Euler(0f, 0f, turn * 90f);
+        oscillator.CurrentEnergy = oscillator.ConsumptionPerAction;
+        Spawn("RedBallSO", Vector2.up * 1.8f);
+
+        float timeout = Time.time + 6f;
+        while (CountBalls("BlueBall") == 0 && Time.time < timeout) yield return null;
+        yield return Play(0.6f);
+        Vector2 travel = Object.FindAnyObjectByType<BallEntity>().transform.position;
+        Assert.Greater(Vector2.Dot(travel, oscillator.transform.right), 2f);
     }
 
     [UnityTest]

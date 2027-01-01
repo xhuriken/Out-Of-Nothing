@@ -6,8 +6,8 @@ using UnityEngine;
 /// <summary>
 /// Machine that crushes red balls into a brown ball. It takes other balls too, but a single one
 /// spoils the mix: it gives a BallShit.
-/// It is open on its four sides. On each beat, the jaws bite the ball that waits between them, then stay a bit more closed.
-/// With enough balls, they slam on the beat of the machine: the new ball leaves by the side that faces its nearest wall,
+/// It is open on three sides, the last one is its exit. On each beat, the jaws bite the ball that waits between them, then stay a bit more closed.
+/// With enough balls, they slam on the beat of the machine: the new ball leaves by the exit, on the right of the machine,
 /// and a shockwave pushes the balls around.
 /// Each jaw carries one quarter of the gauge.
 /// </summary>
@@ -38,9 +38,6 @@ public class PressMachine : GridMachine
     [Tooltip("The balls already crushed, seen as one ball that grows and takes the color of the result.")]
     private Disc _core;
     [SerializeField] private Disc _shockwave;
-    [SerializeField]
-    [Tooltip("Shows the side the new ball will take.")]
-    private Transform _exitArrow;
 
     // How far the jaws go to the center. Each ball leaves them a bit more closed, but another one can still enter
     private const float JawNotch = 0.085f;
@@ -92,6 +89,7 @@ public class PressMachine : GridMachine
     protected override void Awake()
     {
         base.Awake();
+        _captureHandler.HasPlace = () => StoredBalls < _ballsPerCrush;
         _jawRests = System.Array.ConvertAll(_jaws, jaw => jaw.localPosition);
         _shockwaveColor = _shockwave.Color;
         _shockwave.gameObject.SetActive(false);
@@ -115,7 +113,7 @@ public class PressMachine : GridMachine
 
     public override void OnPartTriggerEnter(string partId, Collider2D collider)
     {
-        if (!IsWorking || StoredBalls >= _ballsPerCrush) return;
+        if (!IsWorking) return;
 
         if (partId == "CENTER" && collider.gameObject.TryGetComponent(out BallEntity ball) && CanTake(ball))
         {
@@ -167,8 +165,18 @@ public class PressMachine : GridMachine
 
     #region Slam
 
+    public override bool FindResult(BallDataSO ball, Vector2 entry, out BallThrow next)
+    {
+        next = new BallThrow(_brownBallData, (Vector2)CapturePosition + (Vector2)transform.right * BallCaptureHandler.EjectionDistance, transform.right, _ejectionForce);
+        return ball == _redBallData;
+    }
+
+    public override float FindRate(BallDataSO ball, System.Func<BallDataSO, float> comes) => comes(ball) / _ballsPerCrush;
+
+    public override float GetUse(BallDataSO ball) => _ballsPerCrush;
+
     /// <summary>
-    /// Replaces the core by a new ball, flat at first. A brown ball goes to its nearest wall: every ball leaves by the side that faces it.
+    /// Replaces the core by a new ball, flat at first. A brown ball falls to the wall in front of the exit, or the nearest one would pull it back in.
     /// </summary>
     protected override void Strike()
     {
@@ -185,12 +193,21 @@ public class PressMachine : GridMachine
         output.transform.localScale = new Vector3(1.5f, 0.5f, 1f);
         output.transform.DOScale(Vector3.one, RecoverDuration).SetEase(Ease.OutElastic).SetTarget(output)
             .OnComplete(() => output.transform.rotation = Quaternion.identity);
-        _captureHandler.Eject(output, GetExitDirection(), _ejectionForce, ExitDelay);
+        Vector2 way = _captureHandler.Eject(output, transform.right, _ejectionForce, ExitDelay);
+        if (output.Behavior is BrownBallBehavior brown && GameZone.Instance != null) brown.Aim(GetFacingSide(way));
     }
 
-    private Vector2 GetExitDirection()
+    /// <summary>
+    /// Finds the wall a ball meets if it goes straight out of the machine.
+    /// </summary>
+    private Vector2 GetFacingSide(Vector2 way)
     {
-        return GameZone.Instance != null ? (Vector2)GameZone.Instance.GetNearestSide(transform.position, out _) : (Vector2)transform.right;
+        Vector2 across = Vector2.right * Mathf.Sign(way.x);
+        Vector2 along = Vector2.up * Mathf.Sign(way.y);
+        GameZone zone = GameZone.Instance;
+        float acrossWay = zone.GetDistance(transform.position, across) / Mathf.Max(Mathf.Abs(way.x), 0.0001f);
+        float alongWay = zone.GetDistance(transform.position, along) / Mathf.Max(Mathf.Abs(way.y), 0.0001f);
+        return acrossWay < alongWay ? across : along;
     }
 
     /// <summary>
@@ -249,7 +266,6 @@ public class PressMachine : GridMachine
         Gauge.Shift = offset / Mathf.Sqrt(2f);
 
         ShowCore(since);
-        _exitArrow.right = GetExitDirection();
     }
 
     /// <summary>

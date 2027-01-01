@@ -11,6 +11,8 @@ public class DocPage
     public string title;
     [TextArea(2, 6)] public string text;
     public DemoKind demo;
+    [Tooltip("The balls that come are cut.")]
+    public bool isCut;
     [Tooltip("The balls that come in the scene, in their order.")]
     public List<BallDataSO> enter = new List<BallDataSO>();
     [Tooltip("The balls that leave, in their order.")]

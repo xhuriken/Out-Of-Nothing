@@ -4,7 +4,7 @@ using UnityEngine;
 
 /// <summary>
 /// The yellow ball: a battery and a cable. It keeps one spark that no machine wants, and gives it back to its network.
-/// Yellow, it has its spark. Gray, it is empty. It lights up a little when a spark goes through it. The EnergyManager reads its position, so it keeps its links while it moves.
+/// Bright yellow, it has its spark. Dark yellow, it is empty: gray is for the BallShit. It lights up a little when a spark goes through it. The EnergyManager reads its position, so it keeps its links while it moves.
 /// Clicks never duplicate it: each one overloads it a little more and throws it further, until it explodes. Left alone, it calms down.
 /// The piston makes new ones, from red balls. Thrown by a bumper, it is no cable for a moment: it reaches a machine with its spark.
 /// </summary>
@@ -16,7 +16,7 @@ public class YellowBallBehavior : BallBehavior, IEnergyStorage
     [SerializeField] private float _unpluggedDuration = 1f;
 
     [Header("Visual Settings")]
-    [SerializeField] private Color _colorEmpty = Color.gray;
+    [SerializeField] private Color _colorEmpty = new Color(0.42f, 0.38f, 0.06f);
 
     [Header("Overload")]
     [Tooltip("Burst of the last click. The first ones are weaker, and the explosion has a force of 1.")]
@@ -48,7 +48,7 @@ public class YellowBallBehavior : BallBehavior, IEnergyStorage
     private const float ClickPunch = 0.35f;
     private const float WhiteningSpeed = 5f;
 
-    // Time to go from gray to yellow, or back
+    // Time to go from dark to bright, or back
     private const float FillDuration = 0.25f;
 
     // Light of a spark that goes through the ball. It falls slowly: under a fast generator the ball stays lit, it does not flicker
@@ -193,11 +193,22 @@ public class YellowBallBehavior : BallBehavior, IEnergyStorage
     }
 
     /// <summary>
+    /// On its way out of a machine it links nothing: it would plug and unplug everything it passes.
+    /// </summary>
+    public override void OnThrown(BallEntity ball)
+    {
+        if (!ball.IsRolling || ball.Pinball != null) return;
+
+        EnergyManager.Instance?.UnregisterNode(this);
+        _plugTime = Mathf.Max(_plugTime, Time.time);
+    }
+
+    /// <summary>
     /// The ball is a cable again some time after the bumper. Not inside a machine or a pinball: there, it waits to be free.
     /// </summary>
     private void PlugAgain()
     {
-        if (_plugTime == 0f || Time.time < _plugTime || _me.IsProcessing || _me.Pinball != null) return;
+        if (_plugTime == 0f || Time.time < _plugTime || _me.IsRolling || _me.IsProcessing || _me.Pinball != null) return;
 
         _plugTime = 0f;
         EnergyManager.Instance?.RegisterNode(this);
@@ -215,6 +226,8 @@ public class YellowBallBehavior : BallBehavior, IEnergyStorage
     {
         if (isAlive) EnergyManager.Instance?.RegisterNode(this);
     }
+
+    public override bool CanBeCut => false;
 
     /// <summary>
     /// Too many clicks: the battery overloads, then explodes.
@@ -268,7 +281,7 @@ public class YellowBallBehavior : BallBehavior, IEnergyStorage
     }
 
     /// <summary>
-    /// Fades from empty (gray) to full (yellow), or back.
+    /// Fades from empty (dark yellow) to full (bright yellow), or back.
     /// </summary>
     /// <returns>True if the color changes.</returns>
     private bool ShowCharge()

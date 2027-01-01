@@ -13,6 +13,170 @@
 
 
 
+## [2027-01-01] - La naissance du Rainbow Hole et ses expressions
+
+- **Naissance** (`RainbowBirth`, `RainbowBirth.shader`) : à 20 points, le Rainbow Hole n'apparaît plus tout seul. Quelque chose pousse sous le sol et ses couleurs passent par les fissures. Chaque clic dessus ouvre un septième de cercle. Au septième : silence, explosion, sept ondes, et elle crée ses premières boules. Avant ça, le shop n'existe pas pour le reste du jeu, et une partie rechargée reprend la naissance au début.
+- **Titre** (`RainbowTitle`) : RAINBOW HOLE tombe lettre par lettre, en dégradé, puis elle avale son nom.
+- **Après un héritage** : trois clics, sans titre.
+- **Expressions** (`RainbowMood`, `RainbowBody.shader`) : elle ne parle jamais. Joie quand on achète, refus quand il manque des points, colère quand on la jette sur Nothing, tristesse quand on met quelque chose à la poubelle, timidité quand on l'approche de lui.
+
+## [2027-01-01] - Lancer un groupe de boules aimantées
+
+- **Sélection aimantée** (filtre boules) : on peut la lancer d'un bloc (`MagnetThrow`). Plus le groupe est lourd, plus il part lentement, mais il freine moins. Il rebondit sur les murs et ralentit contre ce qu'il touche. Avant, l'aimant annulait le lancer dès qu'on lâchait.
+
+## [2027-01-01] - Des textes qui se placent bien et qui bougent
+
+- **Plus de phrase qui clignote** (`VoiceText`) : un texte réutilisé montrait ses anciennes lettres pendant une image.
+- **Texte à côté d'un élément** (`ThingLine`) : il ne se met plus derrière le trou noir, reste toujours à l'écran quand la vue bouge, et glisse vers une meilleure place si quelque chose le cache. Il sort de l'élément en glissant. Ses lignes ont à peu près la même longueur.
+- **Balles du Rainbow Hole** : le texte est toujours de l'autre côté de la balle par rapport au centre, après le prix.
+- **Jamais deux fois la même phrase** : un jeu coupé reprend sans reposer sa question, et une phrase dite à côté d'un élément ne revient pas en grand en bas (`MonologueManager.SayOn`).
+- **Mots qui bougent** (`VoiceEffects`) : un bruit tremble, un rêve ondule, une blague sautille, « plus grand » gonfle. Deux mots au plus par phrase, en anglais et en français.
+
+## [2027-01-01] - Un Piston régulier
+
+- **Le Piston** frappe une fois par mesure, sur le 1er temps, comme les autres machines (avant : 1er et 3e temps). Il pouvait aller deux fois plus vite que la machine rouge qui le nourrit : les jaunes sortaient tous les 2, 4 ou 6 temps selon la distance.
+- **Il garde l'énergie d'un coup reçu à vide** pour la prochaine rouge. La marron rebondit tous les 1,8 temps, pas en musique : sans ça, il ratait une mesure de temps en temps.
+- **Jeu du module vert** : Nothing prend toujours une machine à boules rouges comme exemple (`ModuleGame.CanTeachOn`).
+
+## [2027-01-01] - Un jeu dans les 5 secondes, et un bumper qui ne coince plus
+
+- **Jeux de Nothing** (`NothingGames`) : le jeu d'une nouvelle machine ou d'une nouvelle boule commence 5 s après l'avoir eue. Il prend la place du jeu en cours, qui revient après. Une envie de rythme ou de festin en cours ne le retient plus.
+- **S'il manque quelque chose au jeu** (du courant, d'autres boules), Nothing montre quand même la machine tout de suite (`NothingGame.CanShow`) et joue plus tard.
+- **Nouvelle boule en vente** : 5 s après, si le joueur ne l'a ni achetée ni regardée, la caméra va au Rainbow Hole et l'ouvre.
+- **Remarques sur un premier craft** : 8 s entre deux, au lieu de 40.
+- **Bumper** : les boules retenues ne se touchent plus et partent toujours l'une après l'autre. Avant, celle qui partait tapait dans celles qui attendaient et restait coincée.
+- **Le Shop s'appelle Rainbow Hole** dans tout le jeu (le prefab et la sauvegarde gardent l'ancien nom).
+
+## [2027-01-01] - Des usines qui se règlent seules, et Nothing à l'heure
+
+- **Une usine n'a plus besoin de module pour tourner** (`BallCaptureHandler`, région Door) : une boule envoyée par une machine et qui trouve la place prise attend à la porte, puis roule dedans dès qu'il y a de la place. Tant qu'elle attend, la machine qui l'a faite ne frappe pas (`MachineEntity.WaitingBalls`). Une boule prise à la main n'est plus à la machine (`BallEntity.Maker`).
+- **Le Piston** frappe sur le 1er et le 3e temps (un seul avec une verte), plus sur n'importe lequel.
+- **Câbles** (`EnergyTopology`) : sans générateur à portée, une machine se relie d'abord à la jaune la plus proche qui a du courant, puis à la plus proche.
+- **Boules fantômes** (`GhostPlan`) : toute l'usine est calculée. Une machine ne lance sa fantôme que si toutes ses boules arrivent. Une fantôme reste à la porte d'une machine à qui il manque quelque chose. Ce qui finit par terre s'entasse en grisé : ce sont les boules parasites à venir.
+- **Jeux de Nothing** : celui d'une machine commence 2,5 s après l'avoir fabriquée, celui d'une boule 9 s après l'avoir eue. Les autres attendent un moment calme, et jamais juste après un cadeau. Le premier lancer attend 12 repas et 75 s.
+- **Remarques sur un premier craft** : dites dans les 20 s, ou jamais. Avant, elles pouvaient attendre une demi-heure.
+- **Envies « rêve »** : elles viennent plus tôt, et changent de phrase (`WishSO.found`) si le joueur a déjà la boule.
+- **Cadeaux** : la machine suivante d'une envie vient après avoir fabriqué la précédente, ou avec l'envie d'après. Plus de minuterie.
+- **Notifications** : les lettres avec accent apparaissent comme les autres (`NewsNotice.FadeWords`).
+
+## [2027-01-01] - Fusion du journal de Célestin
+
+- Sa brume, son nouveau journal et sa page de réglages, avec les lignes `Language` et `Controls` remises dedans. Les nouveaux textes du journal sont traduits.
+
+## [2027-01-01] - Une touche, une action
+
+- **V allume ou éteint** la machine sous la souris, celle qu'on tient, ou toute la sélection. Le clic ne le fait plus, sauf avec les contrôles Classic. La machine fait un éclat et une petite onde.
+- **G ne sert plus qu'aux boules fantômes**, même avec une machine en main.
+- **Alt maintenu, la boule tenue passe par-dessus les machines.** Avec les contrôles Classic, la machine tenue aussi.
+- **Nouveau jeu de Nothing** (`SwitchGame`) : il veut qu'une machine dorme, puis elle lui manque.
+
+## [2027-01-01] - Des modules plus faciles à poser
+
+- **La boule tenue passe devant les machines** (`BallEntity.BringToFront`), juste sous les places des modules.
+- **Avec Alt, les places des modules** sont plus grosses, plus claires et cernées de noir. Elles s'ouvrent toutes d'un coup, de deux fois plus loin, et restent lisibles en dézoomant (`BeatPearl`).
+
+## [2027-01-01] - Des boules qui roulent, des Bumpers en rythme et des boules fantômes
+
+- **Une boule lancée roule** (`BallEntity.Throw`, `IsRolling`) : frein de 1,1 au lieu de 3, et elle rebondit. Presque arrêtée, elle retrouve son frein du prefab. Un choc avec une boule qui roule la fait rouler aussi. Réglages dans `BallSystem`.
+- **Le Bumper attrape, se tend comme un ressort, et relance au demi-temps suivant.** Quand il tient plusieurs boules, elles partent une par tic.
+- **Touche G, main vide : les boules fantômes.** Le sol montre tout le trajet des boules, de la machine qui les fabrique jusqu'à la fin, à travers les autres machines et sur leurs vrais temps. Rien n'a besoin d'être branché. Un point par temps. G encore pour les cacher.
+    - `GhostTrip` joue le trajet, `GhostBalls` choisit lesquels montrer, `GhostMap` les dessine dans une petite image, et `ElasticGround.hlsl` en fait des taches du sol.
+    - Une nouvelle machine dit ce qu'elle lance avec `FindThrow`, et ce qu'elle fait d'une boule avec `FindResult`.
+- **Corrigé** : un Bumper bloqué par un obstacle laissait passer la boule derrière lui. Il la reprend dès qu'elle revient. Une boule de feu lente brûle maintenant la machine qu'elle touche (dans un choc lent, `relativeVelocity` est la vitesse d'après le rebond : utiliser `Passport.TrueVelocity`).
+- **Un jeu de Nothing** (`TripGame`) présente la touche G quand le joueur a le Matérialiseur rouge et l'oscillateur bleu.
+- **Équilibrage** : Centrifugeuse, Accélérateur et Balise éjectent moins fort. Tout est dans `BALANCE.md`, section 9.
+
+## [2027-01-01] - Le jeu en français
+
+- **Réglage « Language »** (English / Français) dans la partie Feel des paramètres. Au premier lancement, le jeu prend la langue de Windows. « Default settings » ne change pas la langue.
+- **Tous les textes sont dans `Resources/French.json`** : le texte anglais, puis le français. L'anglais reste écrit dans le projet et sert de clé : changer un texte anglais demande de le changer aussi dans ce fichier, sinon il perd sa traduction.
+- **`Words.In("...")`** donne un texte dans la langue du joueur, et `Words.Changed` prévient quand elle change. `MenuWords` s'occupe des noms fixes du menu.
+- **Pas traduits** : le nom du jeu, les gros titres des événements, le nom de Nothing et le panneau de test.
+- **Police** : `Mocha Choco Accents SDF` ajoute les lettres avec accents à la police du jeu.
+- **Test** : `WordsTests` échoue si un texte n'a pas de version française ou si une lettre manque dans la police.
+
+## [2027-01-01] - Nothing veut jouer : 16 petits jeux pour apprendre
+**Date** : 2027-01-01
+
+- **Le but** : apprendre chaque nouveauté en jouant avec Nothing, et laisser le joueur respirer entre deux envies. Avant, une nouvelle envie venait après 30 secondes de silence.
+- **Le chef d'orchestre** (`NothingGames`, ajouté par `NothingVoice`) : il montre la nouveauté (la vue glisse dessus, un clic la coupe), pose une question, répond, puis laisse du temps libre. Un seul jeu à la fois, jamais pendant un Quasar, un Pulsar, un héritage ou un craft, ni quand le joueur tient quelque chose.
+- **Temps libre** : 4 minutes au plus après une envie, 90 secondes au moins. Il se termine plus tôt quand le joueur s'est servi de la nouveauté. L'envie suivante attend (`NothingGames.HoldsWishes`).
+- **Un jeu ignoré** : Nothing abandonne avec une blague après 2 à 5 minutes selon le jeu, puis redemande une seule fois, 40 minutes de jeu plus tard.
+- **Les jeux** (`Scripts/Games`) : lancer une boule, Bumper, bleue, marron, générateur, Clicker, Multi Selector, petite batterie, verte, orange, flipper, violette, noire, et les trois modules (verte sur le temps, bleue qui attend, feu). Le lancer revient deux fois quand Nothing grandit.
+- **Modules** : la vue montre une machine du joueur qui marche, et une boule libre roule à côté (pas le feu, qui brûlerait tout sur son chemin).
+- **Les mots sur l'objet** (`ThingLine`) : une phrase sur une chose précise s'écrit en petit à côté d'elle. La place est choisie une seule fois (au-dessus, puis côtés, dessous, plus loin avec un fil), puis le texte ne bouge plus. Il s'efface quand le joueur prend l'objet. Si l'objet n'est pas à l'écran, la phrase va en bas comme avant.
+- **Un cadeau à la fois** (`WishSO.giftsAtOnce`) : les machines d'une envie arrivent une par une, toutes les 100 secondes, ou 25 secondes après avoir fabriqué la précédente.
+- **Ses souvenirs et ses conseils** : 4 phrases sur la façon de jouer du joueur et 4 conseils quand il galère, une seule fois chacun.
+- **Anciennes sauvegardes** : les jeux sur ce que le joueur connaît déjà sont sautés. Les jeux des modules restent.
+- **Textes** : tout est dans `NothingLines.json` (lignes `game.*`, `tip.*`, `remember.*`), avec une version pour un Nothing jeune. Ils remplacent les phrases du premier craft de ces machines.
+- **Pour tester** : Maj + J lance le prochain jeu possible, même déjà joué (éditeur et builds de développement).
+- **Vérification** : compilé, et toutes les lignes existent. Pas encore vu en jeu.
+
+## [2027-01-01] - Nouveaux contrôles, Ctrl+Z et contour de survol
+**Date** : 2027-01-01
+
+- **Clic gauche** (`GameInputManager`, région Press) : un clic court agit quand le bouton remonte, un glissé prend. Une boule se prend aussi en restant appuyé 0,18 s. Un petit glissé rapide sur une boule compte encore comme un clic. Dans le vide, un glissé ouvre la boîte du Multi Selector, et un clic lâche la sélection. Maj permet de commencer la boîte sur une machine.
+- **Clic droit** : il déplace la vue (`CameraController.Grab`). Pendant qu'on tient quelque chose, il le renvoie à sa place.
+- **Prise** : l'objet reste accroché là où on l'a pris et suit la main de plus près. La portée de la souris suit le zoom, et la distance se mesure depuis le bord des objets. Une machine tenue passe à travers le reste (`DragGhost`), sauf le bouclier.
+- **Déplacer de loin** : en tenant quelque chose, Maj + molette zoome (à vitesse normale) et la molette seule tourne toujours. La vue glisse quand la souris reste 0,2 s près du bord de l'écran, de plus en plus vite.
+- **Ctrl+Z** (`UndoHistory`) : annule les 40 dernières actions parmi les déplacements, les rotations avec R et la poubelle. Ce qui revient de la poubelle reprend ses points, et il faut les avoir. Si la place est prise, rien ne revient. Ce que le trou noir a mangé est perdu. L'historique est vidé à chaque chargement.
+- **Contour de survol** (`HoverHint`, `HoverHalo.shader`) : un bord fin avec deux lumières qui courent, à la couleur de la boule.
+- **Machines qui devenaient noires** (`MachineLight`) : une machine tenue s'assombrit sans courant et devient pâle en fantôme. La lumière prenait sa couleur assombrie pour la vraie, et chaque prise l'assombrissait encore. Un changement de transparence seul ne compte plus comme une nouvelle couleur.
+- **Réglage « Controls »** : « New » par défaut, « Classic » rend les anciens contrôles. Ctrl+Z marche dans les deux. Avec Ctrl, les touches ne déplacent plus la vue.
+- **Textes** : page du Multi Selector et sa phrase.
+- **Vérification** : compilé, contour dessiné par Unity hors du mode Play. Pas encore vu en jeu. `NewControlsTests` à lancer dans le Test Runner.
+
+## [2027-01-01] - Nothing grossit, puis il pousse
+**Date** : 2027-01-01
+
+- **Le problème** : chaque boule ajoutait le même rayon. À 3 400 boules, le trou faisait 17,4 de rayon et prenait presque toute la hauteur, même avec 5 boules blanches. Le joueur passait son temps à décaler ses machines.
+- **En surface** (`BlackHole._surfacePerMeal`) : chaque repas ajoute la même surface. Même taille qu'avant vers 200 boules, 3,3 au lieu de 5,5 à 1 000, 6 au lieu de 17,4 à 3 400, 10 au lieu de 50 à 10 000.
+- **Son cercle** (`BlackHolePush`) : un cercle de lumière au sol montre sa place : un bord doux et des ondes lentes qui vont vers le trou (`HoleRoom.shader`). Il grossit dedans à chaque boule, et rien de ce qui est dehors n'est attiré. À partir de 80 % de la place prise, le cercle s'allume sur le temps et le trou tremble.
+- **La poussée** : quand son attraction touche le cercle, le cercle avance de 1, chaque mur du haut et du bas recule de 1,5 (les côtés suivent la forme de la zone) et l'onde de la boule blanche part du trou. Il y a donc toujours plus de place après qu'avant. Poussées à 190, 571, 1 143, 1 905, 2 857 et 4 000 boules, puis de plus en plus loin.
+- **Les machines** (`PushPlan`) : ce qui est relié ou collé forme un groupe. Un groupe touché glisse d'un seul bloc, avec ses boules jaunes. S'il fait le tour du trou, chaque machine s'éloigne tout droit de la même distance. S'il doit entrer dans un autre groupe, il l'emmène. Ce que le joueur tient ne bouge pas.
+- **La boule blanche** : les poussées n'augmentent pas son prix (`GameZone.PushGrowth`).
+- **Le Quasar** : il fait grossir le trou comme 60 boules, au lieu de 0,3 de rayon.
+- **Il attend** : pas de poussée pendant une naissance, un Quasar, un Pulsar, un héritage ou un cauchemar.
+- **Anciennes sauvegardes** : le rayon est recalculé avec le même nombre de repas, et le cercle se met à la bonne taille. Les murs et les machines ne bougent pas.
+- **Textes** : une phrase de Nothing à la première poussée (`hole.push`), et la page « Too close » du journal.
+- **Vérification** : compilé, cercle dessiné par Unity hors du mode Play. Pas encore vu en jeu. `BlackHolePushTests` à lancer dans le Test Runner.
+
+## [2027-01-01] - Le Clicker ne remplace plus l'usine : la boule coupée
+**Date** : 2027-01-01
+
+- **Le problème** : une boule, un Clicker et deux bumpers suffisaient pour copier toutes les couleurs sans fin, sans matière ni usine.
+- **La règle** (`BallCut`, dans `BallEntity.Cut`) : quand un Clicker divise une boule, les deux moitiés sont coupées, avec une fente dans l'anneau. Un Clicker ne divise plus jamais une boule coupée. Elle garde ses points et entre dans toutes les machines. Ce qu'une machine fabrique est entier.
+- **La fissure** : le premier clic d'un Clicker fend déjà l'anneau, et chaque clic l'ouvre un peu plus. Peu importe qui donne le dernier clic : les moitiés sont coupées. À la main, une entière donne deux entières, une coupée deux coupées.
+- **Le refus** (`ClickerMachine.Refuse`) : la main descend sans toucher, fait non, la machine brille en rouge et la boule sort, sans attendre le temps ni payer. La violette coupée se téléporte toujours, mais ne se divise plus.
+- **Pas de détour** : la fente reste après un passage en module, en couleur de bumper, dans la copie du flipper et dans la sauvegarde. Dans une ancienne sauvegarde, toutes les boules sont entières.
+- **Sans fente** : First Ball (ses rouges, elles, sont coupées), blanche, jaune, feu, noire et shit.
+- **Textes** : une phrase de Nothing au premier refus (`clicker.cut`), une page « Cut » dans le journal, et le prix d'un clic corrigé (deux étincelles).
+- **Vérification** : compilé, images dessinées par Unity hors du mode Play. Pas encore vu en jeu. `BallMachineTests` à lancer dans le Test Runner.
+
+## [2027-01-01] - Retours de jeu : modules, fantôme, fiche, sélection
+**Date** : 2027-01-01
+
+- **Grosse sélection** : avec plusieurs machines en main, tout devient fantôme (`DragGhost`). Collées entre elles en corps solides, 200 machines coûtaient 9,3 ms par pas de physique, et 0,2 ms en fantôme (mesuré par Unity hors du mode Play). Pour une sélection de boules : plus de recherche de chemin ni de collisions continues. Les aperçus d'éclairs de plus de 24 objets sont cherchés 10 fois par seconde, et la table des éclairs (`ElectricLinks`) ne range plus toutes les boules voisines au même endroit.
+- **Mode fantôme** : G, pendant qu'on tient quelque chose. Il traverse tout sauf les murs de la zone, jusqu'à ce qu'on lâche ou qu'on rappuie. Lâchée dans une autre machine, une machine revient à la dernière place libre, et toute la sélection avec elle.
+- **Modules** : Alt pour les poser, les déplacer et les reprendre (`GameInputManager.HandlesModules`). Le clic qui change les mesures du timer, l'amélioration en mode craft et la poubelle ne changent pas. Une boule de module posée à la main sans Alt ne gâche pas le mélange pendant 6 s. Les trois pages du journal le disent.
+- **Fiche** : F ouvre le journal sur ce qui est sous la souris ou dans la main, et le referme.
+- **Oscillateur bleu** : son animation d'origine, calée sur le temps. Les points rentrent au centre en un demi-tour et ressortent, le bord tourne avec eux, et l'anneau respire quand il a du courant.
+- **Clicker** : la boule sort droit, par le milieu du côté opposé à son entrée.
+- **Boule jaune vide** : jaune sombre, le gris est pour la BallShit.
+- **Bumper collé à une machine** : une machine laisse sortir sa boule à travers ses murs pendant 0,65 s. Renvoyée par un bumper dans ce délai, la boule la traversait. Le bumper lui rend ses collisions.
+- **Vérification** : compilé, images et mesures faites par Unity hors du mode Play. Pas encore vu en jeu. `InputDragTests`, `MachineUpgradeTests`, `BallMachineTests`, `JournalTests` et `BeatTests` à lancer dans le Test Runner.
+
+## [2027-01-01] - La Presse et l'Oscillateur bleu ont une sortie
+**Date** : 2027-01-01
+
+- **La sortie** (`Output` dans `PressMachine.prefab` et `BlueMachine.prefab`), à droite, qui tourne avec la machine. La Presse a la boîte à flèche de la Centrifugeuse. L'Oscillateur a trois chevrons qui suivent son angle, et qui sautent l'un après l'autre à chaque frappe.
+- **L'Oscillateur bleu** : la boule bleue sort toujours par là. Avant, elle continuait dans le sens de son entrée.
+- **La Presse** : elle ne cherche plus le mur le plus proche. La boule brune sort par la flèche, puis tombe sur le mur d'en face, même si un autre est plus près (`BrownBallBehavior.Aim`). Sans ça, elle repartait en arrière. Une fois arrivée, ou si on la déplace, elle retrouve sa règle du mur le plus proche.
+- **Contre un mur** : si la sortie est bouchée, la boule part de l'autre côté, comme pour les autres machines (`BallCaptureHandler.Eject` rend la direction prise).
+- **Journal** : les deux textes sont à jour.
+- **À savoir** : dans `TestUsines`, des Oscillateurs bleus sont à tourner, leur boule ne part plus du même côté.
+- **Vérification** : compilé, et machines dessinées par Unity hors du mode Play. Pas encore vu en jeu. `PressTests` et `BallMachineTests` à lancer dans le Test Runner.
+
 ## [2026-12-31] - Fusion de noyade dans la brume du menu
 **Date** : 2026-12-31
 

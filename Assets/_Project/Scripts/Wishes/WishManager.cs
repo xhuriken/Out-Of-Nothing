@@ -53,6 +53,12 @@ public class WishManager : MonoBehaviour
     private const float LastReminder = 900f;
     private const float DreamRefusalPause = 60f;
 
+    // The next machine of a wish comes just after the player made the last one, or with the next wish: never out of nowhere
+    private const float GiftPause = 5f;
+
+    // A dream is a hint: it must come before the player finds its ball alone
+    private const float DreamSilence = 14f;
+
     // A wish that a save cuts comes back sooner than a new one
     private const float ReturnDelay = 6f;
 
@@ -73,7 +79,7 @@ public class WishManager : MonoBehaviour
     private const string SunName = "SunMachine";
 
     private const string SecretTitle = "???";
-    private const string SoldHint = "The shop has it.";
+    private const string SoldHint = "The Rainbow Hole has it.";
     private const string MachineHint = "You never had one of its balls.";
 
     // The balls and the machines that the player met, by the name of their prefab. A ball has the same name as its id
@@ -92,6 +98,9 @@ public class WishManager : MonoBehaviour
 
     // How many wishes are done. All that Nothing gave comes from this number
     private int _index;
+    private int _keptGifts; // Machines of the last wish that it did not give yet
+    private float _giftTime;
+    private bool _isFound; // The player already had the ball of this dream
     private bool _hasBegun; // Nothing already said the wish that comes after them
     private int _savedProgress;
     private float _quiet; // Seconds since the last words of Nothing
@@ -108,6 +117,11 @@ public class WishManager : MonoBehaviour
     private bool _isMeasureFed;
     private int[] _ready; // The balls that wait, for each ball of the pace
     private double _feast;
+
+    /// <summary>
+    /// The player just fulfilled a wish.
+    /// </summary>
+    public static event Action<WishSO> Fulfilled;
 
     /// <summary>
     /// What Nothing wants now. Null between two wishes, and after the last one.
@@ -174,7 +188,7 @@ public class WishManager : MonoBehaviour
     private static bool HidesThings => Instance != null && MonologueManager.Instance != null && !Instance._knowsEverything;
 
     // What the hole eats then still counts, but Nothing has other things to say
-    private static bool IsBigEventRunning => Quasar.IsRunning || Pulsar.IsRunning || HeritageSequence.IsRunning;
+    private static bool IsBigEventRunning => Quasar.IsRunning || Pulsar.IsRunning || HeritageSequence.IsRunning || RainbowBirth.IsRunning;
 
     // To test the journey: it ends the wish, or the silence before the next one
     private static bool IsSkipping => Debug.isDebugBuild && Keyboard.current != null && Keyboard.current.shiftKey.isPressed && Keyboard.current.nKey.wasPressedThisFrame;
@@ -192,6 +206,7 @@ public class WishManager : MonoBehaviour
         BlackHole.BallEaten += OnBallEaten;
         BallPoolManager.BallSpawned += OnBallSpawned;
         CraftingManager.OnCraftExecuted += OnCraftExecuted;
+        Words.Changed += Translate;
     }
 
     private void OnDisable()
@@ -199,6 +214,7 @@ public class WishManager : MonoBehaviour
         BlackHole.BallEaten -= OnBallEaten;
         BallPoolManager.BallSpawned -= OnBallSpawned;
         CraftingManager.OnCraftExecuted -= OnCraftExecuted;
+        Words.Changed -= Translate;
     }
 
     private void OnDestroy()
@@ -212,6 +228,7 @@ public class WishManager : MonoBehaviour
 
         LookAround();
         if (IsSkippingAll && _index < _wishes.Count) FulfillAll();
+        GiveNext();
         TellNews();
         if (Current == null)
         {
@@ -227,7 +244,10 @@ public class WishManager : MonoBehaviour
             }
 
             _quiet = MonologueManager.Instance.IsSpeaking ? 0f : _quiet + Time.deltaTime;
-            bool isTime = _quiet >= (_hasBegun ? ReturnDelay : _silence) || IsSkipping;
+            bool isDream = _wishes[_index].kind == WishKind.Dream;
+            float pause = _hasBegun ? ReturnDelay : isDream ? Mathf.Min(DreamSilence, _silence) : _silence;
+            bool isHeld = !_hasBegun && (isDream ? NothingGames.IsPlaying : NothingGames.HoldsWishes);
+            bool isTime = _quiet >= pause && !isHeld || IsSkipping;
             if (isTime && FindAnyObjectByType<Shop>() != null) Begin(_wishes[_index]);
             return;
         }
@@ -243,6 +263,7 @@ public class WishManager : MonoBehaviour
     {
         Current = wish;
         _hasBegun = true;
+        _keptGifts = 0;
         _canKnowMore = true;
         Progress = Mathf.Min(_savedProgress, wish.count - 1);
         _savedProgress = 0;
@@ -252,7 +273,8 @@ public class WishManager : MonoBehaviour
         _ready = new int[wish.balls.Count];
         _feast = 0d;
         _reminder = FirstReminder;
-        Ask(wish.ask);
+        _isFound = wish.kind == WishKind.Dream && wish.found.Length > 0 && IsKnown(wish.balls[0]);
+        Ask(FirstWords);
     }
 
     /// <summary>
@@ -269,6 +291,8 @@ public class WishManager : MonoBehaviour
         if (IsExplained) Tell(Paint(sentence), Current);
     }
 
+    private string FirstWords => Words.In(_isFound ? Current.found : Current.ask);
+
     private bool HasLine => Current.HasWords && !IsOnlyNames(Current, Sentence);
 
     /// <summary>
@@ -277,7 +301,7 @@ public class WishManager : MonoBehaviour
     private static bool IsOnlyNames(WishSO wish, string sentence)
     {
         string names = string.Join("|", wish.balls.Select(GetName));
-        return Regex.Replace(sentence, $@"\b({names})\b|\W", string.Empty, RegexOptions.IgnoreCase).Length == 0;
+        return Regex.Replace(sentence, $@"\b({names})s?\b|\W", string.Empty, RegexOptions.IgnoreCase).Length == 0;
     }
 
     /// <summary>
@@ -287,11 +311,23 @@ public class WishManager : MonoBehaviour
     {
         if (Current == null || MonologueManager.Instance == null) return;
 
-        Sentence = Current.ask;
+        Sentence = FirstWords;
         SaidTime = Time.time;
         _sinceSaid = 0f;
         IsExplained = false;
         if (HasLine) MonologueManager.Instance.Say(Paint(Sentence), LineDuration, Current);
+    }
+
+    /// <summary>
+    /// The sign shows the wish again, in the new language.
+    /// </summary>
+    private void Translate()
+    {
+        if (Current == null) return;
+
+        Sentence = FirstWords;
+        SaidTime = Time.time;
+        IsExplained = false;
     }
 
     private void OnBallEaten(BallDataSO ball, double points)
@@ -317,8 +353,8 @@ public class WishManager : MonoBehaviour
             default:
                 BallDataSO next = Current.GetBall(Progress);
                 if (ball == next) Advance();
-                else if (Current.kind == WishKind.Order) Refuse($"No. {GetName(next)}."); // Its word shakes, see WishWords
-                else if (Current.kind == WishKind.Dream && Time.time >= _nextRefusal) Refuse(Current.wrong, DreamRefusalPause);
+                else if (Current.kind == WishKind.Order) Refuse($"{Words.In("No.")} {GetName(next)}."); // Its word shakes, see WishWords
+                else if (Current.kind == WishKind.Dream && Time.time >= _nextRefusal) Refuse(Words.In(Current.wrong), DreamRefusalPause);
                 break;
         }
     }
@@ -330,8 +366,8 @@ public class WishManager : MonoBehaviour
         _sinceSaid = 0f;
         _reminder = FirstReminder;
         if (Progress >= Current.count) Fulfill();
-        else if (Progress == Current.count - 1) Speak(Current.last);
-        else if (Progress == Current.count / 2) Speak(Current.half);
+        else if (Progress == Current.count - 1) Speak(Words.In(Current.last));
+        else if (Progress == Current.count / 2) Speak(Words.In(Current.half));
     }
 
     /// <summary>
@@ -353,19 +389,42 @@ public class WishManager : MonoBehaviour
     /// </summary>
     private void Fulfill()
     {
-        _farewell = Paint(Current.done);
+        _farewell = Paint(Words.In(Current.done));
 
         // What it said about this wish is over
         if (MonologueManager.Instance != null) MonologueManager.Instance.Forget(Current);
 
-        foreach (BallDataSO ball in Current.newBalls) ShowInShop(ball);
+        WishSO done = Current;
+        foreach (BallDataSO ball in done.newBalls) ShowInShop(ball);
 
+        _keptGifts = Mathf.Max(0, done.newRecipes.Count - done.giftsAtOnce);
+        _giftTime = GiftPause;
         _index++;
         _hasBegun = false;
         _canKnowMore = true;
         Current = null;
         StepTime = Time.time;
         _quiet = 0f;
+        Fulfilled?.Invoke(done);
+    }
+
+    /// <summary>
+    /// Gives the machines of the last wish one by one, so the player has time to try each one.
+    /// </summary>
+    private void GiveNext()
+    {
+        if (_keptGifts == 0 || IsBigEventRunning) return;
+
+        List<CraftRecipeSO> gifts = _wishes[_index - 1].newRecipes;
+        CraftRecipeSO last = gifts[gifts.Count - _keptGifts - 1];
+        if (!_known.Contains(last.resultPrefab.name)) return;
+
+        _giftTime -= Time.deltaTime;
+        if (_giftTime > 0f) return;
+
+        _keptGifts--;
+        _giftTime = GiftPause;
+        _canKnowMore = true;
     }
 
     /// <summary>
@@ -377,6 +436,7 @@ public class WishManager : MonoBehaviour
         Current = null;
         _farewell = null;
         _index = _wishes.Count;
+        _keptGifts = 0;
         _hasBegun = false;
         _savedProgress = 0;
         StepTime = Time.time;
@@ -404,7 +464,7 @@ public class WishManager : MonoBehaviour
         if (_sinceSaid < _reminder) return;
 
         _reminder = Mathf.Min(_reminder * 2f, LastReminder);
-        Ask(Sentence == Current.ask ? Current.again : Current.ask);
+        Ask(Sentence == FirstWords && !_isFound ? Words.In(Current.again) : FirstWords);
     }
 
     #endregion
@@ -437,14 +497,14 @@ public class WishManager : MonoBehaviour
             if (isMissed && Progress > 0)
             {
                 Progress--;
-                Refuse(Current.wrong);
+                Refuse(Words.In(Current.wrong));
             }
             _isMeasureFed = false;
             FeedMeasure();
         }
         else if (Current.kind == WishKind.Feast)
         {
-            if (_feast >= Current.points * GoodTry) Refuse(Current.wrong);
+            if (_feast >= Current.points * GoodTry) Refuse(Words.In(Current.wrong));
             _feast = 0d;
         }
     }
@@ -520,7 +580,7 @@ public class WishManager : MonoBehaviour
     public static string GetTitle(ItemData item)
     {
         bool isSecret = HidesThings && item.previewPrefab.TryGetComponent(out BallEntity ball) && !IsKnown(ball.Data) && Instance.FindDream(ball.Data) != null;
-        return isSecret ? SecretTitle : item.itemName;
+        return isSecret ? SecretTitle : Words.In(item.itemName);
     }
 
     /// <summary>
@@ -529,10 +589,10 @@ public class WishManager : MonoBehaviour
     public static string GetHint(ItemData item)
     {
         if (GetKnowledge(item) != Knowledge.Hinted) return string.Empty;
-        if (!item.previewPrefab.TryGetComponent(out BallEntity ball)) return MachineHint;
+        if (!item.previewPrefab.TryGetComponent(out BallEntity ball)) return Words.In(MachineHint);
 
         WishSO dream = Instance.FindDream(ball.Data);
-        return dream != null ? dream.again : SoldHint;
+        return Words.In(dream != null ? dream.again : SoldHint);
     }
 
     /// <summary>
@@ -548,7 +608,16 @@ public class WishManager : MonoBehaviour
 
     private bool IsAsked(BallDataSO ball) => _wishes.FindIndex(0, _hasBegun ? _index + 1 : _index, wish => wish.balls.Contains(ball)) >= 0;
 
-    private bool IsReached(CraftRecipeSO recipe) => _firstRecipes.Contains(recipe) || _wishes.FindIndex(0, _index, wish => wish.newRecipes.Contains(recipe)) >= 0
+    private bool IsGiven(CraftRecipeSO recipe)
+    {
+        int wish = _wishes.FindIndex(0, _index, other => other.newRecipes.Contains(recipe));
+        if (wish < 0) return false;
+
+        List<CraftRecipeSO> gifts = _wishes[wish].newRecipes;
+        return wish < _index - 1 || gifts.IndexOf(recipe) < gifts.Count - _keptGifts;
+    }
+
+    private bool IsReached(CraftRecipeSO recipe) => _firstRecipes.Contains(recipe) || IsGiven(recipe)
         || _discoveries.Exists(discovery => discovery.recipe == recipe && _known.Contains(discovery.ball.id));
 
     private void OnBallSpawned(BallDataSO ball)
@@ -559,7 +628,7 @@ public class WishManager : MonoBehaviour
         {
             if (discovery.ball != ball) continue;
 
-            Tell(discovery.line);
+            Tell(Words.In(discovery.line));
             ShowInShop(ball);
         }
     }
@@ -592,6 +661,7 @@ public class WishManager : MonoBehaviour
     {
         data.wish = _index;
         data.hasWishBegun = _hasBegun;
+        data.keptGifts = _keptGifts;
         data.wishProgress = Current != null ? Progress : _savedProgress;
         data.knownItems = _known.ToList();
         data.knowsEverything = _knowsEverything;
@@ -609,6 +679,8 @@ public class WishManager : MonoBehaviour
         _farewell = null;
         _index = Mathf.Clamp(data.wish, 0, _wishes.Count);
         _hasBegun = data.hasWishBegun && _index < _wishes.Count;
+        _keptGifts = _index > 0 ? Mathf.Clamp(data.keptGifts, 0, Mathf.Max(0, _wishes[_index - 1].newRecipes.Count - 1)) : 0;
+        _giftTime = GiftPause;
         _savedProgress = data.wishProgress;
         _quiet = 0f;
         _known.Clear();
@@ -725,7 +797,7 @@ public class WishManager : MonoBehaviour
     /// <summary>
     /// Gets the name that Nothing gives to a ball: "Red".
     /// </summary>
-    public static string GetName(BallDataSO ball) => ball.id.Replace("Ball", string.Empty);
+    public static string GetName(BallDataSO ball) => Words.In(ball.id.Replace("Ball", string.Empty));
 
     /// <summary>
     /// Types a line, after those that wait.
@@ -753,7 +825,7 @@ public class WishManager : MonoBehaviour
 
         foreach (BallDataSO ball in Current.balls.Distinct())
         {
-            line = Regex.Replace(line, $@"\b{GetName(ball)}\b", match => $"<color=#{ColorUtility.ToHtmlStringRGB(ball.color)}>{match.Value}</color>", RegexOptions.IgnoreCase);
+            line = Regex.Replace(line, $@"\b{GetName(ball)}s?\b", match => $"<color=#{ColorUtility.ToHtmlStringRGB(ball.color)}>{match.Value}</color>", RegexOptions.IgnoreCase);
         }
         return line;
     }

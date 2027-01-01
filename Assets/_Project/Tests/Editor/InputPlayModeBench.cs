@@ -36,6 +36,10 @@ public abstract class InputPlayModeBench
         Mouse = InputSystem.AddDevice<Mouse>();
         Keyboard = InputSystem.AddDevice<Keyboard>();
 
+        // Most tests were written for these controls. See NewControlsTests for the others
+        GameSettings.Try(SettingId.Controls, GameSettings.ClassicControls);
+        GameSettings.Try(SettingId.Language, GameSettings.English);
+
         Camera camera = new GameObject("Main Camera", typeof(Camera)).GetComponent<Camera>();
         camera.tag = "MainCamera";
         camera.orthographic = true;

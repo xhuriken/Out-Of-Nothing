@@ -36,8 +36,8 @@ public class Quasar : MonoBehaviour
     [Tooltip("Time a machine can stay in the ray, in seconds.")]
     private float _machineLife = 0.3f;
     [SerializeField]
-    [Tooltip("What the radius of the hole gets at the end.")]
-    private float _growth = 0.3f;
+    [Tooltip("The Sun makes the hole grow as much as this number of balls.")]
+    private float _meals = 60f;
 
     [Header("Balls")]
     [SerializeField]
@@ -519,7 +519,7 @@ public class Quasar : MonoBehaviour
         _width = 0f;
         if (_shield != null) _shield.Crumble(_sparks);
         _shield = null;
-        _hole.SetRadiusAnimated(_hole.GRadius + _growth, 1f);
+        _hole.SetRadiusAnimated(_hole.GetRadiusAfter(_meals), 1f);
         _isOver = true;
         SaveManager.Instance?.SaveForEvent(true);
         if (Score > 0d) MegaStructureTitle.Show("+" + ShortNumber.Format(Score), force => CameraShake.Shake(0.4f * force, 0.25f));

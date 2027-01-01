@@ -171,7 +171,8 @@ public class CameraController : MonoBehaviour
     /// </summary>
     /// <param name="notches">Notches of the wheel since the last frame. A fast scroll gives several at once, a trackpad gives fractions.</param>
     /// <param name="focusPoint">World point that stays at the same place on the screen during the zoom.</param>
-    public void AdjustZoom(float notches, Vector2 focusPoint)
+    /// <param name="canHurry">False if Shift must not make the zoom faster.</param>
+    public void AdjustZoom(float notches, Vector2 focusPoint, bool canHurry = true)
     {
         if (_camera == null || _isLocked) return;
         if (Mathf.Approximately(notches, 0f)) return;
@@ -189,7 +190,7 @@ public class CameraController : MonoBehaviour
         // Ensure target ortho size starts clamped within bounds if it was out of bounds
         _targetOrthoSize = Mathf.Clamp(_targetOrthoSize, minZoomSize, maxDezoomSize);
 
-        if (Keyboard.current != null && Keyboard.current.shiftKey.isPressed)
+        if (canHurry && Keyboard.current != null && Keyboard.current.shiftKey.isPressed)
         {
             notches *= _fastZoomMultiplier;
         }
@@ -342,23 +343,31 @@ public class CameraController : MonoBehaviour
     }
 
     /// <summary>
-    /// Handles camera panning using middle-click drag.
+    /// The mouse holds the ground and moves the view, until no button is pressed.
+    /// </summary>
+    public void Grab()
+    {
+        if (_camera == null || _isLocked || Mouse.current == null) return;
+
+        _isPanning = true;
+        DOTween.Kill(transform); // The hand of the player is stronger than a zoom that still moves the view
+        _dragStartMousePos = Mouse.current.position.ReadValue();
+        _dragStartCameraPos = transform.position;
+    }
+
+    /// <summary>
+    /// Moves the view with the mouse: the middle button always does it, and the right one when it calls Grab.
     /// </summary>
     private void HandlePanning()
     {
         if (Mouse.current == null) return;
 
         // Start drag
-        if (Mouse.current.middleButton.wasPressedThisFrame)
-        {
-            _isPanning = true;
-            DOTween.Kill(transform); // The hand of the player is stronger than a zoom that still moves the view
-            _dragStartMousePos = Mouse.current.position.ReadValue();
-            _dragStartCameraPos = transform.position;
-        }
+        if (Mouse.current.middleButton.wasPressedThisFrame) Grab();
 
         // Drag update
-        if (_isPanning && Mouse.current.middleButton.isPressed)
+        bool isHeld = Mouse.current.middleButton.isPressed || Mouse.current.rightButton.isPressed;
+        if (_isPanning && isHeld)
         {
             Vector2 currentMousePos = Mouse.current.position.ReadValue();
             Vector2 mouseDelta = currentMousePos - _dragStartMousePos;
@@ -372,7 +381,7 @@ public class CameraController : MonoBehaviour
         }
 
         // End drag
-        if (Mouse.current.middleButton.wasReleasedThisFrame)
+        if (!isHeld)
         {
             _isPanning = false;
         }
