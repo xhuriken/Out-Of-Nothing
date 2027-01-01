@@ -19,6 +19,15 @@ public class EnergyManager : MonoBehaviour
     // Time between two looks at what no node tells: the view of the camera and the age of the last sparks
     private const float ArcRefreshPeriod = 0.04f;
 
+    // With more dragged nodes than this, their new links are not looked for in each frame
+    private const int ManyDragged = 24;
+    private const float PreviewPeriod = 0.1f;
+    private int _draggedCount;
+    private int _previewCount;
+    private int _previewNodes;
+    private int _previewVersion;
+    private float _nextPreview;
+
     // _nodes[i] is the node i of the topology
     private readonly List<IEnergyNode> _nodes = new List<IEnergyNode>();
     private readonly EnergyTopology _topology = new EnergyTopology();
@@ -110,6 +119,18 @@ public class EnergyManager : MonoBehaviour
         if (_enableLogs) Debug.Log($"[EnergyManager] Unregistered node. Total nodes: {_nodes.Count}");
     }
 
+    /// <summary>
+    /// Gives each link between two nodes.
+    /// </summary>
+    public void ForEachLink(System.Action<IEnergyNode, IEnergyNode> action)
+    {
+        for (int i = 0; i < _topology.LinkCount; i++)
+        {
+            EnergyTopology.Link link = _topology.GetLink(i);
+            action(_nodes[link.A], _nodes[link.B]);
+        }
+    }
+
     private static EnergyTopology.Kind GetKind(IEnergyNode node)
     {
         if (node is IEnergyStorage) return EnergyTopology.Kind.Cable;
@@ -121,18 +142,19 @@ public class EnergyManager : MonoBehaviour
     /// </summary>
     private void ReadNodes()
     {
-        _isDragging = false;
+        _draggedCount = 0;
         for (int i = 0; i < _nodes.Count; i++)
         {
             IEnergyNode node = _nodes[i];
             Vector2 position = node.Position;
             bool isDragged = node.IsBeingDragged;
 
-            _isDragging |= isDragged;
+            if (isDragged) _draggedCount++;
             _haveNodesMoved |= position != _topology.GetNode(i).Position;
             _topology.Move(i, position, isDragged);
             if (_topology.GetNode(i).Kind == EnergyTopology.Kind.Generator) _topology.SetOff(i, !((IEnergyProducer)node).HasSpark);
         }
+        _isDragging = _draggedCount > 0;
     }
 
     #region Networks
@@ -233,8 +255,17 @@ public class EnergyManager : MonoBehaviour
     /// </summary>
     private void DrawPreview()
     {
-        int count = _topology.FindPreviewLinks();
-        for (int i = 0; i < count; i++)
+        // The links found before only hold as long as the nodes keep their indices
+        bool isOld = Time.time >= _nextPreview || _previewNodes != _nodes.Count || _previewVersion != _topology.LinksVersion;
+        if (_draggedCount <= ManyDragged || isOld)
+        {
+            _previewCount = _topology.FindPreviewLinks();
+            _previewNodes = _nodes.Count;
+            _previewVersion = _topology.LinksVersion;
+            _nextPreview = Time.time + PreviewPeriod;
+        }
+
+        for (int i = 0; i < _previewCount; i++)
         {
             EnergyTopology.Link link = _topology.GetPreviewLink(i);
             bool isReversed = IsReversed(_topology.GetNode(link.A), _topology.GetNode(link.B));

@@ -56,7 +56,14 @@ public sealed class ElectricLinks
                 || ReferenceEquals(x.Item1, y.Item2) && ReferenceEquals(x.Item2, y.Item1);
         }
 
-        public int GetHashCode((IEnergyNode, IEnergyNode) pair) => pair.Item1.GetHashCode() ^ pair.Item2.GetHashCode();
+        // The numbers of two neighbours are often next to each other: together as they are, a whole line of balls would give the same few codes
+        public int GetHashCode((IEnergyNode, IEnergyNode) pair) => Mix(pair.Item1.GetHashCode()) + Mix(pair.Item2.GetHashCode());
+
+        private static int Mix(int code)
+        {
+            uint mixed = (uint)code * 2654435761u;
+            return (int)((mixed ^ (mixed >> 15)) * 2246822519u);
+        }
     }
 
     private readonly Dictionary<(IEnergyNode, IEnergyNode), Look> _looks = new Dictionary<(IEnergyNode, IEnergyNode), Look>(new PairComparer());

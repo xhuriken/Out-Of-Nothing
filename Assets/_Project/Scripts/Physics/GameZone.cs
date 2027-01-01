@@ -65,6 +65,11 @@ public class GameZone : MonoBehaviour
     public float Growth => _targetSize.y / _startHeight;
 
     /// <summary>
+    /// The part of the growth that the black hole made with its pushes. The white balls made the rest.
+    /// </summary>
+    public float PushGrowth { get; set; } = 1f;
+
+    /// <summary>
     /// Sets the zone size immediately and stops any running expansion.
     /// </summary>
     public void SetSize(float width, float height, float thickness)
@@ -220,8 +225,10 @@ public class GameZone : MonoBehaviour
     /// Expansions add up: a second call multiplies the size the first one was growing to.
     /// </summary>
     /// <param name="waveCenter">Where a wave starts and pushes the walls (see ZoneWave), none to only slide them.</param>
-    public void ExpandScale(float multiplier, float duration = 1.5f, Vector2? waveCenter = null)
+    /// <param name="isPush">True when the black hole does it.</param>
+    public void ExpandScale(float multiplier, float duration = 1.5f, Vector2? waveCenter = null, bool isPush = false)
     {
+        if (isPush) PushGrowth *= multiplier;
         Vector2 from = new Vector2(Width, Height) / 2f;
         float thicknessMultiplier = 1f + (multiplier - 1f) * _thicknessExpansionFactor;
         _targetSize = Vector3.Scale(_targetSize, new Vector3(multiplier, multiplier, thicknessMultiplier));

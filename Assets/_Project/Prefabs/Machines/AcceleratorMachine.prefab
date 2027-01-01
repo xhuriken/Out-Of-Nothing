@@ -3899,7 +3899,6 @@ MonoBehaviour:
   _connectionRadius: 3.5
   _physicalRadius: 1.6
   _maxStorage: 32
-  _isRunning: 1
   _isBeingDragged: 0
   _currentEnergy: 0
   _gauge: {fileID: 6033596686269097251}
@@ -3920,7 +3919,7 @@ MonoBehaviour:
   _partnerHolder: {fileID: 7033298945974901425}
   _motorLifetime: 10
   _minYellowSpeed: 1.5
-  _ejectionForce: 14
+  _ejectionForce: 10
   _motorGauge: {fileID: 8005526799182042426}
   _rail: {fileID: 3576503039235163930}
   _redTrail: {fileID: 3181230329258479838}

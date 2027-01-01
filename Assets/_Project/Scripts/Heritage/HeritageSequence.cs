@@ -313,7 +313,7 @@ public class HeritageSequence : MonoBehaviour
         {
             string id = lines[i];
             if (id == AppetiteLine) IsAppetiteSecret = false;
-            string number = Heritage.Appetite < _numbers.Length ? _numbers[Heritage.Appetite] : $"{Heritage.Appetite} times";
+            string number = Heritage.Appetite < _numbers.Length ? Words.In(_numbers[Heritage.Appetite]) : $"{Heritage.Appetite} {Words.In("times")}";
             MonologueManager.Instance.TriggerMonologueDirect(NothingVoice.Instance.GetLine(id).Replace("{n}", number), LineTime);
             yield return null;
             while (MonologueManager.Instance.IsSpeaking) yield return null;

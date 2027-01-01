@@ -75,6 +75,15 @@ public class BallEntity : MonoBehaviour, IDraggable
     private float _idleStart;
     private float _freeStart;
     private float _boostEnd;
+    private float _restBrake; // The one of the prefab
+    private float _rollStart;
+
+    // A push reaches the body one physics step late: before this time, a slow ball may not have left yet
+    private const float MinRollTime = 0.1f;
+
+    // Under these speeds, the player puts the ball down, and a hit only pushes it
+    private const float HandThrowSpeed = 6f;
+    private const float HitSpeed = 3f;
 
     /// <summary>
     /// A collider this ball does not collide with for a moment.
@@ -191,6 +200,11 @@ public class BallEntity : MonoBehaviour, IDraggable
     public CircleCollider2D Collider => _collider;
 
     /// <summary>
+    /// The slit that a Clicker leaves in the ring.
+    /// </summary>
+    public BallCut Cut { get; private set; }
+
+    /// <summary>
     /// Time the ball has been going nowhere, in seconds. Starts again when a machine or the player takes it.
     /// </summary>
     public float IdleTime => Time.time - _idleStart;
@@ -220,7 +234,9 @@ public class BallEntity : MonoBehaviour, IDraggable
         _behavior = GetComponent<BallBehavior>();
 
         _originalMass = _rb.mass;
+        _restBrake = _rb.linearDamping;
         _ringThickness = _renderer.Thickness;
+        Cut = new BallCut(_renderer);
 
         if (_data != null) ApplyData(_data);
     }
@@ -244,8 +260,14 @@ public class BallEntity : MonoBehaviour, IDraggable
         if (!_isProcessing && !_isBeingDragged && Pinball == null) _behavior?.ExecuteFixedUpdate(this, deltaTime);
 
         if (_behavior != null) maxSpeed = _behavior.GetMaxSpeed(maxSpeed);
-        _passport.ApplyRequests(_isBeingDragged || time < _boostEnd ? Mathf.Infinity : maxSpeed, ColliderRadius);
+
+        // In a dragged pile, every ball would look for all the others on its way
+        float sweptRadius = _isBeingDragged && GameInputManager.DragsMany ? Mathf.Infinity : ColliderRadius;
+        _passport.ApplyRequests(_isBeingDragged || time < _boostEnd ? Mathf.Infinity : maxSpeed, sweptRadius);
         Jelly.DetectImpact(_passport.TrueVelocity, time);
+
+        bool isSlow = _passport.TrueVelocity.sqrMagnitude < BallSystem.RestSpeed * BallSystem.RestSpeed;
+        if (IsRolling && isSlow && !_isProcessing && time - _rollStart > MinRollTime) StopRolling();
     }
 
     /// <summary>
@@ -294,10 +316,12 @@ public class BallEntity : MonoBehaviour, IDraggable
     {
         Free();
         EndEffects();
+        StopRolling();
 
         _rb.linearVelocity = Vector2.zero;
         _rb.angularVelocity = 0f;
         _currentClickCount = 0;
+        Cut.Reset();
         _lastClickTime = float.NegativeInfinity;
         _isBeingDragged = false;
         _handTime = float.NegativeInfinity;
@@ -332,12 +356,30 @@ public class BallEntity : MonoBehaviour, IDraggable
         _lastClickTime = Time.time;
         _currentClickCount++;
         _behavior?.OnClick(this);
+        if (Cut.IsCracked) ShowCrack(Vector2.zero);
 
         if (_currentClickCount < _data.clicksRequiredForDuplication) return false;
 
         _currentClickCount = 0;
         return true;
     }
+
+    /// <summary>
+    /// Counts the click of a machine: it cracks the ring of the ball.
+    /// </summary>
+    /// <param name="side">Where the ball would split.</param>
+    /// <returns>True if the ball must duplicate now.</returns>
+    public bool CountMachineClick(Vector2 side)
+    {
+        bool isLast = CountClick();
+        if (!isLast && _behavior != null && _behavior.CanBeCut) ShowCrack(side);
+        return isLast;
+    }
+
+    /// <summary>
+    /// Shows the crack of a ball that a Clicker already clicked.
+    /// </summary>
+    public void ShowCrack(Vector2 side) => Cut.Crack(side, (float)_currentClickCount / Mathf.Max(1, _data.clicksRequiredForDuplication - 1));
 
     private void OnCollisionEnter2D(Collision2D collision)
     {
@@ -346,6 +388,15 @@ public class BallEntity : MonoBehaviour, IDraggable
         // PLAY SOUND EFFECT (LATER)
         bool isWall = collision.gameObject.TryGetComponent(out GameZone _);
         if (isWall) ElasticGround.Push(contact.point, impactVelocity * Weight);
+
+        // Hit by a thrown ball, it rolls too
+        bool canStart = !IsRolling && !_isBeingDragged && !_isProcessing && !IsCable;
+        if (canStart && collision.gameObject.TryGetComponent(out BallEntity other) && other.IsRolling)
+        {
+            // Not the relative velocity of the collision: in a slow one, it is the one after the hit
+            Vector2 hit = other._passport.TrueVelocity - _passport.TrueVelocity;
+            if (hit.sqrMagnitude > HitSpeed * HitSpeed) Roll();
+        }
 
         // In a pinball there are too many impacts: the core shows the ones that count
         if (Pinball == null && (isWall || _data.shocksEverything))
@@ -398,6 +449,7 @@ public class BallEntity : MonoBehaviour, IDraggable
             _passport.SetLockState(true);
             return;
         }
+        if (!IsCable && _passport.TrueVelocity.sqrMagnitude > HandThrowSpeed * HandThrowSpeed) Roll();
         _behavior?.OnDragEnd(this);
     }
 
@@ -471,9 +523,15 @@ public class BallEntity : MonoBehaviour, IDraggable
     }
 
     /// <summary>
-    /// Gives a locked ball back to the game with the speed a machine throws it at, whatever its mass.
+    /// Gives a locked ball back to the game with the speed a machine throws it at, whatever its mass. It rolls until it is almost still.
     /// </summary>
     public void Throw(Vector2 velocity)
+    {
+        Roll();
+        Launch(velocity);
+    }
+
+    private void Launch(Vector2 velocity)
     {
         Unlock();
         _behavior?.OnThrown(this);
@@ -482,13 +540,51 @@ public class BallEntity : MonoBehaviour, IDraggable
     }
 
     /// <summary>
-    /// Throws the ball faster than the common speed limit, for a moment.
+    /// Throws the ball faster than the common speed limit, for a moment. It does not roll: it stops near its blast.
     /// </summary>
     /// <param name="boostDuration">Time without the limit, in seconds.</param>
     public void Throw(Vector2 velocity, float boostDuration)
     {
         _boostEnd = Time.time + boostDuration;
-        Throw(velocity);
+        StopRolling();
+        Launch(velocity);
+    }
+
+    /// <summary>
+    /// True while the ball goes where something threw it: its brake is low, and it bounces. At rest, it is heavy again.
+    /// </summary>
+    public bool IsRolling { get; private set; }
+
+    /// <summary>
+    /// False for a ball that always brakes the same way.
+    /// </summary>
+    public bool CanRoll => _restBrake > BallSystem.RollingBrake && (_behavior == null || _behavior.CanRoll);
+
+    // A cable only rolls out of a machine: a hit would break the factory
+    private bool IsCable => _behavior is YellowBallBehavior;
+
+    private void Roll()
+    {
+        if (!CanRoll) return;
+
+        _rollStart = Time.time;
+        if (IsRolling) return;
+
+        IsRolling = true;
+        _rb.linearDamping = BallSystem.RollingBrake;
+        _collider.sharedMaterial = BallSystem.RollingMaterial;
+    }
+
+    /// <summary>
+    /// The ball brakes as if nothing threw it.
+    /// </summary>
+    public void StopRolling()
+    {
+        if (!IsRolling) return;
+
+        IsRolling = false;
+        _rb.linearDamping = _restBrake;
+        _collider.sharedMaterial = null;
     }
 
     /// <summary>
@@ -600,6 +696,18 @@ public class BallEntity : MonoBehaviour, IDraggable
         }
 
         _ignoredColliders.Add(ignored);
+    }
+
+    /// <summary>
+    /// Every machine stops the ball again, even the one that has just ejected it.
+    /// </summary>
+    public void CollideWithMachines()
+    {
+        for (int i = _ignoredColliders.Count - 1; i >= 0; i--)
+        {
+            Collider2D other = _ignoredColliders[i].Collider;
+            if (other != null && other.GetComponentInParent<MachineEntity>() != null) EndIgnoredCollision(i);
+        }
     }
 
     /// <summary>
@@ -731,6 +839,8 @@ public class BallEntity : MonoBehaviour, IDraggable
         {
             // Spawn the child ball from the pool
             BallEntity newBall = BallPoolManager.Instance.SpawnBall(childData, transform.position);
+            // A half that a Clicker made, or half of a cut ball, is cut
+            bool isCut = machineSplit != null || Cut.IsCut || Cut.IsCracked;
             if (newBall == null)
             {
                 Free();
@@ -746,6 +856,10 @@ public class BallEntity : MonoBehaviour, IDraggable
                 FlyApartFrom(newBall, splitDirection);
                 newBall.FlyApartFrom(this, -splitDirection);
             }
+            if (newBall == null || !isCut) return;
+
+            if (newBall._behavior.CanBeCut) newBall.Cut.Cut(-splitDirection, isTorn: true);
+            if (_behavior.CanBeCut) Cut.Cut(splitDirection, isTorn: true);
         });
     }
 
@@ -784,7 +898,16 @@ public class BallEntity : MonoBehaviour, IDraggable
         child.Lock();
         child.transform.localScale = Vector3.zero;
         child.RecoverShape(duration, () => machineSplit.OnSplit(child));
-        RecoverShape(duration);
+        RecoverShape(duration, StandUp);
+    }
+
+    /// <summary>
+    /// Gives the ball the rotation of the others, without moving its slit.
+    /// </summary>
+    private void StandUp()
+    {
+        Cut.KeepPlace(transform.eulerAngles.z);
+        transform.rotation = Quaternion.identity;
     }
 
     /// <summary>

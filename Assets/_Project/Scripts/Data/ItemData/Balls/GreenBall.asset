@@ -24,7 +24,7 @@ MonoBehaviour:
     enter: []
     leave: []
   - title: Pearl
-    text: On the ring of a machine, it chooses the beat of the strike. Give each machine its own beat, and the whole line plays together.
+    text: Hold Alt to put it on the ring of a machine, or to take it back. It chooses the beat of the strike. Give each machine its own beat, and the whole line plays together.
     demo: 16
     enter:
     - {fileID: 11400000, guid: b87d463b792347048e114244ef356e71, type: 2}

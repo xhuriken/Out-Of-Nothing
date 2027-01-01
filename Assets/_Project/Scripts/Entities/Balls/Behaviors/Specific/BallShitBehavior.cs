@@ -86,6 +86,8 @@ public class BallShitBehavior : BallBehavior
     /// </summary>
     public override void OnClick(BallEntity ball) { }
 
+    public override bool CanBeCut => false;
+
     /// <summary>
     /// The first click is the last one: the ball ends its life instead of splitting. A big one leaves its pieces.
     /// </summary>
@@ -140,6 +142,7 @@ public class BallShitBehavior : BallBehavior
             foreach (Collider2D machine in _machines) piece.IgnoreCollisionFor(machine, MachineIgnoreDuration);
             behavior.ThrowGrains(piece, direction, 0f, PieceGrains);
             piece.Throw(direction * PieceSpeed);
+            piece.StopRolling(); // They stay together
         }
         Shockwaves.Emit(center, BreakWave * GetSize(Level), ball.Data.color);
         BallPoolManager.Instance.ReleaseBall(ball);

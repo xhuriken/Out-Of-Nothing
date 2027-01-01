@@ -28,6 +28,16 @@ public class BallSaveData
     public int currentClickCount;
 
     /// <summary>
+    /// Whether it is a half that a Clicker made. Always false in the old saves.
+    /// </summary>
+    public bool isCut;
+
+    /// <summary>
+    /// Whether a Clicker already clicked it.
+    /// </summary>
+    public bool isCracked;
+
+    /// <summary>
     /// The energy stored in a battery (Yellow Ball), 0 for the others. A full one was 1 in the old saves, and is one spark now.
     /// </summary>
     public float currentEnergy;

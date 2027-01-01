@@ -27,6 +27,7 @@ public static class WorldCapture
         {
             Vector3 zoneSize = GameZone.Instance.TargetSize;
             data.zoneWidth = zoneSize.x;
+            data.zonePushGrowth = GameZone.Instance.PushGrowth;
             data.zoneHeight = zoneSize.y;
             data.zoneThickness = zoneSize.z;
         }
@@ -46,13 +47,14 @@ public static class WorldCapture
             data.blackHoleExists = true;
             data.blackHolePosition = blackHole.transform.position;
             data.blackHoleRadius = blackHole.GRadius;
+            data.blackHoleStage = blackHole.Room.Stage + 1;
         }
 
         Shop shop = Object.FindAnyObjectByType<Shop>();
         if (shop != null)
         {
             data.shopExists = true;
-            data.shopPosition = shop.transform.position;
+            data.shopPosition = BlackHolePush.GetPlace(shop.transform);
         }
 
         data.hasSeenTheSun = SunMachine.HasShownTitle;
@@ -102,19 +104,30 @@ public static class WorldCapture
                 continue;
             }
 
-            GreenBallBehavior green = ball.Behavior as GreenBallBehavior;
-            balls.Add(new BallSaveData
-            {
-                ballDataId = ball.Data.id,
-                position = ball.transform.position,
-                velocity = isHeld ? -holder.EntryDirection * HeldBallSpeed : ball.Rb.linearVelocity,
-                currentClickCount = ball.CurrentClickCount,
-                currentEnergy = ball.Behavior is YellowBallBehavior battery ? GetEnergy(battery) : 0f,
-                circleCenter = green != null ? green.Center : Vector2.zero,
-                circleTurn = green != null ? green.Turn : 0f,
-                bonusPoints = ball.Behavior is OrangeBallBehavior orange ? orange.BonusPoints : ball.Behavior is BlackBallBehavior black ? black.EatenPoints : ball.Behavior is BallShitBehavior shit ? shit.Level : 0
-            });
+            balls.Add(CaptureBall(ball, isHeld ? holder : null));
         }
+    }
+
+    /// <summary>
+    /// Describes one ball.
+    /// </summary>
+    /// <param name="holder">The machine part that holds it. Null for a free ball.</param>
+    public static BallSaveData CaptureBall(BallEntity ball, BallCaptureHandler holder = null)
+    {
+        GreenBallBehavior green = ball.Behavior as GreenBallBehavior;
+        return new BallSaveData
+        {
+            ballDataId = ball.Data.id,
+            position = BlackHolePush.GetPlace(ball.transform),
+            velocity = holder != null ? -holder.EntryDirection * HeldBallSpeed : ball.Rb.linearVelocity,
+            currentClickCount = ball.CurrentClickCount,
+            isCut = ball.Cut.IsCut,
+            isCracked = ball.Cut.IsCracked,
+            currentEnergy = ball.Behavior is YellowBallBehavior battery ? GetEnergy(battery) : 0f,
+            circleCenter = green != null ? green.Center : Vector2.zero,
+            circleTurn = green != null ? green.Turn : 0f,
+            bonusPoints = ball.Behavior is OrangeBallBehavior orange ? orange.BonusPoints : ball.Behavior is BlackBallBehavior black ? black.EatenPoints : ball.Behavior is BallShitBehavior shit ? shit.Level : 0
+        };
     }
 
     /// <summary>
@@ -144,7 +157,7 @@ public static class WorldCapture
         return new MachineSaveData
         {
             prefabName = GetPrefabName(machine.name),
-            position = machine.transform.position,
+            position = BlackHolePush.GetPlace(machine.transform),
             rotationZ = machine.transform.eulerAngles.z,
             currentEnergy = GetEnergy(machine),
             storedBalls = machine is PressMachine press ? press.StoredBalls : laser != null ? laser.StoredBalls : 0,
@@ -159,7 +172,9 @@ public static class WorldCapture
             timerMeasures = timed != null ? timed.TimerMeasures : 0,
             timerStep = timed != null ? timed.TimerStep : 0,
             isOff = !machine.IsOn,
-            filterBallId = machine is BumperMachine bumper && bumper.Filter != null ? bumper.Filter.id : string.Empty
+            filterBallId = machine is BumperMachine bumper && bumper.Filter != null ? bumper.Filter.id : string.Empty,
+            isModuleCut = timed != null && timed.IsModuleCut,
+            isFilterCut = machine is BumperMachine { IsFilterCut: true }
         };
     }
 }

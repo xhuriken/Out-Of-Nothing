@@ -85,4 +85,35 @@ public class InputDragTests : InputPlayModeBench
         Assert.That(_spy.EndCount, Is.EqualTo(1));
         Assert.That(Vector2.Distance(Input.GetCursorWorldPosition(), Vector2.right), Is.LessThan(0.05f));
     }
+
+    /// <summary>
+    /// With its key, a dragged machine goes through the others. It cannot stay inside one.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Ghost_GoesThroughAMachine_AndNeverStaysInIt()
+    {
+        MachineEntity machine = Spawn<MachineEntity>("Prefabs/Machines/SmallBatteryMachine.prefab", new Vector2(-4f, 0f));
+        MachineEntity other = Spawn<MachineEntity>("Prefabs/Machines/SmallBatteryMachine.prefab");
+        yield return Wait(0.2f);
+
+        yield return SetMouse(new Vector2(-4f, 0f), MouseButton.Right);
+        yield return HoldKey(Key.G);
+        yield return HoldKey();
+        yield return MoveTo(new Vector2(-4f, 0f), new Vector2(4f, 0f));
+        Assert.Less(Vector2.Distance(machine.transform.position, new Vector2(4f, 0f)), 0.2f, "nothing stops it");
+        Assert.Less(other.transform.position.magnitude, 0.01f, "it pushes nothing");
+
+        yield return MoveTo(new Vector2(4f, 0f), new Vector2(0.5f, 0f));
+        yield return SetMouse(new Vector2(0.5f, 0f));
+        yield return Wait(0.5f);
+        Assert.IsTrue(machine.HasRoom, "it goes back out of the other one");
+        Assert.AreEqual(0, machine.GetComponent<Rigidbody2D>().excludeLayers.value, "solid again");
+    }
+
+    private IEnumerator MoveTo(Vector2 start, Vector2 end)
+    {
+        for (float way = 0f; way < 1f; way += 0.04f) yield return SetMouse(Vector2.Lerp(start, end, way), MouseButton.Right);
+        yield return SetMouse(end, MouseButton.Right);
+        yield return Wait(0.3f);
+    }
 }

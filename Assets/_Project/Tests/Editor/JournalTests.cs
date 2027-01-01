@@ -107,6 +107,35 @@ public class JournalTests : BallPlayModeTests
         Assert.IsTrue(IsGrey(table, "BrownBallSO"), "the player never had this one");
     }
 
+    /// <summary>
+    /// The key of the journal needs the page of a thing of the game.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Look_OpensThePageOfAThing_AndKeepsItOpen()
+    {
+        Create("Managers/Energy&Tick");
+        Create("Managers/CraftingManager");
+        new GameObject("Camera") { tag = "MainCamera" }.AddComponent<Camera>().orthographic = true;
+        Create("Managers/GameInputManager"); // The title of the menu follows the mouse
+        GameObject canvas = Create("Canvas");
+        canvas.GetComponent<Canvas>().worldCamera = Camera.main;
+        yield return null;
+
+        JournalManager journal = canvas.GetComponentInChildren<JournalManager>(true);
+        MachineEntity machine = Create("Machines/BlueMachine").GetComponent<MachineEntity>();
+        Assert.AreSame(Item("Machines/Oscillateur Machine"), journal.FindItem(machine));
+        Assert.AreSame(Item("Balls/RedBall"), journal.FindItem(Spawn("RedBallSO", Vector2.right * 5f)));
+
+        MenuController menu = canvas.GetComponentInChildren<MenuController>(true);
+        for (int i = 0; i < 2; i++)
+        {
+            Assert.IsTrue(menu.Look(machine));
+            yield return WaitUnscaled(0.8f);
+            Assert.IsTrue(menu.IsJournalOpen);
+            Assert.IsTrue(canvas.GetComponentInChildren<JournalPage>().gameObject.activeInHierarchy);
+        }
+    }
+
     private static JournalPage Open(GameObject canvas, ItemData item)
     {
         JournalManager journal = canvas.GetComponentInChildren<JournalManager>(true);

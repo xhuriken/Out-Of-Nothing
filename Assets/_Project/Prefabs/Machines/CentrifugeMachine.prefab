@@ -1369,7 +1369,6 @@ MonoBehaviour:
   _connectionRadius: 3.5
   _physicalRadius: 1.6
   _maxStorage: 32
-  _isRunning: 1
   _isBeingDragged: 0
   _currentEnergy: 0
   _gauge: {fileID: 7190887293274708571}
@@ -1385,7 +1384,7 @@ MonoBehaviour:
   _blueHolder: {fileID: 1221089627665276014}
   _yellowHolder: {fileID: 1863061738932094111}
   _minYellowSpeed: 1.5
-  _ejectionForce: 14
+  _ejectionForce: 10
   _rotor: {fileID: 4057226691537892186}
   _orbitRadius: 0.8
   _waitingSpin: 70

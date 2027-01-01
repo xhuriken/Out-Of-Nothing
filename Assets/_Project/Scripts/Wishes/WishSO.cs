@@ -56,6 +56,10 @@ public class WishSO : ScriptableObject
     [Tooltip("Their machines show in the journal, as soon as the player had all their balls.")]
     public List<CraftRecipeSO> newRecipes = new List<CraftRecipeSO>();
 
+    [Min(1)]
+    [Tooltip("How many of these machines come at once. The others come one by one, while the player tries the first ones.")]
+    public int giftsAtOnce = 1;
+
     /// <summary>
     /// Whether the wish is a number of balls that have a name. The others only have their sentence.
     /// </summary>

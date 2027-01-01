@@ -23,6 +23,7 @@ public class VoiceText : MonoBehaviour
     private RectTransform _rect;
     private float _leaveTime;
     private bool _isLeaving;
+    private bool _isPinned;
 
     /// <summary>
     /// Where the text goes, in the units of the panel.
@@ -52,7 +53,8 @@ public class VoiceText : MonoBehaviour
     /// <summary>
     /// Takes a free text, or makes one from the text of the panel.
     /// </summary>
-    public static VoiceText Take(TypewriterByCharacter model, Transform parent)
+    /// <param name="width">Width of the lines at a size of 1. 0 for the one of the panel.</param>
+    public static VoiceText Take(TypewriterByCharacter model, Transform parent, float width = 0f)
     {
         _free.RemoveAll(text => text == null);
         int found = _free.FindIndex(text => text.transform.parent == parent);
@@ -68,6 +70,9 @@ public class VoiceText : MonoBehaviour
             taken.Prepare();
         }
         taken._isLeaving = false;
+        taken._isPinned = false;
+        Vector2 size = ((RectTransform)model.transform).sizeDelta;
+        taken._rect.sizeDelta = new Vector2(width > 0f ? width : size.x, size.y);
         taken.gameObject.SetActive(true);
         return taken;
     }
@@ -102,6 +107,20 @@ public class VoiceText : MonoBehaviour
     }
 
     /// <summary>
+    /// Puts the text on a place of the world, and not in the panel: it never glides. Call it at each frame, because the view can move.
+    /// </summary>
+    /// <param name="center">Middle of the text, in the panel.</param>
+    public void Pin(Vector3 center)
+    {
+        _isPinned = true;
+
+        // The letters start at the top of the rectangle, not in its middle
+        float drop = (_rect.rect.height - Extent.y) * 0.5f * _rect.localScale.y;
+        _rect.localPosition = new Vector3(center.x, center.y - drop, 0f);
+        Place = _rect.anchoredPosition;
+    }
+
+    /// <summary>
     /// Changes the tags of the text. The letters stay where they are, nothing is written again.
     /// </summary>
     public void Change(string text) => _animator.SwapText(text);
@@ -122,7 +141,7 @@ public class VoiceText : MonoBehaviour
         _leaveTime = Time.time + LeaveDuration;
         _typewriter.StopShowingText();
         _animator.SetVisibilityEntireText(false);
-        Place = _rect.anchoredPosition + Vector2.up * LeaveHeight;
+        if (!_isPinned) Place = _rect.anchoredPosition + Vector2.up * LeaveHeight;
         Light = 0f;
     }
 
@@ -136,7 +155,7 @@ public class VoiceText : MonoBehaviour
         }
 
         float part = 1f - Mathf.Exp(-GlideSpeed * Time.deltaTime);
-        _rect.anchoredPosition = Vector2.Lerp(_rect.anchoredPosition, Place, part);
+        if (!_isPinned) _rect.anchoredPosition = Vector2.Lerp(_rect.anchoredPosition, Place, part);
         _rect.localScale = Vector3.one * Mathf.Lerp(_rect.localScale.x, Size, part);
         _group.alpha = Mathf.Lerp(_group.alpha, Light, part);
     }

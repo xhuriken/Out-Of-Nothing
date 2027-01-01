@@ -159,6 +159,18 @@ public class CentrifugeMachine : GridMachine
         ball.Renderer.ColorOuter = color;
     }
 
+    public override bool FindThrow(out BallThrow next)
+    {
+        next = new BallThrow(_greenBallData, (Vector2)transform.position + (Vector2)transform.right * BallCaptureHandler.EjectionDistance, transform.right, _ejectionForce);
+        return true;
+    }
+
+    public override bool FindResult(BallDataSO ball, Vector2 entry, out BallThrow next)
+    {
+        next = default;
+        return (ball == _blueBallData || ball == _yellowBallData) && FindThrow(out next);
+    }
+
     /// <summary>
     /// Replaces the two balls by a new one, which is born in the center and leaves on the side of the arrow.
     /// </summary>

@@ -28,3 +28,4 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 9e2c2c6d25491bd488b65fba3ac9c5e4, type: 2}
   - {fileID: 11400000, guid: 08965d79a10b3284eb2a5194734dac61, type: 2}
   - {fileID: 11400000, guid: 853523ad1167ef344930150006c7bc92, type: 2}
+  giftsAtOnce: 2

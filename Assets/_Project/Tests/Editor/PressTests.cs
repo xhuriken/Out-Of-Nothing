@@ -34,19 +34,29 @@ public class PressTests : BallPlayModeTests
     }
 
     /// <summary>
-    /// The zone is 35.5 by 20: these places are each close to another wall.
+    /// The zone is 35.5 by 20, and the press is right next to the wall behind its exit: the ball crosses the whole zone.
     /// </summary>
     [UnityTest]
-    public IEnumerator BrownBall_LeavesTowardsTheNearestWall([Values(0, 1, 2, 3)] int side)
+    public IEnumerator BrownBall_LeavesByTheExit_AndFallsToTheWallInFrontOfIt([Values(0, 1, 2, 3)] int side)
     {
         Vector2 direction = new[] { Vector2.right, Vector2.up, Vector2.left, Vector2.down }[side];
-        yield return CreatePress(new Vector2(direction.x * 12f, direction.y * 4f));
+        yield return CreatePress(new Vector2(direction.x * -12f, direction.y * -6f), side * 90f);
         _press.StoredBalls = 3;
         yield return WaitForBrownBall();
 
-        Vector2 travel = Object.FindAnyObjectByType<BallEntity>().transform.position - _press.transform.position;
+        Transform brown = Object.FindAnyObjectByType<BallEntity>().transform;
+        Vector2 travel = brown.position - _press.transform.position;
         Assert.Greater(Vector2.Dot(travel, direction), 1.5f);
         Assert.Less(Mathf.Abs(Vector2.Dot(travel, Vector2.Perpendicular(direction))), 0.3f);
+
+        float closest = float.MaxValue;
+        float timeout = Time.time + 3f;
+        while (Time.time < timeout)
+        {
+            closest = Mathf.Min(closest, GameZone.Instance.GetDistance(brown.position, direction));
+            yield return null;
+        }
+        Assert.Less(closest, 1f, "it must reach the wall in front of the exit");
     }
 
     /// <summary>
@@ -138,11 +148,12 @@ public class PressTests : BallPlayModeTests
         Assert.IsNotNull(recipe.resultPrefab.GetComponent<PressMachine>());
     }
 
-    private IEnumerator CreatePress(Vector2 position = default)
+    private IEnumerator CreatePress(Vector2 position = default, float angle = 0f)
     {
         Create("Managers/Energy&Tick");
         Create("Main/ZONE"); // The brown ball looks for its nearest wall
         _press = Create("Machines/PressMachine", position).GetComponent<PressMachine>();
+        _press.transform.rotation = Quaternion.Euler(0f, 0f, angle);
         _press.CurrentEnergy = _press.ConsumptionPerAction;
         yield return null;
     }

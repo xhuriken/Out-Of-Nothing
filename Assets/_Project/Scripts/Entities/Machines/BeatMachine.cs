@@ -154,6 +154,17 @@ public abstract class BeatMachine : TimedMachine
         OnArmed();
     }
 
+    /// <summary>
+    /// Finds the beat of the strike for a ball that is in its place at a moment, both counted from the start of a measure. For the ghosts.
+    /// </summary>
+    public int FindStrike(float ready)
+    {
+        // Half a wind-up is the shortest one
+        int beat = Mathf.CeilToInt(ready + WindUpBeats * 0.5f);
+        while (!PlaysOn(beat % PowerTickManager.BeatsPerMeasure + 1)) beat++;
+        return beat;
+    }
+
     private void EndWindUp(long beat)
     {
         // The current or a ball can leave during the wind-up

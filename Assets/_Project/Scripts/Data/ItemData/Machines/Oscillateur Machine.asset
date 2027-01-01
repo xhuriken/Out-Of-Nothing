@@ -19,7 +19,7 @@ MonoBehaviour:
   type: 1
   pages:
   - title: Blue
-    text: A red ball goes in by any side. A blue one leaves on the other side.
+    text: A red ball goes in. A blue one leaves on the right.
     demo: 1
     enter:
     - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}

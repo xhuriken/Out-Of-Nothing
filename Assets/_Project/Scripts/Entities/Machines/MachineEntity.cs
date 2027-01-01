@@ -390,6 +390,32 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     }
 
     /// <summary>
+    /// True if the machine can hold a ball.
+    /// </summary>
+    public bool TakesBalls => _captureHandler != null;
+
+    /// <summary>
+    /// Finds how the machine throws its next ball, for the ghosts.
+    /// </summary>
+    /// <returns>False if it throws none, or if that depends on the ball that comes in.</returns>
+    public virtual bool FindThrow(out BallThrow next)
+    {
+        next = default;
+        return false;
+    }
+
+    /// <summary>
+    /// Finds what the machine would do with a ball, for the ghosts. Its other balls are supposed to be there.
+    /// </summary>
+    /// <param name="entry">From the machine to the place the ball comes from.</param>
+    /// <returns>False if the ball stays there, or comes out worthless.</returns>
+    public virtual bool FindResult(BallDataSO ball, Vector2 entry, out BallThrow next)
+    {
+        next = default;
+        return false;
+    }
+
+    /// <summary>
     /// Stops what the machine does to its ball and lets it go.
     /// </summary>
     public virtual void ReleaseCapturedBall()
@@ -468,7 +494,7 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     /// <summary>
     /// Angle the player asked for. The machine may still be on its way to it.
     /// </summary>
-    private float AskedAngle => _turn.IsActive() ? _askedAngle : transform.eulerAngles.z;
+    public float AskedAngle => _turn.IsActive() ? _askedAngle : transform.eulerAngles.z;
 
     /// <summary>
     /// False while something else moves the machine or its ball.
@@ -503,6 +529,19 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     }
 
     /// <summary>
+    /// Brings the machine back to an angle it had. It keeps its ball.
+    /// </summary>
+    public void TurnBack(float angle)
+    {
+        float turn = Mathf.DeltaAngle(AskedAngle, angle);
+        if (Mathf.Approximately(turn, 0f)) return;
+
+        if (_captureHandler != null) _captureHandler.EntryDirection = Quaternion.Euler(0f, 0f, turn) * _captureHandler.EntryDirection;
+        _turnTime = Time.time;
+        TurnTo(angle);
+    }
+
+    /// <summary>
     /// Finds the angle after one notch of the wheel, in degrees. It goes past 360 instead of starting again from 0.
     /// </summary>
     protected virtual float GetNextAngle(float angle, float side) => (Mathf.Round(angle / TurnStep) + side) * TurnStep;
@@ -533,6 +572,11 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
         Physics2D.SyncTransforms();
         return hasRoom;
     }
+
+    /// <summary>
+    /// Tells if the machine is inside nothing where it is now. The balls do not count.
+    /// </summary>
+    public bool HasRoom => !System.Array.Exists(_outline, part => part.isActiveAndEnabled && IsInNeighbor(part));
 
     private bool IsInNeighbor(Collider2D part)
     {

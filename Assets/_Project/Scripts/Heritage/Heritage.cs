@@ -106,6 +106,8 @@ public static class Heritage
         data.blackHoleExists = true;
         data.blackHolePosition = Vector2.zero;
         data.blackHoleRadius = holeRadius;
+        data.blackHoleStage = 1;
+        data.zonePushGrowth = 1f;
 
         // The shop comes back like the first time, with the first points
         data.shopExists = false;

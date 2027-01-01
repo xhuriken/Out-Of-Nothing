@@ -10,7 +10,7 @@ public class BallCaptureHandler : MonoBehaviour
     private const float BirthDuration = 0.3f;
 
     // Way out of the machine
-    private const float EjectionDistance = 1.2f;
+    public const float EjectionDistance = 1.2f;
     private const float EjectionDuration = 0.15f;
     private const float HeavyMassDuration = 0.4f;
 
@@ -178,9 +178,11 @@ public class BallCaptureHandler : MonoBehaviour
     /// It leaves on the other side if a wall of the zone is in the way.
     /// </summary>
     /// <param name="delay">Time the ball still waits in the machine, in seconds.</param>
-    public void Eject(BallEntity ball, Vector2 direction, float ejectionForce, float delay = 0f)
+    /// <param name="shift">What the ball slides aside on its way out, when its exit is not in front of its place.</param>
+    /// <returns>The direction the ball really takes.</returns>
+    public Vector2 Eject(BallEntity ball, Vector2 direction, float ejectionForce, float delay = 0f, Vector2 shift = default)
     {
-        Vector3 start = ball.transform.position;
+        Vector3 start = ball.transform.position + (Vector3)shift;
 
         // The ball goes through the walls of the machine
         ball.Collider.enabled = true;
@@ -208,6 +210,7 @@ public class BallCaptureHandler : MonoBehaviour
                 // Temporarily increase mass to easily push other balls out of the way
                 ball.SetTemporaryHeavyMass(HeavyMassDuration);
             });
+        return direction;
     }
 
     private void LateUpdate()

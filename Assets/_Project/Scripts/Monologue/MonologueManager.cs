@@ -156,7 +156,16 @@ public class MonologueManager : MonoBehaviour
             return;
         }
 
-        monologueUI.ShowLine(text, exposureTime, topic);
+        monologueUI.ShowLine(Words.In(text), exposureTime, topic);
+    }
+
+    /// <summary>
+    /// Writes a line next to the thing it is about, or at its usual place when the player cannot see the thing.
+    /// </summary>
+    /// <param name="thing">Null for a line about nothing in the zone.</param>
+    public void SayOn(Component thing, string text, float exposureTime, object topic = null)
+    {
+        if (thing == null || monologueUI == null || !monologueUI.ShowOn(thing, Words.In(text), exposureTime, topic)) TriggerMonologueDirect(text, exposureTime, topic);
     }
 
     /// <summary>
@@ -173,7 +182,7 @@ public class MonologueManager : MonoBehaviour
     /// </summary>
     public void Say(string text, float exposureTime, object topic = null)
     {
-        if (monologueUI != null) monologueUI.Say(text, exposureTime, topic);
+        if (monologueUI != null) monologueUI.Say(Words.In(text), exposureTime, topic);
     }
 
     /// <summary>
@@ -386,7 +395,8 @@ public class MonologueManager : MonoBehaviour
             // Trigger if target recipe matches (or if target recipe is null, meaning "any craft")
             if (mEvent.TargetRecipe == null || mEvent.TargetRecipe == recipe)
             {
-                TriggerMonologue(mEvent);
+                // Nothing will play with this one instead
+                if (!NothingGames.PlaysWith(recipe.resultPrefab.name)) TriggerMonologue(mEvent);
                 _triggeredEvents.Add(mEvent);
             }
         }

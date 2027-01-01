@@ -358,13 +358,14 @@ public class CraftingManager : MonoBehaviour
     /// Called from GameInputManager when a click occurs during crafting.
     /// Handles toggling balls in/out of the crafting pool, and the machine to improve.
     /// </summary>
-    public void OnClickSelection()
+    /// <param name="place">Where the player clicked.</param>
+    /// <param name="ball">The ball he clicked on, or null.</param>
+    public void OnClickSelection(Vector2 place, BallEntity ball)
     {
         GameInputManager input = GameInputManager.Instance;
-        BallEntity ball = input.FindClosestTarget<BallEntity>(input.GetCursorWorldPosition(), input.CursorActionRadius, _ballLayerMask);
         if (ball == null)
         {
-            ToggleMachine(input.FindClosestTarget<MachineEntity>(input.GetCursorWorldPosition(), input.CursorActionRadius, ~0));
+            ToggleMachine(input.FindClosestTarget<MachineEntity>(place, input.CursorActionRadius, ~0));
         }
         else if (_selectedBalls.Contains(ball))
         {

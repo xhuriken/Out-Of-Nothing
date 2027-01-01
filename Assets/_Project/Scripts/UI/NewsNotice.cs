@@ -151,7 +151,7 @@ public class NewsNotice : MonoBehaviour
     {
         bool isInShop = news.Exists(one => one.IsInShop);
         bool isInJournal = news.Exists(one => !one.IsInShop);
-        string place = $"<size=70%><alpha=#90>{(isInShop && isInJournal ? "Shop and Journal" : isInShop ? "Shop" : "Journal")}";
+        string place = $"<size=70%><alpha=#90>{Words.In(isInShop && isInJournal ? "Shop and Journal" : isInShop ? "Shop" : "Journal")}";
         if (news.Count > 1) return place;
 
         return $"<color=#{ColorUtility.ToHtmlStringRGB(Color.Lerp(light, Color.white, NameSoftness))}>{WishManager.GetTitle(news[0].Item)}</color>\n{place}";

@@ -85,6 +85,12 @@ public class RedMaterialisatorMachine : GridMachine
         }
     }
 
+    public override bool FindThrow(out BallThrow next)
+    {
+        next = new BallThrow(TestBall != null ? TestBall : _redBallData, (Vector2)transform.position + (Vector2)transform.right * (PhysicalRadius * 1.5f), transform.right, _ejectionForce);
+        return true;
+    }
+
     /// <summary>
     /// Makes a ball in the center, which slides out and leaves on the side of the arrow.
     /// </summary>
@@ -103,12 +109,9 @@ public class RedMaterialisatorMachine : GridMachine
         Vector3 exit = transform.position + transform.right * (PhysicalRadius * 1.5f);
         ball.transform.DOMove(exit, SlideDuration).SetEase(Ease.OutQuad).SetTarget(ball).OnComplete(() =>
         {
-            ball.Unlock();
-
             // Temporarily increase mass to easily push other balls out of the way during ejection
+            ball.Throw(transform.right * _ejectionForce);
             ball.SetTemporaryHeavyMass(0.4f);
-            ball.Rb.linearVelocity = Vector2.zero;
-            ball.Rb.AddForce(transform.right * (_ejectionForce * ball.Rb.mass), ForceMode2D.Impulse);
         });
     }
 

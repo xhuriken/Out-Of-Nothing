@@ -366,6 +366,18 @@ internal class DemoStage
     }
 
     /// <summary>
+    /// Shows a ball as a Clicker leaves it: with a slit in its ring.
+    /// </summary>
+    /// <param name="angle">Where the slit is, in degrees.</param>
+    public static void Cut(DemoActor ball, float angle)
+    {
+        foreach (Disc ring in ball.Look.GetComponentsInChildren<Disc>(true))
+        {
+            if (ring.Type == DiscType.Ring) BallCut.ShowSlit(ring, angle * Mathf.Deg2Rad);
+        }
+    }
+
+    /// <summary>
     /// A ball is born in the machine and leaves at once.
     /// </summary>
     public float Send(DemoActor ball, float start, Vector2 place, Vector2 direction)

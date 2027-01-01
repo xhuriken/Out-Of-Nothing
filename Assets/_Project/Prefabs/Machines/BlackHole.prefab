@@ -5145,7 +5145,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BlackHole
   _startRadius: 0.5
-  _growthAmount: 0.005
+  _surfacePerMeal: 0.0105
   _gRadius: 0.5
   _hdrFlashMultiplier: 2.5
   _flashInDuration: 0.02

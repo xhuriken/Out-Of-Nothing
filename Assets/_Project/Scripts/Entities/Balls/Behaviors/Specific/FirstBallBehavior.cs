@@ -59,6 +59,11 @@ public class FirstBallBehavior : BallBehavior
         }
     }
 
+    public override bool CanBeCut => false;
+
+    // The black hole would throw it across the whole zone
+    public override bool CanRoll => false;
+
     /// <summary>
     /// Overrides duplication to spawn a standard Red Ball instead of another First Ball.
     /// </summary>

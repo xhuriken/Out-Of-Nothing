@@ -398,6 +398,11 @@ public class BlackBallBehavior : BallBehavior
         Shockwaves.Emit(ball.transform.position, PokeWave, IsRaging ? RageColor : PokeColor);
     }
 
+    public override bool CanBeCut => false;
+
+    // It walks by itself
+    public override bool CanRoll => false;
+
     /// <summary>
     /// It never splits: only the defibrillator makes one.
     /// </summary>

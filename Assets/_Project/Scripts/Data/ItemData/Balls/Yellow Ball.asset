@@ -19,7 +19,7 @@ MonoBehaviour:
   type: 0
   pages:
   - title: Cable
-    text: At rest, it links to what is near, and the sparks run through it. Yellow, it keeps one for later. Gray, it is empty.
+    text: At rest, it links to what is near, and the sparks run through it. Bright, it keeps one for later. Dark, it is empty.
     demo: 14
     enter: []
     leave: []

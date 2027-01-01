@@ -53,6 +53,7 @@ public class NothingVoice : MonoBehaviour
         public float End;
         public string Word;
         public int Number;
+        public Func<Component> Where;
     }
 
     private readonly Dictionary<string, Offer> _offers = new Dictionary<string, Offer>();
@@ -109,6 +110,7 @@ public class NothingVoice : MonoBehaviour
         _stories = new NothingStories(this, _senses, _keyboard, all.stories);
         gameObject.AddComponent<InnerBounce>().Listen(_senses);
         gameObject.AddComponent<NothingOutside>().Begin(this, _senses);
+        gameObject.AddComponent<NothingGames>().Begin(this, _senses);
     }
 
     private void OnEnable()
@@ -148,7 +150,7 @@ public class NothingVoice : MonoBehaviour
         _senses.Look();
         _keyboard.Look();
         _filterLesson.Look();
-        if (CanSpeak()) Speak();
+        if (CanSpeak() && !NothingGames.IsPlaying) Speak();
     }
 
     /// <summary>
@@ -187,6 +189,7 @@ public class NothingVoice : MonoBehaviour
         Memory = memory;
         _offers.Clear();
         BeginSession();
+        NothingGames.Instance.Restore();
     }
 
     /// <summary>
@@ -216,7 +219,8 @@ public class NothingVoice : MonoBehaviour
     /// <param name="word">What {ball} or {lang} means in the line.</param>
     /// <param name="number">What {n} means in the line.</param>
     /// <param name="delay">Seconds before it can say it.</param>
-    public void Suggest(string id, float patience = Blink, string word = "", int number = 0, float delay = 0f)
+    /// <param name="where">Finds the thing the line is about, when it says it. Null for a line about nothing in the zone.</param>
+    public void Suggest(string id, float patience = Blink, string word = "", int number = 0, float delay = 0f, Func<Component> where = null)
     {
         if (!_remarks.TryGetValue(id, out Remark remark) || Memory.said.Contains(GetKey(remark)) || GetText(remark).Length == 0) return;
 
@@ -226,7 +230,7 @@ public class NothingVoice : MonoBehaviour
             return;
         }
 
-        _offers[id] = new Offer { Remark = remark, Start = Time.time + delay, End = Time.time + delay + patience, Word = word, Number = number };
+        _offers[id] = new Offer { Remark = remark, Start = Time.time + delay, End = Time.time + delay + patience, Word = word, Number = number, Where = where };
     }
 
     /// <summary>
@@ -264,7 +268,24 @@ public class NothingVoice : MonoBehaviour
     /// <summary>
     /// A line of the file, for a scene that says it itself.
     /// </summary>
-    public string GetLine(string id) => _remarks.TryGetValue(id, out Remark remark) ? remark.text : string.Empty;
+    public string GetLine(string id) => _remarks.TryGetValue(id, out Remark remark) ? Words.In(remark.text) : string.Empty;
+
+    /// <summary>
+    /// Says a line of a game, on the thing it is about.
+    /// </summary>
+    /// <param name="thing">Null for a line about nothing in the zone.</param>
+    public void SayInGame(string id, Component thing, int number = 0)
+    {
+        if (!_remarks.TryGetValue(id, out Remark remark) || MonologueManager.Instance == null)
+        {
+            Debug.LogWarning($"[NothingVoice] The line '{id}' is missing.");
+            return;
+        }
+
+        string text = GetText(remark).Length > 0 ? GetText(remark) : Words.In(remark.text);
+        MonologueManager.Instance.SayOn(thing, Complete(text, number: number), LineDuration);
+        Memory.lastLine = Memory.playTime;
+    }
 
     /// <summary>
     /// It will not say this line: something else already told it.
@@ -358,7 +379,7 @@ public class NothingVoice : MonoBehaviour
         Remark remark = offer.Remark;
         _offers.Remove(remark.id);
         Memory.said.Add(GetKey(remark));
-        MonologueManager.Instance.TriggerMonologueDirect(Complete(GetText(remark), offer.Word, offer.Number), LineDuration);
+        MonologueManager.Instance.SayOn(offer.Where?.Invoke(), Complete(GetText(remark), offer.Word, offer.Number), LineDuration);
         MarkLine();
         if (remark.Kind != RemarkKind.Return) return;
 
@@ -400,7 +421,7 @@ public class NothingVoice : MonoBehaviour
 
     private static string GetKey(Remark remark) => remark.yearly ? $"{remark.id}@{DateTime.Now.Year}" : remark.id;
 
-    private string GetText(Remark remark) => Age < TalkingAge ? remark.young : remark.text;
+    private string GetText(Remark remark) => Words.In(Age < TalkingAge ? remark.young : remark.text);
 
     /// <summary>
     /// Fills the blanks of a line.
@@ -412,8 +433,9 @@ public class NothingVoice : MonoBehaviour
         bool isNight = now.Hour >= 18 || now.Hour < 5;
         return text.Replace("{n}", number.ToString())
             .Replace("{Ball}", word).Replace("{ball}", word.ToLowerInvariant()).Replace("{lang}", word)
+            .Replace("{H}", now.Hour.ToString())
             .Replace("{h}", (now.Hour % 12 == 0 ? 12 : now.Hour % 12).ToString())
-            .Replace("{today}", isNight ? "tonight" : "today");
+            .Replace("{today}", Words.In(isNight ? "tonight" : "today"));
     }
 
     #endregion

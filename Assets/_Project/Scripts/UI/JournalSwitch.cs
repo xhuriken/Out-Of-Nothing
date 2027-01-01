@@ -40,8 +40,8 @@ public class JournalSwitch : MenuControl, IInitializePotentialDragHandler, IDrag
     /// </summary>
     public void SetCounts(int balls, int machines)
     {
-        _balls.text = $"Balls {balls}";
-        _machines.text = $"Machines {machines}";
+        _balls.text = $"{Words.In("Balls")} {balls}";
+        _machines.text = $"{Words.In("Machines")} {machines}";
         Place(_place);
     }
 

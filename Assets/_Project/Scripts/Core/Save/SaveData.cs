@@ -54,6 +54,16 @@ public class SaveData
     public float blackHoleRadius;
 
     /// <summary>
+    /// The pushes of the Black Hole, plus one. 0 in the old saves, where it grew much faster.
+    /// </summary>
+    public int blackHoleStage;
+
+    /// <summary>
+    /// How many times larger these pushes made the zone. 0 in the old saves.
+    /// </summary>
+    public float zonePushGrowth;
+
+    /// <summary>
     /// Whether the Shop is in the world.
     /// </summary>
     public bool shopExists;
@@ -87,6 +97,7 @@ public class SaveData
     /// Whether Nothing already said the wish that comes after these ones. A save from before this field mostly holds a wish in progress.
     /// </summary>
     public bool hasWishBegun = true;
+    public int keptGifts; // Machines of the last wish that are still to come
 
     /// <summary>
     /// How far the current wish is.

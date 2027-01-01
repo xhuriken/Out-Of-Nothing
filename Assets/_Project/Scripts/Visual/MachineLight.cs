@@ -47,6 +47,7 @@ public class MachineLight : MonoBehaviour
 
     /// <summary>
     /// The scripts of the machine can still change their colors: a color that is not the one shown here is a new one.
+    /// When only the alpha is new, as for a ghost in the hand, the color is still the darker one of this light: it must not become the real one.
     /// A ShapeGroup would do it too, but with a single one in the scene, each color given to any shape of the game allocates memory.
     /// </summary>
     /// <param name="light">Part of their colors that is left, from 0 to 1.</param>
@@ -60,12 +61,19 @@ public class MachineLight : MonoBehaviour
             if (_shapes[i] == null) continue;
 
             Color current = _shapes[i].Color;
-            if (current != _shownColors[i]) _givenColors[i] = current;
+            if (HasSameHue(current, _shownColors[i])) _givenColors[i].a = current.a;
+            else _givenColors[i] = current;
 
             Color color = _givenColors[i] * light;
             color.a = _givenColors[i].a;
             _shownColors[i] = color;
             if (current != color) _shapes[i].Color = color;
         }
+    }
+
+    private static bool HasSameHue(Color a, Color b)
+    {
+        a.a = b.a;
+        return a == b;
     }
 }

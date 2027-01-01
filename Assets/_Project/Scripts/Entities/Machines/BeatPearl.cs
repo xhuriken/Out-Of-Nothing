@@ -4,9 +4,9 @@ using UnityEngine;
 
 /// <summary>
 /// The green ball inside a machine: a pearl on its gauge. Its place says on which beat the machine strikes.
-/// At rest only the small pearl shows. When the player looks at the machine, it grows and shows its three other places.
+/// At rest only the small pearl shows. When the player looks at the machine, it grows. With Alt, it also shows its three other places.
 /// Each place lights up on its beat, and opens into a ring when the pearl can go there.
-/// A click on a place moves it there. When the player takes it, it is a ball again.
+/// A click on a place moves it there. When the player takes it with Alt, it is a ball again.
 /// The fire ball uses the same class with another prefab: its place says on which beat the machine strikes one more time.
 /// The blue ball too: it is a timer. Its inside has one part for each measure. They fill one by one, and empty when the machine strikes.
 /// A click on it changes the number of measures. It is larger than the others, so that its parts can be read.

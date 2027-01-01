@@ -129,7 +129,7 @@ public class BeatTests : BallPlayModeTests
     }
 
     [UnityTest]
-    public IEnumerator YellowBall_IsGrayWithoutItsSpark_ThenTakesItsOwnColorBack()
+    public IEnumerator YellowBall_IsDarkWithoutItsSpark_ThenTakesItsOwnColorBack()
     {
         BallEntity ball = Spawn("YellowBallSO");
         YellowBallBehavior battery = (YellowBallBehavior)ball.Behavior;
@@ -138,7 +138,9 @@ public class BeatTests : BallPlayModeTests
 
         battery.CurrentEnergy = 0f;
         yield return Play(0.5f);
-        Assert.IsTrue(ball.Renderer.ColorOuter == Color.gray);
+        Color empty = ball.Renderer.ColorOuter;
+        Assert.Less(empty.maxColorComponent, full.maxColorComponent * 0.6f, "dark");
+        Assert.Less(empty.b, empty.g * 0.5f, "and still yellow: gray is for the BallShit");
 
         battery.CurrentEnergy = battery.MaxStorage;
         yield return Play(0.5f);

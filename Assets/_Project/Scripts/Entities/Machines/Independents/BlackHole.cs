@@ -23,8 +23,8 @@ public class BlackHole : MonoBehaviour
     private float _startRadius = 0.5f;
 
     [SerializeField]
-    [Tooltip("The amount by which the radius grows upon consuming an entity.")]
-    private float _growthAmount = 0.005f;
+    [Tooltip("What each meal adds to the square of the radius. The same surface for each of them: the larger the hole is, the slower it grows.")]
+    private float _surfacePerMeal = 0.0105f;
 
     [SerializeField]
     [Tooltip("The event horizon radius where entities are consumed.")]
@@ -121,6 +121,9 @@ public class BlackHole : MonoBehaviour
     private float _originalMainDiscThickness;
     private BlackHoleVisuals _visuals;
     private BlackHoleBirth _birth;
+
+    // Before the version with the circle, each meal added this to the radius
+    private const float OldGrowth = 0.005f;
     private float _gRadiusShakeOffset = 0f;
     private float _glow = 1f;
 
@@ -153,6 +156,11 @@ public class BlackHole : MonoBehaviour
     /// Gets the starting radius of the black hole.
     /// </summary>
     public float StartRadius => _startRadius;
+
+    /// <summary>
+    /// The circle it grows in.
+    /// </summary>
+    public BlackHolePush Room { get; private set; }
 
     /// <summary>
     /// Event fired whenever the event horizon radius changes.
@@ -226,6 +234,21 @@ public class BlackHole : MonoBehaviour
         _visuals = GetComponent<BlackHoleVisuals>();
         _birth = GetComponent<BlackHoleBirth>();
         GRadius = _startRadius;
+        Room = gameObject.AddComponent<BlackHolePush>();
+    }
+
+    /// <summary>
+    /// Gets the radius after some more meals.
+    /// </summary>
+    public float GetRadiusAfter(float meals) => Mathf.Sqrt(_gRadius * _gRadius + meals * _surfacePerMeal);
+
+    /// <summary>
+    /// Gets the radius a hole of an old save has now, after the same meals.
+    /// </summary>
+    public float ConvertOldRadius(float radius)
+    {
+        float meals = Mathf.Max(0f, radius - _startRadius) / OldGrowth;
+        return Mathf.Sqrt(_startRadius * _startRadius + meals * _surfacePerMeal);
     }
 
 #if UNITY_EDITOR
@@ -434,7 +457,7 @@ public class BlackHole : MonoBehaviour
     }
 
     /// <summary>
-    /// Grows the black hole radius by the pre-configured growth amount.
+    /// Grows the black hole by one meal.
     /// </summary>
     private void GrowBlackHole()
     {
@@ -442,7 +465,7 @@ public class BlackHole : MonoBehaviour
         {
             return;
         }
-        _gRadius += _growthAmount;
+        _gRadius = GetRadiusAfter(1f);
         OnRadiusChanged?.Invoke(GRadius);
     }
 

@@ -19,7 +19,12 @@ public class BumperMachine : TimedMachine
     }
 
     [Header("Bumper Settings")]
-    [SerializeField] private float _repulsionForce = 10f;
+    [SerializeField]
+    [Tooltip("Speed it gives to a ball that always brakes the same way, like a brown one.")]
+    private float _repulsionForce = 10f;
+    [SerializeField]
+    [Tooltip("Speed it gives to a ball that rolls. They go twice as far.")]
+    private float _rollingForce = 16f;
     [SerializeField] private BumperPushDirection _pushDirectionMode = BumperPushDirection.BumperFacingDown;
     [SerializeField] private Vector2 _localCenterOffset = new Vector2(0f, -0.4f);
     [SerializeField]
@@ -49,14 +54,30 @@ public class BumperMachine : TimedMachine
     private const float MeltDuration = 0.25f;
 
     // A ball that leaves the bumper goes to its back, more or less
-    private const float GiveBackSpeed = 7f;
+    private const float GiveBackSpeed = 3.5f;
     private const float GiveBackSpread = 35f;
 
     // Time before the bumper can push the same ball again
     private const float PushCooldown = 0.2f;
 
+    // It catches the ball, then pulls back like a spring, and lets it go on the next half beat. The next balls leave one tick after the other
+    private const float CatchDuration = 0.08f;
+    private const float SpringPull = 0.3f;
+    private const int ThrowsPerBeat = 2;
+    private const float MaxWait = 1f; // In beats. In a crowd, the music waits
+
+    // Every ball that a bumper holds: two bumpers on the same place would take it from each other for ever
+    private static readonly HashSet<BallEntity> _heldBalls = new HashSet<BallEntity>();
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ForgetBalls() => _heldBalls.Clear();
+
+    // Beats of the throws to come
+    private readonly List<double> _throwBeats = new List<double>();
+    private float _pull;
+
     // Balls pushed a moment ago, the oldest first
-    private readonly List<(BallEntity Ball, float Time)> _recentPushes = new List<(BallEntity Ball, float Time)>();
+    private readonly List<(BallEntity Ball, Vector2 Direction, float Time)> _recentPushes = new List<(BallEntity Ball, Vector2 Direction, float Time)>();
 
     private Color _neutralEdge;
     private Color _neutralHeart;
@@ -80,6 +101,11 @@ public class BumperMachine : TimedMachine
             FadeTo(value);
         }
     }
+
+    /// <summary>
+    /// True if the ball that gave its color was cut: it comes back as it was.
+    /// </summary>
+    public bool IsFilterCut { get; set; }
 
     /// <summary>
     /// False when the bumper is off, or waits for the beat of its timer or its pearl: it pushes nothing.
@@ -148,7 +174,12 @@ public class BumperMachine : TimedMachine
     }
 
     /// <summary>
-    /// Brings the ball to the center of the bumper, then throws it.
+    /// A bumper throws a ball.
+    /// </summary>
+    public static event System.Action<BumperMachine, BallEntity> Pushed;
+
+    /// <summary>
+    /// Brings the ball to the center of the bumper, then throws it on the next half beat.
     /// </summary>
     /// <param name="isComingBack">True if the ball surely comes back from its last push: it needs no cooldown.</param>
     public void Push(BallEntity ball, bool isComingBack = false)
@@ -160,10 +191,8 @@ public class BumperMachine : TimedMachine
         if (ball.IsProcessing && ball.IsDuplicating) return;
         if (CraftingManager.Instance != null && CraftingManager.Instance.OwnsBall(ball)) return;
 
+        if (_heldBalls.Contains(ball)) return;
         if (WasJustPushed(ball) && !isComingBack) return; // Cooldown active, prevent double-push
-        _recentPushes.Add((ball, Time.time));
-
-        if (ShowsMotion) PlayBump();
 
         // The player cannot hold it back
         GameInputManager.Instance?.ForceDrop(ball);
@@ -173,12 +202,18 @@ public class BumperMachine : TimedMachine
         ball.IsProcessing = true;
         ball.Passport.SetLockState(true);
 
-        // Smoothly center the ball
-        ball.transform.DOMove(transform.TransformPoint(_localCenterOffset), 0.08f)
-            .SetEase(Ease.OutQuad)
-            .SetRecyclable(true)
+        // The ball owns this tween: whatever takes the ball over ends it
+        Vector3 start = ball.transform.position;
+        float wait = FindWait();
+        _heldBalls.Add(ball);
+        DOVirtual.Float(0f, wait, wait, time => Hold(ball, start, time, wait))
+            .SetEase(Ease.Linear)
+            .SetTarget(ball.transform)
+            .OnKill(() => _heldBalls.Remove(ball))
             .OnComplete(() =>
             {
+                _heldBalls.Remove(ball);
+
                 // Thrown away in the middle of a push: the ball goes on alone
                 if (this == null)
                 {
@@ -186,19 +221,91 @@ public class BumperMachine : TimedMachine
                     return;
                 }
 
+                // The machine it comes from let it go through its walls for a moment. Sent back there, it must go in or bounce
+                ball.CollideWithMachines();
                 Vector2 pushDirection = PushDirection;
-                ball.Throw(pushDirection * _repulsionForce);
+                _recentPushes.Add((ball, pushDirection, Time.time));
+                if (ShowsMotion) PlayBump();
+                Pushed?.Invoke(this, ball);
+                ball.Throw(pushDirection * GetThrowSpeed(ball.CanRoll));
                 ball.Behavior?.OnBumped(ball, pushDirection);
             });
     }
 
+    /// <summary>
+    /// Place where the bumper holds a ball.
+    /// </summary>
+    public Vector2 HoldPlace => transform.TransformPoint(_localCenterOffset);
+
+    /// <summary>
+    /// Speed of a ball that leaves the bumper.
+    /// </summary>
+    public float GetThrowSpeed(bool canRoll) => canRoll ? _rollingForce : _repulsionForce;
+
+    /// <summary>
+    /// True if the bumper would push this ball on a beat of the measure, from 1 to 4. It can be off now: for the ghosts.
+    /// </summary>
+    public bool Takes(BallDataSO ball, int beatInMeasure) => PlaysOn(beatInMeasure) && (_filter == null || _filter == ball);
+
+    /// <summary>
+    /// Finds when a ball caught at a moment leaves, in beats, if it is alone.
+    /// </summary>
+    public static double FindThrowBeat(double caught, float beatDuration) => System.Math.Ceiling((caught + CatchDuration / beatDuration) * ThrowsPerBeat) / ThrowsPerBeat;
+
+    /// <summary>
+    /// Finds how long the bumper holds a new ball, in seconds: until the next half beat where no other ball leaves.
+    /// </summary>
+    private float FindWait()
+    {
+        PowerTickManager ticks = PowerTickManager.Instance;
+        if (ticks == null) return CatchDuration;
+
+        double now = ticks.BeatTime;
+        _throwBeats.RemoveAll(beat => beat < now);
+        double first = FindThrowBeat(now, ticks.BeatDuration);
+        while (_throwBeats.Exists(beat => System.Math.Abs(beat - first) < 0.01)) first += 1d / PowerTickManager.TicksPerBeat;
+        if (first - now > MaxWait) return CatchDuration;
+
+        _throwBeats.Add(first);
+        return (float)(first - now) * ticks.BeatDuration;
+    }
+
+    /// <summary>
+    /// Brings the ball to the center, then pulls it back with the bumper.
+    /// </summary>
+    private void Hold(BallEntity ball, Vector3 start, float time, float wait)
+    {
+        if (this == null) return;
+
+        float caught = DOVirtual.EasedValue(0f, 1f, Mathf.Clamp01(time / CatchDuration), Ease.OutQuad);
+        float pull = wait > CatchDuration ? SpringPull * Mathf.Sin(Mathf.Clamp01((time - CatchDuration) / (wait - CatchDuration)) * Mathf.PI * 0.5f) : 0f;
+        ball.transform.position = Vector3.Lerp(start, HoldPlace, caught) - (Vector3)PushDirection * pull;
+        _pull = Mathf.Max(_pull, pull);
+    }
+
+    /// <summary>
+    /// The arrow follows the ball that is pulled back the most, then jumps back in place.
+    /// </summary>
+    private void ShowPull()
+    {
+        Vector3 place = ShowsMotion ? -transform.InverseTransformDirection(PushDirection) * (_pull * 0.6f) : Vector3.zero;
+        if (_visual.localPosition != place) _visual.localPosition = place;
+        _pull = 0f;
+    }
+
+    // After the tweens, which move the balls
+    private void LateUpdate() => ShowPull();
+
+    /// <summary>
+    /// True if the bumper pushed this ball a moment ago, and the ball still goes away. One that bounced on a wall is taken again.
+    /// </summary>
     private bool WasJustPushed(BallEntity ball)
     {
         while (_recentPushes.Count > 0 && Time.time - _recentPushes[0].Time >= PushCooldown) _recentPushes.RemoveAt(0);
 
         for (int i = 0; i < _recentPushes.Count; i++)
         {
-            if (ReferenceEquals(_recentPushes[i].Ball, ball)) return true;
+            if (ReferenceEquals(_recentPushes[i].Ball, ball)) return Vector2.Dot(ball.Rb.linearVelocity, _recentPushes[i].Direction) >= 0f;
         }
         return false;
     }
@@ -235,6 +342,8 @@ public class BumperMachine : TimedMachine
     {
         BallDataSO oldFilter = _filter;
         BallDataSO newFilter = GetNextFilter(ball.Data);
+        bool wasCut = IsFilterCut;
+        IsFilterCut = newFilter != null && ball.Cut.IsCut;
         Filter = newFilter;
 
         ball.Free();
@@ -253,7 +362,12 @@ public class BumperMachine : TimedMachine
             if (newFilter == null) ThrowOut(ball);
             else BallPoolManager.Instance.ReleaseBall(ball);
 
-            if (oldFilter != null) ThrowOut(BallPoolManager.Instance.SpawnBall(oldFilter, transform.position));
+            if (oldFilter != null)
+            {
+                BallEntity old = BallPoolManager.Instance.SpawnBall(oldFilter, transform.position);
+                if (wasCut) old.Cut.Cut(Vector2.down, isTorn: false);
+                ThrowOut(old);
+            }
             if (ShowsMotion) PlayBump();
         });
     }
@@ -266,7 +380,7 @@ public class BumperMachine : TimedMachine
         ball.Free();
         ball.Appear();
         Vector2 side = Quaternion.Euler(0f, 0f, Random.Range(-GiveBackSpread, GiveBackSpread)) * -PushDirection;
-        _recentPushes.Add((ball, Time.time));
+        _recentPushes.Add((ball, side, Time.time));
         ball.Throw(side * GiveBackSpeed);
     }
 
@@ -299,6 +413,7 @@ public class BumperMachine : TimedMachine
         DOTween.Kill(this, true);
         _visual.DOKill();
         _visual.localScale = Vector3.one;
+        _visual.localPosition = Vector3.zero;
         base.OnDisable();
     }
 }

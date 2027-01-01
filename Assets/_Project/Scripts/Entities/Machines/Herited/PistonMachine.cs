@@ -91,6 +91,16 @@ public class PistonMachine : BeatMachine
 
     protected override void OnDisarmed() => GiveBack(_captureHandler.CapturedBall);
 
+    public override bool FindResult(BallDataSO ball, Vector2 entry, out BallThrow next)
+    {
+        next = default;
+        if (ball != _ballIn) return false;
+
+        Vector2 exit = Vector2.Dot(entry, transform.right) > 0f ? -transform.right : transform.right;
+        next = new BallThrow(_ballOut, (Vector2)_TargetTransformBall.position + exit * BallCaptureHandler.EjectionDistance, exit, _ejectionForce);
+        return true;
+    }
+
     /// <summary>
     /// The new ball leaves by the side: the piston is above. It crosses the machine, like in the other ones.
     /// </summary>

@@ -13,6 +13,11 @@ public abstract class BallBehavior : MonoBehaviour
     public virtual void ExecuteFixedUpdate(BallEntity ball, float fixedDeltaTime) { }
 
     /// <summary>
+    /// False for a ball that does not split in two balls like itself: a Clicker leaves no slit in it.
+    /// </summary>
+    public virtual bool CanBeCut => true;
+
+    /// <summary>
     /// Default click logic. Can be overridden for specific behaviors.
     /// </summary>
     public virtual void OnClick(BallEntity ball)
@@ -60,6 +65,11 @@ public abstract class BallBehavior : MonoBehaviour
     /// <param name="impactSpeed">Speed of the ball before the impact.</param>
     /// <param name="wallSpeed">Speed the wall gives back.</param>
     public virtual float GetWallBounceSpeed(float impactSpeed, float wallSpeed) => wallSpeed;
+
+    /// <summary>
+    /// False for a ball that brakes the same way when something throws it. By default, a thrown ball rolls far.
+    /// </summary>
+    public virtual bool CanRoll => true;
 
     /// <summary>
     /// Speed the ball never passes. By default it is the same for every ball.

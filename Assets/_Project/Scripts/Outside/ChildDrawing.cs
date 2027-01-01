@@ -45,6 +45,8 @@ public class ChildDrawing
         ['E'] = new[] { new[] { new Vector2(1.6f, 2f), new Vector2(0f, 1.9f), new Vector2(0.1f, 0f), new Vector2(1.7f, 0.1f) }, new[] { new Vector2(0f, 1f), new Vector2(1.3f, 1.05f) } },
         ['Y'] = new[] { new[] { new Vector2(0f, 2f), new Vector2(0.9f, 1f), new Vector2(1.9f, 2.1f) }, new[] { new Vector2(0.9f, 1f), new Vector2(0.8f, -0.1f) } },
         ['O'] = new[] { new[] { new Vector2(1f, 2f), new Vector2(0.1f, 1.5f), new Vector2(0.1f, 0.4f), new Vector2(1f, 0f), new Vector2(1.9f, 0.5f), new Vector2(1.8f, 1.6f), new Vector2(0.8f, 2.05f) } },
+        ['T'] = new[] { new[] { new Vector2(0f, 1.9f), new Vector2(1.9f, 2f) }, new[] { new Vector2(1f, 2f), new Vector2(0.9f, 0f) } },
+        ['I'] = new[] { new[] { new Vector2(0.9f, 2f), new Vector2(1f, 0f) } },
         ['U'] = new[] { new[] { new Vector2(0f, 2f), new Vector2(0.1f, 0.4f), new Vector2(0.9f, 0f), new Vector2(1.8f, 0.4f), new Vector2(1.9f, 2f) } }
     };
 
@@ -90,13 +92,13 @@ public class ChildDrawing
 
         for (int turn = 0; turn < 4; turn++) DrawRing(me + Shake(4f), myRadius + Range(-6f, 6f), _white, Chalk);
         DrawEyes(me, myRadius);
-        Write("ME", me + new Vector2(-LetterSize * 1.6f, -myRadius - 44f), _white);
+        WriteUnder(Words.In("ME"), me + Vector2.down * (myRadius + 44f));
 
         Vector2 way = ToPaper(hand) - me;
         way = way.sqrMagnitude < 1f ? Vector2.right : way.normalized;
         Vector2 you = FindPlaceNextTo(me, way, myRadius + 95f);
         DrawPlayer(you);
-        Write("YOU", you + new Vector2(-LetterSize * 2.2f, -62f), _white);
+        WriteUnder(Words.In("YOU"), you + Vector2.down * 62f);
         return _pixels;
     }
 
@@ -177,6 +179,11 @@ public class ChildDrawing
             for (int i = 1; i < arrow.Length; i++) DrawLine(place + arrow[i - 1] + Shake(1.6f), place + arrow[i] + Shake(1.6f), new Color32(255, 120, 150, 255), Chalk);
         }
     }
+
+    /// <summary>
+    /// Writes a name under something, about in the middle: it is a child.
+    /// </summary>
+    private void WriteUnder(string word, Vector2 place) => Write(word, place + Vector2.left * (LetterSize * (0.4f + 0.6f * word.Length)), _white);
 
     private void Write(string word, Vector2 place, Color32 color)
     {

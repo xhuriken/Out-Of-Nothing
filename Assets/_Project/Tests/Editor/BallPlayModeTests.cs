@@ -18,6 +18,7 @@ public abstract class BallPlayModeTests
     {
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         yield return new EnterPlayMode();
+        GameSettings.Try(SettingId.Language, GameSettings.English);
         Time.captureDeltaTime = 1f / 60f;
         Create("Managers/BallPoolManager");
         yield return null;

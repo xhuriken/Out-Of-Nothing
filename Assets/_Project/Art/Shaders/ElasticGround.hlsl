@@ -185,6 +185,82 @@ float3 GetBeamPlace (float2 world, float4 beam, float4 shape, float4 cuts, out f
     return float3(place, GroundFalloff(float2(0, place.y), shape.x) * ends * shape.y);
 }
 
+// The ghosts of the balls to come (GhostBalls.cs). Nothing is drawn on the ground: its patches move to make a ball.
+// GhostMap.cs draws the ways and the balls in two small textures: it costs the same for one trip and for a hundred
+float _GhostOn;        // 0 when there is none
+float4 _GhostArea;     // Part of the world in the textures. xy: its corner, zw: 1 / its size
+float _GhostScale;     // Above 1 from far: the balls get larger
+Texture2D _GhostMap;   // r: how much the ground remembers a way, g: how close a ball is, b: strength of this ball
+Texture2D _GhostTints; // rgb: color of the ball times a, a: how much the ground takes this color
+
+float GhostRandom (float2 p)
+{
+    float3 q = frac(p.xyx * float3(0.1031, 0.1030, 0.0973));
+    q += dot(q, q.yzx + 33.33);
+    return frac((q.x + q.y) * q.z);
+}
+
+float GhostNoise (float2 p)
+{
+    float2 cell = floor(p);
+    float2 t = frac(p);
+    t = t * t * (3 - 2 * t);
+    return lerp(
+        lerp(GhostRandom(cell), GhostRandom(cell + float2(1, 0)), t.x),
+        lerp(GhostRandom(cell + float2(0, 1)), GhostRandom(cell + float2(1, 1)), t.x), t.y);
+}
+
+// Blends the 4 pixels around a place
+float4 ReadGhosts (Texture2D map, float2 world)
+{
+    float2 uv = (world - _GhostArea.xy) * _GhostArea.zw;
+    if (any(uv != saturate(uv))) return 0;
+
+    float2 size;
+    map.GetDimensions(size.x, size.y);
+    float2 place = uv * size - 0.5;
+    float2 corner = floor(place);
+    float2 part = place - corner;
+    int2 pixel = int2(corner);
+    return lerp(
+        lerp(map.Load(int3(pixel, 0)), map.Load(int3(pixel + int2(1, 0), 0)), part.x),
+        lerp(map.Load(int3(pixel + int2(0, 1), 0)), map.Load(int3(pixel + int2(1, 1), 0)), part.x), part.y);
+}
+
+// Distance to the closest ball. Farther than 1.2, it is not known
+float GetGhostDistance (float4 ghost) { return (1 - ghost.g) * 1.2; }
+
+// The patches are pushed aside by the ball
+float2 BendAroundGhosts (float2 world)
+{
+    float4 ghost = ReadGhosts(_GhostMap, world);
+    if (ghost.g <= 0) return 0;
+
+    float2 slope = float2(ddx(ghost.g) / max(abs(ddx(world.x)), 0.00001), ddy(ghost.g) / (ddy(world.y) == 0 ? 0.00001 : ddy(world.y)));
+    float edge = (GetGhostDistance(ghost) - 0.42) / 0.34;
+    return slope / max(length(slope), 0.001) * (0.55 * ghost.b * exp(-edge * edge) * min(_GhostScale, 3));
+}
+
+float3 ShowGhosts (float3 color, float2 world)
+{
+    float4 ghost = ReadGhosts(_GhostMap, world);
+    float4 tints = ReadGhosts(_GhostTints, world);
+    float3 tint = lerp(float3(0.62, 0.66, 0.8), tints.rgb / max(tints.a, 0.0001), 0.7 * saturate(tints.a * 2));
+
+    // Where it went, the patches of the ground stay together for a moment
+    float2 fine = world / _GhostScale;
+    float grain = GhostNoise(fine * 2.6 + 3) * 0.6 + GhostNoise(fine * 5.5) * 0.4;
+    float patches = smoothstep(0.46, 0.58, ghost.r * 0.8 + (grain - 0.5) * 0.95 + 0.1) * smoothstep(0.03, 0.16, ghost.r);
+    color += lerp(float3(0.07, 0.074, 0.092), tint * 0.12, 0.5) * (patches * (0.45 + ghost.r * 0.75));
+    if (ghost.g <= 0) return color;
+
+    // The edge of the ball is as rough as the ground
+    float away = GetGhostDistance(ghost) + (GhostNoise(fine * 4.5 + _Time.y * 0.35) - 0.5) * 0.15;
+    float edge = (away - 0.36) / 0.085;
+    color *= 1 - 0.85 * ghost.b * smoothstep(0.34, 0.2, away);
+    return color + tint * (0.42 * ghost.b * exp(-edge * edge));
+}
+
 // Finds what part of the ground shows at a place. World to UV: the ground is Size units wide around the center of the world
 void BendGround_float (float3 World, float Size, out float2 UV)
 {
@@ -200,6 +276,7 @@ void BendGround_float (float3 World, float Size, out float2 UV)
         float wave = 0.28 * sin(6.2831853 * ((beam.x + _GroundBeamShapes[j].w) / 3 + _GroundBeamShapes[j].z));
         place += (forward * wave + float2(-forward.y, forward.x) * (0.5 * beam.y)) * beam.z;
     }
+    if (_GhostOn > 0) place += BendAroundGhosts(World.xy);
     UV = place / Size + 0.5;
 }
 
@@ -222,6 +299,7 @@ void LightGround_float (float3 World, float Hills, float3 Color, out float3 Out)
         float light = (sides + 0.05 * relief) * lerp(0.15, 1, pulse * pulse);
         Out = lerp(Out, _GroundBeamLights[j].rgb, saturate(light * beam.z * _GroundBeamLights[j].a));
     }
+    if (_GhostOn > 0) Out = ShowGhosts(Out, World.xy);
     Out = LightWave(Out, World.xy, Hills);
     Out = RevealGround(Out * GetShadowLight(World.xy), World.xy, Hills);
 }

@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 using System.Collections.Generic;
 
 /// <summary>
@@ -54,6 +55,14 @@ public class GameInputManager : MonoBehaviour
     [Tooltip("Shows the whole zone, then dives where the mouse is.")]
     private Key _wholeZoneKey = Key.E;
 
+    [SerializeField]
+    [Tooltip("Opens the journal on what is under the mouse, then closes it.")]
+    private Key _journalKey = Key.F;
+
+    [SerializeField]
+    [Tooltip("Turns what the player holds into a ghost that goes through everything, until he lets it go or presses it again. With an empty hand, shows where the balls will go.")]
+    private Key _ghostKey = Key.G;
+
     private Camera _mainCamera;
     private Vector2 _lastMouseScreenPosition;
 
@@ -66,8 +75,56 @@ public class GameInputManager : MonoBehaviour
     // The drawing in the hand of the player. Null without one
     private BlueprintGhost _blueprint;
 
+    private readonly DragGhost _ghost = new DragGhost();
+
     // Control is held, and the cursor is a trash
     private bool _isTrashing;
+
+    // With the new controls, the left button clicks or takes: until the mouse moves, nobody knows which one. This is what was under it
+    private bool _isPressing;
+    private bool _pressesModules;
+    private float _pressTime;
+    private Vector2 _pressScreenPosition;
+    private Vector2 _pressPlace;
+    private Vector2 _pressGrip;
+    private IDraggable _pressTarget;
+    private BallEntity _pressBall;
+
+    // The left button holds what is in the hand
+    private bool _clickHolds;
+
+    // Move of the mouse that turns a click into a drag, in pixels of a 1080p screen. A ball is also taken after this time, in seconds: it can move alone
+    private const float DragDistance = 7f;
+    private const float HoldTime = 0.18f;
+    private const float ClickDistance = 26f;
+
+    // How many times larger or smaller the reach of the mouse gets, to look the same at every zoom
+    private const float SmallestReach = 0.6f;
+    private const float LargestReach = 4f;
+
+    // The edge of the screen that slides the view: its width for a height of 1, the wait in seconds, and its part of the speed of the keyboard
+    private const float EdgeWidth = 0.06f;
+    private const float EdgeDelay = 0.2f;
+    private const float EdgeSpeed = 0.75f;
+    private float _edgeTime;
+
+    // Between two things under the mouse, the one with the closest middle wins
+    private const float CenterWeight = 0.01f;
+
+    // Pull of the hand with the new controls, then of the place where things go back
+    private const float HandPull = 45f;
+    private const float HomePull = 16f;
+
+    // Where each object of the hand was. They all go there when the player changes his mind
+    private readonly List<UndoHistory.Home> _homes = new List<UndoHistory.Home>();
+    private bool _goesHome;
+    private float _homeEnd;
+    private const float HomeDuration = 0.5f;
+    private const float HomeDistance = 0.02f;
+
+    private readonly UndoHistory _history = new UndoHistory();
+    private readonly HoverHint _hint = new HoverHint();
+    private readonly GhostBalls _ghostBalls = new GhostBalls();
 
     private bool _isSelecting;
     private Vector2 _selectionStartMousePos;
@@ -101,6 +158,16 @@ public class GameInputManager : MonoBehaviour
     public static event System.Action<IDraggable> Taken;
 
     /// <summary>
+    /// The player lets go of everything he holds, with the speed of the fastest thing. Not when something takes it from his hand.
+    /// </summary>
+    public static event System.Action<IReadOnlyList<IDraggable>, float> Released;
+
+    /// <summary>
+    /// True while the player holds nothing and takes nothing.
+    /// </summary>
+    public static bool IsHandFree => Instance == null || Instance._draggedObjects.Count == 0 && Instance._blueprint == null && !Instance._isPressing && !Instance._isSelecting;
+
+    /// <summary>
     /// The player has just closed a selection box, with this number of objects in it.
     /// </summary>
     public static event System.Action<int> Selected;
@@ -113,7 +180,29 @@ public class GameInputManager : MonoBehaviour
     /// <summary>
     /// Gets the object that is dragged alone, or null when nothing or a whole selection is dragged.
     /// </summary>
-    public IDraggable CurrentDraggedObject => _draggedObjects.Count == 1 ? _draggedObjects[0].target : null;
+    public IDraggable CurrentDraggedObject => _draggedObjects.Count == 1 && !_goesHome ? _draggedObjects[0].target : null;
+
+    /// <summary>
+    /// True while a whole selection is in the hand of the player.
+    /// </summary>
+    public static bool DragsMany => Instance != null && Instance._draggedObjects.Count > 1;
+
+    /// <summary>
+    /// True if there are machines among several dragged objects. They touch each other everywhere: as solid bodies, a few dozens are enough to freeze the game.
+    /// </summary>
+    private bool DragsFactory => _draggedObjects.Count > 1 && _draggedObjects.Exists(dragged => dragged.target is MachineEntity);
+
+    /// <summary>
+    /// True if the player asked for the first controls of the game.
+    /// </summary>
+    private static bool IsClassic => GameSettings.Get(SettingId.Controls) == GameSettings.ClassicControls;
+
+    /// <summary>
+    /// True while the player holds objects or a drawing.
+    /// </summary>
+    private bool IsHolding => _blueprint != null || _draggedObjects.Count > 0 && !_goesHome;
+
+    private static bool IsCrafting => CraftingManager.Instance != null && CraftingManager.Instance.IsCrafting;
 
     /// <summary>
     /// True while the menu, a rhythm game or the end of the world has the hands of the player.
@@ -121,9 +210,14 @@ public class GameInputManager : MonoBehaviour
     private static bool IsLocked => (MenuController.Instance != null && MenuController.Instance.IsOpen) || Pulsar.TakesInput || NightmareTransitionHelper.IsRunning || HeritageSequence.IsRunning;
 
     /// <summary>
+    /// True while Alt is held: the player puts the modules on the machines, moves them and takes them back. Without it, he cannot do it by mistake.
+    /// </summary>
+    public static bool HandlesModules => Instance != null && Instance._examinesAll;
+
+    /// <summary>
     /// Gets the interaction radius around the cursor, in world units.
     /// </summary>
-    public float CursorActionRadius => _cursorActionRadius;
+    public float CursorActionRadius => IsClassic ? _cursorActionRadius : _cursorActionRadius * Mathf.Clamp(CameraController.ViewScale, SmallestReach, LargestReach);
 
     /// <summary>
     /// Gets the position of the real mouse on the screen, in pixels.
@@ -165,6 +259,7 @@ public class GameInputManager : MonoBehaviour
         _examinesAll = !IsLocked && Keyboard.current != null && Keyboard.current.altKey.isPressed;
         _examinedPlace = GetCursorWorldPosition();
         UpdateTrash();
+        UpdateJournal();
 
         if (IsLocked)
         {
@@ -180,6 +275,9 @@ public class GameInputManager : MonoBehaviour
         UpdateFilter();
         UpdateView();
         UpdateTurn();
+        UpdateGhost();
+        UpdateUndo();
+        UpdatePress();
 
         UpdateHoverState();
 
@@ -189,12 +287,26 @@ public class GameInputManager : MonoBehaviour
         }
     }
 
+    private void LateUpdate()
+    {
+        _ghost.Show();
+        _ghostBalls.Show();
+        _hint.Show(FindHinted());
+    }
+
     private void FixedUpdate()
     {
-        if (_filter == SelectionFilter.Balls && !_isSelecting && _selectedObjects.Count > 1) PullSelectionTogether();
+        _ghost.Step();
+        if (_filter == SelectionFilter.Balls && !_isSelecting && !_goesHome && _selectedObjects.Count > 1) PullSelectionTogether();
 
         // Aims again before each physics step: with several steps in a slow frame, an old speed would carry the object past the mouse
-        Vector2 cursorPos = GetCursorWorldPosition();
+        if (_goesHome && IsHome())
+        {
+            SettleHome();
+            return;
+        }
+
+        Vector2 cursorPos = _goesHome ? Vector2.zero : GetCursorWorldPosition();
         foreach (var (target, body, offset, _) in _draggedObjects)
         {
             target.OnDragUpdate(GetDragVelocity(body, cursorPos + offset));
@@ -203,6 +315,8 @@ public class GameInputManager : MonoBehaviour
 
     private void OnDisable()
     {
+        _hint.Hide();
+        _ghostBalls.Hide();
         ClearHoveredSlot();
         ReleaseEverything();
     }
@@ -212,6 +326,7 @@ public class GameInputManager : MonoBehaviour
         // The release of the button is not seen while the player is in another window
         if (!hasFocus)
         {
+            _isPressing = false;
             EndSelectionBox();
             ForceDrop();
         }
@@ -220,36 +335,200 @@ public class GameInputManager : MonoBehaviour
     public void OnClick(InputAction.CallbackContext context)
     {
         if (IsLocked) return;
-        if (_isSelecting || _draggedObjects.Count > 1 || CreativeMode.IsPointerOnPanel) return;
+        if (context.canceled) ReleasePress();
+        if (_goesHome || _isPressing || _isSelecting || _draggedObjects.Count > 1 || CreativeMode.IsPointerOnPanel) return;
 
         if (context.performed)
         {
-            // If crafting is active, route the click ONLY to the crafting system
-            if (CraftingManager.Instance != null && CraftingManager.Instance.IsCrafting)
-            {
-                GameCursor.Instance?.PlayClickAnimation();
-                CraftingManager.Instance.OnClickSelection();
-                return;
-            }
-
-            if (_blueprint != null)
+            if (_blueprint != null && !IsCrafting)
             {
                 GameCursor.Instance?.PlayClickAnimation();
                 if (_blueprint.TryBuild()) _blueprint = null;
                 return;
             }
 
-            if (_draggedObjects.Count == 0)
+            // While crafting, a click works even with a ball in the hand
+            if (_draggedObjects.Count > 0 && !(IsClassic && IsCrafting)) return;
+
+            GameCursor.Instance?.PlayClickAnimation();
+            if (_isTrashing) ThrowAway();
+            else
             {
-                GameCursor.Instance?.PlayClickAnimation();
-                if (_isTrashing) ThrowAway();
-                else HandleClick();
+                Press();
+                if (IsClassic) Click();
             }
         }
     }
 
+    #region Press
     /// <summary>
-    /// Handles the Drag input action. Starts or ends the drag of one object or of the selection, or the selection box with Shift.
+    /// Remembers what is under the mouse: a ball can leave before the button does.
+    /// </summary>
+    private void Press()
+    {
+        _isPressing = true;
+        _pressesModules = HandlesModules;
+        _pressTime = Time.time;
+        _pressScreenPosition = MouseScreenPosition;
+        _pressPlace = GetCursorWorldPosition();
+        _pressTarget = FindTaken(_pressPlace);
+        _pressGrip = _pressTarget != null ? (Vector2)((Component)_pressTarget).transform.position - _pressPlace : Vector2.zero;
+
+        // Out of the crafts, a click on a ball inside a machine is for the machine
+        _pressBall = FindClosestTarget<BallEntity>(_pressPlace, CursorActionRadius, _ballLayerMask);
+        if (!IsClassic && !IsCrafting && _pressBall != null && _pressBall.IsProcessing) _pressBall = null;
+    }
+
+    /// <summary>
+    /// The press becomes a drag once the mouse has moved enough.
+    /// </summary>
+    private void UpdatePress()
+    {
+        if (!_isPressing) return;
+
+        bool hasMoved = Vector2.Distance(MouseScreenPosition, _pressScreenPosition) > DragDistance * Screen.height / 1080f;
+        if (!hasMoved && (_pressBall == null || Time.time - _pressTime < HoldTime)) return;
+
+        _isPressing = false;
+        bool canBox = MultiSelectorMachine.IsAnyActive;
+        bool isBoxForced = canBox && Keyboard.current != null && Keyboard.current.shiftKey.isPressed;
+        IDraggable target = _pressesModules && !isBoxForced ? BeatPearl.TakeAt(_pressPlace, CursorActionRadius) : null;
+        if (target != null) _pressGrip = Vector2.zero;
+        target ??= _pressTarget;
+        if (target == null || isBoxForced)
+        {
+            ClearSelection();
+            if (canBox) StartSelectionBox(_pressScreenPosition);
+        }
+        else if (IsThere(target))
+        {
+            Take(target, _pressPlace, _pressGrip);
+            _clickHolds = true;
+        }
+    }
+
+    /// <summary>
+    /// The left button goes up: it was a click, or the end of a drag.
+    /// </summary>
+    private void ReleasePress()
+    {
+        if (IsClassic) return;
+
+        if (_isPressing) Click();
+        else if (_isSelecting) EndSelectionBox();
+        else if (_clickHolds)
+        {
+            // The hand of a player who clicks fast also moves a little
+            bool isClick = _pressBall != null && ReferenceEquals(_pressBall, _pressTarget) && Time.time - _pressTime < HoldTime
+                && Vector2.Distance(MouseScreenPosition, _pressScreenPosition) < ClickDistance * Screen.height / 1080f;
+            ForceDrop();
+            if (isClick) Click();
+        }
+        _clickHolds = false;
+    }
+
+    private void Click()
+    {
+        _isPressing = false;
+        if (!(_pressBall is null) && !IsThere(_pressBall)) return;
+
+        if (IsCrafting) CraftingManager.Instance.OnClickSelection(_pressPlace, _pressBall);
+        else HandleClick(_pressPlace, _pressBall);
+    }
+
+    private static bool IsThere(IDraggable target) => target is MonoBehaviour thing && thing != null && thing.isActiveAndEnabled;
+
+    /// <summary>
+    /// Finds what a drag takes at a place. Null if there is nothing.
+    /// </summary>
+    private IDraggable FindTaken(Vector2 place)
+    {
+        IDraggable target = FindClosestTarget<IDraggable>(place, CursorActionRadius, ~0);
+        if (IsClassic || !(target is BallEntity { IsProcessing: true } ball)) return target;
+        if (IsCrafting && CraftingManager.Instance.IsBallSelected(ball)) return target;
+
+        // A ball inside a machine: the machine
+        MachineEntity machine = FindClosestTarget<MachineEntity>(place, CursorActionRadius, ~0);
+        return machine != null ? machine : target;
+    }
+
+    /// <summary>
+    /// Finds what the game lights up because a drag would take it now.
+    /// </summary>
+    private IDraggable FindHinted()
+    {
+        if (IsClassic || IsLocked || !_canExamine || _isSelecting || _isTrashing || _blueprint != null || _hoveredBallShop != null || IsCrafting || _draggedObjects.Count > 0) return null;
+
+        IDraggable target = _isPressing ? _pressTarget : FindTaken(_examinedPlace);
+        if (!IsThere(target) || _selectedObjects.ContainsKey(target)) return null;
+        return target is BallEntity ball && (ball.IsUnmovable || ball.IsProcessing || ball.IsDuplicating) ? null : target;
+    }
+    #endregion
+
+    #region Undo
+    /// <summary>
+    /// Ctrl and Z take back the last move, the last turn or what the trash took. Z is the letter of the player, wherever it is on his keyboard.
+    /// </summary>
+    private void UpdateUndo()
+    {
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard == null || !keyboard.ctrlKey.isPressed || _draggedObjects.Count > 0 || _isPressing || _isSelecting || _blueprint != null || IsCrafting) return;
+
+        KeyControl key = keyboard.FindKeyOnCurrentKeyboardLayout("z") ?? keyboard.zKey;
+        if (!key.wasPressedThisFrame) return;
+
+        if (!_history.TryUndo(out List<UndoHistory.Home> homes))
+        {
+            GameCursor.Instance?.PlayRefusal();
+            return;
+        }
+        if (homes == null) return;
+
+        foreach (UndoHistory.Home home in homes) StartDrag(home.Target, Vector2.zero);
+        GoHome(homes);
+    }
+
+    /// <summary>
+    /// Forgets what the player did: this world is gone.
+    /// </summary>
+    public void ForgetPast() => _history.Clear();
+
+    /// <summary>
+    /// Everything in the hand leaves it, and slides to a place through the rest.
+    /// </summary>
+    private void GoHome(List<UndoHistory.Home> homes)
+    {
+        _clickHolds = false;
+        if (_draggedObjects.Count == 0) return;
+
+        _goesHome = true;
+        _homeEnd = Time.time + HomeDuration;
+        for (int i = 0; i < _draggedObjects.Count; i++)
+        {
+            var (target, body, _, watcher) = _draggedObjects[i];
+            UndoHistory.Home home = homes.Find(other => other.Target == target);
+            _draggedObjects[i] = (target, body, home.Place, watcher);
+            if (target is MachineEntity machine) machine.TurnBack(home.Angle);
+            if (!_ghost.Has(target)) _ghost.Add(target, body);
+        }
+    }
+
+    private bool IsHome() => Time.time > _homeEnd || _draggedObjects.TrueForAll(dragged => Vector2.Distance(dragged.body.position, dragged.offset) < HomeDistance);
+
+    private void SettleHome()
+    {
+        foreach (var (_, body, place, _) in _draggedObjects)
+        {
+            body.transform.position = new Vector3(place.x, place.y, body.transform.position.z);
+        }
+        Physics2D.SyncTransforms();
+        ForceDrop();
+    }
+    #endregion
+
+    /// <summary>
+    /// Handles the Drag input action, the right button. With the new controls, it moves the view, or puts back what the player holds.
+    /// With the classic ones, it starts or ends the drag of one object or of the selection, or the selection box with Shift.
     /// </summary>
     public void OnDrag(InputAction.CallbackContext context)
     {
@@ -258,7 +537,7 @@ public class GameInputManager : MonoBehaviour
         // Allow dragging even in crafting mode
         if (context.performed)
         {
-            if (CreativeMode.IsPointerOnPanel) return;
+            if (CreativeMode.IsPointerOnPanel || _goesHome) return;
 
             // The other button puts the drawing back
             if (_blueprint != null)
@@ -267,25 +546,34 @@ public class GameInputManager : MonoBehaviour
                 return;
             }
 
+            if (!IsClassic)
+            {
+                if (_clickHolds && _draggedObjects.Count > 0) GoHome(new List<UndoHistory.Home>(_homes));
+                else if (_isSelecting) ClearSelection();
+                else if (_isPressing) _isPressing = false;
+                else if (_draggedObjects.Count == 0) CameraController.Instance?.Grab();
+                return;
+            }
+
             bool isShiftPressed = Keyboard.current != null && Keyboard.current.shiftKey.isPressed;
             if (isShiftPressed && MultiSelectorMachine.IsAnyActive)
             {
-                StartSelectionBox();
+                StartSelectionBox(MouseScreenPosition);
             }
             else
             {
                 StartDragUnderCursor();
             }
         }
-        else if (context.canceled)
+        else if (context.canceled && IsClassic)
         {
             EndSelectionBox();
-            ForceDrop();
+            if (!_goesHome) ForceDrop();
         }
     }
 
     /// <summary>
-    /// Handles the Scroll input action. Rotates the currently dragged object or zooms the camera.
+    /// Handles the Scroll input action. Rotates the currently dragged object, or zooms the camera: always with an empty hand, and with Shift with a full one.
     /// </summary>
     public void OnScroll(InputAction.CallbackContext context)
     {
@@ -304,8 +592,9 @@ public class GameInputManager : MonoBehaviour
                 scrollValue = context.ReadValue<float>();
             }
 
-            // With an empty hand, scroll zooms the camera
-            if (!TurnHeldThing(scrollValue)) CameraController.Instance?.AdjustZoom(scrollValue, GetCursorWorldPosition());
+            // With an empty hand, scroll zooms the camera. With a full one it needs Shift, which does not make it faster then
+            bool isHandZoom = !IsClassic && IsHolding && Keyboard.current != null && Keyboard.current.shiftKey.isPressed;
+            if (isHandZoom || !TurnHeldThing(scrollValue)) CameraController.Instance?.AdjustZoom(scrollValue, GetCursorWorldPosition(), !isHandZoom);
         }
     }
 
@@ -338,8 +627,74 @@ public class GameInputManager : MonoBehaviour
         bool isCrafting = CraftingManager.Instance != null && CraftingManager.Instance.IsCrafting;
         if (isCrafting || TurnHeldThing(-1f) || _draggedObjects.Count > 0 || !_canExamine) return;
 
-        MachineEntity machine = FindClosestTarget<MachineEntity>(_examinedPlace, _cursorActionRadius, ~0);
-        if (machine != null) machine.TurnInPlace(-1f);
+        MachineEntity machine = FindClosestTarget<MachineEntity>(_examinedPlace, CursorActionRadius, ~0);
+        if (machine == null) return;
+
+        UndoHistory.Home home = UndoHistory.GetHome(machine);
+        if (machine.TurnInPlace(-1f)) _history.AddTurn(home);
+    }
+
+    /// <summary>
+    /// The key turns everything in the hand of the player into ghosts, or makes it solid again. With an empty hand, it shows the ghosts of the balls to come.
+    /// </summary>
+    private void UpdateGhost()
+    {
+        if (_goesHome || Keyboard.current == null || !Keyboard.current[_ghostKey].wasPressedThisFrame) return;
+
+        if (_draggedObjects.Count == 0)
+        {
+            _ghostBalls.Toggle();
+            return;
+        }
+
+        // Several machines are always ghosts
+        bool wasGhost = _ghost.IsActive;
+        if (wasGhost && DragsFactory) return;
+
+        foreach (var (target, body, _, _) in _draggedObjects)
+        {
+            if (wasGhost) _ghost.Remove(target);
+            else _ghost.Add(target, body);
+        }
+    }
+
+    /// <summary>
+    /// The key opens the journal on what the player holds, or on what is under the mouse. Once the journal is open, it closes it.
+    /// </summary>
+    private void UpdateJournal()
+    {
+        MenuController menu = MenuController.Instance;
+        if (menu == null || Keyboard.current == null || !Keyboard.current[_journalKey].wasPressedThisFrame) return;
+
+        if (menu.IsJournalOpen) menu.Close();
+        else if (_canExamine)
+        {
+            Component thing = FindExamined();
+            if (thing != null) menu.Look(thing);
+        }
+    }
+
+    /// <summary>
+    /// Finds what the player points at: a ball, a machine, the shop or the black hole.
+    /// </summary>
+    private Component FindExamined()
+    {
+        if (CurrentDraggedObject is Component held) return held;
+
+        // A ball of the shop is only a picture of the real one
+        BallShop slot = FindClosestTarget<BallShop>(_examinedPlace, CursorActionRadius, ~0);
+        if (slot != null && slot.identity.BallData != null) return slot.identity.BallData.prefab;
+
+        // A ball inside a machine: the machine
+        BallEntity ball = FindClosestTarget<BallEntity>(_examinedPlace, CursorActionRadius, _ballLayerMask);
+        if (ball != null && !ball.IsProcessing) return ball;
+
+        MachineEntity machine = FindClosestTarget<MachineEntity>(_examinedPlace, CursorActionRadius, ~0);
+        if (machine != null) return machine;
+        if (ball != null) return ball;
+
+        Shop shop = FindClosestTarget<Shop>(_examinedPlace, CursorActionRadius, ~0);
+        return shop != null ? shop : FindClosestTarget<BlackHole>(_examinedPlace, CursorActionRadius, ~0);
     }
 
     /// <summary>
@@ -351,15 +706,42 @@ public class GameInputManager : MonoBehaviour
         CameraController view = CameraController.Instance;
         if (keyboard == null || view == null) return;
 
+        // With Control, the keys are shortcuts
+        if (keyboard.ctrlKey.isPressed)
+        {
+            view.Slide(Vector2.zero);
+            return;
+        }
+
         Vector2 direction = Vector2.zero;
         if (keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed) direction.x++;
         if (keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed) direction.x--;
         if (keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed) direction.y++;
         if (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed) direction.y--;
-        view.Slide(direction.normalized);
+        view.Slide(Vector2.ClampMagnitude(direction.normalized + GetEdgeSlide(), 1f));
 
         if (keyboard[_centerKey].wasPressedThisFrame) view.ShowCenter();
         else if (keyboard[_wholeZoneKey].wasPressedThisFrame) view.ToggleWholeZone(_examinedPlace);
+    }
+
+    /// <summary>
+    /// With something in the hand, the view follows the mouse that stays at the edge of the screen.
+    /// </summary>
+    /// <returns>Where to go: longer when the mouse is closer to the edge. Zero anywhere else.</returns>
+    private Vector2 GetEdgeSlide()
+    {
+        Vector2 slide = Vector2.zero;
+        if (!IsClassic && IsHolding && !CreativeMode.IsPointerOnPanel)
+        {
+            float width = EdgeWidth * Screen.height;
+            Vector2 mouse = MouseScreenPosition;
+            slide.x = Mathf.Clamp01((mouse.x - Screen.width + width) / width) - Mathf.Clamp01((width - mouse.x) / width);
+            slide.y = Mathf.Clamp01((mouse.y - Screen.height + width) / width) - Mathf.Clamp01((width - mouse.y) / width);
+        }
+
+        // What the player takes near the edge does not move the view at once
+        _edgeTime = slide == Vector2.zero ? 0f : _edgeTime + Time.deltaTime;
+        return _edgeTime < EdgeDelay ? Vector2.zero : slide * EdgeSpeed;
     }
 
     public void OnCraft(InputAction.CallbackContext context)
@@ -386,14 +768,13 @@ public class GameInputManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Scans around the custom cursor to detect clickable entities (slots, balls, shop, or machines).
+    /// Gives a click to what is there: a slot, a ball, the shop or a machine.
     /// </summary>
-    private void HandleClick()
+    /// <param name="ball">The ball the player clicked on, or null.</param>
+    private void HandleClick(Vector2 cursorPos, BallEntity ball)
     {
-        Vector2 cursorPos = GetCursorWorldPosition();
-
         // 1. Check for BallShop slot click first (only registers if slot is fully interactive/spawned)
-        BallShop ballShop = FindClosestTarget<BallShop>(cursorPos, _cursorActionRadius, ~0);
+        BallShop ballShop = FindClosestTarget<BallShop>(cursorPos, CursorActionRadius, ~0);
         if (ballShop != null && ballShop.ParentShop != null)
         {
             if (ballShop.IsInteractive)
@@ -403,11 +784,10 @@ public class GameInputManager : MonoBehaviour
             }
         }
 
-        // 2. Check for a timer, then for a free place of a pearl: it slides there
-        if (BeatPearl.ClickTimer(cursorPos) || BeatPearl.MoveTo(cursorPos)) return;
+        // 2. Check for a timer, then with Alt for a free place of a pearl: it slides there
+        if (BeatPearl.ClickTimer(cursorPos) || HandlesModules && BeatPearl.MoveTo(cursorPos)) return;
 
         // 3. Check for BallEntity click
-        BallEntity ball = FindClosestTarget<BallEntity>(cursorPos, _cursorActionRadius, _ballLayerMask);
         if (ball != null)
         {
             ball.ReceiveClick();
@@ -415,7 +795,7 @@ public class GameInputManager : MonoBehaviour
         }
 
         // 4. Check for the machine of the blueprints
-        BlueprintMachine plan = FindClosestTarget<BlueprintMachine>(cursorPos, _cursorActionRadius, ~0);
+        BlueprintMachine plan = FindClosestTarget<BlueprintMachine>(cursorPos, CursorActionRadius, ~0);
         if (plan != null)
         {
             UseBlueprint(plan);
@@ -423,7 +803,7 @@ public class GameInputManager : MonoBehaviour
         }
 
         // 5. Check for Shop click to toggle its interface
-        Shop shop = FindClosestTarget<Shop>(cursorPos, _cursorActionRadius, ~0);
+        Shop shop = FindClosestTarget<Shop>(cursorPos, CursorActionRadius, ~0);
         if (shop != null)
         {
             shop.ToggleShopActiveState();
@@ -431,14 +811,15 @@ public class GameInputManager : MonoBehaviour
         }
 
         // 6. A machine turns off, or on again
-        MachineEntity machine = FindClosestTarget<MachineEntity>(cursorPos, _cursorActionRadius, ~0);
+        MachineEntity machine = FindClosestTarget<MachineEntity>(cursorPos, CursorActionRadius, ~0);
         if (machine != null)
         {
             if (machine.HasSwitch) Switch(machine, !machine.IsOn);
             return;
         }
 
-        // 7. Nothing feels it
+        // 7. The empty ground lets the selection go, and Nothing feels it
+        if (!IsClassic) ClearSelection();
         BlackHole hole = FindAnyObjectByType<BlackHole>();
         if (hole != null) hole.Poke(cursorPos);
     }
@@ -506,7 +887,9 @@ public class GameInputManager : MonoBehaviour
                     continue;
                 }
 
+                // A large machine is as easy to take by its side as by its middle
                 float dist = Vector2.Distance(center, col.transform.position);
+                if (!IsClassic && !col.isTrigger) dist = Vector2.Distance(center, col.ClosestPoint(center)) + dist * CenterWeight;
                 if (dist < closestDist)
                 {
                     closestDist = dist;
@@ -541,7 +924,7 @@ public class GameInputManager : MonoBehaviour
         Vector2 cursorPos = GetCursorWorldPosition();
         
         // Find closest BallShop slot within the cursor action radius
-        BallShop closestBallShop = FindClosestTarget<BallShop>(cursorPos, _cursorActionRadius, ~0);
+        BallShop closestBallShop = FindClosestTarget<BallShop>(cursorPos, CursorActionRadius, ~0);
 
         if (closestBallShop != _hoveredBallShop)
         {
@@ -613,11 +996,11 @@ public class GameInputManager : MonoBehaviour
     /// </summary>
     private IDraggable FindTrash(Vector2 place)
     {
-        IDraggable target = FindClosestTarget<IDraggable>(place, _cursorActionRadius, ~0);
+        IDraggable target = FindClosestTarget<IDraggable>(place, CursorActionRadius, ~0);
         if (Trash.CanTake(target)) return target;
 
         // A ball inside a machine: the machine
-        target = target is BallEntity { IsProcessing: true } ? FindClosestTarget<MachineEntity>(place, _cursorActionRadius, ~0) : null;
+        target = target is BallEntity { IsProcessing: true } ? FindClosestTarget<MachineEntity>(place, CursorActionRadius, ~0) : null;
         return Trash.CanTake(target) ? target : null;
     }
 
@@ -631,16 +1014,17 @@ public class GameInputManager : MonoBehaviour
         target ??= FindTrash(place);
         if (target == null) return;
 
-        if (!_selectedObjects.ContainsKey(target))
+        List<IDraggable> thrown = new List<IDraggable> { target };
+        if (_selectedObjects.ContainsKey(target))
         {
-            Trash.Throw(target);
-            return;
+            thrown.Clear();
+            foreach (IDraggable selected in _selectedObjects.Keys)
+            {
+                if (Trash.CanTake(selected)) thrown.Add(selected);
+            }
         }
-
-        foreach (IDraggable selected in _selectedObjects.Keys)
-        {
-            if (Trash.CanTake(selected)) Trash.Throw(selected);
-        }
+        _history.AddThrow(thrown);
+        foreach (IDraggable thing in thrown) Trash.Throw(thing);
     }
     #endregion
 
@@ -652,24 +1036,41 @@ public class GameInputManager : MonoBehaviour
     {
         Vector2 cursorPos = GetCursorWorldPosition();
 
-        // A pearl is a part of its machine, without collider: it comes out as a ball
-        IDraggable target = BeatPearl.TakeAt(cursorPos, _cursorActionRadius);
-        target ??= FindClosestTarget<IDraggable>(cursorPos, _cursorActionRadius, ~0);
+        // A pearl is a part of its machine, without collider: with Alt, it comes out as a ball
+        IDraggable target = HandlesModules ? BeatPearl.TakeAt(cursorPos, CursorActionRadius) : null;
+        target ??= FindTaken(cursorPos);
+        Take(target, cursorPos, Vector2.zero);
+    }
 
+    /// <summary>
+    /// Takes an object, with the whole selection if it is part of it. Null lets the selection go.
+    /// </summary>
+    /// <param name="cursorPos">Where the player took it.</param>
+    /// <param name="grip">From there to the middle of the object. Zero brings the middle to the hand.</param>
+    private void Take(IDraggable target, Vector2 cursorPos, Vector2 grip)
+    {
         if (target != null && _selectedObjects.ContainsKey(target))
         {
             foreach (IDraggable selected in _selectedObjects.Keys)
             {
                 StartDrag(selected, (Vector2)((Component)selected).transform.position - cursorPos);
             }
+            if (DragsFactory)
+            {
+                foreach (var (dragged, body, _, _) in _draggedObjects) _ghost.Add(dragged, body);
+            }
             return;
         }
 
         // Empty space or an object out of the selection: deselect all
         ClearSelection();
-        if (target != null && StartDrag(target, Vector2.zero))
+        if (target != null && StartDrag(target, grip))
         {
             GameCursor.Instance?.SetDragAnimation(true);
+
+            // A machine goes over the others. The shield has to stop what it touches
+            var (_, body, _, _) = _draggedObjects[_draggedObjects.Count - 1];
+            if (!IsClassic && target is MachineEntity && !(target is ShieldMachine)) _ghost.Add(target, body);
         }
     }
 
@@ -691,9 +1092,11 @@ public class GameInputManager : MonoBehaviour
     /// </summary>
     private bool StartDrag(IDraggable target, Vector2 offset)
     {
+        UndoHistory.Home home = UndoHistory.GetHome(target);
         Taken?.Invoke(target);
         if (!target.OnDragStart()) return false;
 
+        _homes.Add(home);
         Component component = (Component)target;
         _draggedObjects.Add((target, component.GetComponent<Rigidbody2D>(), offset, HeldObjectWatcher.Watch(component, () => ForceDrop(target))));
         return true;
@@ -705,10 +1108,15 @@ public class GameInputManager : MonoBehaviour
     /// </summary>
     private Vector2 GetDragVelocity(Rigidbody2D body, Vector2 hand)
     {
-        Vector2 velocity = (hand - body.position) * _dragPull;
+        Vector2 velocity = (hand - body.position) * (_goesHome ? HomePull : IsClassic ? _dragPull : HandPull);
+        if (_ghost.IsActive) return velocity;
+
         float touchSpeed = _maxTouchSpeed * Mathf.Max(1f, CameraController.ViewScale);
         float speed = velocity.magnitude;
         if (speed <= touchSpeed) return velocity;
+
+        // To look at the way of each ball of a selection costs too much
+        if (DragsMany) return velocity * (touchSpeed / speed);
 
         float freeSpeed = GetFreeDistance(body, velocity, speed * Time.fixedDeltaTime) / Time.fixedDeltaTime;
         return velocity * (Mathf.Min(speed, Mathf.Max(touchSpeed, freeSpeed)) / speed);
@@ -748,6 +1156,11 @@ public class GameInputManager : MonoBehaviour
     {
         if (_draggedObjects.Count == 0) return;
 
+        if (specificObject == null && !_goesHome)
+        {
+            _history.AddMove(_homes);
+            TellRelease();
+        }
         for (int i = _draggedObjects.Count - 1; i >= 0; i--)
         {
             var (target, _, _, watcher) = _draggedObjects[i];
@@ -756,12 +1169,31 @@ public class GameInputManager : MonoBehaviour
             _draggedObjects.RemoveAt(i);
             watcher.StopWatching();
             target.OnDragEnd();
+            if (specificObject != null) _ghost.Remove(target);
         }
+        if (specificObject == null) _ghost.Drop();
 
         if (_draggedObjects.Count == 0)
         {
+            _homes.Clear();
+            _goesHome = false;
+            _clickHolds = false;
             GameCursor.Instance?.SetDragAnimation(false);
         }
+    }
+
+    private void TellRelease()
+    {
+        if (Released == null) return;
+
+        float speed = 0f;
+        var things = new List<IDraggable>(_draggedObjects.Count);
+        foreach (var (target, body, _, _) in _draggedObjects)
+        {
+            things.Add(target);
+            speed = Mathf.Max(speed, body.linearVelocity.magnitude);
+        }
+        Released(things, speed);
     }
 
     /// <summary>
@@ -769,6 +1201,7 @@ public class GameInputManager : MonoBehaviour
     /// </summary>
     private void ReleaseEverything()
     {
+        _isPressing = false;
         DropBlueprint();
         ForceDrop();
         ClearSelection();
@@ -776,10 +1209,10 @@ public class GameInputManager : MonoBehaviour
     #endregion
 
     #region Multi-Selection Logic
-    private void StartSelectionBox()
+    private void StartSelectionBox(Vector2 start)
     {
         _isSelecting = true;
-        _selectionStartMousePos = MouseScreenPosition;
+        _selectionStartMousePos = start;
         _selectionBox.Open();
     }
 

@@ -306,3 +306,36 @@ Machine and its share of generators (7 R for 4 sparks), divided by the points it
 - **Blueprint with orange.** It comes with wish 6, 12 greens. The player starts to build the same factory again at this moment.
 
 **The journey** is the one of Matheo's page "Envies de Nothing": 11 wishes, in `Scripts/Data/Wishes`. The page has one generator and no battery, so only the places of the other models come from here.
+
+---
+
+## 9. The balls that roll
+
+2027-01-01. The balls braked so hard that a red one stopped 2.7 units after its machine, which is less than the width of a machine. In the save of Matheo, 43 machines out of 58 were bumpers: 129 R, against 165 R for all the other machines.
+
+**The rule:** a ball that something **throws** (a machine, a bumper, a fast hand, or a hit by a ball that rolls) brakes at 1.1 and bounces. Under 0.8 unit per second it is at rest: its brake is 3 again, as before.
+
+So everything that pushes a ball without throwing it keeps its value: the pull of the Sun, the blasts of the Sun and the Pulsar, the shockwave of the Press, the two halves of a split.
+
+| Way out | Speed, old | Speed, new | Distance, old | Distance, new |
+| :--- | ---: | ---: | ---: | ---: |
+| Blue Oscillator, Clicker | 6 | 6 | 2.0 | 5.0 |
+| Red Materialisator | 8 | 8 | 2.7 | 6.8 |
+| Piston | 10 | 10 | 3.3 | 8.6 |
+| Centrifuge, Accelerator | 14 | **10** | 4.7 | 8.6 |
+| Bumper | 22 | **16** | 7.3 | 14.1 |
+| Beacon, purple ball | 25 | **12** | 8.3 | 10.4 |
+| Beacon, the others | 12 | **7** | 4.0 | 5.9 |
+
+Distances are computed from the values, in units, without an obstacle.
+
+**They do not roll:** the brown ball (nothing brakes it, it falls), the black ball (it walks), the First Ball (Nothing would throw it across the zone), the fire ball (it burns what it touches). A bumper still gives them 22.
+**A yellow ball** only rolls when a machine or a bumper throws it, and it links nothing on its way. A hit never makes it roll: the cables stay in place.
+
+**What it changes in the economy:**
+- **The machines make the same number of balls.** Their beat and their energy did not change. All the values of sections 2 to 8 stay.
+- **Moving balls costs about half.** To cross 30 units, a red ball needs 2 bumpers and not 4. A bumper keeps its price of 3 red.
+- **A bumper holds a ball until the next half beat**, 0.08 to 0.33 s more or less. A long line starts later, but gives as much: a bumper can let 6 balls go in each second.
+- **Nothing cleans the floor for free.** A breath that pulled the lost balls was tried on a page and refused.
+
+**To watch:** the time to reach the first Generator, and the number of balls on the floor after an hour.

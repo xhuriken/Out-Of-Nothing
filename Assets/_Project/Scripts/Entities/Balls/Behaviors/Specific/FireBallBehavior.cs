@@ -69,6 +69,11 @@ public class FireBallBehavior : BallBehavior
         return found;
     }
 
+    public override bool CanBeCut => false;
+
+    // It burns what it touches: it must not cross the factory
+    public override bool CanRoll => false;
+
     /// <summary>
     /// It never splits: only the Sun makes one.
     /// </summary>
@@ -85,7 +90,11 @@ public class FireBallBehavior : BallBehavior
         }
 
         // The player can carry it to a machine without a risk
-        if (ball.IsBeingDragged || collision.relativeVelocity.magnitude < MinMachineSpeed) return;
+        if (ball.IsBeingDragged) return;
+
+        // In a slow collision, the relative velocity is the one after the hit
+        float speed = Mathf.Max(collision.relativeVelocity.magnitude, ball.Passport.TrueVelocity.magnitude);
+        if (speed < MinMachineSpeed) return;
 
         MachineEntity machine = collision.collider.GetComponentInParent<MachineEntity>();
         if (machine != null && Trash.CanTake(machine)) MachineBurns.Add(machine, collision.GetContact(0).point);

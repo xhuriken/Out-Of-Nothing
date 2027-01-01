@@ -20,7 +20,10 @@ public enum RemarkKind
     First,
 
     /// <summary>Something to say when nothing happens.</summary>
-    Idle
+    Idle,
+
+    /// <summary>A line of a game. Only NothingGames says it, as often as it needs.</summary>
+    Game
 }
 
 /// <summary>

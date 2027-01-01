@@ -167,6 +167,7 @@ public class PistonTests : BallPlayModeTests
     {
         Create("Main/ZONE");
         PistonMachine piston = CreatePiston(0f);
+        piston.transform.position = new Vector3(0f, GameZone.Instance.MinY + 1.02f); // A brown ball falls to the nearest wall
         yield return Load(piston);
         BallEntity red = piston.GetComponent<BallCaptureHandler>().CapturedBall;
         PistonHead head = piston.GetComponentInChildren<PistonHead>();

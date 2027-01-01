@@ -91,4 +91,14 @@ public class MachineSaveData
     /// The id of the only ball a colored bumper pushes, empty for the others.
     /// </summary>
     public string filterBallId;
+
+    /// <summary>
+    /// Whether the green or the blue ball on its gauge is cut.
+    /// </summary>
+    public bool isModuleCut;
+
+    /// <summary>
+    /// Whether the ball that gave its color to a bumper was cut.
+    /// </summary>
+    public bool isFilterCut;
 }

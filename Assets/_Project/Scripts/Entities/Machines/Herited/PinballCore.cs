@@ -757,6 +757,7 @@ public class PinballCore : MachineEntity, IEnergyConsumer
         BallEntity ball = BallPoolManager.Instance.SpawnBall(player.Ball.Data, position);
         if (ball == null) return;
 
+        if (player.Ball.Cut.IsCut) ball.Cut.Cut(Vector2.down, isTorn: false);
         ball.Appear();
         player.HasCopy = true;
         Vector2 direction = player.Rule.motion == Motion.BackAndForth ? -player.Velocity.normalized : GetRandomDirection();

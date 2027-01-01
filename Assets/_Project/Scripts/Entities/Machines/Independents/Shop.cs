@@ -148,6 +148,16 @@ public class Shop : MonoBehaviour, IDraggable
     public Disc BackgroundDisc => _backgroundDisc;
 
     /// <summary>
+    /// Gets whether the player can see what it sells.
+    /// </summary>
+    public bool IsOpen => _isShopActive;
+
+    /// <summary>
+    /// Finds the slot of a ball, or null.
+    /// </summary>
+    public BallShop FindSlot(BallDataSO ball) => _ballShops.Find(slot => slot.identity.BallData == ball);
+
+    /// <summary>
     /// Gets whether the shop is currently in a transition animation.
     /// </summary>
     public bool IsAnimating => _isOpening || _isClosing;

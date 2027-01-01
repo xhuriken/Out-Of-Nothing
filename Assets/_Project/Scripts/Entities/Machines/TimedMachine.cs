@@ -46,6 +46,16 @@ public abstract class TimedMachine : MachineEntity
     /// </summary>
     public static event System.Action<BeatModule> ModuleTaken;
 
+    /// <summary>
+    /// A machine has a new module, at its place.
+    /// </summary>
+    public static event System.Action<TimedMachine, BeatModule> ModuleSet;
+
+    /// <summary>
+    /// Every machine that takes modules.
+    /// </summary>
+    public static IReadOnlyList<TimedMachine> All => _machines;
+
     // Distances of a green or a fire ball in the hand: the machine shows its places, then the ball is over it and takes the nearest place
     private const float CallDistance = 4f;
     private const float DropDistance = 0.5f;
@@ -71,6 +81,11 @@ public abstract class TimedMachine : MachineEntity
     private BallEntity _guest;
 
     private BallEntity _upgradeBall;
+
+    /// <summary>
+    /// True if the green or the blue ball of the gauge is cut. It comes out as it went in: a machine only makes whole balls of new ones.
+    /// </summary>
+    public bool IsModuleCut { get; set; }
 
     // What this ball would become. None without such a ball
     private BeatModule _called;
@@ -331,11 +346,11 @@ public abstract class TimedMachine : MachineEntity
 
     /// <summary>
     /// Tells if the free places are the ones of a module. They are the same places for all of them, so only one can show them.
-    /// Without a ball that comes, the fire ball is the last one.
+    /// Without a ball that comes, the fire ball is the last one, and the player must hold the key of the modules.
     /// </summary>
     public bool ShowsPlacesOf(BeatModule module)
     {
-        if (!ShowsPlaces) return false;
+        if (!ShowsPlaces || !GameInputManager.HandlesModules && _called == BeatModule.None) return false;
         if (_called != BeatModule.None) return _called == module;
         return GetBeat(module) > 0 && (module != BeatModule.Fire || _pearlBeat + _timerBeat == 0);
     }
@@ -380,11 +395,11 @@ public abstract class TimedMachine : MachineEntity
     }
 
     /// <summary>
-    /// Finds the ball the player brings here to be a module.
+    /// Finds the ball the player brings here to be a module. Without the key of the modules, it is a ball like the others.
     /// </summary>
     private BallEntity FindGuest(GameInputManager input)
     {
-        if (input == null || !(input.CurrentDraggedObject is BallEntity ball) || !CanTakeByHand(ball)) return null;
+        if (!GameInputManager.HandlesModules || !(input.CurrentDraggedObject is BallEntity ball) || !CanTakeByHand(ball)) return null;
 
         return ((Vector2)(ball.transform.position - transform.position)).sqrMagnitude < CallDistance * CallDistance ? ball : null;
     }
@@ -398,9 +413,14 @@ public abstract class TimedMachine : MachineEntity
     }
 
     /// <summary>
-    /// A ball that comes to be a module does not spoil the mix.
+    /// Tells if the hand of the player could put a module here.
     /// </summary>
-    protected override bool CanSpoil(BallEntity ball) => !(ball.IsBeingDragged && CanTakeByHand(ball)) && base.CanSpoil(ball);
+    public bool CanTakeByHand(BeatModule module) => (TakesPearlByHand || module != BeatModule.Pearl) && CanTake(module);
+
+    /// <summary>
+    /// A ball that the player brings to be a module does not spoil the mix, even if he forgot the key.
+    /// </summary>
+    protected override bool CanSpoil(BallEntity ball) => !(ball.IsFromHand && CanTakeByHand(ball)) && base.CanSpoil(ball);
 
     /// <summary>
     /// A ball dropped between two machines goes to the one with the nearest place.
@@ -440,6 +460,7 @@ public abstract class TimedMachine : MachineEntity
         Vector3 start = ball.transform.position;
         BeatModule module = GetModule(ball);
         ModuleTaken?.Invoke(module);
+        if (module != BeatModule.Fire) IsModuleCut = ball.Cut.IsCut;
         BallPoolManager.Instance.ReleaseBall(ball);
 
         SetBeat(module, _gauge.GetNearestBeat(start, GetTakenBeat(module)));
@@ -450,6 +471,7 @@ public abstract class TimedMachine : MachineEntity
             StartTimer();
         }
         ShowModule(module).Enter(start);
+        ModuleSet?.Invoke(this, module);
     }
 
     /// <summary>
@@ -459,6 +481,7 @@ public abstract class TimedMachine : MachineEntity
     {
         BeatModule module = GetModule(ball);
         SetBeat(module, 0);
+        if (module != BeatModule.Fire && IsModuleCut) ball.Cut.Cut(Vector2.down, isTorn: false);
         if (module == BeatModule.Timer) _timerBall = ball;
         SetGuest(ball);
     }
@@ -482,9 +505,14 @@ public abstract class TimedMachine : MachineEntity
     /// <summary>
     /// The pearl and the timer both choose the beat: a machine takes one or the other. The fire ball goes with both.
     /// </summary>
-    private bool CanTake(BallEntity ball)
+    private bool CanTake(BallEntity ball) => CanTake(GetModule(ball));
+
+    /// <summary>
+    /// Tells if the machine has room for a module.
+    /// </summary>
+    private bool CanTake(BeatModule module)
     {
-        switch (GetModule(ball))
+        switch (module)
         {
             case BeatModule.Fire: return TakesFire && _fireBeat == 0;
             case BeatModule.Pearl: return _pearlBeat + _timerBeat == 0;

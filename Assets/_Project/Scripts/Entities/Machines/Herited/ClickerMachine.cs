@@ -4,7 +4,8 @@ using UnityEngine;
 
 /// <summary>
 /// Machine that captures any ball and clicks it once, on its beat.
-/// The ball leaves on the other side. If the click makes it duplicate, it splits during one beat and its child leaves downwards.
+/// It goes in by the left or the right, and leaves straight by the middle of the other side. If the click makes it duplicate, it splits during one beat and its child leaves downwards.
+/// It clicks a ball in a way that leaves a mark: the two halves are cut (see BallCut), and it refuses to split them again. They go through it for free.
 /// A purple ball does not leave: the machine turns purple, then the ball vanishes with every ball in the circle.
 /// </summary>
 [RequireComponent(typeof(BallCaptureHandler))]
@@ -31,6 +32,28 @@ public class ClickerMachine : GridMachine
     [Tooltip("Arrow of the child ball.")]
     private Transform _exitArrow;
 
+    /// <summary>
+    /// The machine has just refused to click a cut ball.
+    /// </summary>
+    public static event System.Action Refused;
+
+    /// <summary>
+    /// A Clicker clicks a ball.
+    /// </summary>
+    public static event System.Action Struck;
+
+    // The hand comes down without touching the ball, says no, and goes back
+    public const float RefuseDuration = 0.65f;
+    private const float RefuseMove = 0.15f;
+    private const float RefuseDrop = 0.09f;
+    private const float RefuseShake = 0.11f;
+    private const float RefuseTurns = 2f;
+
+    // It shines red at once, and the light fades once the ball is gone
+    private static readonly Color RefuseColor = new Color(1.6f, 0.1f, 0.06f);
+    private const float GlowRise = 0.08f;
+    private const float GlowFall = 0.35f;
+
     // Time for the two halves of a duplication to stop overlapping
     private const float SiblingIgnoreDuration = 0.5f;
 
@@ -54,13 +77,21 @@ public class ClickerMachine : GridMachine
     // The ball splits: it leaves once it is whole again
     private bool _isSplitting;
     private float _splitTime = Mathf.NegativeInfinity;
+
+    // When it started to refuse its ball. Infinity without a refusal
+    private float _refuseTime = Mathf.Infinity;
+    private float _glowTime = Mathf.Infinity;
+    private float _glow;
     private Vector3 _handRest;
     private Vector3 _arrowRest;
 
     public override Vector3 CapturePosition => transform.TransformPoint(_localCenterOffset);
 
-    protected override bool IsReady => _captureHandler.HoldsBall && !_isSplitting;
+    protected override bool IsReady => _captureHandler.HoldsBall && !_isSplitting && !RefusesBall;
     protected override int WindUpBeats => HoldsPurple ? TeleportWindUpBeats : base.WindUpBeats;
+
+    // A cut purple ball still travels: it only does not split
+    private bool RefusesBall => _captureHandler.CapturedBall != null && _captureHandler.CapturedBall.Cut.IsCut && !HoldsPurple;
 
     private bool HoldsPurple => _captureHandler.CapturedBall != null && _captureHandler.CapturedBall.Behavior is PurpleBallBehavior;
 
@@ -80,6 +111,7 @@ public class ClickerMachine : GridMachine
     public override void ReleaseCapturedBall()
     {
         _isSplitting = false;
+        _refuseTime = Mathf.Infinity;
         base.ReleaseCapturedBall();
     }
 
@@ -97,8 +129,8 @@ public class ClickerMachine : GridMachine
         if (!IsWorking) return;
         if (partId != "CENTER" || !collider.gameObject.TryGetComponent(out BallEntity ball)) return;
 
-        // The yellow balls are the cables of the machine. The green one in the hand comes to be its pearl
-        if (ball.Behavior is YellowBallBehavior || ball.IsBeingDragged && CanTakeByHand(ball)) return;
+        // The yellow balls are the cables of the machine. With Alt, the green one in the hand comes to be its pearl
+        if (ball.Behavior is YellowBallBehavior || ball.IsBeingDragged && GameInputManager.HandlesModules && CanTakeByHand(ball)) return;
 
         // Only allow entry from the local left/right sides (angle <= 45 degrees from local X-axis)
         Vector2 offset = ball.transform.position - CapturePosition;
@@ -122,14 +154,15 @@ public class ClickerMachine : GridMachine
     protected override void Strike()
     {
         BallEntity ball = _captureHandler.CapturedBall;
-        if (!ball.CountClick())
+        Vector2 childDirection = -transform.up;
+        Struck?.Invoke();
+        if (ball.Cut.IsCut || !ball.CountMachineClick(childDirection))
         {
             SendBall();
             return;
         }
 
         // The split takes exactly one beat: the two balls leave on the next one
-        Vector2 childDirection = -transform.up;
         float speed = ball.DuplicationDuration / PowerTickManager.Instance.BeatDuration;
         _isSplitting = ball.DuplicateInMachine(childDirection, speed, child => EjectChild(child, childDirection));
 
@@ -141,6 +174,8 @@ public class ClickerMachine : GridMachine
     {
         base.Update();
         ShowTeleportation();
+        Refuse();
+        ShowRefusal();
         if (!_isSplitting || _captureHandler.CapturedBall != null && _captureHandler.CapturedBall.IsDuplicating) return;
 
         _isSplitting = false;
@@ -148,18 +183,85 @@ public class ClickerMachine : GridMachine
     }
 
     /// <summary>
-    /// The ball leaves on the other side of its entry. A purple one vanishes with the balls around.
+    /// Lets a cut ball go after a short no, without waiting for its beat nor for its energy.
+    /// </summary>
+    private void Refuse()
+    {
+        if (!RefusesBall || _isSplitting || !IsWorking || !_captureHandler.HoldsBall)
+        {
+            _refuseTime = Mathf.Infinity;
+            return;
+        }
+
+        if (float.IsInfinity(_refuseTime)) _refuseTime = _glowTime = Time.time;
+        if (Time.time - _refuseTime < RefuseDuration) return;
+
+        _refuseTime = Mathf.Infinity;
+        SendBall();
+        Refused?.Invoke();
+    }
+
+    /// <summary>
+    /// The machine shines red as long as it says no.
+    /// </summary>
+    private void ShowRefusal()
+    {
+        float glow = GetRefusalGlow(Time.time - _glowTime);
+        if (glow == _glow) return;
+
+        _glow = glow;
+        foreach ((ShapeRenderer shape, Color color) in _shapes) shape.Color = GetRefusedColor(color, glow);
+    }
+
+    public static Color GetRefusedColor(Color color, float glow) => Color.Lerp(color, RefuseColor * color.maxColorComponent, glow);
+
+    /// <param name="time">Since the start of the refusal, in seconds.</param>
+    /// <returns>0 without light, 1 for the whole light.</returns>
+    public static float GetRefusalGlow(float time)
+    {
+        if (!(time > 0f)) return 0f;
+        return Mathf.Clamp01(time / GlowRise) * (1f - Mathf.SmoothStep(0f, 1f, (time - RefuseDuration) / GlowFall));
+    }
+
+    /// <summary>
+    /// Where the hand is while it says no.
+    /// </summary>
+    /// <param name="time">Since the start, in seconds. Out of the refusal, the hand does not move.</param>
+    public static Vector3 GetRefusal(float time)
+    {
+        if (!(time > 0f && time < RefuseDuration)) return Vector3.zero;
+
+        float down = Mathf.SmoothStep(0f, 1f, time / RefuseMove) * Mathf.SmoothStep(0f, 1f, (RefuseDuration - time) / RefuseMove);
+        float shaken = Mathf.Clamp01((time - RefuseMove) / (RefuseDuration - 2f * RefuseMove));
+        float side = Mathf.Sin(shaken * RefuseTurns * 2f * Mathf.PI) * Mathf.Sin(shaken * Mathf.PI);
+        return new Vector3(RefuseShake * side, -RefuseDrop * down);
+    }
+
+    public override bool FindResult(BallDataSO ball, Vector2 entry, out BallThrow next)
+    {
+        next = default;
+        Vector2 exit = Vector2.Dot(entry, transform.right) > 0f ? -transform.right : transform.right;
+        next = new BallThrow(ball, (Vector2)transform.position + exit * BallCaptureHandler.EjectionDistance, exit, _ejectionForce);
+        return true;
+    }
+
+    /// <summary>
+    /// The ball leaves by the middle of the other side, straight, whatever its way in. A purple one vanishes with the balls around.
     /// </summary>
     private void SendBall()
     {
         BallEntity ball = _captureHandler.CapturedBall;
-        if (ball != null && ball.Behavior is PurpleBallBehavior purple)
+        if (ball == null) return;
+
+        if (ball.Behavior is PurpleBallBehavior purple)
         {
             _captureHandler.ClearReference();
             purple.Travel(ball, CapturePosition, _teleportRadius);
             return;
         }
-        _captureHandler.EjectCapturedBall(_ejectionForce);
+        Vector2 exit = Vector2.Dot(_captureHandler.EntryDirection, transform.right) > 0f ? -transform.right : transform.right;
+        _captureHandler.ClearReference();
+        _captureHandler.Eject(ball, exit, _ejectionForce, shift: transform.position - CapturePosition);
     }
 
     /// <summary>
@@ -205,7 +307,7 @@ public class ClickerMachine : GridMachine
 
     protected override void ShowMotion()
     {
-        _hand.localPosition = _handRest + Vector3.up * (HandRise * WindUp - HandDrop * Hit);
+        _hand.localPosition = _handRest + Vector3.up * (HandRise * WindUp - HandDrop * Hit) + GetRefusal(Time.time - _refuseTime);
         _target.localScale = Vector3.one * (1f - TargetSqueeze * Hit + TargetSqueeze * Fall(TimeSinceStrike, TargetReturn));
         _exitArrow.localPosition = _arrowRest + Vector3.down * (ArrowPush * Fall(Time.time - _splitTime, ArrowDuration));
     }

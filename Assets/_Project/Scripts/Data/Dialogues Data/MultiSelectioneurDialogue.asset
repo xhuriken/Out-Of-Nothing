@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MonologueEventSO
   selectionMode: 0
   lines:
-  - text: Shift and right click... Soooo coool...
-    young: Shift and right click. Many things.
+  - text: You can hold them all at once... Soooo coool...
+    young: One hand. Many things.
     exposureTime: 3
   conditionType: 3
   triggerOnlyOnce: 1

@@ -46,10 +46,13 @@ internal static partial class DemoScenes
             case BlueOscillator _:
             {
                 DemoPart points = new DemoPart(machine, "EP");
+                DemoPart border = new DemoPart(machine, "bordure");
                 DemoPart core = new DemoPart(machine, "Core");
                 stage.Strike(strike =>
                 {
-                    points.Set(Vector2.zero, 1f - 0.09f * (strike.WindUp - strike.Hit), 45f * strike.WindUp);
+                    float closed = strike.WindUp + strike.Hit;
+                    points.Set(Vector2.zero, BlueOscillator.GetPointsSize(closed), 180f * closed);
+                    border.Set(Vector2.zero, 1f, 180f * closed);
                     core.Set(Vector2.zero, strike.Pop);
                 }, Beat, strikes);
                 break;
@@ -125,14 +128,29 @@ internal static partial class DemoScenes
     }
 
     /// <summary>
-    /// One click for each strike. The last one of a ball splits it, the other ones only let it go.
+    /// One click for each strike. The last one of a ball splits it and cuts its two halves, the other ones only let it go. A cut ball gets no click.
     /// </summary>
     private static void ClickInside(DemoStage stage, ItemData item, DocPage page)
     {
         Vector2 hold = new Vector2(0f, -0.2f);
         DemoActor machine = stage.AddMachine(item.previewPrefab, Vector2.zero);
         DemoActor ball = stage.Add(page.enter[0]);
-        float strike = stage.Come(ball, Lead, Vector2.right, hold) + Wait + Beat;
+        float held = stage.Come(ball, Lead, Vector2.right, hold);
+        if (page.isCut)
+        {
+            DemoStage.Cut(ball, -90f);
+            DemoPart hand = new DemoPart(machine, "Clicker");
+            stage.Always(time =>
+            {
+                hand.Set(ClickerMachine.GetRefusal(time - held));
+                float glow = ClickerMachine.GetRefusalGlow(time - held);
+                machine.Look.Paint(color => color.maxColorComponent < 0.05f ? color : ClickerMachine.GetRefusedColor(color, glow));
+            });
+            stage.EndAfter(stage.Leave(ball, held + ClickerMachine.RefuseDuration, Vector2.right));
+            return;
+        }
+
+        float strike = held + Wait + Beat;
         Work(stage, machine, item.previewPrefab, strike);
         stage.Squeeze(ball, strike);
 
@@ -140,8 +158,12 @@ internal static partial class DemoScenes
         {
             // The split takes one beat
             float split = stage.Split(ball, strike, Vector2.up, Beat);
-            stage.Send(stage.Add(page.leave[0]), split, hold, Vector2.right);
-            stage.EndAfter(stage.Send(stage.Add(page.leave[1]), split, hold, Vector2.down));
+            DemoActor parent = stage.Add(page.leave[0]);
+            DemoActor child = stage.Add(page.leave[1]);
+            DemoStage.Cut(parent, -90f);
+            DemoStage.Cut(child, 90f);
+            stage.Send(parent, split, hold, Vector2.right);
+            stage.EndAfter(stage.Send(child, split, hold, Vector2.down));
             PushArrow(stage, machine, "Exit Arrow", Vector2.down, split);
         }
         else stage.EndAfter(stage.Leave(ball, strike + 0.05f, Vector2.right));

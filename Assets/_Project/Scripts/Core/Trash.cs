@@ -39,12 +39,17 @@ public static class Trash
     }
 
     /// <summary>
+    /// Finds what the player gets back when he throws a thing away.
+    /// </summary>
+    public static int GetRefund(IDraggable target) => GetPoints(target) / 2;
+
+    /// <summary>
     /// Removes a ball or a machine, and gives back its points.
     /// </summary>
     public static void Throw(IDraggable target)
     {
         Thrown?.Invoke();
-        int points = GetPoints(target) / 2;
+        int points = GetRefund(target);
         if (points > 0 && IncrementManager.Instance != null)
         {
             IncrementManager.Instance.AddPoints(points);

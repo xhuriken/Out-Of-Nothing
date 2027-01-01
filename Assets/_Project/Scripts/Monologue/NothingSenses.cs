@@ -211,6 +211,8 @@ public class NothingSenses
         Trash.Thrown += OnThrownAway;
         FirstBallBehavior.Refused += OnFirstBallRefused;
         TimedMachine.ModuleTaken += OnModuleTaken;
+        ClickerMachine.Refused += OnCutBallRefused;
+        BlackHolePush.Pushed += OnPushed;
         SunMachine.Exploded += OnSunExploded;
         MenuController.SavedByHand += OnSavedByHand;
         GameSettings.Changed += OnSettingChanged;
@@ -232,6 +234,8 @@ public class NothingSenses
         Trash.Thrown -= OnThrownAway;
         FirstBallBehavior.Refused -= OnFirstBallRefused;
         TimedMachine.ModuleTaken -= OnModuleTaken;
+        ClickerMachine.Refused -= OnCutBallRefused;
+        BlackHolePush.Pushed -= OnPushed;
         SunMachine.Exploded -= OnSunExploded;
         MenuController.SavedByHand -= OnSavedByHand;
         GameSettings.Changed -= OnSettingChanged;
@@ -281,7 +285,7 @@ public class NothingSenses
             _voice.Suggest("same.ten", CraftPatience);
         }
 
-        _voice.Suggest(name.Contains("Battery") ? "craft.Battery" : $"craft.{name}", CraftPatience);
+        if (!NothingGames.PlaysWith(name)) _voice.Suggest(name.Contains("Battery") ? "craft.Battery" : $"craft.{name}", CraftPatience, where: () => NothingGames.FindInView(name));
     }
 
     private void OnBallSpawned(BallDataSO ball)
@@ -289,13 +293,13 @@ public class NothingSenses
         _known[ball.id] = ball;
 
         // A loaded game spawns all its balls
-        if (ball.id == "BallShit" && Time.timeSinceLevelLoad > 2f) _voice.Suggest("shit.first", AnswerPatience);
+        if (ball.id == "BallShit" && Time.timeSinceLevelLoad > 2f) _voice.Suggest("shit.first", AnswerPatience, where: () => NothingGames.FindBall<BallShitBehavior>());
     }
 
     private void OnBallClicked(BallEntity ball)
     {
         _lastHand = Time.time;
-        if (ball.Behavior is BlackBallBehavior) _voice.Suggest("black.hit", AnswerPatience);
+        if (ball.Behavior is BlackBallBehavior) _voice.Suggest("black.hit", AnswerPatience, where: () => ball);
     }
 
     private void OnTaken(IDraggable thing)
@@ -312,6 +316,10 @@ public class NothingSenses
     }
 
     private void OnFirstBallRefused() => Counts.refusals++;
+
+    private void OnPushed() => _voice.Suggest("hole.push", AnswerPatience, delay: 1.5f);
+
+    private void OnCutBallRefused() => _voice.Suggest("clicker.cut", AnswerPatience, where: () => NothingGames.FindInView("ClickMachine"));
 
     private void OnModuleTaken(BeatModule module)
     {
@@ -706,7 +714,7 @@ public class NothingSenses
     private void LookAtComputer()
     {
         if (Display.displays.Length > 1) _voice.Suggest("screens");
-        if (Application.systemLanguage is not (SystemLanguage.English or SystemLanguage.Unknown)) _voice.Suggest("language", word: Application.systemLanguage.ToString());
+        if (Application.systemLanguage is not (SystemLanguage.English or SystemLanguage.Unknown)) _voice.Suggest("language", word: Words.In(Application.systemLanguage.ToString()));
         if (SystemInfo.batteryStatus == BatteryStatus.Discharging && SystemInfo.batteryLevel is >= 0f and < LowBattery) _voice.Suggest("battery");
 
         Since(ref _slowSince, _frame > SlowFrame && Time.timeSinceLevelLoad > 20f);
