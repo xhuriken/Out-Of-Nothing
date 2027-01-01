@@ -36,7 +36,7 @@ So 1 R = 3 clicks = 2 sparks = 1 point.
 Other hypotheses [guess]:
 - The player clicks 5 times per second.
 - Machines always have their balls and strike once per measure. A real factory does less.
-- A brown ball hits a piston every 1.26 s, so a piston makes about 2.1 yellow balls per measure. The flight alone is 1.05 s (speed 22, force 210, weight 5), and `PistonTests` asks for more than 6 hits in 10 s.
+- A brown ball hits a piston every 1.26 s, which is enough to keep it full: it strikes once per measure, like every machine, so a piston makes 1 yellow ball per measure. The flight alone is 1.05 s (speed 22, force 210, weight 5), and `PistonTests` asks for more than 6 hits in 10 s.
 
 ---
 
@@ -72,7 +72,7 @@ Stages: **1** red only. **2** shop. **3** electricity (first yellow). **4** firs
 | Machine | Recipe | Factory (R) | By hand (clicks) | Sparks per measure | Part of a generator | Makes in one measure | Payback (measures) | Stage |
 | :--- | :--- | ---: | ---: | ---: | ---: | :--- | ---: | :---: |
 | Bumper | 3 red | 3 | 9 | 0 | 0 | Moves balls | - | 1 |
-| Piston | 2 red, 2 blue, 2 brown | 18 | 26 | 0 | 0 | 2.1 yellow, from red. Needs one more brown to hit it | - | 2 |
+| Piston | 2 red, 2 blue, 2 brown | 18 | 26 | 0 | 0 | 1 yellow, from red. Needs one more brown to hit it | - | 2 |
 | Generator | 4 yellow | 4 | 12 | makes 4 | - | 4 sparks | **2** (5 s) | 3 |
 | Red Materialisator | 5 red, 1 yellow | 6 | 18 | 2 | 1/2 | 1 red | 8 (21 s) | 3 |
 | Clicker | 3 red, 1 brown, 2 yellow | 10 | 20 | 2 | 1/2 | 1 click | 7 with purple, 36 with red | 3 |
@@ -177,7 +177,7 @@ The shop sells a ball for 16 to 19 times its factory cost, but orange and purple
 
 ### 5.9 To watch
 - **Clicker**: for a red ball it uses 3 times the energy of a Red Materialisator. It only wins with green, orange and purple balls, and nothing says it.
-- **A new yellow ball is full**: a Piston gives about 2.1 sparks per measure without a generator. It is not a loop: the red ball took 2 sparks, the yellow one gives 1 back.
+- **A new yellow ball is full**: a Piston gives 1 spark per measure without a generator. It is not a loop: the red ball took 2 sparks, the yellow one gives 1 back.
 - **Large battery**: if each battery gives 1 spark per beat, four small ones give 4 times more at once than a large one, for 28 R against 22.8 R.
 - **Green balls in a Laser**: power 3 for 8 R, like brown for 5 R. Red and orange are the best.
 - **Only the white ball gets more expensive**: 100, 200, 400... It doubles for each white ball in the game and each one that already made the zone larger (`PriceGrowth` of its slot in `Shop.prefab`). The tenth Generator still costs the same as the first. A Red Materialisator with half a Generator pays itself back in 8 measures, so only the room and the time to craft slow the player down.

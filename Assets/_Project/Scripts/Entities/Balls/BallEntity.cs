@@ -3,6 +3,7 @@ using Shapes;
 using Sirenix.OdinInspector;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 /// <summary>
 /// A ball of the playfield. It owns its state: clicks, drag, duplication and every effect that ends by itself.
@@ -77,6 +78,7 @@ public class BallEntity : MonoBehaviour, IDraggable
     private float _boostEnd;
     private float _restBrake; // The one of the prefab
     private float _rollStart;
+    private SortingGroup _front; // Null until the player takes the ball
 
     // A push reaches the body one physics step late: before this time, a slow ball may not have left yet
     private const float MinRollTime = 0.1f;
@@ -84,6 +86,11 @@ public class BallEntity : MonoBehaviour, IDraggable
     // Under these speeds, the player puts the ball down, and a hit only pushes it
     private const float HandThrowSpeed = 6f;
     private const float HitSpeed = 3f;
+
+    // In the hand, the ball is over the machines, just under the places of their gauges (see BeatPearl). Let go, it stays there until a machine can take it
+    private const string FrontLayer = "SomeParts";
+    private const int FrontOrder = 90;
+    private const float FrontDuration = 0.15f;
 
     /// <summary>
     /// A collider this ball does not collide with for a moment.
@@ -200,6 +207,11 @@ public class BallEntity : MonoBehaviour, IDraggable
     public CircleCollider2D Collider => _collider;
 
     /// <summary>
+    /// The last machine that threw the ball. Null once the player took it: it is his own then.
+    /// </summary>
+    public MachineEntity Maker { get; set; }
+
+    /// <summary>
     /// The slit that a Clicker leaves in the ring.
     /// </summary>
     public BallCut Cut { get; private set; }
@@ -268,6 +280,7 @@ public class BallEntity : MonoBehaviour, IDraggable
 
         bool isSlow = _passport.TrueVelocity.sqrMagnitude < BallSystem.RestSpeed * BallSystem.RestSpeed;
         if (IsRolling && isSlow && !_isProcessing && time - _rollStart > MinRollTime) StopRolling();
+        if (_front != null && _front.enabled && !_isBeingDragged && time - _handTime > FrontDuration) _front.enabled = false;
     }
 
     /// <summary>
@@ -317,6 +330,8 @@ public class BallEntity : MonoBehaviour, IDraggable
         Free();
         EndEffects();
         StopRolling();
+        Maker = null;
+        if (_front != null) _front.enabled = false;
 
         _rb.linearVelocity = Vector2.zero;
         _rb.angularVelocity = 0f;
@@ -427,6 +442,7 @@ public class BallEntity : MonoBehaviour, IDraggable
         }
 
         _isBeingDragged = true;
+        Maker = null;
         // The walls and the machines stop it in the hand, like any other ball
         if (IsFrozen) _passport.SetLockState(false);
         _behavior?.OnDragStart(this);
@@ -435,8 +451,25 @@ public class BallEntity : MonoBehaviour, IDraggable
 
     public void OnDragUpdate(Vector2 velocity)
     {
+        // In a large selection, each ball would be sorted alone
+        if (!GameInputManager.DragsMany) BringToFront();
+
         // Use the passport instead of direct RB access
         _passport.RequestVelocity(velocity, PhysicsPriority.Drag, VelocityMode.Override);
+    }
+
+    /// <summary>
+    /// Draws the ball over the machines, as long as the player holds it.
+    /// </summary>
+    private void BringToFront()
+    {
+        if (_front == null)
+        {
+            _front = gameObject.AddComponent<SortingGroup>();
+            _front.sortingLayerName = FrontLayer;
+            _front.sortingOrder = FrontOrder;
+        }
+        if (!_front.enabled) _front.enabled = true;
     }
 
     public void OnDragEnd()

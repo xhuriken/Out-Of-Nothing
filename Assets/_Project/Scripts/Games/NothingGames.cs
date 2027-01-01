@@ -7,6 +7,8 @@ using Random = UnityEngine.Random;
 
 /// <summary>
 /// Nothing plays with the player. Each time something new comes, it shows it, asks for one small thing with it, answers, then leaves him alone for a while.
+/// A game about something new starts five seconds after the player got it: it even takes the place of an older one, which comes back later. The others wait for a calm moment.
+/// A ball that the shop starts to sell is shown there, unless the player buys it at once.
 /// A game never blocks anything: without an answer, Nothing gives up with a joke and asks one more time much later.
 /// There is one game at a time, and never in the middle of something bigger. NothingVoice adds this component.
 /// </summary>
@@ -23,10 +25,16 @@ public class NothingGames : MonoBehaviour
     private const float RestAfterGame = 75f;
     private const int EnoughUses = 3;
 
-    // Between two games: short after a wish, when the player just got something, and long while he works for the next one
+    // What is new comes after five seconds: the time to look at it alone, or to buy a ball without any help
+    private const float FreshDelay = 5f;
+    private const float FreshGap = 2.5f;
+    private const float FreshWishRead = 3f;
+
+    // The others: some time after the last game, after a gift, and after the words of a wish
     private const float ShortGap = 12f;
-    private const float LongGap = 300f;
-    private const float WishRead = 45f;
+    private const float CalmGap = 100f;
+    private const float GiftGap = 50f;
+    private const float WishRead = 30f;
     private const double SecondChance = 2400d; // In seconds of play
     private const int MaxPasses = 2;
     private const double ThrowPause = 2400d;
@@ -86,10 +94,24 @@ public class NothingGames : MonoBehaviour
     private readonly List<MachineEntity> _machines = new List<MachineEntity>();
     private float _nextLook;
     private float _nextGame;
+    private float _firstMeal = Mathf.Infinity;
+    private float _endTime = Mathf.NegativeInfinity; // Of the last scene
+
+    // When a game about something new can start, by its id
+    private readonly Dictionary<string, float> _due = new Dictionary<string, float>();
 
     // What the last wish gave, by the names of the prefabs
     private readonly HashSet<string> _fresh = new HashSet<string>();
+
+    // The ball to show in the shop, and when
     private BallDataSO _slotBall;
+    private float _slotTime;
+
+    // The things already shown for a game that is not over, by its id
+    private readonly HashSet<string> _shown = new HashSet<string>();
+
+    // The games that were cut after their question: they go on without asking it twice
+    private readonly HashSet<string> _asked = new HashSet<string>();
     private int _uses;
     private float _freeStart = Mathf.NegativeInfinity;
     private float _freeEnd = Mathf.NegativeInfinity;
@@ -111,6 +133,11 @@ public class NothingGames : MonoBehaviour
     public BlackHole Hole => _senses.Hole;
     public VoiceMemory Memory => _voice.Memory;
     public int Age => _voice.Age;
+
+    /// <summary>
+    /// Seconds since its first ball in this session, or since ever in an older game.
+    /// </summary>
+    public float SinceFirstMeal => Time.time - _firstMeal;
 
     /// <summary>
     /// The machines of the zone, a moment ago at most.
@@ -148,7 +175,7 @@ public class NothingGames : MonoBehaviour
         // In the order of the discoveries
         _games = new NothingGame[]
         {
-            new ThrowGame(), new BumperGame(), new BlueGame(), new BrownGame(), new GeneratorGame(), new TripGame(), new ClickerGame(), new SelectorGame(), new BatteryGame(),
+            new ThrowGame(), new BumperGame(), new BlueGame(), new BrownGame(), new GeneratorGame(), new SwitchGame(), new TripGame(), new ClickerGame(), new SelectorGame(), new BatteryGame(),
             new GreenGame(), new BeatGame(), new WaitGame(), new OrangeGame(), new PinballGame(), new PurpleGame(), new BlackGame(), new FireGame()
         };
         foreach (NothingGame game in _games) game.Join(this);
@@ -162,6 +189,10 @@ public class NothingGames : MonoBehaviour
     {
         StopScene();
         _fresh.Clear();
+        _due.Clear();
+        _shown.Clear();
+        _asked.Clear();
+        _firstMeal = Memory.counts.eaten > 0 ? Mathf.NegativeInfinity : Mathf.Infinity;
         _slotBall = null;
         _freeEnd = Mathf.NegativeInfinity;
         _released.Clear();
@@ -221,21 +252,19 @@ public class NothingGames : MonoBehaviour
         if (_scene != null && !_voice.IsFree && !IsMenuOpen) StopScene();
 
         bool isSkipping = IsSkipping;
-        if (isSkipping) StopScene();
+        if (isSkipping)
+        {
+            StopScene();
+            _asked.Clear();
+        }
         if (Time.time < _nextLook && !isSkipping) return;
 
         _nextLook = Time.time + LookPeriod;
         ReadMachines();
         LookForAdvice();
-        if (_scene != null || !CanStart(isSkipping)) return;
-
-        if (_slotBall != null)
-        {
-            BallDataSO ball = _slotBall;
-            _slotBall = null;
-            _scene = StartCoroutine(ShowSlot(ball));
-            return;
-        }
+        if (_scene != null && !CanBreakOff || !IsQuiet) return;
+        if (!isSkipping && StartFresh()) return;
+        if (_scene != null || !isSkipping && !IsCalm) return;
 
         NothingGame next = FindNext(isSkipping);
         if (next != null) _scene = StartCoroutine(Play(next));
@@ -247,32 +276,112 @@ public class NothingGames : MonoBehaviour
 
     #region Choice
 
-    private bool CanStart(bool isForced)
+    /// <summary>
+    /// True if the player can look at something now.
+    /// </summary>
+    private bool IsQuiet => _voice.IsFree && MonologueManager.Instance != null && !MonologueManager.Instance.IsSpeaking && GameInputManager.IsHandFree
+        && (CraftingManager.Instance == null || !CraftingManager.Instance.IsCrafting) && !CreativeMode.IsPointerOnPanel;
+
+    // A pace or a feast needs all the attention of the player, once he works on it
+    private static bool IsPlayerBusy => WishManager.Instance != null && WishManager.Instance.Current != null && WishManager.Instance.Current.kind is WishKind.Pace or WishKind.Feast && WishManager.Instance.Fill > 0f;
+
+    private static float SinceWish => WishManager.Instance == null ? Mathf.Infinity : Time.time - WishManager.Instance.SaidTime;
+
+    /// <summary>
+    /// True if Nothing can come back to something that is not new.
+    /// </summary>
+    private bool IsCalm => !NothingVoice.IsSilent && _senses.IsPresent && !IsPlayerBusy && Time.time >= _nextGame && Time.time - _freeStart >= GiftGap && SinceWish >= WishRead;
+
+    // Not in the middle of its words
+    private bool CanBreakOff => _isPlaying && Time.time - _askTime > FreshGap;
+
+    /// <summary>
+    /// Shows or plays with what just came. The game in progress makes room for it, and comes back after.
+    /// </summary>
+    /// <returns>False if there is nothing new.</returns>
+    private bool StartFresh()
     {
-        bool isQuiet = _voice.IsFree && MonologueManager.Instance != null && !MonologueManager.Instance.IsSpeaking && GameInputManager.IsHandFree
-            && (CraftingManager.Instance == null || !CraftingManager.Instance.IsCrafting) && !CreativeMode.IsPointerOnPanel;
-        if (!isQuiet || isForced) return isQuiet;
-        if (NothingVoice.IsSilent || !_senses.IsPresent) return false;
+        if (NothingVoice.IsSilent || Time.time - _endTime < FreshGap) return false;
 
-        WishManager wishes = WishManager.Instance;
-        bool isBusy = wishes != null && wishes.Current != null;
-        if (!isBusy) return Time.time >= Mathf.Min(_nextGame, _freeStart > _nextGame - LongGap ? _freeStart + ShortGap : Mathf.Infinity);
+        NothingGame fresh = FindFresh(false);
+        NothingGame shown = fresh == null ? FindShown() : null;
+        BallDataSO slot = fresh == null && shown == null ? FindSlotBall() : null;
+        if (fresh == null && shown == null && slot == null && _slotBall == null && _scene == null && Time.time - _endTime > ShortGap) fresh = FindFresh(true);
+        if (fresh == null && shown == null && slot == null) return false;
 
-        // These two need all the attention of the player
-        return Time.time >= _nextGame && Time.time - wishes.SaidTime >= WishRead && !(wishes.Current.kind is WishKind.Pace or WishKind.Feast);
+        if (_scene != null)
+        {
+            _due[_current.Id] = Mathf.NegativeInfinity; // After everything that is newer
+            StopScene();
+        }
+        if (fresh != null)
+        {
+            _due.Remove(fresh.Id);
+            _scene = StartCoroutine(Play(fresh));
+        }
+        else _scene = StartCoroutine(shown != null ? Introduce(shown) : ShowSlot(slot));
+        return true;
     }
 
     /// <summary>
-    /// Finds the game to play now: about the last gift first, then in the order of the discoveries.
+    /// Finds something new whose game misses something else, like the current of a generator: it can be shown now, and the game comes later. Null without one.
+    /// </summary>
+    private NothingGame FindShown()
+    {
+        if (SinceWish < FreshWishRead) return null;
+
+        return Array.Find(_games, game => _due.TryGetValue(game.Id, out float time) && Time.time >= time && !_shown.Contains(game.Id) && IsWanted(game) && game.CanShow());
+    }
+
+    /// <summary>
+    /// Finds the ball to show in the shop. Null if it is too soon, or if the player already found it there.
+    /// </summary>
+    private BallDataSO FindSlotBall()
+    {
+        if (_slotBall == null || Time.time < _slotTime) return null;
+
+        BallDataSO ball = _slotBall;
+        _slotBall = null;
+        return WishManager.IsNewInShop(ball) ? ball : null;
+    }
+
+    /// <summary>
+    /// Finds the game about the last new thing, as soon as the player can play it. Null without one.
+    /// </summary>
+    /// <param name="isBrokenOff">True to look for a game that made room for another one: it never does the same to another game.</param>
+    private NothingGame FindFresh(bool isBrokenOff)
+    {
+        if (_due.Count == 0 || SinceWish < FreshWishRead) return null;
+
+        NothingGame last = null;
+        foreach (NothingGame game in _games)
+        {
+            if (!_due.TryGetValue(game.Id, out float time) || Time.time < time || float.IsNegativeInfinity(time) != isBrokenOff || last != null && _due[last.Id] >= time) continue;
+            if (IsWanted(game) && game.IsReady()) last = game;
+        }
+
+        // The last search changed what the game found
+        return last != null && last.IsReady() ? last : null;
+    }
+
+    /// <summary>
+    /// The player has something for the first time: its game comes soon.
+    /// </summary>
+    private void Expect(string thing)
+    {
+        foreach (NothingGame game in _games)
+        {
+            if (game.Thing == thing && game != _current && !_due.ContainsKey(game.Id) && IsWanted(game)) _due[game.Id] = Time.time + FreshDelay;
+        }
+    }
+
+    /// <summary>
+    /// Finds the next game, in the order of the discoveries.
     /// </summary>
     private NothingGame FindNext(bool isForced)
     {
         if (isForced) return FindForced();
 
-        foreach (NothingGame game in _games)
-        {
-            if (_fresh.Contains(game.Thing) && IsWanted(game) && game.IsReady()) return game;
-        }
         foreach (NothingGame game in _games)
         {
             if (IsWanted(game) && game.IsReady()) return game;
@@ -359,9 +468,30 @@ public class NothingGames : MonoBehaviour
         LookBack();
         yield return new WaitForSeconds(BackDuration);
 
-        // The game comes once the player has the ball
+        // The game of this ball comes once the player has one, and nothing else before he looked around
         _scene = null;
-        _nextGame = Time.time;
+        _endTime = Time.time;
+        _nextGame = Mathf.Max(_nextGame, Time.time + GiftGap);
+    }
+
+    /// <summary>
+    /// The view goes to something new. Its game waits for what it misses.
+    /// </summary>
+    private IEnumerator Introduce(NothingGame game)
+    {
+        yield return null; // Update keeps this routine first
+        _shown.Add(game.Id);
+        yield return Show(game, game.Target.transform.position, GetRadius(game.Target));
+        EndScene();
+    }
+
+    private IEnumerator Show(NothingGame game, Vector2 center, float radius)
+    {
+        LookAt(center, radius);
+        yield return new WaitForSeconds(ZoomDuration * 0.6f);
+        yield return ShowLine($"{LinePrefix}{game.Id}.show", game.Target);
+        LookBack();
+        yield return new WaitForSeconds(BackDuration * 0.5f);
     }
 
     private IEnumerator Play(NothingGame game)
@@ -370,16 +500,12 @@ public class NothingGames : MonoBehaviour
         _current = game;
         _isPlaying = false;
         Memory.hasGames = true;
-        if (game.ShowsThing)
+        if (game.ShowsThing && _shown.Add(game.Id))
         {
             Vector2 center = game.Target.transform.position;
             Vector2 other = game is ModuleGame { BringsGuest: true } module ? module.GuestPlace : center;
             if (game is ModuleGame { BringsGuest: true }) StartRolling(game.Guest, other);
-            LookAt((center + other) * 0.5f, Vector2.Distance(center, other) * 0.5f + GetRadius(game.Target));
-            yield return new WaitForSeconds(ZoomDuration * 0.6f);
-            yield return ShowLine($"{LinePrefix}{game.Id}.show", game.Target);
-            LookBack();
-            yield return new WaitForSeconds(BackDuration * 0.5f);
+            yield return Show(game, (center + other) * 0.5f, Vector2.Distance(center, other) * 0.5f + GetRadius(game.Target));
         }
 
         // Taken, eaten or sold in the meantime
@@ -389,7 +515,8 @@ public class NothingGames : MonoBehaviour
             yield break;
         }
 
-        Say(game, game.Question, game.Target, 0);
+        if (_asked.Add(game.Id)) Say(game, game.Question, game.Target, 0);
+        else _askTime = Time.time;
         Memory.game = game.Id;
         game.Start();
         _isPlaying = true;
@@ -409,8 +536,10 @@ public class NothingGames : MonoBehaviour
             if (Hole != null) _voice.SayInGame($"{LinePrefix}pass.{Random.Range(1, PassLines + 1)}", null);
         }
         Memory.game = string.Empty;
+        _shown.Remove(game.Id); // It shows it and asks again the next time
+        _asked.Remove(game.Id);
         EndScene();
-        _nextGame = Time.time + LongGap;
+        _nextGame = Time.time + CalmGap;
         if (Time.time < _freeEnd) _freeEnd = Mathf.Max(_freeEnd, Time.time + RestAfterGame);
     }
 
@@ -437,6 +566,7 @@ public class NothingGames : MonoBehaviour
         _isPlaying = false;
         _rolling = null;
         _scene = null;
+        _endTime = Time.time;
     }
 
     private void StopScene()
@@ -444,6 +574,9 @@ public class NothingGames : MonoBehaviour
         if (_scene == null) return;
 
         StopCoroutine(_scene);
+
+        // The player had no time to read it
+        if (_isPlaying && Time.time - _askTime < FreshGap) _asked.Remove(_current.Id);
         EndScene();
         _nextGame = Time.time + ShortGap;
     }
@@ -459,7 +592,7 @@ public class NothingGames : MonoBehaviour
     private void LookBack()
     {
         // A quasar or a pulsar that holds the view now will give it back itself
-        if (_holdsView && CameraController.Instance != null && Quasar.Current == null && Pulsar.Current == null && !HeritageSequence.IsRunning && !NightmareTransitionHelper.IsRunning) CameraController.Instance.Unlock();
+        if (_holdsView && CameraController.Instance != null && Quasar.Current == null && Pulsar.Current == null && !HeritageSequence.IsRunning && !NightmareTransitionHelper.IsRunning && !RainbowBirth.IsRunning) CameraController.Instance.Unlock();
         _holdsView = false;
     }
 
@@ -518,7 +651,10 @@ public class NothingGames : MonoBehaviour
         foreach (BallDataSO ball in wish.newBalls)
         {
             _fresh.Add(ball.id);
-            if (PlaysWith(ball.id)) _slotBall = ball;
+            if (!PlaysWith(ball.id)) continue;
+
+            _slotBall = ball;
+            _slotTime = Time.time + FreshDelay;
         }
     }
 
@@ -533,13 +669,19 @@ public class NothingGames : MonoBehaviour
         if (_uses >= EnoughUses) _freeEnd = Mathf.Min(_freeEnd, Mathf.Max(_freeStart + ShortestFreeTime, Time.time + RestAfterGame));
     }
 
-    private void OnCrafted(CraftRecipeSO recipe) => CountUse(recipe.resultPrefab.name, EnoughUses);
+    private void OnCrafted(CraftRecipeSO recipe)
+    {
+        CountUse(recipe.resultPrefab.name, EnoughUses);
+        Expect(recipe.resultPrefab.name);
+    }
 
     private void OnBallSpawned(BallDataSO ball)
     {
         if (Time.timeSinceLevelLoad < 2f) return;
 
+        if (ball == _slotBall) _slotBall = null; // The player found it alone
         CountUse(ball.id, 1);
+        Expect(ball.id);
         if (ball.id == MistakeBall && Count(_mistakes, MistakeWindow) >= Mistakes) _voice.Suggest("tip.wrong", AdvicePatience, where: FindMistake);
     }
 
@@ -564,6 +706,7 @@ public class NothingGames : MonoBehaviour
 
     private void OnEaten(BallEntity ball, double points)
     {
+        if (float.IsPositiveInfinity(_firstMeal)) _firstMeal = Time.time;
         bool isReleased = _released.TryGetValue(ball, out (Vector2 place, float time) last) && Time.time - last.time < FlightTime;
         bool isSent = float.IsNegativeInfinity(last.time); // A machine took it from there
         _released.Remove(ball);

@@ -23,6 +23,7 @@ MonoBehaviour:
   last: 
   wrong: "Not this."
   done: "...Yes. It stings. Make it run between things."
+  found: "You made a light. Small. Angry. I want it."
   newBalls: []
   newRecipes:
   - {fileID: 11400000, guid: 9e2c2c6d25491bd488b65fba3ac9c5e4, type: 2}

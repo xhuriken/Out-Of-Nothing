@@ -65,6 +65,7 @@ public class BumperMachine : TimedMachine
     private const float SpringPull = 0.3f;
     private const int ThrowsPerBeat = 2;
     private const float MaxWait = 1f; // In beats. In a crowd, the music waits
+    private const double CrowdGap = 0.125; // In beats: a ball has the time to leave before the next one
 
     // Every ball that a bumper holds: two bumpers on the same place would take it from each other for ever
     private static readonly HashSet<BallEntity> _heldBalls = new HashSet<BallEntity>();
@@ -197,10 +198,10 @@ public class BumperMachine : TimedMachine
         // The player cannot hold it back
         GameInputManager.Instance?.ForceDrop(ball);
 
-        // Lock physics state
         if (ball.IsProcessing) ball.Free();
-        ball.IsProcessing = true;
-        ball.Passport.SetLockState(true);
+
+        // Several balls wait on the same place: none of them must stop the one that leaves
+        ball.Lock();
 
         // The ball owns this tween: whatever takes the ball over ends it
         Vector3 start = ball.transform.position;
@@ -253,7 +254,7 @@ public class BumperMachine : TimedMachine
     public static double FindThrowBeat(double caught, float beatDuration) => System.Math.Ceiling((caught + CatchDuration / beatDuration) * ThrowsPerBeat) / ThrowsPerBeat;
 
     /// <summary>
-    /// Finds how long the bumper holds a new ball, in seconds: until the next half beat where no other ball leaves.
+    /// Finds how long the bumper holds a new ball, in seconds: until the next half beat where no other ball leaves. Two balls never leave together.
     /// </summary>
     private float FindWait()
     {
@@ -263,8 +264,7 @@ public class BumperMachine : TimedMachine
         double now = ticks.BeatTime;
         _throwBeats.RemoveAll(beat => beat < now);
         double first = FindThrowBeat(now, ticks.BeatDuration);
-        while (_throwBeats.Exists(beat => System.Math.Abs(beat - first) < 0.01)) first += 1d / PowerTickManager.TicksPerBeat;
-        if (first - now > MaxWait) return CatchDuration;
+        while (_throwBeats.Exists(beat => System.Math.Abs(beat - first) < CrowdGap * 0.5)) first += first - now < MaxWait ? 1d / PowerTickManager.TicksPerBeat : CrowdGap;
 
         _throwBeats.Add(first);
         return (float)(first - now) * ticks.BeatDuration;

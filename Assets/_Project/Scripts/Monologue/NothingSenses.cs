@@ -16,7 +16,8 @@ public class NothingSenses
     private const float ReturnPatience = 150f;
     private const float MomentPatience = 90f;
     private const float AnswerPatience = 10f;
-    private const float CraftPatience = 1800f;
+    private const float CraftPatience = 20f;
+    private const float LongPatience = 1800f;
 
     // Input
     private const float AwayDelay = 300f;
@@ -413,7 +414,7 @@ public class NothingSenses
 
         if (Counts.sessions > 2 && Memory.lastSession is > 0d and < ShortSession) _voice.Suggest("back.short", ReturnPatience);
         if (days >= 1 && Memory.hours.Count >= 3 && Memory.hours.TrueForAll(hour => Mathf.Abs(hour - now.Hour) <= 1)) _voice.Suggest("back.hour", ReturnPatience);
-        if (days >= 3) _voice.Suggest("smell", CraftPatience, delay: 600f);
+        if (days >= 3) _voice.Suggest("smell", LongPatience, delay: 600f);
     }
 
     #endregion

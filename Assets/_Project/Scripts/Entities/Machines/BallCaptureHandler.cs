@@ -1,8 +1,12 @@
+using System;
+using System.Collections.Generic;
 using DG.Tweening;
 using UnityEngine;
 
 /// <summary>
 /// Reusable helper component to handle ball capturing, lock state, and ejection opposite to the entry direction.
+/// A ball that another machine sent finds the place taken: it waits on the ground at the door, and rolls in as soon as there is room.
+/// The machine that made it waits too, so a factory keeps its own pace.
 /// </summary>
 public class BallCaptureHandler : MonoBehaviour
 {
@@ -21,6 +25,18 @@ public class BallCaptureHandler : MonoBehaviour
     [SerializeField] private float _captureMoveDuration = 0.4f;
     [SerializeField] private Ease _captureEase = Ease.OutQuad;
     [SerializeField] private float _disableCollisionDuration = 0.5f;
+
+    // A ball at the door slows down, then goes in at this speed: a yellow one must be fast enough not to be a cable
+    private const int MaxWaiting = 3;
+    private const float WaitReach = 4f;
+    private const float WaitBrake = 0.3f;
+    private const float EnterSpeed = 5f;
+    private const float LongestEntry = 3f; // In seconds. Something is in the way
+
+    private readonly List<(BallEntity ball, MachineEntity maker)> _waiting = new List<(BallEntity, MachineEntity)>();
+    private MachineEntity _machine;
+    private BallEntity _entering;
+    private float _enterTime;
 
     private BallEntity _capturedBall;
     private Vector3 _localHoldPosition; // In the space of the machine: something can push it while it holds a ball
@@ -52,12 +68,91 @@ public class BallCaptureHandler : MonoBehaviour
     /// </summary>
     public Vector2 EntryDirection { get; set; }
 
+    /// <summary>
+    /// For a machine that can have no place left even without a ball in its center. Null: it always has one.
+    /// </summary>
+    public Func<bool> HasPlace { private get; set; }
+
+    private bool IsOpen => CapturedBall == null && (HasPlace == null || HasPlace());
+
     private Vector3 HoldPosition => transform.TransformPoint(_localHoldPosition);
 
     private void Awake()
     {
         _machineColliders = GetComponentsInChildren<Collider2D>(true);
+        _machine = GetComponentInParent<MachineEntity>();
     }
+
+    private void OnDisable()
+    {
+        while (_waiting.Count > 0) StopWaiting(_waiting.Count - 1);
+    }
+
+    #region Door
+
+    /// <summary>
+    /// Keeps a ball of a factory at the door. A ball of the player just bounces.
+    /// </summary>
+    private void Wait(BallEntity ball)
+    {
+        if (ball == null || ball.Maker == null || ball.Maker == _machine || ball.IsProcessing || ball.IsBeingDragged || ball.IsAttracted || _waiting.Count >= MaxWaiting || _waiting.Exists(other => other.ball == ball)) return;
+
+        _waiting.Add((ball, ball.Maker));
+        ball.Maker.WaitingBalls++;
+        ball.StopRolling();
+        ball.Passport.RequestVelocity(Vector2.one * WaitBrake, PhysicsPriority.Machine, VelocityMode.Multiply);
+    }
+
+    private void StopWaiting(int index)
+    {
+        (BallEntity ball, MachineEntity maker) = _waiting[index];
+        _waiting.RemoveAt(index);
+        if (maker != null) maker.WaitingBalls--;
+        if (_entering == ball) _entering = null;
+    }
+
+    /// <summary>
+    /// Forgets the balls that left, and brings the nearest one in once there is room.
+    /// </summary>
+    private void FixedUpdate()
+    {
+        if (_waiting.Count == 0) return;
+
+        Vector2 place = HoldPosition;
+        BallEntity nearest = null;
+        float best = WaitReach;
+        for (int i = _waiting.Count - 1; i >= 0; i--)
+        {
+            BallEntity ball = _waiting[i].ball;
+            bool isThere = ball != null && ball.isActiveAndEnabled && ball.Maker == _waiting[i].maker && ball.Maker != null && !ball.IsProcessing && !ball.IsBeingDragged && !ball.IsAttracted;
+            float distance = isThere ? Vector2.Distance(ball.Rb.position, place) : Mathf.Infinity;
+            if (distance > WaitReach) StopWaiting(i);
+            else if (distance < best)
+            {
+                best = distance;
+                nearest = ball;
+            }
+        }
+        if (nearest == null || !IsOpen)
+        {
+            _entering = null;
+            return;
+        }
+
+        if (_entering != nearest)
+        {
+            _entering = nearest;
+            _enterTime = Time.time;
+        }
+        if (Time.time - _enterTime > LongestEntry)
+        {
+            StopWaiting(_waiting.FindIndex(other => other.ball == nearest));
+            return;
+        }
+        nearest.Passport.RequestVelocity((place - nearest.Rb.position).normalized * EnterSpeed, PhysicsPriority.Machine, VelocityMode.Override);
+    }
+
+    #endregion
 
     /// <summary>
     /// Attempts to capture a ball. Locks its physics and tweens its position to the target.
@@ -66,7 +161,12 @@ public class BallCaptureHandler : MonoBehaviour
     /// <param name="onComplete">Called once the ball is in its place.</param>
     public bool Capture(BallEntity ball, Vector3 targetPosition, System.Action onComplete = null)
     {
-        if (!enabled || CapturedBall != null || ball == null || ball.IsProcessing || ball.IsUnmovable) return false;
+        if (!enabled || ball == null || ball.IsProcessing || ball.IsUnmovable) return false;
+        if (!IsOpen)
+        {
+            Wait(ball);
+            return false;
+        }
         if (ball.Behavior is BlackBallBehavior black && black.IsRaging) return false;
 
         _localHoldPosition = transform.InverseTransformPoint(targetPosition);
@@ -182,6 +282,7 @@ public class BallCaptureHandler : MonoBehaviour
     /// <returns>The direction the ball really takes.</returns>
     public Vector2 Eject(BallEntity ball, Vector2 direction, float ejectionForce, float delay = 0f, Vector2 shift = default)
     {
+        ball.Maker = _machine;
         Vector3 start = ball.transform.position + (Vector3)shift;
 
         // The ball goes through the walls of the machine

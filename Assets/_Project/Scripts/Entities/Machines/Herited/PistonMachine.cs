@@ -1,9 +1,10 @@
 using UnityEngine;
 
 /// <summary>
-/// Machine that captures a Red ball and turns it into a Yellow ball, on its first beat once it has all its energy.
+/// Machine that captures a Red ball and turns it into a Yellow ball, on its beat once it has all its energy.
 /// Any other ball comes out as a BallShit.
-/// Its energy comes from the balls that hit the piston. Without a Red ball inside, a hit gives nothing.
+/// Its energy comes from the balls that hit the piston. It keeps it for the next Red ball when the box is empty:
+/// the hits do not follow the music, so a factory would lose a measure each time one comes just before its ball.
 /// </summary>
 [RequireComponent(typeof(BallCaptureHandler))]
 public class PistonMachine : BeatMachine
@@ -56,10 +57,7 @@ public class PistonMachine : BeatMachine
     protected override float EnergyCost => _maxStorage;
     protected override bool IsReady => _captureHandler.HoldsBall;
 
-    // The hits do not follow the music: without a pearl, the piston takes the first beat after them
-    protected override bool PlaysOn(int beatInMeasure) => PearlBeat == 0 || base.PlaysOn(beatInMeasure);
-
-    // It already strikes as often as it is hit
+    // A second strike would need hits that follow the music
     protected override bool TakesFire => false;
 
     // It already waits for the balls that hit it
@@ -74,18 +72,15 @@ public class PistonMachine : BeatMachine
 
     /// <summary>
     /// Turns the force of a hit into energy. Only what the piston cannot resist counts, so one heavy hit gives far more than many light ones.
-    /// An empty box only lets a few sparks go.
+    /// An empty box stores it too, but only a few sparks show it.
     /// </summary>
     private void AddImpact(float force)
     {
         float energy = (force - _resistance) * _energyPerForce;
         if (energy <= 0f) return;
 
-        if (HasBallToCharge)
-        {
-            CurrentEnergy = Mathf.Min(CurrentEnergy + energy, _maxStorage);
-            _isCharging = true;
-        }
+        if (!IsArmed) CurrentEnergy = Mathf.Min(CurrentEnergy + energy, _maxStorage);
+        if (HasBallToCharge) _isCharging = true;
         if (IsOnScreen) _electricity.Spark(HasBallToCharge ? Mathf.Clamp01(energy / _maxStorage) : 0f);
     }
 

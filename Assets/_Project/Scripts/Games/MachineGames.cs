@@ -14,6 +14,12 @@ public abstract class MachineGame<T> : NothingGame where T : MachineEntity
         return Machine != null;
     }
 
+    public override bool CanShow()
+    {
+        Target = Games.FindMachine<T>(machine => true);
+        return Target != null;
+    }
+
     protected virtual bool CanPlayWith(T machine) => true;
 
     /// <summary>
@@ -127,6 +133,77 @@ public class GeneratorGame : MachineGame<GeneratorMachine>
 }
 
 /// <summary>
+/// A machine never stops alone: Nothing wants it to sleep, then misses it. The player learns to turn a machine off, then on again.
+/// </summary>
+public class SwitchGame : MachineGame<MachineEntity>
+{
+    private const float SleepTime = 5f;
+    private const float HintTime = 30f;
+
+    private readonly HashSet<MachineEntity> _sleeping = new HashSet<MachineEntity>();
+    private float _offTime;
+    private bool _isMissed;
+    private bool _isHelped;
+
+    public override string Id => "switch";
+
+    protected override bool CanPlayWith(MachineEntity machine) => machine.HasSwitch && machine.IsOn && machine.IsPowered && machine is IEnergyConsumer && !(machine is IEnergyProducer);
+
+    protected override void OnStart()
+    {
+        _sleeping.Clear();
+        foreach (MachineEntity machine in Games.Machines)
+        {
+            if (IsThere(machine) && !machine.IsOn) _sleeping.Add(machine);
+        }
+        _offTime = Mathf.Infinity;
+        _isMissed = false;
+        _isHelped = false;
+    }
+
+    public override void Look()
+    {
+        if (!IsThere(Machine))
+        {
+            Finish(null);
+            return;
+        }
+
+        bool wasOff = !float.IsInfinity(_offTime);
+        if (Machine.IsOn && wasOff) Finish("win", Machine);
+        else if (!Machine.IsOn && !wasOff)
+        {
+            _offTime = Time.time;
+            Say("off", Machine);
+        }
+        else if (wasOff && !_isMissed && Time.time - _offTime > SleepTime)
+        {
+            _isMissed = true;
+            Say("wake", Machine);
+        }
+        else if (!wasOff) LookAround();
+    }
+
+    /// <summary>
+    /// The player turns another machine off, or nothing at all.
+    /// </summary>
+    private void LookAround()
+    {
+        foreach (MachineEntity machine in Games.Machines)
+        {
+            if (!IsThere(machine) || machine.IsOn || !_sleeping.Add(machine)) continue;
+
+            Say("other", machine);
+            return;
+        }
+        if (_isHelped || Since < HintTime) return;
+
+        _isHelped = true;
+        Say("hint", Machine);
+    }
+}
+
+/// <summary>
 /// The machine that makes red balls meets the one that makes them blue, in a dream: the ghosts show the way of a ball before the factory runs.
 /// </summary>
 public class TripGame : MachineGame<BlueOscillator>
@@ -142,6 +219,9 @@ public class TripGame : MachineGame<BlueOscillator>
     public override string Id => "trip";
     public override string Thing => "BlueMachine";
     public override float Patience => 300f;
+
+    // It talks about the two machines
+    public override bool CanShow() => false;
 
     protected override bool CanPlayWith(BlueOscillator machine)
     {
@@ -167,16 +247,13 @@ public class TripGame : MachineGame<BlueOscillator>
         }
         if (Time.time - _onTime < ReadTime) return;
 
+        // It only throws a ghost if a red one comes
         foreach (GhostTrip trip in GhostBalls.Trips)
         {
-            if (!trip.IsEaten || !(trip.Source is RedMaterialisatorMachine)) continue;
-            foreach (MachineEntity machine in trip.Machines)
-            {
-                if (!(machine is BlueOscillator)) continue;
+            if (!trip.IsEaten || !(trip.Source is BlueOscillator)) continue;
 
-                Finish("win");
-                return;
-            }
+            Finish("win");
+            return;
         }
         if (!_isAsked)
         {
@@ -265,7 +342,7 @@ public class SelectorGame : MachineGame<MultiSelectorMachine>
 }
 
 /// <summary>
-/// A battery keeps sparks for later, and a click turns a generator off.
+/// A battery keeps sparks for later, and a generator can be turned off.
 /// </summary>
 public class BatteryGame : MachineGame<BatteryMachine>
 {

@@ -67,7 +67,7 @@ public class WishWords : MonoBehaviour
     private void Update()
     {
         // A big event has the screen for itself, and the menu covers the words
-        bool isHidden = Quasar.IsRunning || Pulsar.IsRunning || HeritageSequence.IsRunning || (MenuController.Instance != null && MenuController.Instance.IsOpen);
+        bool isHidden = Quasar.IsRunning || Pulsar.IsRunning || HeritageSequence.IsRunning || RainbowBirth.IsRunning || (MenuController.Instance != null && MenuController.Instance.IsOpen);
         _group.alpha = Mathf.MoveTowards(_group.alpha, isHidden ? 0f : 1f, Time.deltaTime / FadeDuration);
 
         if (_wish != null && (_wish != _manager.Current || _left <= 0f)) Clear();

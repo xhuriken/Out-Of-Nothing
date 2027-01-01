@@ -23,6 +23,7 @@ MonoBehaviour:
   last: 
   wrong: "No. Worse than that."
   done: "Horrible. There is something alive in it, I think."
+  found: "You made a mistake. A gray one. I want to taste it."
   newBalls: []
   newRecipes:
   - {fileID: 11400000, guid: 76e08cec1bd04aa6a27bd8713f728232, type: 2}

@@ -92,6 +92,10 @@ public class Shop : MonoBehaviour, IDraggable
     private float _groundStrength;
     private Color _newsColor;
     private float _news; // How much the light of the new ball shows
+    private RainbowColorCycle _cycle;
+    private RainbowMood _mood;
+    private Color _moodColor;
+    private float _moodLight; // How much the light of her mood shows
 
     // Contacts since Nothing can eat it
     private int _blackHoleContactCount = 0;
@@ -148,6 +152,47 @@ public class Shop : MonoBehaviour, IDraggable
     public Disc BackgroundDisc => _backgroundDisc;
 
     /// <summary>
+    /// The radius that the player sees now.
+    /// </summary>
+    public float ShownRadius => _backgroundDisc.Radius;
+
+    /// <summary>
+    /// False while another body shows in its place. See RainbowMood.
+    /// </summary>
+    public bool IsBodyShown
+    {
+        set
+        {
+            _discComponent.enabled = value;
+            _backgroundDisc.enabled = value;
+            _shaderRenderer.enabled = value;
+        }
+    }
+
+    /// <summary>
+    /// Gives her color and her light on the ground another color.
+    /// </summary>
+    /// <param name="part">0 for none of it, 1 for all of it.</param>
+    /// <param name="strength">How bright the ground gets, 1 for its normal light.</param>
+    public void Tint(Color color, float part, float strength = 1f)
+    {
+        if (_cycle != null) _cycle.Tint(color, part);
+        if (part == 0f && _moodLight == 0f) return;
+
+        _moodLight = part;
+        _moodColor = color;
+        ShowLight(strength);
+    }
+
+    /// <summary>
+    /// Shows what she feels.
+    /// </summary>
+    public void Feel(Mood mood)
+    {
+        if (_mood != null) _mood.Feel(mood);
+    }
+
+    /// <summary>
     /// Gets whether the player can see what it sells.
     /// </summary>
     public bool IsOpen => _isShopActive;
@@ -178,6 +223,8 @@ public class Shop : MonoBehaviour, IDraggable
         _baseGRadius = _gRadius;
         _groundLight = _ground.Light;
         _groundStrength = _ground.LightStrength;
+        _cycle = GetComponent<RainbowColorCycle>();
+        if (Application.isPlaying) _mood = gameObject.AddComponent<RainbowMood>();
         UpdateVisualsAndCollider();
     }
 
@@ -227,9 +274,18 @@ public class Shop : MonoBehaviour, IDraggable
 
         if (slot != null) _newsColor = _news == 0f ? slot.identity.BallData.color : Color.Lerp(_newsColor, slot.identity.BallData.color, Time.deltaTime / NewsFade);
         _news = Mathf.MoveTowards(_news, slot != null ? 1f : 0f, Time.deltaTime / NewsFade);
+        ShowLight(1f);
+    }
+
+    /// <summary>
+    /// Mixes the light of a new ball and the one of her mood.
+    /// </summary>
+    private void ShowLight(float moodStrength)
+    {
         float breath = 0.5f + 0.5f * Mathf.Sin(Time.time * BreathSpeed);
-        _ground.Light = Color.Lerp(_groundLight, _newsColor, NewsTint * _news);
-        _ground.LightStrength = _groundStrength * (1f + NewsStrength * _news * breath);
+        Color color = Color.Lerp(_groundLight, _newsColor, NewsTint * _news);
+        _ground.Light = Color.Lerp(color, _moodColor, NewsTint * _moodLight);
+        _ground.LightStrength = _groundStrength * (1f + NewsStrength * _news * breath) * Mathf.Lerp(1f, moodStrength, _moodLight);
     }
 
     /// <summary>
@@ -375,6 +431,7 @@ public class Shop : MonoBehaviour, IDraggable
         else
         {
             selectedBall.FlashPriceTextRed();
+            Feel(Mood.Refusal);
         }
     }
 
@@ -581,6 +638,7 @@ public class Shop : MonoBehaviour, IDraggable
             BallEntity newBall = BallPoolManager.Instance.SpawnBall(ballData, spawnPosition);
             if (newBall != null)
             {
+                Feel(Mood.Joy);
                 newBall.Appear();
 
                 // Let the ball cross the Shop collider for the time it needs to leave
@@ -631,11 +689,13 @@ public class Shop : MonoBehaviour, IDraggable
         {
             if (!_wasRefused) TriggerMonologue(null, "Not that one. Not yet.", 3f);
             _wasRefused = true;
+            Feel(Mood.Anger);
             StartCoroutine(Co_ExpelFromBlackHole(blackHole));
             return;
         }
 
         _blackHoleContactCount++;
+        if (_blackHoleContactCount < 3) Feel(Mood.Anger);
         if (_blackHoleContactCount == 1)
         {
             TriggerMonologue(_firstContactMonologue, "Are you sure you want to do that?", 3f);

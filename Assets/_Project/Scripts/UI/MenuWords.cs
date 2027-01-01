@@ -16,7 +16,7 @@ public class MenuWords : MonoBehaviour
         foreach (TMP_Text text in GetComponentsInChildren<TMP_Text>(true))
         {
             // The others write their texts themselves
-            bool isWritten = Array.Exists(choices, choice => choice.Writes(text)) || text.GetComponentInParent<JournalSwitch>(true) != null;
+            bool isWritten = Array.Exists(choices, choice => choice.Writes(text));
             if (!isWritten && Words.Knows(text.text)) _texts.Add((text, text.text));
         }
         Translate();

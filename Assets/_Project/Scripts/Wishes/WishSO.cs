@@ -49,6 +49,8 @@ public class WishSO : ScriptableObject
     [Tooltip("Said when a measure is missed, a feast is too small or a dream gets another ball. An order says the right ball by itself.")]
     [TextArea] public string wrong;
     [TextArea] public string done;
+    [Tooltip("Only for a dream: said in place of the others when the player already has the ball.")]
+    [TextArea] public string found;
 
     [Header("Reward")]
     [Tooltip("Their slots open in the shop.")]

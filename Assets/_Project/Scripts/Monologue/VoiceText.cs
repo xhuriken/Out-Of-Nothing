@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using Febucci.UI;
 using TMPro;
 using UnityEngine;
@@ -11,6 +12,7 @@ using UnityEngine;
 public class VoiceText : MonoBehaviour
 {
     private const float GlideSpeed = 13f;
+    private const float RaggedWidth = 1.18f; // Lines never end at the same place
     private const float LeaveDuration = 0.35f;
     private const float LeaveHeight = 44f;
 
@@ -24,6 +26,10 @@ public class VoiceText : MonoBehaviour
     private float _leaveTime;
     private bool _isLeaving;
     private bool _isPinned;
+
+    // A text used again still shows its old letters until Text Animator draws the new ones, on the next frame
+    private int _writeFrame;
+    private bool _isHidden;
 
     /// <summary>
     /// Where the text goes, in the units of the panel.
@@ -89,6 +95,19 @@ public class VoiceText : MonoBehaviour
     }
 
     /// <summary>
+    /// Makes a narrow text whose lines are about as long as each other: no word is alone on the last one. Call it before Write.
+    /// </summary>
+    public void Balance(string text)
+    {
+        float width = _rect.sizeDelta.x;
+        float whole = _text.GetPreferredValues(Regex.Replace(text, @"<[^>]*>|\{[^}]*\}", string.Empty), Mathf.Infinity, 0f).x;
+        if (whole <= width) return;
+
+        int lines = Mathf.CeilToInt(whole / width);
+        _rect.sizeDelta = new Vector2(Mathf.Min(width, whole / lines * RaggedWidth), _rect.sizeDelta.y);
+    }
+
+    /// <summary>
     /// Starts to write a text at a place, without a glide.
     /// </summary>
     /// <param name="isTyped">False to show all the letters together.</param>
@@ -99,7 +118,9 @@ public class VoiceText : MonoBehaviour
         Light = light;
         _rect.anchoredPosition = place;
         _rect.localScale = Vector3.one * size;
-        _group.alpha = light;
+        _group.alpha = 0f;
+        _isHidden = true;
+        _writeFrame = Time.frameCount;
 
         _typewriter.ShowText(text);
         if (!isTyped) _typewriter.SkipTypewriter();
@@ -145,18 +166,31 @@ public class VoiceText : MonoBehaviour
         Light = 0f;
     }
 
+    /// <summary>
+    /// Takes the text away at once. Then it is free again.
+    /// </summary>
+    public void Drop()
+    {
+        gameObject.SetActive(false);
+        _free.Add(this);
+    }
+
     private void Update()
     {
         if (_isLeaving && Time.time > _leaveTime)
         {
-            gameObject.SetActive(false);
-            _free.Add(this);
+            Drop();
             return;
+        }
+        if (_isHidden && Time.frameCount > _writeFrame)
+        {
+            _isHidden = false;
+            _group.alpha = Light;
         }
 
         float part = 1f - Mathf.Exp(-GlideSpeed * Time.deltaTime);
         if (!_isPinned) _rect.anchoredPosition = Vector2.Lerp(_rect.anchoredPosition, Place, part);
         _rect.localScale = Vector3.one * Mathf.Lerp(_rect.localScale.x, Size, part);
-        _group.alpha = Mathf.Lerp(_group.alpha, Light, part);
+        if (!_isHidden) _group.alpha = Mathf.Lerp(_group.alpha, Light, part);
     }
 }

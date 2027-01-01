@@ -72,16 +72,10 @@ public class BlueOscillator : GridMachine
 
     protected override void OnDisarmed() => GiveBack(_captureHandler.CapturedBall);
 
-    public override bool FindThrow(out BallThrow next)
-    {
-        next = new BallThrow(_blueBallData, (Vector2)CapturePosition + (Vector2)transform.right * BallCaptureHandler.EjectionDistance, transform.right, _ejectionForce);
-        return true;
-    }
-
     public override bool FindResult(BallDataSO ball, Vector2 entry, out BallThrow next)
     {
-        next = default;
-        return ball == _redBallData && FindThrow(out next);
+        next = new BallThrow(_blueBallData, (Vector2)CapturePosition + (Vector2)transform.right * BallCaptureHandler.EjectionDistance, transform.right, _ejectionForce);
+        return ball == _redBallData;
     }
 
     /// <summary>

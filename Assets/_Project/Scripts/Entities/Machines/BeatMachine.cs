@@ -5,6 +5,7 @@ using UnityEngine;
 /// A machine that strikes in time with the music: once per measure, as soon as it has its energy and its balls.
 /// It strikes on the beats that its balls choose: a pearl moves the strike, it never makes it faster.
 /// A fire ball adds one strike in each measure, at the same price: the machine stores twice as much energy.
+/// A factory needs no tuning: a machine whose last ball still waits for a place in the next one does not strike (see BallCaptureHandler).
 /// The machine arms before the strike. It pays and acts exactly on the beat, where its movement is at its strongest.
 /// </summary>
 public abstract class BeatMachine : TimedMachine
@@ -124,7 +125,7 @@ public abstract class BeatMachine : TimedMachine
     /// </summary>
     private void HandleTickEnd()
     {
-        if (IsWorking && !IsArmed && IsReady) TryArm();
+        if (IsWorking && !IsArmed && IsReady && WaitingBalls == 0) TryArm();
     }
 
     /// <summary>

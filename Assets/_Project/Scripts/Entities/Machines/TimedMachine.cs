@@ -57,7 +57,7 @@ public abstract class TimedMachine : MachineEntity
     public static IReadOnlyList<TimedMachine> All => _machines;
 
     // Distances of a green or a fire ball in the hand: the machine shows its places, then the ball is over it and takes the nearest place
-    private const float CallDistance = 4f;
+    private const float CallDistance = 8f;
     private const float DropDistance = 0.5f;
 
     // The mouse shows the places of a machine from this close
@@ -240,6 +240,19 @@ public abstract class TimedMachine : MachineEntity
     /// Called when the machine no longer acts on the same beats.
     /// </summary>
     protected virtual void OnBeatsChanged() { }
+
+    public override float MaxRate
+    {
+        get
+        {
+            int beats = 0;
+            for (int beat = 1; beat <= PowerTickManager.BeatsPerMeasure; beat++)
+            {
+                if (PlaysOn(beat)) beats++;
+            }
+            return _timerBeat == 0 ? beats : (float)beats / _timerMeasures;
+        }
+    }
 
     /// <summary>
     /// Tells if the machine acts on a beat, counted from the start.

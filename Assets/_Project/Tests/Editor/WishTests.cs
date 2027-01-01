@@ -206,6 +206,7 @@ public class WishTests : BallPlayModeTests
     {
         Assert.GreaterOrEqual(new SerializedObject(FindInCanvas()).FindProperty("_silence").floatValue, 30f);
         yield return StartWishes(Light);
+        Object.Destroy(NothingGames.Instance); // The free time after a gift is longer than this test
         SerializedObject wishes = new SerializedObject(_wishes);
         wishes.FindProperty("_silence").floatValue = 3f;
         wishes.ApplyModifiedPropertiesWithoutUndo();

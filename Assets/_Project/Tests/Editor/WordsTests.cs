@@ -48,9 +48,9 @@ public class WordsTests
     [Test]
     public void EnglishStaysEnglish()
     {
-        Assert.AreEqual("Boutique", Words.In("Shop"));
+        Assert.AreEqual("Réglages", Words.In("Settings"));
         GameSettings.Try(SettingId.Language, GameSettings.English);
-        Assert.AreEqual("Shop", Words.In("Shop"));
+        Assert.AreEqual("Settings", Words.In("Settings"));
     }
 
     private static IEnumerable<string> GetTexts()
@@ -68,7 +68,7 @@ public class WordsTests
         }
         foreach (WishSO wish in Load<WishSO>())
         {
-            foreach (string text in new[] { wish.ask, wish.again, wish.half, wish.last, wish.wrong, wish.done }) yield return text;
+            foreach (string text in new[] { wish.ask, wish.again, wish.half, wish.last, wish.wrong, wish.done, wish.found }) yield return text;
         }
         foreach (ItemData item in Load<ItemData>())
         {

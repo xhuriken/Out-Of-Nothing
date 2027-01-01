@@ -89,6 +89,7 @@ public class PressMachine : GridMachine
     protected override void Awake()
     {
         base.Awake();
+        _captureHandler.HasPlace = () => StoredBalls < _ballsPerCrush;
         _jawRests = System.Array.ConvertAll(_jaws, jaw => jaw.localPosition);
         _shockwaveColor = _shockwave.Color;
         _shockwave.gameObject.SetActive(false);
@@ -112,7 +113,7 @@ public class PressMachine : GridMachine
 
     public override void OnPartTriggerEnter(string partId, Collider2D collider)
     {
-        if (!IsWorking || StoredBalls >= _ballsPerCrush) return;
+        if (!IsWorking) return;
 
         if (partId == "CENTER" && collider.gameObject.TryGetComponent(out BallEntity ball) && CanTake(ball))
         {
@@ -164,17 +165,15 @@ public class PressMachine : GridMachine
 
     #region Slam
 
-    public override bool FindThrow(out BallThrow next)
-    {
-        next = new BallThrow(_brownBallData, (Vector2)CapturePosition + (Vector2)transform.right * BallCaptureHandler.EjectionDistance, transform.right, _ejectionForce);
-        return true;
-    }
-
     public override bool FindResult(BallDataSO ball, Vector2 entry, out BallThrow next)
     {
-        next = default;
-        return ball == _redBallData && FindThrow(out next);
+        next = new BallThrow(_brownBallData, (Vector2)CapturePosition + (Vector2)transform.right * BallCaptureHandler.EjectionDistance, transform.right, _ejectionForce);
+        return ball == _redBallData;
     }
+
+    public override float FindRate(BallDataSO ball, System.Func<BallDataSO, float> comes) => comes(ball) / _ballsPerCrush;
+
+    public override float GetUse(BallDataSO ball) => _ballsPerCrush;
 
     /// <summary>
     /// Replaces the core by a new ball, flat at first. A brown ball falls to the wall in front of the exit, or the nearest one would pull it back in.

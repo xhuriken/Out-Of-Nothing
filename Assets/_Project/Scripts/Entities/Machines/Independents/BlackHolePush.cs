@@ -105,7 +105,7 @@ public class BlackHolePush : MonoBehaviour
     /// False while something bigger happens to the hole. It waits for the end.
     /// </summary>
     private bool CanPush => !_hole.IsImploding && !_hole.IsAppearing && Quasar.Current == null && Pulsar.Current == null
-        && !HeritageSequence.IsRunning && !NightmareTransitionHelper.IsRunning && !SaveManager.IsNightmare;
+        && !HeritageSequence.IsRunning && !RainbowBirth.IsRunning && !NightmareTransitionHelper.IsRunning && !SaveManager.IsNightmare;
 
     private void Awake()
     {

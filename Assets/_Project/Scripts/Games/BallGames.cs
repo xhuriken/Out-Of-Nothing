@@ -7,7 +7,8 @@ using UnityEngine;
 public class ThrowGame : NothingGame
 {
     private const string RedBall = "RedBall";
-    private const int FirstMeals = 3;
+    private const int FirstMeals = 12;
+    private const float FirstTime = 75f; // The player first looks at what was just born
 
     // Time for a second throw after the first one
     private const float EncoreDuration = 12f;
@@ -27,7 +28,7 @@ public class ThrowGame : NothingGame
     public override bool IsReady()
     {
         // It feeds itself first
-        if (Hole.IsAppearing || Games.Memory.counts.eaten < FirstMeals) return false;
+        if (Hole.IsAppearing || Games.Memory.counts.eaten < FirstMeals || Games.SinceFirstMeal < FirstTime) return false;
 
         Target = FindBall(ball => ball.Data != null && ball.Data.id == RedBall, HolePlace);
         return Target != null;

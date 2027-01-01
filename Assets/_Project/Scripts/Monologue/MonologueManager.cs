@@ -1,7 +1,6 @@
 using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;
-using DG.Tweening;
 
 /// <summary>
 /// Triggers the monologues when their conditions are met, and spawns the First Ball, the Black Hole and the Shop at their story moment.
@@ -57,14 +56,6 @@ public class MonologueManager : MonoBehaviour
     private float _shopSpawnDelay = 1f;
 
     [Header("Shop Spawn")]
-    [SerializeField]
-    [Tooltip("Duration for the Shop GRadius spawn animation (Xtemps).")]
-    private float _shopSpawnDuration = 1f;
-
-    [SerializeField]
-    [Tooltip("The Ease type for the Shop GRadius spawn animation.")]
-    private Ease _shopSpawnEase = Ease.InOutSine;
-
     [SerializeField]
     [Tooltip("Safety margin added to the Black Hole attraction range when spawning the Shop.")]
     private float _shopSpawnSafetyMargin = 1.5f;
@@ -165,8 +156,24 @@ public class MonologueManager : MonoBehaviour
     /// <param name="thing">Null for a line about nothing in the zone.</param>
     public void SayOn(Component thing, string text, float exposureTime, object topic = null)
     {
-        if (thing == null || monologueUI == null || !monologueUI.ShowOn(thing, Words.In(text), exposureTime, topic)) TriggerMonologueDirect(text, exposureTime, topic);
+        // The same words next to a thing, then at the usual place, look like a mistake
+        string line = Words.In(text);
+        bool isAgain = _placed.TryGetValue(line, out (float time, bool isOnThing) last) && Time.time - last.time < RepeatPause;
+        if (isAgain && thing != null && !last.isOnThing) return;
+
+        bool isOnThing = thing != null && monologueUI != null && monologueUI.ShowOn(thing, line, exposureTime, topic);
+        if (!isOnThing)
+        {
+            if (isAgain && last.isOnThing) return;
+            TriggerMonologueDirect(text, exposureTime, topic);
+        }
+        _placed[line] = (Time.time, isOnThing);
     }
+
+    private const float RepeatPause = 120f;
+
+    // When each line about a thing was said, and if it was next to the thing
+    private readonly Dictionary<string, (float time, bool isOnThing)> _placed = new Dictionary<string, (float, bool)>();
 
     /// <summary>
     /// Goes on with a story: the line before is shown again, small and dark, over the new one.
@@ -492,7 +499,7 @@ public class MonologueManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Coroutine to spawn the Shop after a delay, animating its GRadius from 0 to its base radius.
+    /// Coroutine to put the Shop under the ground after a delay: the player helps it out. See RainbowBirth.
     /// </summary>
     private IEnumerator Co_SpawnShopAfterDelay(float delay)
     {
@@ -505,7 +512,7 @@ public class MonologueManager : MonoBehaviour
         }
 
         // Avoid spawning multiple Shops
-        if (FindAnyObjectByType<Shop>() != null)
+        if (FindAnyObjectByType<Shop>() != null || RainbowBirth.Current != null)
         {
             Debug.LogWarning("MonologueManager: A Shop already exists in the scene.");
             yield break;
@@ -544,20 +551,7 @@ public class MonologueManager : MonoBehaviour
             spawnPosition.y = Mathf.Clamp(spawnPosition.y, GameZone.Instance.MinY + margin, GameZone.Instance.MaxY - margin);
         }
 
-        GameObject shopObj = Instantiate(_shopPrefab, spawnPosition, Quaternion.identity);
-        Shop shop = shopObj.GetComponentInChildren<Shop>();
-        if (shop != null)
-        {
-            float targetRadius = shop.BaseGRadius;
-
-            // Start GRadius at 0
-            shop.GRadius = 0f;
-
-            // Animate GRadius from 0 to targetRadius using the specified Ease and duration (Xtemps)
-            DOTween.To(() => shop.GRadius, x => shop.GRadius = x, targetRadius, _shopSpawnDuration)
-                   .SetEase(_shopSpawnEase)
-                   .SetLink(shopObj);
-        }
+        RainbowBirth.Begin(Instantiate(_shopPrefab, spawnPosition, Quaternion.identity));
     }
 
     /// <summary>

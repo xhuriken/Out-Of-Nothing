@@ -73,6 +73,7 @@ public class BrownBallBehavior : BallBehavior
     private Vector2 FindSide(Vector2 position, float radius)
     {
         GameZone zone = GameZone.Instance;
+        if (zone == null) return Vector2.down; // Test scenes
         if (_isAimed)
         {
             _isAimed = zone.GetDistance(position, _side) > radius + ArrivalDistance;

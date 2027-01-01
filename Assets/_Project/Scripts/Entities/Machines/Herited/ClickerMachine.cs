@@ -237,6 +237,8 @@ public class ClickerMachine : GridMachine
         return new Vector3(RefuseShake * side, -RefuseDrop * down);
     }
 
+    public override bool PassesBalls => true;
+
     public override bool FindResult(BallDataSO ball, Vector2 entry, out BallThrow next)
     {
         next = default;

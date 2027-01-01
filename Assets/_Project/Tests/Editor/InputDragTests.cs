@@ -87,7 +87,7 @@ public class InputDragTests : InputPlayModeBench
     }
 
     /// <summary>
-    /// With its key, a dragged machine goes through the others. It cannot stay inside one.
+    /// With Alt, a dragged machine goes through the others. It cannot stay inside one.
     /// </summary>
     [UnityTest]
     public IEnumerator Ghost_GoesThroughAMachine_AndNeverStaysInIt()
@@ -97,8 +97,7 @@ public class InputDragTests : InputPlayModeBench
         yield return Wait(0.2f);
 
         yield return SetMouse(new Vector2(-4f, 0f), MouseButton.Right);
-        yield return HoldKey(Key.G);
-        yield return HoldKey();
+        yield return HoldKey(Key.LeftAlt);
         yield return MoveTo(new Vector2(-4f, 0f), new Vector2(4f, 0f));
         Assert.Less(Vector2.Distance(machine.transform.position, new Vector2(4f, 0f)), 0.2f, "nothing stops it");
         Assert.Less(other.transform.position.magnitude, 0.01f, "it pushes nothing");

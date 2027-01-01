@@ -23,5 +23,6 @@ MonoBehaviour:
   last: 
   wrong: "It goes out. The other one did not."
   done: "Thank you. It is warm in here now."
+  found: "You made a fire that never ends. Would you give it to me?"
   newBalls: []
   newRecipes: []

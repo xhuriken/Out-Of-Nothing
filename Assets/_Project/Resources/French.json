@@ -1165,12 +1165,12 @@
       "fr": "Elle garde. Pour plus tard."
     },
     {
-      "en": "Click the generator. Turn the light off. Who stays awake?",
-      "fr": "Clique sur le générateur. Éteins la lumière. Qui reste éveillé ?"
+      "en": "Press V on the generator. Turn the light off. Who stays awake?",
+      "fr": "Appuie sur V sur le générateur. Éteins la lumière. Qui reste éveillé ?"
     },
     {
-      "en": "Light off. Click the generator. Who stays awake?",
-      "fr": "Éteins. Clique sur le générateur. Qui reste éveillé ?"
+      "en": "Light off. V on the generator. Who stays awake?",
+      "fr": "Éteins. V sur le générateur. Qui reste éveillé ?"
     },
     {
       "en": "That one kept some. You can turn the light on again.",
@@ -2013,8 +2013,20 @@
       "fr": "Rouge. Toujours rouge. Bien."
     },
     {
-      "en": "Look. Other balls.",
-      "fr": "Regarde. D'autres boules."
+      "en": "Hear that? It is not me.",
+      "fr": "Tu entends ? Ce n'est pas moi."
+    },
+    {
+      "en": "Help her.",
+      "fr": "Aide-la."
+    },
+    {
+      "en": "Her again.",
+      "fr": "Encore elle."
+    },
+    {
+      "en": "She makes things. How?",
+      "fr": "Elle fait des choses. Comment ?"
     },
     {
       "en": "Welcome...",
@@ -2277,8 +2289,8 @@
       "fr": "Prix"
     },
     {
-      "en": "In the shop, its price doubles for each white ball in the game, and for each one that already made the zone larger.",
-      "fr": "Dans la boutique, son prix double pour chaque boule blanche en jeu, et pour chacune qui a déjà agrandi la zone."
+      "en": "In the Rainbow Hole, its price doubles for each white ball in the game, and for each one that already made the zone larger.",
+      "fr": "Dans le Rainbow Hole, son prix double pour chaque boule blanche en jeu, et pour chacune qui a déjà agrandi la zone."
     },
     {
       "en": "Yellow Ball",
@@ -2565,8 +2577,8 @@
       "fr": "Générateur"
     },
     {
-      "en": "Sends a spark on every beat. Link it with yellow balls to feed the other machines. A click turns it off, or on again.",
-      "fr": "Envoie une étincelle à chaque temps. Relie-le avec des boules jaunes pour nourrir les autres machines. Un clic l'éteint, ou le rallume."
+      "en": "Sends a spark on every beat. Link it with yellow balls to feed the other machines.",
+      "fr": "Envoie une étincelle à chaque temps. Relie-le avec des boules jaunes pour nourrir les autres machines."
     },
     {
       "en": "A yellow ball next to it takes its sparks to the next machine. With nobody to feed, it keeps them.",
@@ -2577,8 +2589,8 @@
       "fr": "Interrupteur"
     },
     {
-      "en": "A click turns it off, or on again. Off, it sends no spark, but it keeps its links.",
-      "fr": "Un clic l'éteint, ou le rallume. Éteint, il n'envoie aucune étincelle, mais il garde ses liens."
+      "en": "With the mouse on it, V turns it off, or on again, like every machine. Off, it sends no spark, but it keeps its links.",
+      "fr": "La souris dessus, V l'éteint ou le rallume, comme toutes les machines. Éteint, il n'envoie aucune étincelle, mais il garde ses liens."
     },
     {
       "en": "Large Battery",
@@ -2809,8 +2821,8 @@
       "fr": "Coups"
     },
     {
-      "en": "The red ball waits in its box. What hits the plate gives it energy. Once it has enough, a yellow ball leaves on the next beat.",
-      "fr": "La boule rouge attend dans sa boîte. Ce qui frappe la plaque lui donne de l'énergie. Quand elle en a assez, une boule jaune sort au temps suivant."
+      "en": "The red ball waits in its box. What hits the plate gives it energy. Once it has enough, a yellow ball leaves with the next measure.",
+      "fr": "La boule rouge attend dans sa boîte. Ce qui frappe la plaque lui donne de l'énergie. Quand elle en a assez, une boule jaune sort à la mesure suivante."
     },
     {
       "en": "The right weight",
@@ -2861,8 +2873,8 @@
       "fr": "Il envoie quatre étincelles à chaque temps. La machine la plus proche qui en a besoin est servie en premier."
     },
     {
-      "en": "Shop",
-      "fr": "Boutique"
+      "en": "Rainbow Hole",
+      "fr": "Rainbow Hole"
     },
     {
       "en": "Sells balls for score.",
@@ -3089,8 +3101,8 @@
       "fr": "Classiques"
     },
     {
-      "en": "Shop and Journal",
-      "fr": "Boutique et journal"
+      "en": "Rainbow Hole and Journal",
+      "fr": "Rainbow Hole et journal"
     },
     {
       "en": "Used in",
@@ -3101,8 +3113,8 @@
       "fr": "Non."
     },
     {
-      "en": "The shop has it.",
-      "fr": "La boutique en a."
+      "en": "The Rainbow Hole has it.",
+      "fr": "Le Rainbow Hole en a."
     },
     {
       "en": "You never had one of its balls.",
@@ -3373,12 +3385,12 @@
       "fr": "Une fait rouge. Une fait bleu. Jamais rencontrées."
     },
     {
-      "en": "Press G, with an empty hand. I will dream the way of a ball.",
-      "fr": "Appuie sur G, la main vide. Je vais rêver le chemin d'une boule."
+      "en": "Press G. I will dream the way of a ball.",
+      "fr": "Appuie sur G. Je vais rêver le chemin d'une boule."
     },
     {
-      "en": "Press G. Empty hand. I dream.",
-      "fr": "Appuie sur G. Main vide. Je rêve."
+      "en": "Press G. I dream.",
+      "fr": "Appuie sur G. Je rêve."
     },
     {
       "en": "That is not a ball. It is the ground, pretending. I taught it.",
@@ -3411,6 +3423,162 @@
     {
       "en": "Red. Blue. Me. Nothing moved! Now, real ones.",
       "fr": "Rouge. Bleue. Moi. Rien n'a bougé ! Maintenant, des vraies."
+    },
+    {
+      "en": "This one never stops. Does it ever sleep?",
+      "fr": "Celle-là ne s'arrête jamais. Elle dort, des fois ?"
+    },
+    {
+      "en": "This one never stops.",
+      "fr": "Elle s'arrête jamais."
+    },
+    {
+      "en": "Put the mouse on it and press V. Shh.",
+      "fr": "Mets la souris dessus et appuie sur V. Chut."
+    },
+    {
+      "en": "Mouse on it. Press V. Shh.",
+      "fr": "Souris dessus. Appuie sur V. Chut."
+    },
+    {
+      "en": "It sleeps. So quiet.",
+      "fr": "Elle dort. Quel silence."
+    },
+    {
+      "en": "It sleeps. Quiet.",
+      "fr": "Elle dort. Silence."
+    },
+    {
+      "en": "Not that one. Well. It sleeps too, now.",
+      "fr": "Pas celle-là. Bon. Elle dort aussi, maintenant."
+    },
+    {
+      "en": "Not that one. It sleeps too.",
+      "fr": "Pas celle-là. Elle dort aussi."
+    },
+    {
+      "en": "Too quiet. Press V again. I miss it.",
+      "fr": "Trop de silence. Appuie encore sur V. Elle me manque."
+    },
+    {
+      "en": "Too quiet. V again. I miss it.",
+      "fr": "Trop de silence. Encore V. Elle me manque."
+    },
+    {
+      "en": "The mouse on this one. Then V.",
+      "fr": "La souris sur celle-là. Puis V."
+    },
+    {
+      "en": "Mouse on this one. Then V.",
+      "fr": "Souris sur celle-là. Puis V."
+    },
+    {
+      "en": "Good morning! It does not know that it slept.",
+      "fr": "Bonjour ! Elle ne sait pas qu'elle a dormi."
+    },
+    {
+      "en": "Awake! It does not know.",
+      "fr": "Réveillée ! Elle sait pas."
+    },
+    {
+      "en": "Hold Alt to put it on the ring of a machine. It makes it wait: one strike every two measures. Click it there for four, then eight. A bumper takes it too.",
+      "fr": "Maintiens Alt pour la poser sur l'anneau d'une machine. Elle la fait attendre : une frappe toutes les deux mesures. Clique dessus pour quatre, puis huit. Un Bumper la prend aussi."
+    },
+    {
+      "en": "Hold Alt to put it on the ring of a machine, or to take it back. It chooses the beat of the strike. Give each machine its own beat, and the whole line plays together. A bumper takes it too.",
+      "fr": "Maintiens Alt pour la poser sur l'anneau d'une machine, ou la reprendre. Elle choisit le temps de la frappe. Donne à chaque machine son temps, et toute la ligne joue ensemble. Un Bumper la prend aussi."
+    },
+    {
+      "en": "On the way",
+      "fr": "En chemin"
+    },
+    {
+      "en": "Thrown by a bumper, it links to nothing for a second. It keeps its spark, and goes in a centrifuge.",
+      "fr": "Lancée par un Bumper, elle ne se relie à rien pendant une seconde. Elle garde son étincelle, et entre dans une Centrifugeuse."
+    },
+    {
+      "en": "It falls to the nearest wall and bounces until it rests there. It hits hard what is on its way.",
+      "fr": "Elle tombe vers le mur le plus proche et rebondit jusqu'à s'y poser. Elle frappe fort ce qui est sur son chemin."
+    },
+    {
+      "en": "It goes through the machines like a ghost, and eats the balls that nobody uses: the worthless ones first, and the yellow ones without a generator that is on.",
+      "fr": "Elle traverse les machines comme un fantôme, et mange les boules dont personne ne se sert : d'abord celles qui ne valent rien, puis les jaunes sans générateur allumé."
+    },
+    {
+      "en": "On the beat",
+      "fr": "Sur le temps"
+    },
+    {
+      "en": "Put a green ball on one of its four points: it only throws on this beat. A blue one makes it wait some measures. The rest of the time it is dark, and the balls go through.",
+      "fr": "Pose une boule verte sur un de ses quatre points : il ne lance que sur ce temps. Une bleue le fait attendre quelques mesures. Le reste du temps il est éteint, et les boules le traversent."
+    },
+    {
+      "en": "Drag the empty ground to draw a box around what you want. Hold shift to start it on a machine.",
+      "fr": "Glisse dans le vide pour entourer ce que tu veux. Maintiens Maj pour commencer sur une machine."
+    },
+    {
+      "en": "Only some",
+      "fr": "Seulement certains"
+    },
+    {
+      "en": "C changes what the box takes: everything, only the balls, or only the machines. The balls alone stick together.",
+      "fr": "C change ce que le cadre prend : tout, seulement les boules, ou seulement les machines. Les boules seules se collent ensemble."
+    },
+    {
+      "en": "Drag one of them, and the others follow. Click the empty ground to let them go.",
+      "fr": "Déplace l'un d'eux, et les autres suivent. Clique dans le vide pour les lâcher."
+    },
+    {
+      "en": "Give back",
+      "fr": "Rendre"
+    },
+    {
+      "en": "Hold ctrl and click a ball, a machine, or a ball on its ring: it goes away, and you get half of its points back.",
+      "fr": "Maintiens Ctrl et clique sur une boule, une machine, ou une boule sur son anneau : elle s'en va, et tu récupères la moitié de ses points."
+    },
+    {
+      "en": "With another ball, the mix comes out gray and worthless. A yellow ball at rest is only a cable: throw it, or push it with a bumper, to make it go in.",
+      "fr": "Avec une autre boule, le mélange sort gris et ne vaut rien. Une boule jaune au repos n'est qu'un câble : lance-la, ou pousse-la avec un Bumper, pour qu'elle entre."
+    },
+    {
+      "en": "Copies a part of your factory.",
+      "fr": "Copie une partie de ton usine."
+    },
+    {
+      "en": "Copy",
+      "fr": "Copier"
+    },
+    {
+      "en": "Select up to eight machines and their cables, then click the blueprint. It keeps the drawing.",
+      "fr": "Sélectionne jusqu'à huit machines et leurs câbles, puis clique sur le plan. Il garde le dessin."
+    },
+    {
+      "en": "Build",
+      "fr": "Construire"
+    },
+    {
+      "en": "With nothing selected, click it to take the drawing. The wheel turns it, a click pays for it and builds it, the right button puts it back.",
+      "fr": "Sans rien de sélectionné, clique dessus pour prendre le dessin. La molette le tourne, un clic le paie et le construit, le clic droit le range."
+    },
+    {
+      "en": "You made a light. Small. Angry. I want it.",
+      "fr": "Tu as fait une lumière. Petite. En colère. Je la veux."
+    },
+    {
+      "en": "You made a mistake. A gray one. I want to taste it.",
+      "fr": "Tu as fait une erreur. Une grise. Je veux la goûter."
+    },
+    {
+      "en": "You made a fire that never ends. Would you give it to me?",
+      "fr": "Tu as fait un feu qui ne finit jamais. Tu me le donnes ?"
+    },
+    {
+      "en": "A yellow ball next to it takes its sparks to the next machine. A machine close enough links to the generator first, even when a ball is closer.",
+      "fr": "Une boule jaune à côté porte ses étincelles jusqu'à la machine suivante. Une machine assez proche se relie d'abord au générateur, même si une boule est plus près."
+    },
+    {
+      "en": "Back",
+      "fr": "Retour"
     }
   ]
 }

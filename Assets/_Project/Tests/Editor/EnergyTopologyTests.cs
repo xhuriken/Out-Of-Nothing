@@ -153,8 +153,34 @@ public class EnergyTopologyTests
         Assert.That(Links().Where(link => link.Item1 == 0), Is.EquivalentTo(new[] { (0, 1) }), "the other generator");
 
         _topology.SetOff(1, true);
+        // The current goes away first, then the machine chooses again
+        _topology.Step();
         _topology.Step();
         Assert.That(Links().Where(link => link.Item1 == 0), Is.EquivalentTo(new[] { (0, 3) }), "no generator is on: the nearest node");
+    }
+
+    /// <summary>
+    /// A yellow ball alone is closer than the cable of a generator. The machine changes its mind as soon as the current comes.
+    /// </summary>
+    [Test]
+    public void ConsumerPrefersACableWithCurrent_ToANearerBall()
+    {
+        Add(Kind.Consumer, 0f);
+        Add(Kind.Cable, -1.5f);
+        Add(Kind.Cable, 2.5f);
+        _topology.Step();
+        AssertLinks((0, 1));
+
+        Add(Kind.Generator, 6f);
+        _topology.Step();
+        _topology.Step();
+        AssertLinks((0, 2), (2, 3));
+        Assert.That(_topology.Step(), Is.False);
+
+        _topology.SetOff(3, true);
+        _topology.Step();
+        _topology.Step();
+        AssertLinks((0, 1), (2, 3));
     }
 
     [Test]
@@ -307,6 +333,7 @@ public class EnergyTopologyTests
     {
         AddRandomNodes(200, 7);
         Assert.That(_topology.Step(), Is.True);
+        _topology.Step(); // The machines around a cable that just got current
         Assert.That(_topology.Step(), Is.False);
 
         // Smaller than what physics does to a resting ball
@@ -322,8 +349,9 @@ public class EnergyTopologyTests
         for (int step = 0; step < 20; step++)
         {
             var previousLinks = new HashSet<(int, int)>(Links());
+            bool[] wasFed = Enumerable.Range(0, _topology.Count).Select(i => _topology.GetNode(i).IsFed).ToArray();
             _topology.Step();
-            AssertSameAsReference(previousLinks);
+            AssertSameAsReference(previousLinks, wasFed);
 
             for (int i = 0; i < _topology.Count; i++) _topology.Move(i, _topology.GetNode(i).Position + RandomPosition(random) * 0.02f, random.Next(10) == 0);
             _topology.RemoveAt(random.Next(_topology.Count));
@@ -378,7 +406,7 @@ public class EnergyTopologyTests
     /// <summary>
     /// Compares links, networks and distances with the slow and obvious way to find them.
     /// </summary>
-    private void AssertSameAsReference(HashSet<(int, int)> previousLinks)
+    private void AssertSameAsReference(HashSet<(int, int)> previousLinks, bool[] wasFed)
     {
         int count = _topology.Count;
         EnergyTopology.Node[] nodes = Enumerable.Range(0, count).Select(i => _topology.GetNode(i)).ToArray();
@@ -394,7 +422,7 @@ public class EnergyTopologyTests
         }
 
         int[] suppliers = Enumerable.Range(0, count).Select(a => Enumerable.Range(0, count).Where(b => CanLink(a, b))
-            .OrderBy(b => nodes[b].Kind == Kind.Generator ? 0 : 1).ThenBy(b => (nodes[a].Position - nodes[b].Position).sqrMagnitude).DefaultIfEmpty(-1).First()).ToArray();
+            .OrderBy(b => nodes[b].Kind == Kind.Generator ? 0 : wasFed[b] ? 1 : 2).ThenBy(b => (nodes[a].Position - nodes[b].Position).sqrMagnitude).DefaultIfEmpty(-1).First()).ToArray();
 
         // A cable or a generator in the circle around a link takes it, if it links to both ends. The only link of a consumer stays
         bool HasNodeBetween(int a, int b)

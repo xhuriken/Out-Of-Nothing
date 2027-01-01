@@ -41,6 +41,7 @@ public class NewsNotice : MonoBehaviour
     private RectTransform _transform;
     private CanvasRenderer _renderer;
     private float _home;
+    private float _wordsAlpha;
     private float _time; // Seconds before it can come, then before it leaves
 
     /// <summary>
@@ -51,14 +52,14 @@ public class NewsNotice : MonoBehaviour
     // Under the sign, or in its place
     private float Place => _home - (_sign.IsShown ? UnderSign : 0f);
 
-    private static bool IsBusy => Quasar.IsRunning || Pulsar.IsRunning || HeritageSequence.IsRunning || (MenuController.Instance != null && MenuController.Instance.IsOpen);
+    private static bool IsBusy => Quasar.IsRunning || Pulsar.IsRunning || HeritageSequence.IsRunning || RainbowBirth.IsRunning || (MenuController.Instance != null && MenuController.Instance.IsOpen);
 
     private void Awake()
     {
         _transform = (RectTransform)transform;
         _renderer = GetComponent<CanvasRenderer>();
         _home = _transform.anchoredPosition.y;
-        _words.canvasRenderer.SetAlpha(0f);
+        SetWordsAlpha(0f);
     }
 
     private void OnEnable()
@@ -106,6 +107,22 @@ public class NewsNotice : MonoBehaviour
         if (_time <= 0f || IsBusy) Leave();
     }
 
+    /// <summary>
+    /// The fade of the text itself forgets the letters with an accent: they come from another font, in a mesh of their own.
+    /// </summary>
+    private void FadeWords(float alpha, float duration)
+    {
+        DOTween.Kill(_words);
+        float start = _wordsAlpha;
+        DOVirtual.Float(0f, 1f, duration, part => SetWordsAlpha(Mathf.Lerp(start, alpha, part))).SetEase(Ease.Linear).SetUpdate(true).SetTarget(_words).SetLink(gameObject);
+    }
+
+    private void SetWordsAlpha(float alpha)
+    {
+        _wordsAlpha = alpha;
+        foreach (CanvasRenderer part in _words.GetComponentsInChildren<CanvasRenderer>(true)) part.SetAlpha(alpha);
+    }
+
     private void MoveTo(float height) => _transform.anchoredPosition = new Vector2(_transform.anchoredPosition.x, height);
 
     private void Show()
@@ -122,7 +139,8 @@ public class NewsNotice : MonoBehaviour
         float right = -(news.Count - 1) * NextLook - Size * 0.5f - Gap;
         _words.text = GetWords(news, _lights[0].color);
         _words.rectTransform.anchoredPosition = new Vector2(right, 0f);
-        _words.CrossFadeAlpha(1f, WordsDuration, true);
+        _words.ForceMeshUpdate(); // The letters of the other font need their own mesh before the fade
+        FadeWords(1f, WordsDuration);
         Extent = Rect.MinMaxRect(right - _words.preferredWidth, -Size * 0.5f, Size * 0.5f, Size * 0.5f);
     }
 
@@ -152,7 +170,7 @@ public class NewsNotice : MonoBehaviour
     {
         bool isInShop = news.Exists(one => one.IsInShop);
         bool isInJournal = news.Exists(one => !one.IsInShop);
-        string place = $"<size=70%><alpha=#90>{Words.In(isInShop && isInJournal ? "Shop and Journal" : isInShop ? "Shop" : "Journal")}";
+        string place = $"<size=70%><alpha=#90>{Words.In(isInShop && isInJournal ? "Rainbow Hole and Journal" : isInShop ? "Rainbow Hole" : "Journal")}";
         if (news.Count > 1) return place;
 
         return $"<color=#{ColorUtility.ToHtmlStringRGB(Color.Lerp(light, Color.white, NameSoftness))}>{WishManager.GetTitle(news[0].Item)}</color>\n{place}";
@@ -162,7 +180,7 @@ public class NewsNotice : MonoBehaviour
     {
         Extent = Rect.zero;
         _time = Pause;
-        _words.CrossFadeAlpha(0f, LeaveDuration, true);
+        FadeWords(0f, LeaveDuration);
         foreach (PowderLight light in _lights)
         {
             light.transform.DOScale(0f, LeaveDuration).SetEase(Ease.InQuad).SetUpdate(true).SetLink(light.gameObject).OnComplete(() => Destroy(light.gameObject));

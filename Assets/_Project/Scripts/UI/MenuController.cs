@@ -77,7 +77,7 @@ public class MenuController : MonoBehaviour
         if (_column.IsOpen) _journalButton.HasNews = WishManager.HasNews;
 
         Keyboard keyboard = Keyboard.current;
-        if (keyboard == null || NightmareTransitionHelper.IsRunning || HeritageSequence.IsRunning) return;
+        if (keyboard == null || NightmareTransitionHelper.IsRunning || HeritageSequence.IsRunning || RainbowBirth.IsRunning) return;
 
         if (keyboard.escapeKey.wasPressedThisFrame)
         {

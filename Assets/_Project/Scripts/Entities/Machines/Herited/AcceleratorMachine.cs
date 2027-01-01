@@ -263,22 +263,27 @@ public class AcceleratorMachine : GridMachine
         GiveBack(_partnerHolder.CapturedBall);
     }
 
-    public override bool FindThrow(out BallThrow next)
-    {
-        next = new BallThrow(_result, (Vector2)transform.position + (Vector2)transform.right * (RingRadius + BallCaptureHandler.EjectionDistance), transform.right, _ejectionForce);
-        return true;
-    }
-
     /// <summary>
-    /// A red or a yellow ball makes an orange one with its usual partner, a blue one a purple one.
+    /// The yellow or the blue ball decides what comes out.
     /// </summary>
     public override bool FindResult(BallDataSO ball, Vector2 entry, out BallThrow next)
     {
-        FindThrow(out next);
-        BallDataSO result = ball == _blueBallData ? _purpleBallData : ball == _yellowBallData ? _orangeBallData : next.Ball;
-        next = new BallThrow(result, next.Place, transform.right, _ejectionForce);
-        return ball == _redBallData || ball == _yellowBallData || ball == _blueBallData;
+        BallDataSO result = ball == _blueBallData ? _purpleBallData : _orangeBallData;
+        next = new BallThrow(result, (Vector2)transform.position + (Vector2)transform.right * (RingRadius + BallCaptureHandler.EjectionDistance), transform.right, _ejectionForce);
+        return ball == _redBallData || ball == _yellowBallData || ball == _blueBallData || ball == _greenBallData;
     }
+
+    public override float FindRate(BallDataSO ball, System.Func<BallDataSO, float> comes)
+    {
+        bool isPartner = ball == _yellowBallData || ball == _blueBallData;
+        if (!isPartner || !HasMotor && comes(_greenBallData) == 0f) return 0f;
+
+        float reds = _redHolder.CapturedBall != null ? Mathf.Max(1f, comes(_redBallData)) : comes(_redBallData);
+        return Mathf.Min(reds, comes(ball));
+    }
+
+    // The motor wears out slowly
+    public override float GetUse(BallDataSO ball) => ball == _greenBallData ? 1f / _motorLifetime : 1f;
 
     /// <summary>
     /// Replaces the two balls by a new one, which is born where they meet and leaves on the side of the arrow.

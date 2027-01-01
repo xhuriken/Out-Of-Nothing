@@ -24,7 +24,7 @@ MonoBehaviour:
     enter: []
     leave: []
   - title: Price
-    text: In the shop, its price doubles for each white ball in the game, and for each one that already made the zone larger.
+    text: In the Rainbow Hole, its price doubles for each white ball in the game, and for each one that already made the zone larger.
     demo: 10
     enter:
     - {fileID: 11400000, guid: e518297afdf885341ab9e007c1f8491b, type: 2}

@@ -77,6 +77,30 @@ public class BallMachineTests : BallPlayModeTests
         Assert.Greater(Vector2.Dot(ball.Rb.linearVelocity, -bumper.up), 10f);
     }
 
+    /// <summary>
+    /// Several balls wait on the same place. They leave one after the other, and none of them stays on the arrow.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Bumper_ThrowsAWholeCrowd([Values(5, 12)] int count)
+    {
+        Create("Managers/Energy&Tick");
+        yield return null;
+        Collider2D[] parts = Create("Machines/Bumper").GetComponentsInChildren<Collider2D>();
+        int gone = 0;
+        var balls = new List<BallEntity>();
+        for (int i = 0; i < count; i++) balls.Add(Spawn("RedBallSO", new Vector2((i % 3 - 1) * 0.5f, i / 3 * 0.4f - 0.6f)));
+        yield return Play(3f);
+
+        foreach (BallEntity ball in balls)
+        {
+            Assert.IsFalse(ball.IsProcessing);
+            Assert.IsTrue(ball.Collider.enabled);
+            Assert.IsFalse(System.Array.Exists(parts, part => part.isTrigger && part.Distance(ball.Collider).isOverlapped), $"one is still on the bumper, at {ball.Rb.position}");
+            if (ball.Rb.position.y < -3f) gone++;
+        }
+        Assert.Greater(gone, count / 2);
+    }
+
     [UnityTest]
     public IEnumerator Bumper_GrowsWithoutItsColliders()
     {

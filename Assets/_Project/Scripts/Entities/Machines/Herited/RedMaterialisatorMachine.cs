@@ -99,6 +99,7 @@ public class RedMaterialisatorMachine : GridMachine
         BallEntity ball = BallPoolManager.Instance.SpawnBall(_redBallData, transform.position);
         if (ball == null) return;
 
+        ball.Maker = this;
         ball.Appear(BirthDuration);
         ball.IsProcessing = true;
         ball.Passport.SetLockState(true);

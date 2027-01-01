@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MonologueEventSO
   selectionMode: 0
   lines:
-  - text: Look. Other balls.
+  - text: Hear that? It is not me.
     exposureTime: 0
   conditionType: 5
   triggerOnlyOnce: 1

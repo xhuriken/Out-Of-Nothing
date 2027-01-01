@@ -213,6 +213,6 @@ public class MonologueUI : MonoBehaviour
 
         // Only wrap if it doesn't already contain formatting tags for movement/effects
         bool hasEffects = text.Contains("<wiggle") || text.Contains("<glitch") || text.Contains("<shake") || text.Contains("<wave") || text.Contains("<bounce") || text.Contains("<rain");
-        return hasEffects ? text : $"{Birth}<wiggle a=0.08 b=12><i>{text}</i></wiggle>";
+        return hasEffects ? text : $"{Birth}<wiggle a=0.08 b=12><i>{VoiceEffects.Paint(text)}</i></wiggle>";
     }
 }

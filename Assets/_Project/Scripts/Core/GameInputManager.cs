@@ -60,8 +60,12 @@ public class GameInputManager : MonoBehaviour
     private Key _journalKey = Key.F;
 
     [SerializeField]
-    [Tooltip("Turns what the player holds into a ghost that goes through everything, until he lets it go or presses it again. With an empty hand, shows where the balls will go.")]
+    [Tooltip("Shows where the balls will go, or hides it.")]
     private Key _ghostKey = Key.G;
+
+    [SerializeField]
+    [Tooltip("Turns the machine under the mouse off, or on again.")]
+    private Key _powerKey = Key.V;
 
     private Camera _mainCamera;
     private Vector2 _lastMouseScreenPosition;
@@ -76,6 +80,10 @@ public class GameInputManager : MonoBehaviour
     private BlueprintGhost _blueprint;
 
     private readonly DragGhost _ghost = new DragGhost();
+
+    // What goes over the machines because Alt is held
+    private Rigidbody2D _crossingBall;
+    private MachineEntity _crossingMachine;
 
     // Control is held, and the cursor is a trash
     private bool _isTrashing;
@@ -130,6 +138,7 @@ public class GameInputManager : MonoBehaviour
     private Vector2 _selectionStartMousePos;
     private SelectionFilter _filter;
     private readonly List<BallEntity> _magnetBalls = new List<BallEntity>();
+    private readonly MagnetThrow _magnetThrow = new MagnetThrow();
 
     // A ball on a machine is thrown away before the machine only from this close
     private const float TrashPearlRadius = 0.3f;
@@ -137,6 +146,11 @@ public class GameInputManager : MonoBehaviour
     // As long as the key is held: time before the second turn, then between two turns, in seconds
     private const float TurnDelay = 0.3f;
     private const float TurnPeriod = 0.09f;
+
+    // Small wave when a machine turns on, or off
+    private const float SwitchWave = 0.35f;
+    private static readonly Color SwitchOnColor = new Color(1f, 0.92f, 0.5f);
+    private static readonly Color SwitchOffColor = new Color(0.35f, 0.4f, 0.6f);
     private float _nextTurn;
 
     // How fast the dragged balls come to the hand when they stick together, in units per second
@@ -207,7 +221,7 @@ public class GameInputManager : MonoBehaviour
     /// <summary>
     /// True while the menu, a rhythm game or the end of the world has the hands of the player.
     /// </summary>
-    private static bool IsLocked => (MenuController.Instance != null && MenuController.Instance.IsOpen) || Pulsar.TakesInput || NightmareTransitionHelper.IsRunning || HeritageSequence.IsRunning;
+    private static bool IsLocked => (MenuController.Instance != null && MenuController.Instance.IsOpen) || Pulsar.TakesInput || NightmareTransitionHelper.IsRunning || HeritageSequence.IsRunning || RainbowBirth.IsRunning;
 
     /// <summary>
     /// True while Alt is held: the player puts the modules on the machines, moves them and takes them back. Without it, he cannot do it by mistake.
@@ -253,6 +267,8 @@ public class GameInputManager : MonoBehaviour
         _filterSign.SetCamera(_mainCamera);
     }
 
+    private static bool IsMenuOpen => MenuController.Instance != null && MenuController.Instance.IsOpen;
+
     private void Update()
     {
         _canExamine = !IsLocked && !CreativeMode.IsPointerOnPanel;
@@ -264,7 +280,7 @@ public class GameInputManager : MonoBehaviour
         if (IsLocked)
         {
             ReleaseEverything();
-            if (NightmareTransitionHelper.IsRunning || HeritageSequence.IsRunning) _filterSign.Show(false, _filter);
+            if (NightmareTransitionHelper.IsRunning || HeritageSequence.IsRunning || RainbowBirth.IsRunning || IsMenuOpen) _filterSign.Show(false, _filter);
             return;
         }
 
@@ -276,6 +292,7 @@ public class GameInputManager : MonoBehaviour
         UpdateView();
         UpdateTurn();
         UpdateGhost();
+        UpdatePower();
         UpdateUndo();
         UpdatePress();
 
@@ -289,6 +306,7 @@ public class GameInputManager : MonoBehaviour
 
     private void LateUpdate()
     {
+        UpdateCrossing();
         _ghost.Show();
         _ghostBalls.Show();
         _hint.Show(FindHinted());
@@ -297,7 +315,8 @@ public class GameInputManager : MonoBehaviour
     private void FixedUpdate()
     {
         _ghost.Step();
-        if (_filter == SelectionFilter.Balls && !_isSelecting && !_goesHome && _selectedObjects.Count > 1) PullSelectionTogether();
+        if (SticksTogether) PullSelectionTogether();
+        else _magnetThrow.Stop();
 
         // Aims again before each physics step: with several steps in a slow frame, an old speed would carry the object past the mouse
         if (_goesHome && IsHome())
@@ -635,27 +654,48 @@ public class GameInputManager : MonoBehaviour
     }
 
     /// <summary>
-    /// The key turns everything in the hand of the player into ghosts, or makes it solid again. With an empty hand, it shows the ghosts of the balls to come.
+    /// The key shows where the balls will go, or hides it. It also works with a full hand: the trips change with the machine that moves.
     /// </summary>
     private void UpdateGhost()
     {
-        if (_goesHome || Keyboard.current == null || !Keyboard.current[_ghostKey].wasPressedThisFrame) return;
+        if (!_goesHome && Keyboard.current != null && Keyboard.current[_ghostKey].wasPressedThisFrame) _ghostBalls.Toggle();
+    }
 
-        if (_draggedObjects.Count == 0)
-        {
-            _ghostBalls.Toggle();
-            return;
-        }
+    /// <summary>
+    /// The key turns off what the player holds or what is under the mouse, or on again.
+    /// </summary>
+    private void UpdatePower()
+    {
+        if (_goesHome || IsCrafting || Keyboard.current == null || !Keyboard.current[_powerKey].wasPressedThisFrame || Keyboard.current.shiftKey.isPressed) return;
 
-        // Several machines are always ghosts
-        bool wasGhost = _ghost.IsActive;
-        if (wasGhost && DragsFactory) return;
+        MachineEntity machine = CurrentDraggedObject as MachineEntity;
+        if (machine == null && _canExamine && _draggedObjects.Count == 0) machine = FindClosestTarget<MachineEntity>(_examinedPlace, CursorActionRadius, ~0);
+        if (machine == null) return;
 
-        foreach (var (target, body, _, _) in _draggedObjects)
-        {
-            if (wasGhost) _ghost.Remove(target);
-            else _ghost.Add(target, body);
-        }
+        if (machine.HasSwitch) Switch(machine, !machine.IsOn);
+        else GameCursor.Instance?.PlayRefusal();
+    }
+
+    /// <summary>
+    /// With Alt, a ball in the hand goes over the machines. With the classic controls, a machine does too: with the others, it always does.
+    /// Call it after the machines: one that takes the ball as a module must do it before the ball is solid again.
+    /// </summary>
+    private void UpdateCrossing()
+    {
+        bool isCrossing = HandlesModules && _draggedObjects.Count == 1;
+        (IDraggable target, Rigidbody2D body) = isCrossing ? (_draggedObjects[0].target, _draggedObjects[0].body) : (null, null);
+
+        Rigidbody2D ball = target is BallEntity ? body : null;
+        if (_crossingBall != null && _crossingBall != ball) _crossingBall.excludeLayers = 0;
+        _crossingBall = ball;
+        if (ball != null) ball.excludeLayers = ~LayerMask.GetMask("Zone");
+
+        MachineEntity machine = IsClassic && !(target is ShieldMachine) ? target as MachineEntity : null;
+        if (machine == _crossingMachine) return;
+
+        if (_crossingMachine != null) _ghost.Remove(_crossingMachine);
+        _crossingMachine = machine;
+        if (machine != null && !_ghost.Has(machine)) _ghost.Add(machine, body);
     }
 
     /// <summary>
@@ -794,7 +834,10 @@ public class GameInputManager : MonoBehaviour
             return;
         }
 
-        // 4. Check for the machine of the blueprints
+        // 4. Check for what wants to come out of the ground
+        if (RainbowBirth.Click(cursorPos)) return;
+
+        // 5. Check for the machine of the blueprints
         BlueprintMachine plan = FindClosestTarget<BlueprintMachine>(cursorPos, CursorActionRadius, ~0);
         if (plan != null)
         {
@@ -802,7 +845,7 @@ public class GameInputManager : MonoBehaviour
             return;
         }
 
-        // 5. Check for Shop click to toggle its interface
+        // 6. Check for Shop click to toggle its interface
         Shop shop = FindClosestTarget<Shop>(cursorPos, CursorActionRadius, ~0);
         if (shop != null)
         {
@@ -810,15 +853,15 @@ public class GameInputManager : MonoBehaviour
             return;
         }
 
-        // 6. A machine turns off, or on again
+        // 7. With the classic controls, a machine turns off, or on again. With the others, the button that takes it must not do it by mistake
         MachineEntity machine = FindClosestTarget<MachineEntity>(cursorPos, CursorActionRadius, ~0);
         if (machine != null)
         {
-            if (machine.HasSwitch) Switch(machine, !machine.IsOn);
+            if (IsClassic && machine.HasSwitch) Switch(machine, !machine.IsOn);
             return;
         }
 
-        // 7. The empty ground lets the selection go, and Nothing feels it
+        // 8. The empty ground lets the selection go, and Nothing feels it
         if (!IsClassic) ClearSelection();
         BlackHole hole = FindAnyObjectByType<BlackHole>();
         if (hole != null) hole.Poke(cursorPos);
@@ -830,6 +873,7 @@ public class GameInputManager : MonoBehaviour
     private void Switch(MachineEntity machine, bool isOn)
     {
         machine.IsOn = isOn;
+        Shockwaves.Emit(machine.transform.position, SwitchWave, isOn ? SwitchOnColor : SwitchOffColor);
         if (!_selectedObjects.ContainsKey(machine)) return;
 
         foreach (IDraggable selected in _selectedObjects.Keys)
@@ -1159,6 +1203,7 @@ public class GameInputManager : MonoBehaviour
         if (specificObject == null && !_goesHome)
         {
             _history.AddMove(_homes);
+            if (SticksTogether && DragsMany) _magnetThrow.Launch(_magnetBalls);
             TellRelease();
         }
         for (int i = _draggedObjects.Count - 1; i >= 0; i--)
@@ -1186,7 +1231,7 @@ public class GameInputManager : MonoBehaviour
     {
         if (Released == null) return;
 
-        float speed = 0f;
+        float speed = _magnetThrow.Speed;
         var things = new List<IDraggable>(_draggedObjects.Count);
         foreach (var (target, body, _, _) in _draggedObjects)
         {
@@ -1256,11 +1301,13 @@ public class GameInputManager : MonoBehaviour
             DeselectListedObjects();
             FilterChanged?.Invoke(_filter);
         }
-        _filterSign.Show(MultiSelectorMachine.IsAnyActive, _filter);
+        _filterSign.Show(MultiSelectorMachine.IsAnyActive && !IsMenuOpen, _filter);
     }
 
+    private bool SticksTogether => _filter == SelectionFilter.Balls && !_isSelecting && !_goesHome && _selectedObjects.Count > 1;
+
     /// <summary>
-    /// With the filter of the balls, the selected ones stick together: around their middle, or around the hand.
+    /// With the filter of the balls, the selected ones stick together: around their middle, or around the hand. The player can throw them in one piece.
     /// </summary>
     private void PullSelectionTogether()
     {
@@ -1270,13 +1317,19 @@ public class GameInputManager : MonoBehaviour
             // What a machine or the black hole holds stays with it
             if (selected is BallEntity ball && !ball.IsProcessing && !ball.IsAttracted && !ball.IsDuplicating) _magnetBalls.Add(ball);
         }
-        if (_magnetBalls.Count < 2) return;
+        if (_magnetBalls.Count < 2)
+        {
+            _magnetThrow.Stop();
+            return;
+        }
 
         if (_draggedObjects.Count == 0)
         {
-            SelectionMagnet.Gather(_magnetBalls);
+            SelectionMagnet.Gather(_magnetBalls, _magnetThrow.Step(_magnetBalls, Time.fixedDeltaTime));
             return;
         }
+
+        _magnetThrow.Follow(GetCursorWorldPosition(), Time.fixedDeltaTime);
 
         float reach = SelectionMagnet.GetReach(_magnetBalls);
         for (int i = 0; i < _draggedObjects.Count; i++)

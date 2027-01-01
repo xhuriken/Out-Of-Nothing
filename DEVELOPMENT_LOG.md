@@ -13,6 +13,68 @@
 
 
 
+## [2027-01-01] - La naissance du Rainbow Hole et ses expressions
+
+- **Naissance** (`RainbowBirth`, `RainbowBirth.shader`) : à 20 points, le Rainbow Hole n'apparaît plus tout seul. Quelque chose pousse sous le sol et ses couleurs passent par les fissures. Chaque clic dessus ouvre un septième de cercle. Au septième : silence, explosion, sept ondes, et elle crée ses premières boules. Avant ça, le shop n'existe pas pour le reste du jeu, et une partie rechargée reprend la naissance au début.
+- **Titre** (`RainbowTitle`) : RAINBOW HOLE tombe lettre par lettre, en dégradé, puis elle avale son nom.
+- **Après un héritage** : trois clics, sans titre.
+- **Expressions** (`RainbowMood`, `RainbowBody.shader`) : elle ne parle jamais. Joie quand on achète, refus quand il manque des points, colère quand on la jette sur Nothing, tristesse quand on met quelque chose à la poubelle, timidité quand on l'approche de lui.
+
+## [2027-01-01] - Lancer un groupe de boules aimantées
+
+- **Sélection aimantée** (filtre boules) : on peut la lancer d'un bloc (`MagnetThrow`). Plus le groupe est lourd, plus il part lentement, mais il freine moins. Il rebondit sur les murs et ralentit contre ce qu'il touche. Avant, l'aimant annulait le lancer dès qu'on lâchait.
+
+## [2027-01-01] - Des textes qui se placent bien et qui bougent
+
+- **Plus de phrase qui clignote** (`VoiceText`) : un texte réutilisé montrait ses anciennes lettres pendant une image.
+- **Texte à côté d'un élément** (`ThingLine`) : il ne se met plus derrière le trou noir, reste toujours à l'écran quand la vue bouge, et glisse vers une meilleure place si quelque chose le cache. Il sort de l'élément en glissant. Ses lignes ont à peu près la même longueur.
+- **Balles du Rainbow Hole** : le texte est toujours de l'autre côté de la balle par rapport au centre, après le prix.
+- **Jamais deux fois la même phrase** : un jeu coupé reprend sans reposer sa question, et une phrase dite à côté d'un élément ne revient pas en grand en bas (`MonologueManager.SayOn`).
+- **Mots qui bougent** (`VoiceEffects`) : un bruit tremble, un rêve ondule, une blague sautille, « plus grand » gonfle. Deux mots au plus par phrase, en anglais et en français.
+
+## [2027-01-01] - Un Piston régulier
+
+- **Le Piston** frappe une fois par mesure, sur le 1er temps, comme les autres machines (avant : 1er et 3e temps). Il pouvait aller deux fois plus vite que la machine rouge qui le nourrit : les jaunes sortaient tous les 2, 4 ou 6 temps selon la distance.
+- **Il garde l'énergie d'un coup reçu à vide** pour la prochaine rouge. La marron rebondit tous les 1,8 temps, pas en musique : sans ça, il ratait une mesure de temps en temps.
+- **Jeu du module vert** : Nothing prend toujours une machine à boules rouges comme exemple (`ModuleGame.CanTeachOn`).
+
+## [2027-01-01] - Un jeu dans les 5 secondes, et un bumper qui ne coince plus
+
+- **Jeux de Nothing** (`NothingGames`) : le jeu d'une nouvelle machine ou d'une nouvelle boule commence 5 s après l'avoir eue. Il prend la place du jeu en cours, qui revient après. Une envie de rythme ou de festin en cours ne le retient plus.
+- **S'il manque quelque chose au jeu** (du courant, d'autres boules), Nothing montre quand même la machine tout de suite (`NothingGame.CanShow`) et joue plus tard.
+- **Nouvelle boule en vente** : 5 s après, si le joueur ne l'a ni achetée ni regardée, la caméra va au Rainbow Hole et l'ouvre.
+- **Remarques sur un premier craft** : 8 s entre deux, au lieu de 40.
+- **Bumper** : les boules retenues ne se touchent plus et partent toujours l'une après l'autre. Avant, celle qui partait tapait dans celles qui attendaient et restait coincée.
+- **Le Shop s'appelle Rainbow Hole** dans tout le jeu (le prefab et la sauvegarde gardent l'ancien nom).
+
+## [2027-01-01] - Des usines qui se règlent seules, et Nothing à l'heure
+
+- **Une usine n'a plus besoin de module pour tourner** (`BallCaptureHandler`, région Door) : une boule envoyée par une machine et qui trouve la place prise attend à la porte, puis roule dedans dès qu'il y a de la place. Tant qu'elle attend, la machine qui l'a faite ne frappe pas (`MachineEntity.WaitingBalls`). Une boule prise à la main n'est plus à la machine (`BallEntity.Maker`).
+- **Le Piston** frappe sur le 1er et le 3e temps (un seul avec une verte), plus sur n'importe lequel.
+- **Câbles** (`EnergyTopology`) : sans générateur à portée, une machine se relie d'abord à la jaune la plus proche qui a du courant, puis à la plus proche.
+- **Boules fantômes** (`GhostPlan`) : toute l'usine est calculée. Une machine ne lance sa fantôme que si toutes ses boules arrivent. Une fantôme reste à la porte d'une machine à qui il manque quelque chose. Ce qui finit par terre s'entasse en grisé : ce sont les boules parasites à venir.
+- **Jeux de Nothing** : celui d'une machine commence 2,5 s après l'avoir fabriquée, celui d'une boule 9 s après l'avoir eue. Les autres attendent un moment calme, et jamais juste après un cadeau. Le premier lancer attend 12 repas et 75 s.
+- **Remarques sur un premier craft** : dites dans les 20 s, ou jamais. Avant, elles pouvaient attendre une demi-heure.
+- **Envies « rêve »** : elles viennent plus tôt, et changent de phrase (`WishSO.found`) si le joueur a déjà la boule.
+- **Cadeaux** : la machine suivante d'une envie vient après avoir fabriqué la précédente, ou avec l'envie d'après. Plus de minuterie.
+- **Notifications** : les lettres avec accent apparaissent comme les autres (`NewsNotice.FadeWords`).
+
+## [2027-01-01] - Fusion du journal de Célestin
+
+- Sa brume, son nouveau journal et sa page de réglages, avec les lignes `Language` et `Controls` remises dedans. Les nouveaux textes du journal sont traduits.
+
+## [2027-01-01] - Une touche, une action
+
+- **V allume ou éteint** la machine sous la souris, celle qu'on tient, ou toute la sélection. Le clic ne le fait plus, sauf avec les contrôles Classic. La machine fait un éclat et une petite onde.
+- **G ne sert plus qu'aux boules fantômes**, même avec une machine en main.
+- **Alt maintenu, la boule tenue passe par-dessus les machines.** Avec les contrôles Classic, la machine tenue aussi.
+- **Nouveau jeu de Nothing** (`SwitchGame`) : il veut qu'une machine dorme, puis elle lui manque.
+
+## [2027-01-01] - Des modules plus faciles à poser
+
+- **La boule tenue passe devant les machines** (`BallEntity.BringToFront`), juste sous les places des modules.
+- **Avec Alt, les places des modules** sont plus grosses, plus claires et cernées de noir. Elles s'ouvrent toutes d'un coup, de deux fois plus loin, et restent lisibles en dézoomant (`BeatPearl`).
+
 ## [2027-01-01] - Des boules qui roulent, des Bumpers en rythme et des boules fantômes
 
 - **Une boule lancée roule** (`BallEntity.Throw`, `IsRolling`) : frein de 1,1 au lieu de 3, et elle rebondit. Presque arrêtée, elle retrouve son frein du prefab. Un choc avec une boule qui roule la fait rouler aussi. Réglages dans `BallSystem`.

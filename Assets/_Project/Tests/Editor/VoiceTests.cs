@@ -104,7 +104,7 @@ public class VoiceTests : BallPlayModeTests
         _voice.ShowLine("Late.", 1f, topic);
         _voice.Forget(topic);
         yield return Play(4f);
-        Assert.IsFalse(Object.FindObjectsByType<TMP_Text>(FindObjectsInactive.Include, FindObjectsSortMode.None).Any(text => text.text.Contains("Late")));
+        Assert.IsFalse(Object.FindObjectsByType<TMP_Text>(FindObjectsInactive.Include, FindObjectsSortMode.None).Any(text => text.text != null && text.text.Contains("Late")));
     }
 
     /// <summary>

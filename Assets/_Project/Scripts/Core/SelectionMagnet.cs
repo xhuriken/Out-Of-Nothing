@@ -25,7 +25,8 @@ public static class SelectionMagnet
     /// <summary>
     /// Moves the balls to the middle of their group. To be called before each physics step.
     /// </summary>
-    public static void Gather(List<BallEntity> balls)
+    /// <param name="flight">Speed of the whole group, when the player threw it.</param>
+    public static void Gather(List<BallEntity> balls, Vector2 flight)
     {
         Vector2 center = Vector2.zero;
         foreach (BallEntity ball in balls) center += ball.Rb.position;
@@ -36,7 +37,7 @@ public static class SelectionMagnet
         {
             Vector2 way = center - ball.Rb.position;
             float gap = Mathf.Max(0f, way.magnitude + ball.Collider.radius - reach);
-            ball.Passport.RequestVelocity(way.normalized * Mathf.Min(MaxSpeed, gap * Pull), PhysicsPriority.Drag, VelocityMode.Override);
+            ball.Passport.RequestVelocity(flight + way.normalized * Mathf.Min(MaxSpeed, gap * Pull), PhysicsPriority.Drag, VelocityMode.Override);
         }
     }
 }

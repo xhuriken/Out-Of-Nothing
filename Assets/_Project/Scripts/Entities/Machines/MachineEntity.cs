@@ -67,7 +67,7 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     protected BallCaptureHandler _captureHandler;
 
     /// <summary>
-    /// The switch of the player: a click on the machine turns it off, or on again. Off, it keeps its links and its energy, but takes nothing, gives nothing and does nothing.
+    /// The switch of the player: a key turns the machine off, or on again. Off, it keeps its links and its energy, but takes nothing, gives nothing and does nothing.
     /// </summary>
     public bool IsOn
     {
@@ -390,14 +390,19 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     }
 
     /// <summary>
+    /// Balls of this machine that wait at the door of another one. It makes no other ball in the meantime.
+    /// </summary>
+    public int WaitingBalls { get; set; }
+
+    /// <summary>
     /// True if the machine can hold a ball.
     /// </summary>
     public bool TakesBalls => _captureHandler != null;
 
     /// <summary>
-    /// Finds how the machine throws its next ball, for the ghosts.
+    /// Finds how the machine throws a ball that it makes from nothing, for the ghosts.
     /// </summary>
-    /// <returns>False if it throws none, or if that depends on the ball that comes in.</returns>
+    /// <returns>False if it needs a ball first.</returns>
     public virtual bool FindThrow(out BallThrow next)
     {
         next = default;
@@ -405,7 +410,7 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
     }
 
     /// <summary>
-    /// Finds what the machine would do with a ball, for the ghosts. Its other balls are supposed to be there.
+    /// Finds what the machine would do with a ball, for the ghosts. Its other balls are supposed to be there: see FindRate.
     /// </summary>
     /// <param name="entry">From the machine to the place the ball comes from.</param>
     /// <returns>False if the ball stays there, or comes out worthless.</returns>
@@ -414,6 +419,28 @@ public abstract class MachineEntity : MonoBehaviour, IDraggable, IEnergyNode
         next = default;
         return false;
     }
+
+    /// <summary>
+    /// Balls that the machine can throw in one measure, without counting what it needs for them.
+    /// </summary>
+    public virtual float MaxRate => 1f;
+
+    /// <summary>
+    /// Finds how many balls come out in one measure, for the ghosts. 0 as long as one of its balls does not come.
+    /// </summary>
+    /// <param name="ball">The ball that gives the result.</param>
+    /// <param name="comes">How many balls of a kind come in one measure.</param>
+    public virtual float FindRate(BallDataSO ball, Func<BallDataSO, float> comes) => comes(ball);
+
+    /// <summary>
+    /// True if each ball comes out as it is, false if the balls inside make a new one.
+    /// </summary>
+    public virtual bool PassesBalls => false;
+
+    /// <summary>
+    /// Balls of a kind that go into one result.
+    /// </summary>
+    public virtual float GetUse(BallDataSO ball) => 1f;
 
     /// <summary>
     /// Stops what the machine does to its ball and lets it go.

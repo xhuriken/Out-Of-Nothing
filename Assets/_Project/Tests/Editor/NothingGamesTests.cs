@@ -15,6 +15,7 @@ public class NothingGamesTests
         "blue.show", "blue.ask", "blue.win", "blue.cheat",
         "brown.show", "brown.ask", "brown.win", "brown.cheat",
         "generator.show", "generator.ask", "generator.win", "generator.hint",
+        "switch.show", "switch.ask", "switch.off", "switch.other", "switch.wake", "switch.hint", "switch.win",
         "trip.show", "trip.ask", "trip.on", "trip.aim", "trip.hint", "trip.win",
         "clicker.show", "clicker.ask", "clicker.win", "clicker.lost",
         "selector.show", "selector.ask", "selector.win", "selector.slow", "selector.one", "selector.few",

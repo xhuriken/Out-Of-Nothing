@@ -53,9 +53,11 @@ public class WishManager : MonoBehaviour
     private const float LastReminder = 900f;
     private const float DreamRefusalPause = 60f;
 
-    // Between two machines of the same wish, in seconds. The next one comes sooner if the player made the last one
-    private const float GiftPause = 100f;
-    private const float ShortGiftPause = 25f;
+    // The next machine of a wish comes just after the player made the last one, or with the next wish: never out of nowhere
+    private const float GiftPause = 5f;
+
+    // A dream is a hint: it must come before the player finds its ball alone
+    private const float DreamSilence = 14f;
 
     // A wish that a save cuts comes back sooner than a new one
     private const float ReturnDelay = 6f;
@@ -77,7 +79,7 @@ public class WishManager : MonoBehaviour
     private const string SunName = "SunMachine";
 
     private const string SecretTitle = "???";
-    private const string SoldHint = "The shop has it.";
+    private const string SoldHint = "The Rainbow Hole has it.";
     private const string MachineHint = "You never had one of its balls.";
 
     // The balls and the machines that the player met, by the name of their prefab. A ball has the same name as its id
@@ -98,6 +100,7 @@ public class WishManager : MonoBehaviour
     private int _index;
     private int _keptGifts; // Machines of the last wish that it did not give yet
     private float _giftTime;
+    private bool _isFound; // The player already had the ball of this dream
     private bool _hasBegun; // Nothing already said the wish that comes after them
     private int _savedProgress;
     private float _quiet; // Seconds since the last words of Nothing
@@ -185,7 +188,7 @@ public class WishManager : MonoBehaviour
     private static bool HidesThings => Instance != null && MonologueManager.Instance != null && !Instance._knowsEverything;
 
     // What the hole eats then still counts, but Nothing has other things to say
-    private static bool IsBigEventRunning => Quasar.IsRunning || Pulsar.IsRunning || HeritageSequence.IsRunning;
+    private static bool IsBigEventRunning => Quasar.IsRunning || Pulsar.IsRunning || HeritageSequence.IsRunning || RainbowBirth.IsRunning;
 
     // To test the journey: it ends the wish, or the silence before the next one
     private static bool IsSkipping => Debug.isDebugBuild && Keyboard.current != null && Keyboard.current.shiftKey.isPressed && Keyboard.current.nKey.wasPressedThisFrame;
@@ -241,7 +244,10 @@ public class WishManager : MonoBehaviour
             }
 
             _quiet = MonologueManager.Instance.IsSpeaking ? 0f : _quiet + Time.deltaTime;
-            bool isTime = _quiet >= (_hasBegun ? ReturnDelay : _silence) && (_hasBegun || !NothingGames.HoldsWishes) || IsSkipping;
+            bool isDream = _wishes[_index].kind == WishKind.Dream;
+            float pause = _hasBegun ? ReturnDelay : isDream ? Mathf.Min(DreamSilence, _silence) : _silence;
+            bool isHeld = !_hasBegun && (isDream ? NothingGames.IsPlaying : NothingGames.HoldsWishes);
+            bool isTime = _quiet >= pause && !isHeld || IsSkipping;
             if (isTime && FindAnyObjectByType<Shop>() != null) Begin(_wishes[_index]);
             return;
         }
@@ -257,6 +263,7 @@ public class WishManager : MonoBehaviour
     {
         Current = wish;
         _hasBegun = true;
+        _keptGifts = 0;
         _canKnowMore = true;
         Progress = Mathf.Min(_savedProgress, wish.count - 1);
         _savedProgress = 0;
@@ -266,7 +273,8 @@ public class WishManager : MonoBehaviour
         _ready = new int[wish.balls.Count];
         _feast = 0d;
         _reminder = FirstReminder;
-        Ask(Words.In(wish.ask));
+        _isFound = wish.kind == WishKind.Dream && wish.found.Length > 0 && IsKnown(wish.balls[0]);
+        Ask(FirstWords);
     }
 
     /// <summary>
@@ -282,6 +290,8 @@ public class WishManager : MonoBehaviour
         IsExplained = HasLine && !NothingVoice.IsSilent;
         if (IsExplained) Tell(Paint(sentence), Current);
     }
+
+    private string FirstWords => Words.In(_isFound ? Current.found : Current.ask);
 
     private bool HasLine => Current.HasWords && !IsOnlyNames(Current, Sentence);
 
@@ -301,7 +311,7 @@ public class WishManager : MonoBehaviour
     {
         if (Current == null || MonologueManager.Instance == null) return;
 
-        Sentence = Words.In(Current.ask);
+        Sentence = FirstWords;
         SaidTime = Time.time;
         _sinceSaid = 0f;
         IsExplained = false;
@@ -315,7 +325,7 @@ public class WishManager : MonoBehaviour
     {
         if (Current == null) return;
 
-        Sentence = Words.In(Current.ask);
+        Sentence = FirstWords;
         SaidTime = Time.time;
         IsExplained = false;
     }
@@ -407,8 +417,9 @@ public class WishManager : MonoBehaviour
 
         List<CraftRecipeSO> gifts = _wishes[_index - 1].newRecipes;
         CraftRecipeSO last = gifts[gifts.Count - _keptGifts - 1];
+        if (!_known.Contains(last.resultPrefab.name)) return;
+
         _giftTime -= Time.deltaTime;
-        if (_known.Contains(last.resultPrefab.name)) _giftTime = Mathf.Min(_giftTime, ShortGiftPause);
         if (_giftTime > 0f) return;
 
         _keptGifts--;
@@ -453,7 +464,7 @@ public class WishManager : MonoBehaviour
         if (_sinceSaid < _reminder) return;
 
         _reminder = Mathf.Min(_reminder * 2f, LastReminder);
-        Ask(Words.In(Sentence == Words.In(Current.ask) ? Current.again : Current.ask));
+        Ask(Sentence == FirstWords && !_isFound ? Words.In(Current.again) : FirstWords);
     }
 
     #endregion

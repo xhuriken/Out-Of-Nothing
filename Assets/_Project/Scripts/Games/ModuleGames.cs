@@ -34,10 +34,15 @@ public abstract class ModuleGame : NothingGame
 
     protected abstract BallEntity FindGuest(Vector2 place);
 
+    /// <summary>
+    /// True for the machines that Nothing can choose as its example.
+    /// </summary>
+    protected virtual bool CanTeachOn(BeatMachine machine) => true;
+
     public override bool IsReady()
     {
         // A machine that works, and never was the subject of this game
-        Target = Machine = Games.FindMachine<BeatMachine>(machine => machine.IsPowered && machine.BeatsSinceStrike < 2f * PowerTickManager.BeatsPerMeasure && machine.CanTakeByHand(Module));
+        Target = Machine = Games.FindMachine<BeatMachine>(machine => CanTeachOn(machine) && machine.IsPowered && machine.BeatsSinceStrike < 2f * PowerTickManager.BeatsPerMeasure && machine.CanTakeByHand(Module));
         if (Machine == null) return false;
 
         Guest = FindGuest(Machine.transform.position);
@@ -142,6 +147,9 @@ public class BeatGame : ModuleGame
     public override string Id => "beat";
     protected override BeatModule Module => BeatModule.Pearl;
     protected override BallEntity FindGuest(Vector2 place) => FindBall<GreenBallBehavior>(place);
+
+    // It throws a ball on each strike, and needs nothing else: the new beat is easy to see
+    protected override bool CanTeachOn(BeatMachine machine) => machine is RedMaterialisatorMachine;
 
     protected override void OnStart()
     {

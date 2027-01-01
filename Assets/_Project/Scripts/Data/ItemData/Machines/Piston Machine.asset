@@ -19,7 +19,7 @@ MonoBehaviour:
   type: 1
   pages:
   - title: Hits
-    text: The red ball waits in its box. What hits the plate gives it energy. Once it has enough, a yellow ball leaves on the next beat.
+    text: The red ball waits in its box. What hits the plate gives it energy. Once it has enough, a yellow ball leaves with the next measure.
     demo: 13
     enter:
     - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}

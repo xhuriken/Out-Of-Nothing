@@ -64,6 +64,12 @@ public abstract class NothingGame
     public abstract bool IsReady();
 
     /// <summary>
+    /// Finds the thing alone, to show it before the game can start.
+    /// </summary>
+    /// <returns>False if the first words of the game make no sense without the rest.</returns>
+    public virtual bool CanShow() => false;
+
+    /// <summary>
     /// The key of the question. The same game can ask in another way when Nothing is older.
     /// </summary>
     public virtual string Question => "ask";

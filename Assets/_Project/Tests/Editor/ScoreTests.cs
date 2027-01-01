@@ -77,7 +77,7 @@ public class ScoreTests : BallPlayModeTests
         WishManager.MarkSeen(Item("Balls/BrownBall")); // Read before the notice comes
         yield return Play(ComeTime);
         Assert.AreEqual(2, _notice.GetComponentsInChildren<EntityLook>().Length);
-        StringAssert.EndsWith("Shop and Journal", _notice.GetComponentInChildren<TMP_Text>().text);
+        StringAssert.EndsWith("Rainbow Hole and Journal", _notice.GetComponentInChildren<TMP_Text>().text);
         Assert.Greater(GetPool().size.x, empty + 100f);
 
         yield return Play(LeaveTime);

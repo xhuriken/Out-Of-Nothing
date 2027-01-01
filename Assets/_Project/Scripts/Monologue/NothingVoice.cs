@@ -21,6 +21,7 @@ public class NothingVoice : MonoBehaviour
     private const float MomentGap = 45f;
     private const float ReturnGap = 6f;
     private const float AnswerGap = 180f;
+    private const float CraftGap = 8f;
     private const float FirstGap = 480f;
     private const float IdleGap = 900f;
 
@@ -305,7 +306,7 @@ public class NothingVoice : MonoBehaviour
     {
         get
         {
-            if (Quasar.Current != null || Pulsar.Current != null || SaveManager.IsNightmare || HeritageSequence.IsRunning || HeritageSequence.IsExplaining || MegaStructureTitle.IsShown || Time.timeSinceLevelLoad < LoadPause) return false;
+            if (Quasar.Current != null || Pulsar.Current != null || SaveManager.IsNightmare || HeritageSequence.IsRunning || HeritageSequence.IsExplaining || RainbowBirth.Current != null || MegaStructureTitle.IsShown || Time.timeSinceLevelLoad < LoadPause) return false;
             if (MenuController.Instance != null && MenuController.Instance.IsTabOpen) return false;
 
             BlackHole hole = _senses.Hole;
@@ -365,6 +366,7 @@ public class NothingVoice : MonoBehaviour
             RemarkKind.Moment => MomentGap,
             RemarkKind.Return => ReturnGap,
             RemarkKind.Answer => AnswerGap,
+            RemarkKind.Craft => CraftGap,
             RemarkKind.First => FirstGap,
             _ => IdleGap
         };

@@ -19,7 +19,7 @@ public sealed class EnergyTopology
         /// <summary>Gives energy, links to cables and consumers.</summary>
         Generator,
 
-        /// <summary>Takes energy, links only to its nearest generator that is on, or to the nearest node without one.</summary>
+        /// <summary>Takes energy, links only to its nearest generator that is on. Without one, to the nearest node that a generator feeds, or to the nearest one.</summary>
         Consumer
     }
 
@@ -49,6 +49,9 @@ public sealed class EnergyTopology
 
         /// <summary>Number of links to the nearest generator that is on, or NoSource. Valid after a Step().</summary>
         public int DistanceToSource;
+
+        /// <summary>True if a generator that is on reached the node in the last Step().</summary>
+        public bool IsFed;
 
         /// <summary>A machine in the player's hand is out of the grid. A cable stays linked while it moves.</summary>
         public readonly bool IsDetached => IsDragged && Kind != Kind.Cable;
@@ -125,6 +128,9 @@ public sealed class EnergyTopology
     private int _searchCount;
 
     private bool _nodesChanged;
+
+    // The current came to a node, or left it: the consumers around can have a better link on the next step
+    private bool _feedChanged;
 
     /// <summary>Number of nodes. Their indices go from 0 to Count - 1.</summary>
     public int Count { get; private set; }
@@ -214,7 +220,9 @@ public sealed class EnergyTopology
     /// </summary>
     public bool Step()
     {
-        if (!_nodesChanged && !HasMoved()) return false;
+        if (!_nodesChanged && !_feedChanged && !HasMoved()) return false;
+
+        _feedChanged = false;
 
         int found = FindLinks(ref _foundLinks, false);
         for (int i = 0; i < Count; i++) _linkedPositions[i] = _nodes[i].Position;
@@ -359,7 +367,7 @@ public sealed class EnergyTopology
     }
 
     /// <summary>
-    /// Finds the only node each consumer links to: the nearest generator that is on, or the nearest node if there is none.
+    /// Finds the only node each consumer links to: the nearest generator that is on, then the nearest node that a generator feeds, then the nearest node.
     /// A ball that passes by does not take the place of a generator.
     /// </summary>
     private void FindSuppliers(bool asIfDropped)
@@ -369,20 +377,20 @@ public sealed class EnergyTopology
             if (_nodes[consumer].Kind != Kind.Consumer) continue;
 
             _suppliers[consumer] = -1;
-            bool hasGenerator = false;
+            int bestRank = 0;
             float nearestSqrDistance = float.MaxValue;
             int around = FindAround(consumer);
             for (int i = 0; i < around; i++)
             {
                 int other = _around[i];
-                bool isGenerator = _nodes[other].Kind == Kind.Generator && !_nodes[other].IsOff;
-                if (hasGenerator && !isGenerator) continue;
+                int rank = _nodes[other].Kind == Kind.Generator && !_nodes[other].IsOff ? 2 : _nodes[other].IsFed ? 1 : 0;
+                if (rank < bestRank) continue;
 
                 float sqrDistance = (_nodes[consumer].Position - _nodes[other].Position).sqrMagnitude;
-                bool isBetter = isGenerator && !hasGenerator || sqrDistance < nearestSqrDistance;
+                bool isBetter = rank > bestRank || sqrDistance < nearestSqrDistance;
                 if (!isBetter || !CanLink(consumer, other, asIfDropped)) continue;
 
-                hasGenerator = isGenerator;
+                bestRank = rank;
                 nearestSqrDistance = sqrDistance;
                 _suppliers[consumer] = other;
             }
@@ -539,7 +547,12 @@ public sealed class EnergyTopology
 
         for (int i = 0; i < Count; i++)
         {
-            if (_nodes[i].DistanceToSource == NoSource) _queue[written++] = i;
+            bool isFed = _nodes[i].DistanceToSource != NoSource;
+            if (!isFed) _queue[written++] = i;
+            if (isFed == _nodes[i].IsFed) continue;
+
+            _nodes[i].IsFed = isFed;
+            _feedChanged |= _nodes[i].Kind != Kind.Consumer;
         }
     }
 
