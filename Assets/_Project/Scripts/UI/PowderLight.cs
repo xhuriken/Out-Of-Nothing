@@ -1,9 +1,11 @@
+using System;
+using System.Collections.Generic;
 using DG.Tweening;
 using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// A soft light inside the dust: around it, the smoke takes its color and shows its veins. It is never wider than its rectangle, goes under what it lights,
+/// A soft light inside the dust: around it, the smoke takes its color and shows its veins. It is never wider than its rectangle, stays out of the look it surrounds,
 /// and only draws on the dust. It is drawn by UIPowderLight.shader. The color of the graphic is the color of the light.
 /// </summary>
 [RequireComponent(typeof(CanvasRenderer))]
@@ -16,6 +18,14 @@ public class PowderLight : Graphic
 
     private const float BreathFade = 0.4f;
 
+    // Radius of the corners of a machine, from half of its smallest side
+    private const float MachineCorner = 0.5f;
+
+    private static readonly Vector4 NoCore = new Vector4(0f, 0f, -10000f, -10000f);
+    private static readonly List<PowderLight> _around = new List<PowderLight>(); // The ones that surround a look
+
+    private EntityLook _look;
+    private Vector4 _core = NoCore; // Center and half size of the look
     private float _breath; // From 0 to 1, so it never stops in the middle of a breath
     private Tween _breathing;
 
@@ -48,6 +58,69 @@ public class PowderLight : Graphic
             _breathing?.Kill();
             _breathing = DOVirtual.Float(_breath, value ? 1f : 0f, BreathFade, SetBreath).SetUpdate(true).SetLink(gameObject);
         }
+    }
+
+    /// <summary>
+    /// Keeps the inside of a ball or of a machine clean: the light stays around it, wherever it goes.
+    /// </summary>
+    public void Surround(EntityLook look)
+    {
+        _look = look;
+        if (isActiveAndEnabled && !_around.Contains(this)) _around.Add(this);
+    }
+
+    /// <summary>
+    /// Finds the brightest looks: the smoke of the dust stays out of them.
+    /// </summary>
+    /// <param name="spots">Center and radius on the reference screen, then how much the smoke leaves. 0 for the ones that are not used.</param>
+    /// <param name="scale">From the pixels to the reference screen.</param>
+    public static void FindSpots(Vector4[] spots, float scale, PowderLook look)
+    {
+        Array.Clear(spots, 0, spots.Length);
+        _around.Sort((a, b) => b._strength.CompareTo(a._strength));
+        for (int i = 0; i < spots.Length && i < _around.Count && _around[i]._strength > 0f; i++)
+        {
+            PowderLight light = _around[i];
+            if (light._look == null) continue;
+
+            Camera camera = light.canvas.worldCamera;
+            Transform body = light._look.transform;
+            Vector3 center = body.position;
+            float half = Mathf.Max(light._look.Size.x, light._look.Size.y) * body.lossyScale.x * 0.5f;
+            Vector2 place = RectTransformUtility.WorldToScreenPoint(camera, center);
+            Vector2 side = RectTransformUtility.WorldToScreenPoint(camera, center + body.right * half);
+            spots[i] = new Vector4(place.x * scale, place.y * scale, Mathf.Max(Vector2.Distance(place, side) * scale * look.clearingSize, 1f), Mathf.Clamp01(light._strength * look.clearing));
+        }
+    }
+
+    protected override void OnEnable()
+    {
+        base.OnEnable();
+        if (_look != null && !_around.Contains(this)) _around.Add(this);
+    }
+
+    protected override void OnDisable()
+    {
+        base.OnDisable();
+        _around.Remove(this);
+    }
+
+    private void LateUpdate()
+    {
+        if (_strength <= 0f) return;
+
+        Vector4 core = NoCore;
+        if (_look != null)
+        {
+            core = (Vector2)rectTransform.InverseTransformPoint(_look.transform.position) - GetPixelAdjustedRect().center;
+            Vector2 half = _look.Size * (_look.transform.lossyScale.x / rectTransform.lossyScale.x * 0.5f);
+            core.z = half.x;
+            core.w = half.y;
+        }
+        if (core == _core) return;
+
+        _core = core;
+        SetVerticesDirty();
     }
 
     private void SetBreath(float breath)
@@ -91,7 +164,9 @@ public class PowderLight : Graphic
         Vector2 half = rect.size * 0.5f;
         UIVertex vertex = UIVertex.simpleVert;
         vertex.color = color;
-        vertex.uv1 = new Vector4(_strength, _breath, 0f, 0f);
+        float corner = Mathf.Min(_core.z, _core.w) * (_look != null && !_look.IsRound ? MachineCorner : 1f);
+        vertex.uv1 = new Vector4(_strength, _breath, Mathf.Max(corner, 0f), 0f);
+        vertex.uv2 = _core;
         OutlineGraphic.AddQuad(mesh, vertex, rect.center, -half, half, half);
     }
 }

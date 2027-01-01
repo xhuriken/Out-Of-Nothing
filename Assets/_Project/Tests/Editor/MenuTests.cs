@@ -29,8 +29,16 @@ public class MenuTests : InputPlayModeBench
         yield return Press(Key.Tab);
         Assert.IsTrue(menu.IsOpen && journal.IsOpen, "Tab goes to the journal from the menu");
 
+        journal.Choose(journal.Items[0]);
         yield return Press(Key.Escape);
-        Assert.IsFalse(menu.IsOpen || journal.IsOpen, "Escape closes everything");
+        Assert.IsTrue(journal.IsOpen, "Escape closes the page first");
+
+        yield return Press(Key.Escape);
+        Assert.IsTrue(menu.IsOpen, "then goes back to the menu");
+        Assert.IsFalse(journal.IsOpen);
+
+        yield return Press(Key.Escape);
+        Assert.IsFalse(menu.IsOpen, "then closes it");
 
         yield return Press(Key.Tab);
         Assert.IsTrue(menu.IsOpen && journal.IsOpen, "Tab opens the journal from the game");
@@ -77,17 +85,15 @@ public class MenuTests : InputPlayModeBench
         yield return Wait(2f);
         foreach (Transform ball in balls) Assert.That(ball.localPosition.magnitude, Is.EqualTo(crafting.OrbitRadius).Within(0.05f), "they go back to their places");
 
-        // From a craft to the next the circle stays, and so do the balls they share
-        CraftRecipeSO next = crafting.Recipes.First(other => other != recipe && other.requirements.Any(need => recipe.requirements.Any(old => old.ballData == need.ballData)));
-        float size = table.lossyScale.x;
+        // The player goes fast from an item to the next: only the last one comes, behind the bank of dust
+        CraftRecipeSO next = crafting.Recipes.First(other => other != recipe);
         journal.Choose(journal.Items.First(item => item.previewPrefab == next.resultPrefab));
         yield return null;
-        Assert.That(table.lossyScale.x, Is.EqualTo(size).Within(size * 0.5f), "the window does not open again");
-        Assert.IsTrue(balls.Any(ball => ball != null && ball.localScale.x > 0.99f), "a shared ball stays");
+        Assert.IsTrue(balls.All(ball => ball != null), "nothing changes in front of the player");
 
         // What the player cannot craft shows alone, in the same place
         journal.Choose(journal.Items.First(item => crafting.Recipes.All(other => other.resultPrefab != item.previewPrefab)));
-        yield return WaitUnscaled(0.6f);
+        yield return WaitUnscaled(1f);
         Transform alone = table.Cast<Transform>().Single(part => part.TryGetComponent(out EntityLook _));
         Assert.That(alone.localPosition.magnitude, Is.LessThan(0.01f));
 

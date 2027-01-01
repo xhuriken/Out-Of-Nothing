@@ -19,12 +19,13 @@ MonoBehaviour:
   type: 0
   pages:
   - title: Swing
-    text: It goes up and down by itself. A hit or a throw stops it for a moment, then it starts again.
+    text: It goes up and down by itself. A hit or a throw stops it for a moment,
+      then it starts again.
     demo: 3
     enter: []
     leave: []
   - title: Timer
-    text: "Hold Alt to put it on the ring of a machine. It makes it wait: one strike every two measures. Click it there for four, then eight."
+    text: "Hold Alt to put it on the ring of a machine. It makes it wait: one strike every two measures. Click it there for four, then eight. A bumper takes it too."
     demo: 16
     enter:
     - {fileID: 11400000, guid: 8d01071631ac25e4fa82dc5636359ba7, type: 2}

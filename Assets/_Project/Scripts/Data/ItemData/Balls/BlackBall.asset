@@ -19,14 +19,17 @@ MonoBehaviour:
   type: 0
   pages:
   - title: The hunt
-    text: It eats the balls left far from the machines, the gray and worthless ones first. It grows with each meal.
+    text: 'It goes through the machines like a ghost, and eats the balls that nobody
+      uses: the worthless ones first, and the yellow ones without a generator that
+      is on.'
     demo: 8
     enter:
     - {fileID: 11400000, guid: a767d7307313452ea8965f42905dbad9, type: 2}
     - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
     leave: []
   - title: A full belly
-    text: "The black hole gives you the points of all that it ate. Do not wait too long: once it is out of control, it eats machines too."
+    text: 'The black hole gives you the points of all that it ate. Do not wait too
+      long: once it is out of control, it eats machines too.'
     demo: 9
     enter:
     - {fileID: 11400000, guid: 76f6322c132b4b84a94d4a6e501880f2, type: 2}

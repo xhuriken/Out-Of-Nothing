@@ -28,5 +28,11 @@ public enum DemoKind
     Cook = 22, // A ball stays near the Sun until it burns, or falls in it if nothing leaves
     Select = 23,
     Carry = 24, // The hand moves all the selected balls
-    Pen = 25
+    Pen = 25,
+    Scan = 26, // The hand gives a part of a factory to the blueprint
+    Build = 27, // The drawing comes out of the blueprint, turns, and becomes real machines
+    Sort = 28, // The box only takes the balls, which stick together
+    Gate = 29, // A bumper with the first ball on it only pushes on its beat
+    Deliver = 30, // A bumper throws a yellow ball in a centrifuge
+    Refund = 31 // The hand throws a machine away and gets points back
 }

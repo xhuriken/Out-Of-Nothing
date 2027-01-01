@@ -19,7 +19,8 @@ MonoBehaviour:
   type: 1
   pages:
   - title: Buy
-    text: Click it to open it, then click a ball. The ball is thrown on the side where it was.
+    text: Click it to open it, then click a ball. The ball is thrown on the side
+      where it was.
     demo: 10
     enter:
     - {fileID: 11400000, guid: e518297afdf885341ab9e007c1f8491b, type: 2}
@@ -29,7 +30,8 @@ MonoBehaviour:
     leave:
     - {fileID: 11400000, guid: 8d01071631ac25e4fa82dc5636359ba7, type: 2}
   - title: Prices
-    text: A ball hidden behind runes is not for sale yet. The price of the white ball goes up each time.
+    text: A ball hidden behind runes is not for sale yet. The price of the white
+      ball goes up each time.
     demo: 10
     enter:
     - {fileID: 11400000, guid: e518297afdf885341ab9e007c1f8491b, type: 2}
@@ -38,3 +40,9 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
     leave:
     - {fileID: 11400000, guid: e518297afdf885341ab9e007c1f8491b, type: 2}
+  - title: Give back
+    text: 'Hold ctrl and click a ball, a machine, or a ball on its ring: it goes
+      away, and you get half of its points back.'
+    demo: 31
+    enter: []
+    leave: []

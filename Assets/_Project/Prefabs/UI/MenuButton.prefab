@@ -314,6 +314,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ItemIcon
   _size: 44
+  _light: {fileID: 7560143443708204370}
 --- !u!1 &7635845145895422744
 GameObject:
   m_ObjectHideFlags: 0

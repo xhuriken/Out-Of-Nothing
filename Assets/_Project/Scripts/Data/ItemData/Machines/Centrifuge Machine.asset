@@ -19,7 +19,8 @@ MonoBehaviour:
   type: 1
   pages:
   - title: Green
-    text: A blue and a yellow ball become a green one, which leaves on the right. They can come in any order.
+    text: A blue and a yellow ball become a green one, which leaves on the right.
+      They can come in any order.
     demo: 1
     enter:
     - {fileID: 11400000, guid: 8d01071631ac25e4fa82dc5636359ba7, type: 2}
@@ -27,7 +28,9 @@ MonoBehaviour:
     leave:
     - {fileID: 11400000, guid: b87d463b792347048e114244ef356e71, type: 2}
   - title: Wrong ball
-    text: "With another ball, the mix comes out gray and worthless. A yellow ball at rest is only a cable: throw it to make it go in."
+    text: 'With another ball, the mix comes out gray and worthless. A yellow ball
+      at rest is only a cable: throw it, or push it with a bumper, to make it go
+      in.'
     demo: 1
     enter:
     - {fileID: 11400000, guid: 8d01071631ac25e4fa82dc5636359ba7, type: 2}
@@ -35,7 +38,8 @@ MonoBehaviour:
     leave:
     - {fileID: 11400000, guid: a767d7307313452ea8965f42905dbad9, type: 2}
   - title: Energy
-    text: A mix takes two sparks. It comes on the first beat of a measure, once both balls are in.
+    text: A mix takes two sparks. It comes on the first beat of a measure, once both
+      balls are in.
     demo: 14
     enter: []
     leave: []

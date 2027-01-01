@@ -14,59 +14,67 @@ public class PowderTests : BallPlayModeTests
     // Once the two first wishes are done, the shop sells the brown ball, and the player never had one
     private const int WishesBeforeYellow = 2;
 
-    /// <summary>
-    /// A dust whose mesh can be read.
-    /// </summary>
-    private class Probe : PowderGraphic
+    [Test]
+    public void Contour_KnowsItsInside()
     {
-        public UIVertex Read()
-        {
-            using VertexHelper mesh = new VertexHelper();
-            OnPopulateMesh(mesh);
-            UIVertex corner = default;
-            mesh.PopulateUIVertex(ref corner, 0);
-            return corner;
-        }
+        PowderContour box = PowderContour.Box(new Vector2(500f, 400f), new Vector2(300f, 200f), 50f);
+        Assert.That(box.GetDistance(new Vector2(500f, 400f)), Is.EqualTo(-200f).Within(0.1f));
+        Assert.That(box.GetDistance(new Vector2(900f, 400f)), Is.EqualTo(100f).Within(0.1f));
+        Assert.Greater(box.GetDistance(new Vector2(800f, 600f)), 0f, "its corners are round");
+        Assert.Greater(PowderContour.Shut(new Vector2(500f, 400f), 200f).GetDistance(new Vector2(500f, 400f)), 0f, "nothing is left of it");
+        Assert.Greater(box.Flatten(600f, 200f).GetDistance(new Vector2(500f, 600f)), 0f);
+    }
 
-        public float WaveStrength => Read().uv2.w;
+    [Test]
+    public void Motion_GoesThroughItsShapes_AndMirrorsThem()
+    {
+        PowderContour from = PowderContour.Box(Vector2.zero, Vector2.one * 50f, 0f);
+        PowderContour goal = from.Shift(Vector2.up * 100f);
+        PowderMotion motion = new PowderMotion();
+        PowderMotion.Pass pass = new PowderMotion.Pass { time = 0.5f };
+        pass.ways[0] = Vector2.right;
+        motion.passes.Add(pass);
+
+        Assert.AreEqual(from.Points, motion.Blend(from, goal, 0f, 0f).Points);
+        Assert.AreEqual(goal.Points, motion.Blend(from, goal, 1f, 0f).Points);
+        Vector2 straight = (from.Points[0] + goal.Points[0]) * 0.5f;
+        Assert.Less(Vector2.Distance(motion.Blend(from, goal, 0.5f, 0f).Points[0], straight + Vector2.right * 100f), 0.01f);
+
+        // The lower right corner does it to the left
+        straight = (from.Points[3] + goal.Points[3]) * 0.5f;
+        Assert.Less(Vector2.Distance(motion.Blend(from, goal, 0.5f, 0f, PowderFlip.Sideways).Points[3], straight + Vector2.left * 100f), 0.01f);
     }
 
     [UnityTest]
-    public IEnumerator Tint_LeavesThePanelsApart()
+    public IEnumerator Mist_IsWhereTheMenuIs_AndLeavesWithIt()
     {
-        Probe light = CreateDust(new Color(0.8f, 0.8f, 0.9f));
-        Probe dark = CreateDust(new Color(0.4f, 0.4f, 0.45f));
-        light.Tint(Color.red, 1f, 0.05f);
-        dark.Tint(Color.red, 1f, 0.05f);
-        yield return WaitUnscaled(0.2f);
-
-        Color32 near = light.Read().color;
-        Color32 far = dark.Read().color;
-        Assert.Greater(near.r, near.b, "it takes the color");
-        Assert.That(near.r, Is.EqualTo(far.r * 2).Within(3), "one is still twice as bright as the other");
-
-        light.Tint(Color.black, 0f, 0.05f);
-        yield return WaitUnscaled(0.2f);
-        Assert.AreEqual((Color32)light.color, light.Read().color);
-    }
-
-    /// <summary>
-    /// The player goes fast from an item to the next: the smoke never jumps.
-    /// </summary>
-    [UnityTest]
-    public IEnumerator Wave_FallsBeforeTheNextOne()
-    {
-        Probe dust = CreateDust(Color.white);
-        dust.Stir();
-        yield return WaitUnscaled(0.5f);
-        float strength = dust.WaveStrength;
-        Assert.Greater(strength, 0.6f);
-
-        dust.Stir();
+        Create("Managers/CraftingManager");
+        GameObject canvas = CreateCanvasWithVoice();
         yield return null;
-        Assert.That(dust.WaveStrength, Is.EqualTo(strength).Within(0.35f));
-        yield return WaitUnscaled(3f);
-        Assert.AreEqual(0f, dust.WaveStrength);
+        JournalManager journal = canvas.GetComponentInChildren<JournalManager>(true);
+        PowderGraphic mist = canvas.GetComponentInChildren<PowderGraphic>(true);
+        Vector3 window = journal.GetComponentInChildren<JournalViewer>(true).transform.position;
+        journal.SetOpen(true);
+        yield return WaitUnscaled(1f);
+        Vector3 strip = journal.GetComponentsInChildren<JournalSlot>()[0].transform.position;
+        Assert.Greater(mist.GetDepth(strip), 0f);
+        Assert.Less(mist.GetDepth(window), 0f, "the game stays visible beside the items");
+
+        journal.Choose(journal.Items[0]);
+        yield return WaitUnscaled(2f);
+        Assert.IsTrue(mist.HasSheet);
+        Assert.Less(mist.GetDepth(window), 0f, "the window is open");
+        Assert.Greater(mist.GetDepth(window + (strip - window) * 0.6f), 0f);
+
+        Assert.IsTrue(journal.Fold());
+        yield return WaitUnscaled(1.5f);
+        Assert.IsFalse(mist.HasSheet);
+        Assert.Greater(mist.GetDepth(strip), 0f, "the items stay");
+        Assert.IsFalse(journal.Fold(), "there is no page any more");
+
+        mist.Dissolve();
+        yield return WaitUnscaled(1f);
+        Assert.Less(mist.GetDepth(strip), 0f);
     }
 
     [UnityTest]
@@ -132,13 +140,6 @@ public class PowderTests : BallPlayModeTests
         yield return WaitUnscaled(0.8f);
         Assert.AreEqual(0f, smoke.Strength);
         Assert.That(icon.anchoredPosition.magnitude, Is.LessThan(0.1f), "it comes back");
-    }
-
-    private static Probe CreateDust(Color light)
-    {
-        Probe dust = new GameObject("Dust", typeof(RectTransform)).AddComponent<Probe>();
-        dust.color = light;
-        return dust;
     }
 
     private static JournalSlot FindSlot(JournalManager journal, string prefab)

@@ -3,7 +3,7 @@ using DG.Tweening;
 using UnityEngine;
 
 /// <summary>
-/// The name of the game at the top of the menu. Its letters come one by one. A letter shifts and turns a little when the mouse touches its place,
+/// The name of the game at the top of the menu. A letter shifts and turns a little when the mouse touches its place,
 /// never onto another letter, and comes back as soon as the mouse leaves it.
 /// </summary>
 public class MenuTitle : MonoBehaviour
@@ -16,14 +16,11 @@ public class MenuTitle : MonoBehaviour
         public bool IsAway;
     }
 
-    [Tooltip("In the order they come, with the ball. Their own rectangles are as large as what they draw.")]
+    [Tooltip("All of them, with the ball. Their own rectangles are as large as what they draw.")]
     [SerializeField] private RectTransform[] _letters;
     [Tooltip("The one that never moves: the player can click on it.")]
     [SerializeField] private RectTransform _ball;
 
-    private const float FirstLetter = 0.05f;
-    private const float LetterStagger = 0.028f;
-    private const float LetterDuration = 0.22f;
     private const float MinShift = 12f;
     private const float MaxShift = 30f;
     private const float MinTilt = 5f;
@@ -37,18 +34,6 @@ public class MenuTitle : MonoBehaviour
     private void Awake()
     {
         _places = _letters.Select(letter => new Letter { Body = letter, Home = letter.localPosition, Place = letter.localPosition }).ToArray();
-    }
-
-    private void OnEnable()
-    {
-        for (int i = 0; i < _places.Length; i++)
-        {
-            Transform body = _places[i].Body;
-            if (body == _ball) continue; // It has its own birth
-
-            body.localScale = Vector3.zero;
-            body.DOScale(1f, LetterDuration).SetEase(Ease.OutExpo).SetDelay(FirstLetter + i * LetterStagger).SetUpdate(true).SetLink(body.gameObject);
-        }
     }
 
     private void OnDisable()
@@ -112,7 +97,6 @@ public class MenuTitle : MonoBehaviour
     {
         letter.Place = place;
         letter.Body.DOKill();
-        letter.Body.localScale = Vector3.one; // It may still be coming
         letter.Body.DOLocalMove(place, duration).SetEase(ease).SetUpdate(true).SetLink(letter.Body.gameObject);
         letter.Body.DOLocalRotate(new Vector3(0f, 0f, tilt), duration).SetEase(ease).SetUpdate(true).SetLink(letter.Body.gameObject);
     }

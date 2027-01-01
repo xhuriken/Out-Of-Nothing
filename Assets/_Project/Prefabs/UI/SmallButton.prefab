@@ -94,7 +94,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 836fe4e053bdd5d46ad7336490a48c59, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OutlineGraphic
-  m_Material: {fileID: 2100000, guid: 37e00297958f9264da374149f46cbac1, type: 2}
+  m_Material: {fileID: 2100000, guid: 02057a2ad2814f74bb137c9c206f45c2, type: 2}
   m_Color: {r: 0.84, g: 0, b: 0, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -159,7 +159,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 836fe4e053bdd5d46ad7336490a48c59, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OutlineGraphic
-  m_Material: {fileID: 2100000, guid: 37e00297958f9264da374149f46cbac1, type: 2}
+  m_Material: {fileID: 2100000, guid: 02057a2ad2814f74bb137c9c206f45c2, type: 2}
   m_Color: {r: 0, g: 0, b: 0, a: 0}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -235,7 +235,7 @@ MonoBehaviour:
   m_text: Play
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 24f84c30923420e4286f0607886ac9be, type: 2}
-  m_sharedMaterial: {fileID: 2100000, guid: cd4e61c0e4d5e2246a85288dce62d1d8, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: 6d94759dbee1ed848b8c591e6a90fbc1, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []

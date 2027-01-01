@@ -41,25 +41,119 @@ float Veins (float2 place, float time)
     return Fold(place * 0.0045, time, 4);
 }
 
-// The pointer, then the place where the smoke closes behind it, on the reference screen from its lower left corner. Set by PowderGraphic
+// The mist of the menus as PowderGraphic drew it for this frame. x: how far a place is out of the mist, negative inside. y: how much it hides what is written on it.
+// zw: how far the mist pushed its smoke there
+sampler2D _PowderField;
+float4 _PowderSize; // Of the reference screen, then its inverse
+
+// Place on the reference screen, from its lower left corner. Takes ComputeScreenPos()
+float2 GetPlace (float4 screen)
+{
+    return screen.xy / screen.w * _PowderSize.xy;
+}
+
+float2 ReadField (float2 place)
+{
+    return tex2Dlod(_PowderField, float4(place * _PowderSize.zw, 0, 0)).xy;
+}
+
+// The sliders of PowderLook
+float4 _PowderSmoke;  // x: light, y: density, z: randomness, w: contrast
+float4 _PowderClouds; // x: size, y: size of the pools, z: how much depth the mist loses when it dissolves
+float4 _PowderClock;  // Each part has its own time, so its speed can change without a jump. x: smoke, y: pools, z: grains, w: edges
+float4 _PowderMotes;  // x: how many, y: light, z: push of the pointer, w: light around the titles and the items
+float4 _PowderRise;   // How deep in the mist the smoke starts, then has all its light
+
+// How much smoke there is at this distance out of the mist. It never reaches the edges: only black dust does
+float GetRise (float clearness)
+{
+    return smoothstep(_PowderRise.x, _PowderRise.y, -clearness);
+}
+
+// The pointer, then the place where the smoke closes behind it, on the reference screen. Set by PowderGraphic
 float4 _PowderPointer;
 
-// The pointer pushes the smoke aside. Gives where the smoke of a place comes from, and "clear", 1 where nothing is left
+// saturate() with round ends: a sharp one would draw a line across the smoke
+float SoftSaturate (float x)
+{
+    const float Round = 0.2;
+    float2 near = max(Round - abs(float2(x, x - 1)), 0);
+    return saturate(x) + (near.x * near.x - near.y * near.y) / (4 * Round);
+}
+
+// What is lit in the menus and must be seen well: center, radius, and how much the smoke leaves it. On the reference screen, set by PowderGraphic
+float4 _PowderSpots[4];
+
+// How far the wind took the smoke
+float4 _PowderWind;
+
+// The pointer pokes in the smoke, and it goes around what is lit. Gives where the smoke of a place comes from, and "clear", 1 where nothing is left
 float2 Part (float2 place, out float clear)
 {
-    float4 pointer = _PowderPointer;
-    #if UNITY_UV_STARTS_AT_TOP
-    if (_ProjectionParams.x > 0) pointer.yw = 1080 - pointer.yw;
-    #endif
+    float2 pointer = _PowderPointer.xy;
+    float2 wake = _PowderPointer.zw - pointer;
+    float2 away = place - pointer;
 
-    float2 wake = pointer.zw - pointer.xy;
-    float2 away = place - pointer.xy;
-    float along = saturate(dot(away, wake) / (dot(wake, wake) + 1));
+    // 110 wide at the pointer, 50 at the end. When the wake is short, one width turns into the other over the same 110
+    float along = SoftSaturate(dot(away, wake) / (dot(wake, wake) + 12100));
     away -= wake * along;
-    float push = exp(-dot(away, away) / lerp(16900, 2500, along)); // 130 wide at the pointer, 50 at the end
-    clear = push * (1 - 0.4 * along);
-    return place - away * push * 0.65;
+    float push = exp(-dot(away, away) / lerp(12100, 2500, along));
+    push *= _PowderMotes.z;
+    float2 moved = place - away * push * 0.45;
+    clear = saturate(push * (0.5 - 0.3 * along));
+
+    for (int i = 0; i < 4; i++)
+    {
+        float4 spot = _PowderSpots[i];
+        if (spot.w <= 0) continue;
+
+        away = place - spot.xy;
+        float far = length(away) / spot.z;
+        moved -= away * (0.5 * spot.w * exp(-far * far));
+        clear = max(clear, spot.w * (1 - smoothstep(0.8, 1.7, far)));
+    }
+    return moved;
 }
+
+// Where the smoke of a place was before the wind, and before the mist pushed it. The layer behind goes slower
+float2 Unblow (float2 place, float speed)
+{
+    return place - (_PowderWind.xy + tex2Dlod(_PowderField, float4(place * _PowderSize.zw, 0, 0)).zw) * speed;
+}
+
+float Noise (float2 p)
+{
+    float2 cell = floor(p);
+    float2 f = p - cell;
+    f = f * f * (3 - 2 * f);
+    return lerp(
+        lerp(Hash(cell).x, Hash(cell + float2(1, 0)).x, f.x),
+        lerp(Hash(cell + float2(0, 1)).x, Hash(cell + 1).x, f.x), f.y);
+}
+
+// Soft clouds, from 0 to 1. A slow noise bends them, so they curl and never look like strokes
+float Mist (float2 place, float time)
+{
+    float2 p = place * 0.0046 / _PowderClouds.x;
+    p += 2.1 * float2(Noise(p * 0.7 + float2(time * 0.06, 3.7)), Noise(p * 0.7 + float2(9.2, -time * 0.05))) - 1;
+    float smoke = 0;
+    float weight = 0.5;
+    for (int i = 0; i < 4; i++)
+    {
+        smoke += weight * Noise(p + time * (0.05 + 0.03 * i));
+        p = float2(1.624 * p.x - 1.218 * p.y, 1.218 * p.x + 1.624 * p.y) + 5.3;
+        weight *= 0.5;
+    }
+
+    // With more density the clouds are wider, with more contrast their edges are sharper
+    float middle = 0.79 - 0.5 * _PowderSmoke.y;
+    float soft = lerp(0.4, 0.08, _PowderSmoke.w);
+    return smoothstep(middle - soft, middle + soft, smoke);
+}
+
+// A dust can change its grains: their size, and how many there are
+static float GrainScale = 1;
+static float GrainShare = 1;
 
 // How thick one size of grains is. The grid that holds them is turned, or its lines would show
 float Grains (float2 place, float2 moved, float size, float reach, float share, float2 turn, float seed)
@@ -91,11 +185,12 @@ float Grains (float2 place, float2 moved, float size, float reach, float share, 
 float AllGrains (float2 place, float2 flow, float reach, float loose, float seed)
 {
     float ahead = reach * loose;
-    float thick = Grains(place, flow, reach * 0.5, ahead * 0.9, 0.8, float2(0.921, 0.389), seed);
-    thick += Grains(place, flow * 1.3, reach * 0.33, ahead * 1.2, 0.75, float2(0.071, 0.997), seed + 13);
-    thick += Grains(place, flow * 1.6, reach * 0.21, ahead * 1.5, 0.65, float2(-0.857, 0.516), seed + 26);
-    thick += Grains(place, flow * 2, reach * 0.135, ahead * 1.8, 0.5, float2(-0.848, -0.53), seed + 39);
-    thick += Grains(place, flow * 2.4, reach * 0.085, ahead * 2.1, 0.35, float2(0.088, -0.996), seed + 52);
+    float size = reach * GrainScale;
+    float thick = Grains(place, flow, size * 0.5, ahead * 0.9, 0.8 * GrainShare, float2(0.921, 0.389), seed);
+    thick += Grains(place, flow * 1.3, size * 0.33, ahead * 1.2, 0.75 * GrainShare, float2(0.071, 0.997), seed + 13);
+    thick += Grains(place, flow * 1.6, size * 0.21, ahead * 1.5, 0.65 * GrainShare, float2(-0.857, 0.516), seed + 26);
+    thick += Grains(place, flow * 2, size * 0.135, ahead * 1.8, 0.5 * GrainShare, float2(-0.848, -0.53), seed + 39);
+    thick += Grains(place, flow * 2.4, size * 0.085, ahead * 2.1, 0.35 * GrainShare, float2(0.088, -0.996), seed + 52);
     return thick;
 }
 

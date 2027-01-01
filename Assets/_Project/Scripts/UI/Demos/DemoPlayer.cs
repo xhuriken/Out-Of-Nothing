@@ -1,4 +1,3 @@
-using DG.Tweening;
 using UnityEngine;
 
 /// <summary>
@@ -8,8 +7,6 @@ using UnityEngine;
 public class DemoPlayer : MonoBehaviour
 {
     [SerializeField] private DemoProps _props;
-
-    private const float LeaveDuration = 0.15f;
 
     private DemoStage _stage;
 
@@ -64,7 +61,7 @@ public class DemoPlayer : MonoBehaviour
     }
 
     /// <summary>
-    /// Everything shrinks and leaves.
+    /// Takes everything away. Nobody sees it: the dust is over it.
     /// </summary>
     public void Stop()
     {
@@ -74,7 +71,6 @@ public class DemoPlayer : MonoBehaviour
         _stage.Left?.Invoke();
         _stage = null;
         enabled = false;
-        if (gameObject.activeInHierarchy) old.DOScale(0f, LeaveDuration).SetEase(Ease.InQuad).SetUpdate(true).SetLink(old.gameObject).OnComplete(() => Destroy(old.gameObject));
-        else Destroy(old.gameObject);
+        Destroy(old.gameObject);
     }
 }

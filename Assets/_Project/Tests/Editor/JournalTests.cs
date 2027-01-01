@@ -12,7 +12,7 @@ using UnityEngine.InputSystem.UI;
 using UnityEngine.TestTools;
 
 /// <summary>
-/// The page of an item: it scrolls from part to part, the window follows it, and a hint does not say more than it should.
+/// The page of an item: it goes from part to part, the window follows it, and a hint does not say more than it should.
 /// </summary>
 public class JournalTests : BallPlayModeTests
 {
@@ -20,24 +20,25 @@ public class JournalTests : BallPlayModeTests
     private const int WishesBeforeYellow = 2;
 
     /// <summary>
-    /// From 16:10 to 21:9, the window is large and its dust does not reach the words.
+    /// From 16:10 to 21:9, the window is large and its dust does not reach the beads of the page.
     /// </summary>
     [Test]
     public void Window_LeavesRoomForTheWords([Values(1.6f, 16f / 9f, 21f / 9f)] float aspect)
     {
         JournalManager journal = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "Canvas.prefab").GetComponentInChildren<JournalManager>(true);
-        float width = 1080f * aspect + ((RectTransform)journal.transform).sizeDelta.x;
+        float width = 1080f * aspect;
         (float left, float right) window = GetSides(journal.GetComponentInChildren<JournalViewer>(true), width);
-        (float left, float right) words = GetSides(journal.GetComponentInChildren<JournalPage>(true), width);
+        (float left, float right) words = GetSides(journal.GetComponentInChildren<JournalPage>(true), width - MenuPanel.Margin.x * 2f);
+        words = (words.left + MenuPanel.Margin.x, words.right + MenuPanel.Margin.x);
 
-        Assert.That(window.right - window.left, Is.GreaterThanOrEqualTo(560f));
-        Assert.That(window.right, Is.EqualTo(width - 60f).Within(0.01f));
-        Assert.That(words.right - words.left, Is.GreaterThanOrEqualTo(420f));
-        Assert.That(window.left - words.right, Is.GreaterThanOrEqualTo(50f));
+        Assert.That(window.right - window.left, Is.GreaterThanOrEqualTo(690f));
+        Assert.That(window.right, Is.LessThanOrEqualTo(words.left - 40f));
+        Assert.That(words.right - words.left, Is.GreaterThanOrEqualTo(350f));
+        Assert.That(words.right, Is.EqualTo(width - MenuPanel.Margin.x).Within(0.01f));
     }
 
     [UnityTest]
-    public IEnumerator Page_RestsOnItsParts_AndOnlyShowsTheSceneWhereItStops()
+    public IEnumerator Page_OpensOnePart_ForEachNotch()
     {
         Create("Managers/CraftingManager");
         new GameObject("Camera") { tag = "MainCamera" }.AddComponent<Camera>().orthographic = true;
@@ -51,34 +52,40 @@ public class JournalTests : BallPlayModeTests
         item.pages = Enumerable.Range(1, 3).Select(i => new DocPage { title = $"Part {i}", text = string.Join(" ", Enumerable.Repeat("word", 40)) }).ToList();
         page.Show(item, item.description, Color.red, new List<(ItemData, int)>(), new List<ItemData> { Item("Machines/Piston Machine") });
         List<DocPage> shown = new List<DocPage>();
-        page.Reading += shown.Add;
+        page.Reading += (scene, _) => shown.Add(scene);
         yield return WaitUnscaled(1f);
         JournalSection[] parts = page.GetComponentsInChildren<JournalSection>();
         Assert.AreEqual(5, parts.Length, "what it is, three pages, and what uses it");
-        float top = GetDepth(parts[0]);
+        float height = ((RectTransform)page.transform).rect.height;
+        AssertCentered();
+        Assert.AreEqual(1, CountOpen(), "the others only show their titles");
 
         page.Scroll(5f);
         yield return WaitUnscaled(1f);
-        Assert.That(GetDepth(parts[0]), Is.EqualTo(top).Within(0.5f), "nothing is over the first part");
+        Assert.IsEmpty(shown, "nothing is over the first part");
 
-        for (int i = 1; i <= 3; i++)
-        {
-            page.GoTo(i);
-            yield return null;
-        }
-        yield return WaitUnscaled(1.2f);
-        CollectionAssert.AreEqual(new[] { item.pages[2] }, shown, "no scene starts on the way");
-        Assert.AreSame(item.pages[2], page.Read);
-        Assert.That(GetDepth(parts[3]), Is.EqualTo(top).Within(0.5f));
-
-        page.Scroll(-0.2f);
+        page.Scroll(-0.4f);
+        yield return null;
+        Assert.IsEmpty(shown, "a part of a tick is not a notch");
+        page.Scroll(-0.7f);
         yield return WaitUnscaled(1f);
-        Assert.That(GetDepth(parts[3]), Is.EqualTo(top).Within(0.5f), "it settles on the part that is close");
+        CollectionAssert.AreEqual(new[] { item.pages[0] }, shown);
+        Assert.AreEqual(1, CountOpen() - 1, "the first part has no title and stays open");
+        AssertCentered();
 
         page.Scroll(-100f);
         yield return WaitUnscaled(1.2f);
-        Assert.That(GetDepth(parts[4]), Is.EqualTo(top).Within(0.5f), "the last part can be read, and nothing is after it");
-        Assert.AreEqual(1, shown.Count, "the links have no scene");
+        CollectionAssert.AreEqual(new[] { item.pages[0], item.pages[2] }, shown, "the links have no scene: the last one goes on");
+        Assert.AreSame(item.pages[2], page.Read);
+        AssertCentered();
+
+        int CountOpen() => parts.Count(part => part.transform.Find("Words/Text").GetComponent<TMP_Text>() is { isActiveAndEnabled: true, alpha: > 0.9f });
+
+        void AssertCentered()
+        {
+            float under = height - GetDepth(parts[^1]) - parts[^1].GetHeight(page.Read == item.pages[2] ? 1f : 0f);
+            Assert.That(GetDepth(parts[0]), Is.EqualTo(under).Within(1f), "as much room over it as under it");
+        }
     }
 
     [UnityTest]
@@ -192,18 +199,18 @@ public class JournalWheelTests : InputPlayModeBench
         journal.Choose(journal.Items.First(item => item.previewPrefab.name == "RedBall"));
         for (float end = Time.unscaledTime + 1.2f; Time.unscaledTime < end;) yield return null;
 
-        // Over the window: the page scrolls from anywhere over the journal
-        RectTransform part = (RectTransform)journal.GetComponentInChildren<JournalSection>().transform;
+        // Over the window: the page turns from anywhere over the journal
+        JournalPage page = journal.GetComponentInChildren<JournalPage>();
+        Assert.IsNull(page.Read);
         Vector2 mouse = camera.WorldToScreenPoint(journal.GetComponentInChildren<JournalViewer>().transform.position);
-        float depth = part.anchoredPosition.y;
         float view = camera.orthographicSize;
         InputSystem.QueueStateEvent(Mouse, new MouseState { position = mouse });
         yield return null;
         yield return null;
-        InputSystem.QueueStateEvent(Mouse, new MouseState { position = mouse, scroll = new Vector2(0f, -3f) });
+        InputSystem.QueueStateEvent(Mouse, new MouseState { position = mouse, scroll = new Vector2(0f, -1f) });
         for (float end = Time.unscaledTime + 0.8f; Time.unscaledTime < end;) yield return null;
 
-        Assert.That(part.anchoredPosition.y, Is.GreaterThan(depth + 50f));
+        Assert.IsNotNull(page.Read);
         Assert.That(camera.orthographicSize, Is.EqualTo(view).Within(0.0001f));
     }
 }

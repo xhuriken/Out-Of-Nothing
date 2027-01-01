@@ -13,18 +13,21 @@ MonoBehaviour:
   m_Name: GeneratorMachine
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: Generator
-  description: Sends a spark on every beat. Link it with yellow balls to feed the other machines. A click turns it off, or on again.
+  description: Sends a spark on every beat. Link it with yellow balls to feed the
+    other machines.
   previewPrefab: {fileID: 746673261679251023, guid: 6b9c71f39c00ffa489e7dff47f05b902, type: 3}
   isUnlocked: 1
   type: 1
   pages:
   - title: Sparks
-    text: A yellow ball next to it takes its sparks to the next machine. With nobody to feed, it keeps them.
+    text: A yellow ball next to it takes its sparks to the next machine. A machine
+      close enough links to the generator first, even when a ball is closer.
     demo: 14
     enter: []
     leave: []
   - title: Switch
-    text: A click turns it off, or on again. Off, it sends no spark, but it keeps its links.
+    text: A click turns it off, or on again. Off, it sends no spark, but it keeps
+      its links. Almost every machine has this switch.
     demo: 15
     enter: []
     leave: []

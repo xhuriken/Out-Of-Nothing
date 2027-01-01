@@ -40,7 +40,8 @@ def read(path):
 
     def chain(transform):
         path = []
-        while transform and transform != "0" and transform in docs:
+        # The transform of a nested prefab has no owner in this file: the chain stops there
+        while transform in docs and ref(docs[transform][1], "m_GameObject"):
             doc = docs[transform][1]
             owner = docs[ref(doc, "m_GameObject")][1]
             father = ref(doc, "m_Father")

@@ -7,9 +7,9 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: UIPowderJournal
-  m_Shader: {fileID: 4800000, guid: af0d82d76a275e849898b84f09f6bf2c, type: 3}
-  m_Parent: {fileID: 2100000, guid: db1f9d6044759b64fb3f8643b03912cb, type: 2}
+  m_Name: PowderField
+  m_Shader: {fileID: 4800000, guid: 8508dd81673c50441aace79674c6204a, type: 3}
+  m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
   m_InvalidKeywords: []
@@ -24,10 +24,7 @@ Material:
     serializedVersion: 3
     m_TexEnvs: []
     m_Ints: []
-    m_Floats:
-    - _Flow: 16
-    - _Stencil: 4
-    - _StencilMask: 6
+    m_Floats: []
     m_Colors: []
   m_BuildTextureStacks: []
   m_AllowLocking: 1

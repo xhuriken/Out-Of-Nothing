@@ -6,64 +6,60 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
 /// <summary>
-/// The part of a page that scrolls: what the item is, how it works, then the machines that use it. The wheel, a drag, the rail and the keyboard all give it a place to go,
-/// and it glides there with its weight. The part that the player reads is bright, and the window shows its scene once the page rests on it.
+/// The text of a page: what the item is, how it works, then the machines that use it. All its parts are always there, in the middle of the height, and only the one that the player reads is open.
+/// The wheel, a drag, a click and the keyboard go from part to part by notches: one folds, the next one unfolds, and the window changes with them.
 /// </summary>
 public class JournalPage : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
 {
     [Tooltip("Copied for each part.")]
     [SerializeField] private JournalSection _sectionPrefab;
-    [SerializeField] private JournalRail _rail;
 
-    // Room over the first part: the edge of the page is soft
-    private const float Padding = 40f;
-    private const float Gap = 44f;
+    private const float Gap = 40f;
 
-    private const float WheelStep = 110f;
-    private const float GlideDuration = 0.16f;
+    // The hand goes this far for one notch
+    private const float DragStep = 90f;
 
-    // Seconds of its speed that the page still goes when the hand throws it, and how fast this speed follows the hand
-    private const float Throw = 0.3f;
-    private const float SpeedFollow = 20f;
+    // A spring goes from part to part, and passes its goal a bit
+    private const float Stiffness = 340f;
+    private const float Damping = 25f;
 
-    // Past its ends the page follows the hand less
-    private const float EndGive = 0.35f;
+    // Before the notch, the page already gives a bit under a trackpad or a hand. It forgets a move that stops halfway
+    private const float Give = 0.22f;
+    private const float HoldDuration = 0.25f;
 
-    // A page at rest settles on a part this close, and its scene starts. A fast scroll starts none on its way
-    private const float RestDelay = 0.2f;
-    private const float SettleReach = 40f;
+    // Speed that a notch gives to the whole page, and the one against its ends, in units per second
+    private const float NotchPush = 260f;
+    private const float EndPush = 620f;
 
-    // The parts spread a bit while the page goes fast, as if a spring held each one to the next
-    private const float Stretch = 0.012f;
-    private const float MaxStretch = 16f;
+    // The spring is only stable with short steps
+    private const float MaxDelta = 1f / 30f;
 
     // When an item comes, the parts rise to their places, and the lowest one comes from the farthest
     private const float UnfoldDuration = 0.5f;
     private const float UnfoldStart = 18f;
     private const float UnfoldStep = 26f;
 
-    private const float LightFollow = 12f;
     private const float AccentLight = 0.4f;
 
     private readonly List<JournalSection> _sections = new List<JournalSection>();
-    private readonly List<float> _lights = new List<float>();
     private ItemData _item;
     private float _width;
-    private float _limit;
-    private float _place;
-    private float _goal;
-    private float _speed;
-    private float _unfold;
-    private bool _isHeld;
-    private float _grip; // From the hand to the place of the page
-    private float _rest;
     private int _read;
+    private float _place; // Follows the part that is read: 1.5 is between the second and the third ones
+    private float _speed;
+    private float _shift; // Of the whole page, up
+    private float _shiftSpeed;
+    private float _wound; // Part of a notch that is already turned
+    private float _lastTurn;
+    private float _unfold;
+    private float _hand;
+    private bool _isHeld;
     private bool _isStill; // Nothing to draw again
 
     /// <summary>
-    /// The player reads another part. Called with its page, null for the first part.
+    /// The player reads another part. Called with its page, null for the first part, and the way it goes: 1 for down, -1 for up.
     /// </summary>
-    public event Action<DocPage> Reading;
+    public event Action<DocPage, int> Reading;
 
     /// <summary>
     /// The player clicked on an item of the page.
@@ -73,13 +69,7 @@ public class JournalPage : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndD
     /// <summary>
     /// The page of the doc that the window must show. Null for the item itself.
     /// </summary>
-    public DocPage Read => _read < _sections.Count ? _sections[_read].Page : null;
-
-    private void Awake()
-    {
-        _rail.Picked += GoTo;
-        _rail.Stepped += Step;
-    }
+    public DocPage Read => GetScene(_read);
 
     /// <summary>
     /// A color that reads well in a text, even for a dark blue.
@@ -96,7 +86,6 @@ public class JournalPage : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndD
     {
         foreach (JournalSection section in _sections) Destroy(section.gameObject);
         _sections.Clear();
-        _lights.Clear();
 
         // A hint has no doc: only the words of Nothing, or what is missing
         bool isKnown = WishManager.GetKnowledge(item) == Knowledge.Known;
@@ -113,23 +102,17 @@ public class JournalPage : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndD
             }
         }
 
-        LayOut();
-        _rail.Show(_sections.Count, titleColor);
-        if (item == _item)
+        if (item != _item)
         {
-            _goal = Mathf.Min(_goal, _limit);
-            _read = Mathf.Min(_read, _sections.Count - 1);
-            Light(Mathf.Infinity); // At once: the player already reads it
-            Draw();
-            return;
+            _item = item;
+            _read = 0;
+            _place = _speed = _shift = _shiftSpeed = _wound = 0f;
+            _isHeld = false;
+            DOTween.Kill(this);
+            DOTween.To(() => _unfold, value => _unfold = value, 0f, UnfoldDuration).From(1f).SetEase(Ease.OutExpo).SetUpdate(true).SetTarget(this).SetLink(gameObject);
         }
-
-        _item = item;
-        _place = _goal = _speed = 0f;
-        _read = 0;
-        _isHeld = false;
-        DOTween.Kill(this);
-        DOTween.To(() => _unfold, value => _unfold = value, 0f, UnfoldDuration).From(1f).SetEase(Ease.OutExpo).SetUpdate(true).SetTarget(this).SetLink(gameObject);
+        _read = Mathf.Min(_read, _sections.Count - 1);
+        LayOut();
         Draw();
 
         JournalSection Add(string title, string text, DocPage page)
@@ -137,55 +120,73 @@ public class JournalPage : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndD
             JournalSection section = Instantiate(_sectionPrefab, transform);
             section.gameObject.SetActive(true);
             section.Write(title, text, titleColor, page);
+            section.Clicked += part => GoTo(_sections.IndexOf(part));
             _sections.Add(section);
-            _lights.Add(0f);
             return section;
         }
     }
 
     /// <summary>
-    /// Turns the wheel over the journal.
+    /// Turns the wheel over the journal. Each whole tick goes to another part.
     /// </summary>
     /// <param name="ticks">Up is positive. A trackpad gives parts of a tick.</param>
-    public void Scroll(float ticks) => Go(_goal - ticks * WheelStep);
+    public void Scroll(float ticks)
+    {
+        // The other way starts from nothing
+        if (_wound * ticks > 0f) _wound = 0f;
+        _wound -= ticks;
+        _lastTurn = Time.unscaledTime;
+        int steps = (int)_wound;
+        _wound -= steps;
+        if (steps != 0) GoTo(_read + steps);
+    }
 
     /// <summary>
-    /// Goes to a part of the page.
+    /// Opens a part of the page.
     /// </summary>
-    public void GoTo(int section) => Go(_sections[Mathf.Clamp(section, 0, _sections.Count - 1)].Top);
+    public void GoTo(int section)
+    {
+        if (_sections.Count == 0) return;
+
+        int before = _read;
+        _isStill = false;
+        _read = Mathf.Clamp(section, 0, _sections.Count - 1);
+        if (_read != section) _wound = 0f;
+        int step = Math.Sign(_read - before);
+        if (step == 0)
+        {
+            _shiftSpeed += EndPush * Math.Sign(section - before);
+            return;
+        }
+
+        _shiftSpeed += NotchPush * step;
+        if (GetScene(_read) != GetScene(before)) Reading?.Invoke(Read, step);
+    }
 
     public void OnBeginDrag(PointerEventData click)
     {
         _isHeld = true;
-        _goal = _place;
-        _grip = _place - GetPointer(click);
+        _hand = GetPointer(click);
     }
 
     public void OnDrag(PointerEventData click)
     {
         if (!_isHeld) return;
 
-        float place = _grip + GetPointer(click);
-        float inside = Mathf.Clamp(place, 0f, _limit);
-        _goal = inside + (place - inside) * EndGive;
+        float hand = GetPointer(click);
+        Scroll((_hand - hand) / DragStep);
+        _hand = hand;
     }
 
-    public void OnEndDrag(PointerEventData click)
-    {
-        if (!_isHeld) return;
-
-        _isHeld = false;
-        Go(_place + _speed * Throw);
-    }
+    public void OnEndDrag(PointerEventData click) => _isHeld = false;
 
     private void Click(ItemData item) => Clicked?.Invoke(item);
 
-    private void Step(int step) => GoTo(Mathf.RoundToInt(GetIndex(_goal)) + step);
-
-    private void Go(float goal)
+    // The links at the end have no scene: the last one goes on
+    private DocPage GetScene(int section)
     {
-        _goal = Mathf.Clamp(goal, 0f, _limit);
-        _rest = 0f;
+        while (section > 0 && _sections[section].Page == null) section--;
+        return section < _sections.Count ? _sections[section].Page : null;
     }
 
     private float GetPointer(PointerEventData click)
@@ -194,61 +195,36 @@ public class JournalPage : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndD
         return place.y;
     }
 
-    /// <summary>
-    /// The part that is at a place: 1.5 is just between the second and the third ones.
-    /// </summary>
-    private float GetIndex(float place)
-    {
-        int last = _sections.Count - 1;
-        for (int i = 0; i < last; i++)
-        {
-            float next = _sections[i + 1].Top;
-            if (place < next) return i + Mathf.InverseLerp(_sections[i].Top, next, place);
-        }
-        return last;
-    }
-
-    /// <summary>
-    /// Stacks the parts. The page goes on until the last one is at the top, so each part has its place to be read.
-    /// </summary>
     private void LayOut()
     {
         _width = ((RectTransform)transform).rect.width;
-        float top = 0f;
-        foreach (JournalSection section in _sections)
-        {
-            section.Top = _limit = top;
-            top += section.LayOut(_width) + Gap;
-        }
+        foreach (JournalSection section in _sections) section.LayOut(_width);
         _isStill = false;
     }
 
     private void OnRectTransformDimensionsChange()
     {
-        if (_sections.Count == 0 || ((RectTransform)transform).rect.width == _width) return;
-
-        LayOut();
-        _goal = Mathf.Min(_goal, _limit);
+        if (_sections.Count > 0 && ((RectTransform)transform).rect.width != _width) LayOut();
     }
 
     private void OnDisable()
     {
         _isHeld = false;
-        _goal = Mathf.Clamp(_goal, 0f, _limit);
+        _wound = 0f;
     }
 
     private void Update()
     {
-        float delta = Time.unscaledDeltaTime;
-        if (_sections.Count == 0 || delta <= 0f) return;
+        if (_sections.Count == 0 || Time.unscaledDeltaTime <= 0f) return;
 
         ReadKeys();
-        bool isMoving = Move(delta);
-        Watch(delta);
-        if (_isStill && !isMoving) return;
+        if (!_isHeld && Time.unscaledTime - _lastTurn > HoldDuration) _wound = 0f;
+        float goal = Mathf.Clamp(_read + _wound * Give, 0f, _sections.Count - 1f);
+        if (_isStill && _place == goal && _unfold == 0f) return;
 
-        bool isLighting = Light(delta);
-        _isStill = !isMoving && !isLighting;
+        float delta = Mathf.Min(Time.unscaledDeltaTime, MaxDelta);
+        bool isStill = Spring(ref _place, ref _speed, goal, delta, 0.001f);
+        _isStill = Spring(ref _shift, ref _shiftSpeed, 0f, delta, 0.1f) && isStill && _unfold == 0f;
         Draw();
     }
 
@@ -257,80 +233,38 @@ public class JournalPage : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndD
         Keyboard keyboard = Keyboard.current;
         if (keyboard == null) return;
 
-        if (keyboard.pageDownKey.wasPressedThisFrame) Step(1);
-        if (keyboard.pageUpKey.wasPressedThisFrame) Step(-1);
+        if (keyboard.pageDownKey.wasPressedThisFrame) GoTo(_read + 1);
+        if (keyboard.pageUpKey.wasPressedThisFrame) GoTo(_read - 1);
     }
 
-    /// <returns>False once it is at rest.</returns>
-    private bool Move(float delta)
+    /// <returns>True once it is at rest.</returns>
+    private static bool Spring(ref float place, ref float speed, float goal, float delta, float precision)
     {
-        if (_isHeld)
-        {
-            _speed = Mathf.Lerp(_speed, (_goal - _place) / delta, 1f - Mathf.Exp(-SpeedFollow * delta));
-            _place = _goal;
-            return true;
-        }
-        if (_place == _goal && _speed == 0f) return _unfold > 0f;
+        speed += ((goal - place) * Stiffness - speed * Damping) * delta;
+        place += speed * delta;
+        if (Mathf.Abs(goal - place) > precision || Mathf.Abs(speed) > precision * 10f) return false;
 
-        _place = Mathf.SmoothDamp(_place, _goal, ref _speed, GlideDuration, Mathf.Infinity, delta);
-        if (Mathf.Abs(_place - _goal) < 0.1f && Mathf.Abs(_speed) < 1f)
-        {
-            _place = _goal;
-            _speed = 0f;
-        }
+        place = goal;
+        speed = 0f;
         return true;
     }
 
     /// <summary>
-    /// Once the player lets the page rest, it settles on the part that is there, and tells the window.
+    /// Stacks the parts in the middle of the height. What one loses while it folds goes to the next one.
     /// </summary>
-    private void Watch(float delta)
-    {
-        if (_isHeld || _rest >= RestDelay) return;
-
-        _rest += delta;
-        if (_rest < RestDelay) return;
-
-        int section = Mathf.RoundToInt(GetIndex(_goal));
-        if (Mathf.Abs(_sections[section].Top - _goal) < SettleReach) _goal = _sections[section].Top;
-
-        // The links at the end have no scene: the last one goes on
-        if (section == _read || section > 0 && _sections[section].Page == null) return;
-
-        _read = section;
-        Reading?.Invoke(_sections[section].Page);
-    }
-
-    /// <summary>
-    /// Lights up the part that the player reads.
-    /// </summary>
-    /// <returns>False when nothing changes anymore.</returns>
-    private bool Light(float delta)
-    {
-        int read = Mathf.RoundToInt(GetIndex(_place));
-        bool changes = false;
-        for (int i = 0; i < _lights.Count; i++)
-        {
-            float goal = i == read ? 1f : 0f;
-            if (_lights[i] == goal) continue;
-
-            _lights[i] = Mathf.Lerp(_lights[i], goal, 1f - Mathf.Exp(-LightFollow * delta));
-            if (Mathf.Abs(_lights[i] - goal) < 0.005f) _lights[i] = goal;
-            changes = true;
-        }
-        return changes;
-    }
-
     private void Draw()
     {
-        float height = ((RectTransform)transform).rect.height;
-        float index = GetIndex(_place);
-        float stretch = Mathf.Clamp(_speed * Stretch, -MaxStretch, MaxStretch);
+        float height = -Gap;
+        for (int i = 0; i < _sections.Count; i++) height += _sections[i].GetHeight(GetOpening(i)) + Gap;
+
+        float depth = Mathf.Max(0f, (((RectTransform)transform).rect.height - height) * 0.5f) - _shift;
         for (int i = 0; i < _sections.Count; i++)
         {
-            float late = _unfold * (UnfoldStart + UnfoldStep * i) + stretch * (i - index);
-            _sections[i].Place(Padding + _sections[i].Top - _place + late, height, _lights[i]);
+            float next = i < _sections.Count - 1 ? _sections[i].GetHeight(GetOpening(i)) + Gap : 0f;
+            _sections[i].Place(depth + _unfold * (UnfoldStart + UnfoldStep * i), GetOpening(i), next, _place - i);
+            depth += next;
         }
-        _rail.Place = index;
     }
+
+    private float GetOpening(int section) => Mathf.Clamp01(1f - Mathf.Abs(section - _place));
 }

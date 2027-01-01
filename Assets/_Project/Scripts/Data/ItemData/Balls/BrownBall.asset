@@ -19,12 +19,13 @@ MonoBehaviour:
   type: 0
   pages:
   - title: Fall
-    text: It falls to the nearest wall, which throws it back. It never stops by itself, and hits hard what is on its way.
+    text: It falls to the nearest wall and bounces until it rests there. It hits
+      hard what is on its way.
     demo: 4
     enter: []
     leave: []
   - title: Split
-    text: "It takes its time: wait a bit between two clicks, or they do not count."
+    text: 'It takes its time: wait a bit between two clicks, or they do not count.'
     demo: 2
     enter: []
     leave:
