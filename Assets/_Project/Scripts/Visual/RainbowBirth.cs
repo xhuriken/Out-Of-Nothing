@@ -383,7 +383,7 @@ public class RainbowBirth : MonoBehaviour
         _shop.GRadius = _shop.BaseGRadius;
         if (CameraController.Instance != null) CameraController.Instance.Unlock();
         if (MenuController.Instance != null) MenuController.Instance.ShowHud(true, 0.6f);
-        if (!IsAgain) Say("She makes things. How?");
+        if (!IsAgain) Say("*She* makes things. How?");
 
         // The last sparks and notes are gone by then
         _picture.IsShown = false;

@@ -199,7 +199,7 @@ public class NothingStories
         // The second line of the lie depends on what the player did
         bool isOther = !string.IsNullOrEmpty(step.other) && IsBack(told);
         string line = _voice.Complete(Words.In(isOther ? step.other : step.text), number: Mathf.Max(3, Memory.kept));
-        _voice.Tell(line);
+        _voice.Tell(line, step.id);
 
         told.lines.Add(line);
         told.step++;

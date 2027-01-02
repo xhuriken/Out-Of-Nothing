@@ -414,10 +414,11 @@ public class NothingVoice : MonoBehaviour
     /// <summary>
     /// Writes a line of a story.
     /// </summary>
-    public void Tell(string line)
+    public void Tell(string line, string id)
     {
         MonologueManager.Instance.TriggerMonologueDirect(line, LineDuration);
         MarkLine();
+        Said?.Invoke(id);
     }
 
     private void MarkLine()

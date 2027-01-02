@@ -165,7 +165,7 @@ public class BeatGauge : MonoBehaviour
 
         float swept = isSweeping ? 1f - Mathf.Pow(1f - Mathf.Clamp01(since), SweepPower) : 1f;
         float start = Mathf.Repeat(_machine.ChargeStart - 1 + _shownTurns, PowerTickManager.BeatsPerMeasure);
-        Show(Color.Lerp(Color.gray, _color, power) * _machine.Light.Switch, start, _charge, swept * Bars, mark, heart);
+        Show(_machine.Light.Redden(Color.Lerp(Color.gray, _color, power)) * _machine.Light.Switch, start, _charge, swept * Bars, mark, heart);
     }
 
     /// <summary>

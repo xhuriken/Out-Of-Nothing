@@ -551,8 +551,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BallShop
   _identity:
-    Price: 100
-    PriceGrowth: 2
+    Price: 150
+    PriceGrowth: 3
     BallData: {fileID: 11400000, guid: e518297afdf885341ab9e007c1f8491b, type: 2}
   _priceText: {fileID: 3441802689475795054}
   _priceTextOffset: 0.9

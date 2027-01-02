@@ -69,8 +69,8 @@ public class MonologueManager : MonoBehaviour
 
     // Lines whose condition is there, and that wait for a calm moment
     private readonly List<MonologueEventSO> _due = new List<MonologueEventSO>();
-    private const float LongDelay = 5f;
-    private const float HandRest = 3f;
+    private const float LongDelay = 5f; // A line that waits longer teaches a key
+    private const int ShopPoints = 20;
 
     /// <summary>
     /// Sets the singleton and finds the monologue panel if it is not assigned.
@@ -300,13 +300,6 @@ public class MonologueManager : MonoBehaviour
         {
             yield return wait;
 
-            // Check if 20 points are reached to trigger monologue and shop spawn
-            if (!_hasTriggered20PointsEvent && IncrementManager.Instance != null && IncrementManager.Instance.Points >= 20)
-            {
-                _hasTriggered20PointsEvent = true;
-                RequestShopSpawn();
-            }
-
             bool hasVoice = HasVoice;
             foreach (var mEvent in monologueEvents)
             {
@@ -353,8 +346,17 @@ public class MonologueManager : MonoBehaviour
                 }
                 else if (mEvent.ConditionType == MonologueConditionType.PointsCount)
                 {
-                    if (IncrementManager.Instance != null && IncrementManager.Instance.Points >= mEvent.RequiredPoints) _due.Add(mEvent);
+                    // What is about the shop comes with it
+                    bool isTime = mEvent.RequiredPoints < ShopPoints || _hasTriggered20PointsEvent;
+                    if (isTime && IncrementManager.Instance != null && IncrementManager.Instance.Points >= mEvent.RequiredPoints) _due.Add(mEvent);
                 }
+            }
+
+            // The player first learns the keys, then something else comes out of the ground
+            if (!_hasTriggered20PointsEvent && IncrementManager.Instance != null && IncrementManager.Instance.Points >= ShopPoints && !_due.Exists(line => line.StartDelay > LongDelay))
+            {
+                _hasTriggered20PointsEvent = true;
+                RequestShopSpawn();
             }
             SayDue();
         }
@@ -362,7 +364,7 @@ public class MonologueManager : MonoBehaviour
 
     /// <summary>
     /// Says the next line that waits, once Nothing was quiet for as long as it needs. Start Delay is that time, in seconds.
-    /// A long one also leaves the player alone while his hands are busy, or while something wants to come out of the ground.
+    /// A line about a key never comes while something wants to come out of the ground.
     /// </summary>
     private void SayDue()
     {
@@ -370,7 +372,7 @@ public class MonologueManager : MonoBehaviour
 
         MonologueEventSO next = _due[0];
         if (QuietTime < next.StartDelay) return;
-        if (next.StartDelay > LongDelay && (RainbowBirth.Current != null || NothingGames.HandRest < HandRest)) return;
+        if (next.StartDelay > LongDelay && RainbowBirth.Current != null) return;
 
         _due.RemoveAt(0);
         _triggeredEvents.Add(next);

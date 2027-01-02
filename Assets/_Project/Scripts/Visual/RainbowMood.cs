@@ -15,11 +15,14 @@ public enum Mood
     /// <summary>Pink and small, she leans to the black hole: he is close.</summary>
     Shyness,
     /// <summary>She says no, from side to side: there are not enough points.</summary>
-    Refusal
+    Refusal,
+    /// <summary>Her colors turn and she leans to the black hole: he speaks of her.</summary>
+    Attention
 }
 
 /// <summary>
 /// Gives the Rainbow Hole her moods. Her real body hides while a deformed one shows over it, with the same threads, then it comes back. See RainbowBody.shader.
+/// When Nothing speaks of her and the player does not see her, she looks in from the edge of the view, on her side.
 /// Costs nothing when she is calm.
 /// </summary>
 [RequireComponent(typeof(Shop))]
@@ -37,6 +40,15 @@ public class RainbowMood : MonoBehaviour
     private const float ShyDistance = 0.2f;
     private const float ShyPause = 40f;
     private const float SadPause = 15f;
+
+    // At the edge of the view
+    private const string PeekLayer = "SomeParts";
+    private const int PeekOrder = 62;
+    private const float PeekTime = 6f;
+    private const float PeekSize = 0.13f; // Of half of the height of the view
+    private const float PeekOut = 2f; // Where she waits out of the view and how far she comes in, in radii
+    private const float PeekIn = -0.3f;
+    private const float PeekSmooth = 0.22f;
 
     private static readonly int CenterId = Shader.PropertyToID("_Center");
     private static readonly int ColorId = Shader.PropertyToID("_Color");
@@ -63,6 +75,10 @@ public class RainbowMood : MonoBehaviour
 
     private Shop _shop;
     private ShaderQuad _body;
+    private ShaderQuad _peek;
+    private float _peekEnd = Mathf.NegativeInfinity;
+    private float _peekPart; // 0 out of the view, 1 when she looks in
+    private float _peekSpeed;
     private BlackHole _hole;
     private BlackHolePhysics _pull;
     private Look _look;
@@ -94,6 +110,7 @@ public class RainbowMood : MonoBehaviour
     {
         _shop = GetComponent<Shop>();
         _body = new ShaderQuad("Mood", Resources.Load<Material>(MaterialName), transform, Layer, Order) { IsShown = false };
+        _peek = new ShaderQuad("Peek", Resources.Load<Material>(MaterialName), transform, PeekLayer, PeekOrder) { IsShown = false };
         _wasClose = true; // Where she is at the start is not a visit
     }
 
@@ -103,6 +120,8 @@ public class RainbowMood : MonoBehaviour
     {
         Trash.Thrown -= OnThrown;
         Rest();
+        _peekPart = _peekSpeed = 0f;
+        _peek.IsShown = false;
     }
 
     private void OnThrown(IDraggable thing)
@@ -130,6 +149,15 @@ public class RainbowMood : MonoBehaviour
     }
 
     /// <summary>
+    /// Nothing speaks of her.
+    /// </summary>
+    public void Listen()
+    {
+        if (_mood == Mood.Calm) Feel(Mood.Attention);
+        _peekEnd = Time.time + PeekTime;
+    }
+
+    /// <summary>
     /// Gives her a color for a moment, without a mood.
     /// </summary>
     public void Flash(Color color, float duration)
@@ -151,6 +179,8 @@ public class RainbowMood : MonoBehaviour
                 return new Look { Color = new Color(0.12f, 0.3f, 0.85f), Waves = 3, Height = 0.02f, Turn = 0.05f, Drop = 0.7f, Flat = 0.09f, Size = 0.88f, Light = 0.55f, Duration = 4f };
             case Mood.Shyness:
                 return new Look { Color = new Color(1f, 0.35f, 0.65f), Waves = 5, Height = 0.035f, Turn = 0.1f, Drop = 0.28f, Size = 0.84f, Light = 0.9f, Duration = 3.2f };
+            case Mood.Attention:
+                return new Look { Color = Color.white, Rainbow = 1f, Waves = 4, Height = 0.03f, Turn = 0.25f, Drop = 0.22f, Size = 1.06f, Light = 1f, Duration = 2.2f };
             default:
                 return new Look { Color = new Color(1f, 0.45f, 0.05f), Waves = 2, Height = 0.05f, Size = 0.97f, Sway = 0.2f, Light = 0.9f, Duration = 0.7f };
         }
@@ -181,6 +211,7 @@ public class RainbowMood : MonoBehaviour
 
     private void LateUpdate()
     {
+        Peek();
         float flash = Mathf.Clamp01(1f - (Time.time - _flashStart) / _flashDuration);
         if (_mood == Mood.Calm)
         {
@@ -207,26 +238,61 @@ public class RainbowMood : MonoBehaviour
 
     private void Draw(float age)
     {
-        float radius = _shop.ShownRadius * Mathf.LerpUnclamped(1f, _look.Size, _form);
-        float beat = _mood == Mood.Joy ? 1f + 0.06f * Mathf.Abs(Mathf.Sin(age * 9f)) * _form : 1f;
-        Vector2 place = transform.position;
-        place.x += Mathf.Sin(age * 27f) * _look.Sway * _form * Mathf.Clamp01(1f - age / _look.Duration);
-
-        // She leans to him, and runs down when she is sad
-        Vector2 way = _mood == Mood.Shyness && _hole != null ? ((Vector2)_hole.transform.position - place).normalized : Vector2.down;
-        float dark = _mood == Mood.Sadness ? 0.85f + 0.15f * Mathf.Sin(age * 3f) : 1f;
-
-        MaterialPropertyBlock values = _body.Properties;
-        values.SetVector(CenterId, new Vector4(place.x, place.y, radius * beat, 0f));
-        values.SetColor(ColorId, _look.Color);
-        values.SetVector(ShapeId, new Vector4(_look.Waves, _look.Height * _form, _phase, _look.Spikes));
-        values.SetVector(LeanId, new Vector4(way.x, way.y, _look.Drop * _form, _look.Flat * _form));
-        values.SetVector(ShowId, new Vector4(_show, _look.Rainbow, _look.Light * dark, 0f));
-        _body.Place(place, radius * Room);
-        _body.Apply();
-        _body.IsShown = true;
+        Draw(_body, _look, transform.position, _shop.ShownRadius, age, _form, _show);
         _shop.IsBodyShown = _show < 1f;
         _shop.Tint(_look.Rainbow > 0f ? Color.HSVToRGB(Mathf.Repeat(age * 0.6f, 1f), 1f, 1f) : _look.Color, _show, GroundStrength);
+    }
+
+    private void Draw(ShaderQuad body, Look look, Vector2 place, float size, float age, float form, float show)
+    {
+        float radius = size * Mathf.LerpUnclamped(1f, look.Size, form);
+        float beat = _mood == Mood.Joy ? 1f + 0.06f * Mathf.Abs(Mathf.Sin(age * 9f)) * form : 1f;
+        place.x += Mathf.Sin(age * 27f) * look.Sway * size * form * Mathf.Clamp01(1f - age / look.Duration);
+
+        // She leans to him, and runs down when she is sad
+        Vector2 way = look.Flat == 0f && _hole != null ? ((Vector2)_hole.transform.position - place).normalized : Vector2.down;
+        float dark = _mood == Mood.Sadness ? 0.85f + 0.15f * Mathf.Sin(age * 3f) : 1f;
+
+        MaterialPropertyBlock values = body.Properties;
+        values.SetVector(CenterId, new Vector4(place.x, place.y, radius * beat, 0f));
+        values.SetColor(ColorId, look.Color);
+        values.SetVector(ShapeId, new Vector4(look.Waves, look.Height * form, _phase, look.Spikes));
+        values.SetVector(LeanId, new Vector4(way.x, way.y, look.Drop * form, look.Flat * form));
+        values.SetVector(ShowId, new Vector4(show, look.Rainbow, look.Light * dark, 0f));
+        body.Place(place, radius * Room);
+        body.Apply();
+        body.IsShown = true;
+    }
+
+    /// <summary>
+    /// She comes in from the side of the view where she is, shows what she feels there, then goes away.
+    /// </summary>
+    private void Peek()
+    {
+        bool isPeeking = Time.time < _peekEnd && !CameraController.IsInView(transform.position, 0f);
+        if (!isPeeking && _peekPart == 0f) return;
+
+        _peekPart = Mathf.SmoothDamp(_peekPart, isPeeking ? 1f : 0f, ref _peekSpeed, PeekSmooth);
+        Camera view = Camera.main;
+        if (view == null || !isPeeking && _peekPart < 0.01f)
+        {
+            _peekPart = _peekSpeed = 0f;
+            _peek.IsShown = false;
+            return;
+        }
+
+        Vector2 center = view.transform.position;
+        Vector2 half = new Vector2(view.aspect, 1f) * view.orthographicSize;
+        Vector2 way = (Vector2)transform.position - center;
+        if (way.sqrMagnitude < 0.01f) return;
+
+        float reach = Mathf.Min(half.x / Mathf.Max(Mathf.Abs(way.x), 0.001f), half.y / Mathf.Max(Mathf.Abs(way.y), 0.001f));
+        float radius = PeekSize * view.orthographicSize;
+        Vector2 place = center + way * reach + way.normalized * (radius * Mathf.LerpUnclamped(PeekOut, PeekIn, _peekPart));
+        bool isCalm = _mood == Mood.Calm;
+        Look look = isCalm ? GetLook(Mood.Attention) : _look;
+        if (isCalm) _phase += look.Turn * look.Waves * 2f * Mathf.PI * Time.deltaTime;
+        Draw(_peek, look, place, radius, isCalm ? Time.time : Time.time - _start, isCalm ? 1f : _form, 1f);
     }
 
     private void Rest()

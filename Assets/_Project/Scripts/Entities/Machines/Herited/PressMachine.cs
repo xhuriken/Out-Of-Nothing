@@ -6,8 +6,8 @@ using UnityEngine;
 /// <summary>
 /// Machine that crushes red balls into a brown ball. It takes other balls too, but a single one
 /// spoils the mix: it gives a BallShit.
-/// It is open on three sides, the last one is its exit. On each beat, the jaws bite the ball that waits between them, then stay a bit more closed.
-/// With enough balls, they slam on the beat of the machine: the new ball leaves by the exit, on the right of the machine,
+/// It is open on three sides, the last one is its exit. The balls melt into the core as they come, even several at once: the jaws do not move.
+/// Once there are enough of them, the jaws slam on the next beat: the new ball leaves by the exit, on the right of the machine,
 /// and a shockwave pushes the balls around.
 /// Each jaw carries one quarter of the gauge.
 /// </summary>
@@ -39,38 +39,31 @@ public class PressMachine : GridMachine
     private Disc _core;
     [SerializeField] private Disc _shockwave;
 
-    // How far the jaws go to the center. Each ball leaves them a bit more closed, but another one can still enter
-    private const float JawNotch = 0.085f;
+    // How far the jaws go to the center
     private const float JawWindUp = -0.12f;
-    private const float JawBite = 0.4f;
     private const float JawSlam = 0.47f;
 
-    // A bite: the jaws open a little, snap on the beat, hold, then come back
-    private const float JawInspire = 0.08f;
-    private const float InspireDuration = 0.25f;
-    private const float SnapDuration = 0.06f;
-    private const float BiteHold = 0.08f;
-    private const float BiteReturn = 0.28f;
+    // A ball slides to the core and gets smaller on its way
+    private const float EnterDuration = 0.18f;
+    private const float EnteredSize = 0.6f;
 
     private const float CoreShake = 0.012f;
     private const float CorePop = 0.3f;
     private const float CorePopDuration = 0.3f;
 
     private const float ShockwaveDuration = 0.35f;
-    private const float BiteWaveRadius = 1.4f;
 
     // The new ball is flat first, then leaves as soon as the jaws open
     private const float RecoverDuration = 0.45f;
     private const float ExitDelay = 0.12f;
 
-    private const long NoBite = -1;
-
     private readonly List<Collider2D> _ballsInRange = new List<Collider2D>();
     private Vector3[] _jawRests;
     private Color _shockwaveColor;
 
-    private long _biteBeat = NoBite;
-    private long _bittenBeat = NoBite;
+    // The balls on their way to the core
+    private readonly List<BallEntity> _entering = new List<BallEntity>();
+    private float _enterTime = Mathf.NegativeInfinity; // Of the last ball in the core
 
     /// <summary>
     /// Balls already crushed, waiting for the next ones.
@@ -86,10 +79,12 @@ public class PressMachine : GridMachine
 
     protected override bool IsReady => StoredBalls >= _ballsPerCrush;
 
+    private bool HasPlace => StoredBalls + _entering.Count < _ballsPerCrush;
+
     protected override void Awake()
     {
         base.Awake();
-        _captureHandler.HasPlace = () => StoredBalls < _ballsPerCrush;
+        _captureHandler.HasPlace = () => HasPlace;
         _jawRests = System.Array.ConvertAll(_jaws, jaw => jaw.localPosition);
         _shockwaveColor = _shockwave.Color;
         _shockwave.gameObject.SetActive(false);
@@ -99,17 +94,17 @@ public class PressMachine : GridMachine
     protected override void OnDisable()
     {
         DOTween.Kill(this, true);
-        _biteBeat = NoBite;
+        LetGo();
         base.OnDisable();
     }
 
     public override void ReleaseCapturedBall()
     {
-        _biteBeat = NoBite;
+        LetGo();
         base.ReleaseCapturedBall();
     }
 
-    #region Bite
+    #region Input
 
     public override void OnPartTriggerEnter(string partId, Collider2D collider)
     {
@@ -117,7 +112,7 @@ public class PressMachine : GridMachine
 
         if (partId == "CENTER" && collider.gameObject.TryGetComponent(out BallEntity ball) && CanTake(ball))
         {
-            _captureHandler.Capture(ball, CapturePosition);
+            Take(ball);
         }
     }
 
@@ -132,33 +127,53 @@ public class PressMachine : GridMachine
     private bool CanTake(BallEntity ball) => ball.Data == _redBallData || ball.Data != _brownBallData && CanSpoil(ball);
 
     /// <summary>
-    /// A bite needs no energy: it falls on every beat of the measure, as long as there is a ball to crush.
+    /// Brings a ball to the core. Several ones can come at the same time, from every side.
     /// </summary>
-    protected override void OnTickExecuted()
+    private void Take(BallEntity ball)
     {
-        long tick = PowerTickManager.Instance.CurrentTickCount;
-        long beat = tick / PowerTickManager.TicksPerBeat;
+        if (!HasPlace)
+        {
+            // It waits at the door, and the machine that made it waits too
+            _captureHandler.Capture(ball, CapturePosition);
+            return;
+        }
+        if (ball.IsProcessing || ball.IsUnmovable || ball.Behavior is BlackBallBehavior { IsRaging: true }) return;
 
-        // A ball that enters in the first half of a beat is at the center before the next one
-        bool comesInTime = _captureHandler.CapturedBall != null && tick % PowerTickManager.TicksPerBeat <= PowerTickManager.TicksPerBeat / 2;
-        if (beat == _biteBeat) Bite(beat);
-        else if (_biteBeat == NoBite && (comesInTime || _captureHandler.HoldsBall)) _biteBeat = beat + 1;
-
-        base.OnTickExecuted();
+        GameInputManager.Instance?.ForceDrop(ball);
+        ball.Lock();
+        _entering.Add(ball);
+        Vector3 start = ball.transform.position;
+        DOVirtual.Float(0f, 1f, EnterDuration, progress =>
+            {
+                ball.transform.position = Vector3.Lerp(start, CapturePosition, progress);
+                ball.transform.localScale = Vector3.one * Mathf.Lerp(1f, EnteredSize, progress);
+            })
+            .SetTarget(ball.transform)
+            .SetEase(Ease.InOutSine)
+            .OnComplete(() => Store(ball))
+            .OnKill(() => _entering.Remove(ball));
     }
 
-    private void Bite(long beat)
+    private void Store(BallEntity ball)
     {
-        _biteBeat = NoBite;
-        if (!_captureHandler.HoldsBall) return;
-
-        IsSpoiled |= _captureHandler.CapturedBall.Data != _redBallData;
-
-        // The handler lets the ball go by itself
-        BallPoolManager.Instance.ReleaseBall(_captureHandler.CapturedBall);
+        _entering.Remove(ball);
+        IsSpoiled |= ball.Data != _redBallData;
+        BallPoolManager.Instance.ReleaseBall(ball);
         StoredBalls++;
-        _bittenBeat = beat;
-        if (IsOnScreen) ShowWave(BiteWaveRadius);
+        _enterTime = Time.time;
+    }
+
+    /// <summary>
+    /// Gives the balls that did not reach the core back to the game.
+    /// </summary>
+    private void LetGo()
+    {
+        for (int i = _entering.Count - 1; i >= 0; i--)
+        {
+            BallEntity ball = _entering[i];
+            _entering.RemoveAt(i);
+            if (ball != null) ball.Free();
+        }
     }
 
     #endregion
@@ -229,21 +244,21 @@ public class PressMachine : GridMachine
             ball.Passport.ApplyImpulse(offset.normalized * (_shockwaveForce * strength), PhysicsPriority.Behavior);
         }
 
-        if (IsOnScreen) ShowWave(_shockwaveRadius);
+        if (IsOnScreen) ShowWave();
     }
 
     /// <summary>
     /// Draws a circle that opens and fades.
     /// </summary>
-    private void ShowWave(float radius)
+    private void ShowWave()
     {
         DOTween.Kill(this);
         _shockwave.gameObject.SetActive(true);
         DOVirtual.Float(0f, 1f, ShockwaveDuration, progress =>
         {
-            _shockwave.Radius = radius * progress;
+            _shockwave.Radius = _shockwaveRadius * progress;
             Color color = _shockwaveColor;
-            color.a *= (1f - progress) * radius / _shockwaveRadius;
+            color.a *= 1f - progress;
             _shockwave.Color = color;
         }).SetEase(Ease.OutQuad).SetTarget(this).OnComplete(() => _shockwave.gameObject.SetActive(false));
     }
@@ -254,40 +269,17 @@ public class PressMachine : GridMachine
 
     protected override void ShowMotion()
     {
-        float beatDuration = PowerTickManager.Instance.BeatDuration;
-        double time = PowerTickManager.Instance.BeatTime;
-        float before = _biteBeat == NoBite ? Mathf.Infinity : (float)(_biteBeat - time) * beatDuration;
-        float since = _bittenBeat == NoBite ? Mathf.Infinity : (float)(time - _bittenBeat) * beatDuration;
-
-        float offset = GetJawOffset(before, since);
+        float offset = Mathf.LerpUnclamped(JawWindUp * WindUp, JawSlam, Hit);
         for (int i = 0; i < _jaws.Length; i++) _jaws[i].localPosition = _jawRests[i] - _jawRests[i].normalized * offset;
 
         // The jaws go to the center along a diagonal: the same way on each axis
         Gauge.Shift = offset / Mathf.Sqrt(2f);
 
-        ShowCore(since);
+        ShowCore(Time.time - _enterTime);
     }
 
     /// <summary>
-    /// Finds how far the jaws are to the center. Each movement ends exactly on its beat.
-    /// </summary>
-    /// <param name="before">Time before the next bite, in seconds.</param>
-    /// <param name="since">Time since the last one.</param>
-    private float GetJawOffset(float before, float since)
-    {
-        float inspire = Mathf.SmoothStep(0f, 1f, 1f - before / InspireDuration);
-        float rest = Mathf.Lerp(JawNotch * StoredBalls, JawWindUp, WindUp) - JawInspire * inspire;
-
-        float snap = Mathf.Clamp01(1f - before / SnapDuration);
-        float comeBack = since < BiteHold + BiteReturn
-            ? 1f - DOVirtual.EasedValue(0f, 1f, Mathf.Clamp01((since - BiteHold) / BiteReturn), Ease.OutBack)
-            : 0f;
-        float bite = snap > 0f ? Mathf.Max(snap * snap, comeBack) : comeBack;
-        return Mathf.LerpUnclamped(Mathf.LerpUnclamped(rest, JawBite, bite), JawSlam, Hit);
-    }
-
-    /// <summary>
-    /// The core grows, takes the color of the result and shakes more with each ball. It jumps on each bite.
+    /// The core grows, takes the color of the result and shakes more with each ball. It jumps when one comes in.
     /// </summary>
     private void ShowCore(float since)
     {

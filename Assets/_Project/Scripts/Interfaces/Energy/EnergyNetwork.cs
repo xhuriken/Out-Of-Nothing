@@ -48,6 +48,11 @@ public class EnergyNetwork
     public bool HasGenerators => _generators.Exists(generator => generator.HasSpark);
 
     /// <summary>
+    /// True if the machines that work ask for more than what the generators make in a measure.
+    /// </summary>
+    public bool IsShort { get; private set; }
+
+    /// <summary>
     /// True if the network has a generator that is on, or a cable with a spark: a machine linked to it can receive energy.
     /// </summary>
     public bool HasProducers
@@ -101,6 +106,8 @@ public class EnergyNetwork
     {
         if (tick % PowerTickManager.TicksPerBeat != 0) return;
 
+        IsShort = FindMissing() > Tolerance;
+
         foreach (IEnergyProducer generator in _generators)
         {
             for (int i = 0; i < generator.SparksPerBeat && generator.HasSpark; i++)
@@ -126,6 +133,23 @@ public class EnergyNetwork
             flights.Send(cable, machine, tick);
             if (!cable.GivesAlone) hasSharedSpark = false;
         }
+    }
+
+    /// <summary>
+    /// Energy that the working machines need in a measure, without the one that the generators make.
+    /// </summary>
+    private float FindMissing()
+    {
+        float missing = 0f;
+        foreach (Taker taker in _machines)
+        {
+            if (taker.Node.AcceptsSparks && taker.Node.IsUsingEnergy) missing += taker.Node.GetNeed(PowerTickManager.BeatsPerMeasure);
+        }
+        foreach (IEnergyProducer generator in _generators)
+        {
+            if (generator.HasSpark) missing -= generator.SparksPerBeat * SparkEnergy * PowerTickManager.BeatsPerMeasure;
+        }
+        return missing;
     }
 
     /// <summary>

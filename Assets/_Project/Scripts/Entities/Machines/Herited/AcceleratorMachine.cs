@@ -3,7 +3,7 @@ using Shapes;
 using UnityEngine;
 
 /// <summary>
-/// Smashes a red ball into a yellow or a blue one. Yellow gives an orange ball, blue gives a purple one. It leaves on the side of the arrow.
+/// Smashes a red ball into a yellow or a blue one. Yellow gives an orange ball that is already a rocket, blue gives a purple one. It leaves on the side of the arrow.
 /// It needs a green ball in its center to run. The balls can come in any order: the first ones wait inside.
 /// The two balls turn in opposite ways on the ring, faster and faster, until they crash on the beat.
 /// The green ball wears out after some fusions. It is the motor: the pearl of the beat is a second green ball.
@@ -298,8 +298,16 @@ public class AcceleratorMachine : GridMachine
         // The holders let the balls go by themselves
         BallPoolManager.Instance.ReleaseBall(_redHolder.CapturedBall);
         BallPoolManager.Instance.ReleaseBall(_partnerHolder.CapturedBall);
-        _redHolder.EjectNew(_result, place, transform.right, _ejectionForce);
+        _redHolder.EjectNew(_result, place, transform.right, _ejectionForce, Launch);
         WearMotor();
+    }
+
+    /// <summary>
+    /// With the speed of the crash, an orange ball is already a rocket.
+    /// </summary>
+    private static void Launch(BallEntity ball, Vector2 direction)
+    {
+        if (ball.Behavior is OrangeBallBehavior orange) orange.Launch(ball, direction);
     }
 
     private void WearMotor()

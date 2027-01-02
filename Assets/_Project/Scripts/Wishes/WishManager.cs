@@ -60,6 +60,10 @@ public class WishManager : MonoBehaviour
     // The player plays with a ball for this long before a wish about it
     private const float TryTime = 45f;
 
+    // The first wishes, up to the one that gives the machine that makes red balls, follow each other faster
+    private const int EarlyWishes = 3;
+    private const float EarlyPace = 0.25f;
+
     // The next wish waits for something the player did not try: a word about it, rarely
     private const float FirstHelp = 300f;
     private const float HelpPause = 900f;
@@ -99,6 +103,7 @@ public class WishManager : MonoBehaviour
     // What the player was last told of each item, and the balls that were already sold. Empty until the game is there
     private readonly Dictionary<ItemData, Knowledge> _told = new Dictionary<ItemData, Knowledge>();
     private readonly HashSet<string> _openSlots = new HashSet<string>();
+    private readonly HashSet<ItemData> _noticed = new HashSet<ItemData>(); // One notice for each thing
     private bool _canKnowMore = true;
 
     // What the player did not look at yet, by the same names
@@ -198,6 +203,13 @@ public class WishManager : MonoBehaviour
     /// </summary>
     public float RefusalTime { get; private set; } = Mathf.NegativeInfinity;
 
+    /// <summary>
+    /// True until the player can make the machine that makes red balls: the start of the game goes faster.
+    /// </summary>
+    public static bool IsEarly => HidesThings && Instance._index < EarlyWishes;
+
+    private static float Pace(float time) => IsEarly ? time * EarlyPace : time;
+
     private static bool HidesThings => Instance != null && MonologueManager.Instance != null && !Instance._knowsEverything;
 
     // What the hole eats then still counts, but Nothing has other things to say
@@ -259,8 +271,8 @@ public class WishManager : MonoBehaviour
             _quiet = Mathf.Min(_quiet + Time.deltaTime, MonologueManager.Instance.QuietTime);
             bool isReady = _hasBegun || IsReady(_wishes[_index]);
             if (!isReady) HelpToTry();
-            float pause = _hasBegun ? ReturnDelay : _silence;
-            bool isHeld = !_hasBegun && (!isReady || NothingGames.HoldsWishes || NothingGames.IsBuilding);
+            float pause = _hasBegun ? ReturnDelay : Pace(_silence);
+            bool isHeld = !_hasBegun && (!isReady || NothingGames.HoldsWishes || !IsEarly && NothingGames.IsBuilding);
             bool isTime = _quiet >= pause && !isHeld || IsSkipping;
             if (isTime && FindAnyObjectByType<Shop>() != null) Begin(_wishes[_index]);
             return;
@@ -281,7 +293,7 @@ public class WishManager : MonoBehaviour
         if (!HidesThings) return true;
         if (!wish.needs.TrueForAll(recipe => _known.Contains(recipe.resultPrefab.name))) return false;
 
-        return wish.kind == WishKind.Dream || wish.balls.TrueForAll(ball => IsKnown(ball) && (!_metTimes.TryGetValue(ball.id, out float time) || Time.time - time >= TryTime));
+        return wish.kind == WishKind.Dream || wish.balls.TrueForAll(ball => IsKnown(ball) && (!_metTimes.TryGetValue(ball.id, out float time) || Time.time - time >= Pace(TryTime)));
     }
 
     /// <summary>
@@ -289,7 +301,7 @@ public class WishManager : MonoBehaviour
     /// </summary>
     private void HelpToTry()
     {
-        _missingTime += Time.deltaTime;
+        _missingTime += IsEarly ? Time.deltaTime / EarlyPace : Time.deltaTime;
         if (_missingTime < _nextHelp || NothingGames.IsPlaying || NothingGames.IsBuilding || NothingVoice.Instance == null || !NothingVoice.Instance.Teach(HelpLine)) return;
 
         _nextHelp = _missingTime + HelpPause;
@@ -310,7 +322,7 @@ public class WishManager : MonoBehaviour
         _isMeasureFed = false;
         _ready = new int[wish.balls.Count];
         _feast = 0d;
-        _reminder = FirstReminder;
+        _reminder = Pace(FirstReminder);
         _isFound = wish.kind == WishKind.Dream && wish.found.Length > 0 && IsKnown(wish.balls[0]);
         Ask(FirstWords);
     }
@@ -401,7 +413,7 @@ public class WishManager : MonoBehaviour
         Progress++;
         StepTime = Time.time;
         _sinceSaid = 0f;
-        _reminder = FirstReminder;
+        _reminder = Pace(FirstReminder);
         if (Progress >= Current.count) Fulfill();
     }
 
@@ -433,7 +445,7 @@ public class WishManager : MonoBehaviour
         foreach (BallDataSO ball in done.newBalls) ShowInShop(ball);
 
         _keptGifts = Mathf.Max(0, done.newRecipes.Count - done.giftsAtOnce);
-        _giftTime = GiftPause;
+        _giftTime = Pace(GiftPause);
         _index++;
         _hasBegun = false;
         _canKnowMore = true;
@@ -458,7 +470,7 @@ public class WishManager : MonoBehaviour
         if (_giftTime > 0f) return;
 
         _keptGifts--;
-        _giftTime = GiftPause;
+        _giftTime = Pace(GiftPause);
         _canKnowMore = true;
     }
 
@@ -476,6 +488,7 @@ public class WishManager : MonoBehaviour
         _savedProgress = 0;
         StepTime = Time.time;
         _told.Clear();
+        _noticed.Clear();
         _openSlots.Clear();
         _canKnowMore = true;
         Debug.Log("[WishManager] All the wishes are done.");
@@ -719,7 +732,7 @@ public class WishManager : MonoBehaviour
         _index = Mathf.Clamp(isOldJourney ? _oldPlaces[Mathf.Min(data.wish, _oldPlaces.Length - 1)] : data.wish, 0, _wishes.Count);
         _hasBegun = data.hasWishBegun && !isOldJourney && _index < _wishes.Count;
         _keptGifts = _index > 0 && !isOldJourney ? Mathf.Clamp(data.keptGifts, 0, Mathf.Max(0, _wishes[_index - 1].newRecipes.Count - 1)) : 0;
-        _giftTime = GiftPause;
+        _giftTime = Pace(GiftPause);
         _savedProgress = isOldJourney ? 0 : data.wishProgress;
         _metTimes.Clear();
         _missingTime = 0f;
@@ -731,6 +744,7 @@ public class WishManager : MonoBehaviour
 
         // Nothing of it is news
         _told.Clear();
+        _noticed.Clear();
         _openSlots.Clear();
         _canKnowMore = true;
         _newPages.Clear();
@@ -811,7 +825,7 @@ public class WishManager : MonoBehaviour
 
         _canKnowMore = false;
         bool isStart = _told.Count == 0;
-        var news = new List<News>();
+        var news = new List<(ItemData item, Knowledge knowledge, bool isInShop)>();
         foreach (ItemData item in _journal.Items)
         {
             Knowledge knowledge = GetKnowledge(item);
@@ -823,13 +837,18 @@ public class WishManager : MonoBehaviour
             {
                 _newSlots.Add(ball.Data.id);
                 _isShopSeen = false;
-                news.Add(new News(item, Knowledge.Known, true));
+                news.Add((item, Knowledge.Known, true));
             }
-            else if (isMore) news.Add(new News(item, knowledge, false));
+            else if (isMore) news.Add((item, knowledge, false));
         }
 
         // Once all of it is up to date
-        foreach (News one in news) Learned?.Invoke(one);
+        foreach (var (item, knowledge, isInShop) in news)
+        {
+            // A machine in grey still misses a ball. With this ball in the shop, its notice comes when the player can make it
+            bool isTooSoon = knowledge == Knowledge.Hinted && (item.previewPrefab.TryGetComponent(out BallEntity _) || news.Exists(one => one.isInShop));
+            Learned?.Invoke(new News(item, knowledge, isInShop, isTooSoon || !_noticed.Add(item)));
+        }
     }
 
     #endregion

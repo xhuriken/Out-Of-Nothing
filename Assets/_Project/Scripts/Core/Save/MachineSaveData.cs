@@ -48,6 +48,11 @@ public class MachineSaveData
     public string testBallId;
 
     /// <summary>
+    /// How far the socket of a pinball is from its first place, in degrees. 0 for the others.
+    /// </summary>
+    public float socketTurn;
+
+    /// <summary>
     /// Whether a Sun is lit.
     /// </summary>
     public bool isLit;

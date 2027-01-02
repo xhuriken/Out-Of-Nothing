@@ -262,14 +262,15 @@ public class BallCaptureHandler : MonoBehaviour
     /// <param name="place">Where the ball starts.</param>
     /// <param name="direction">Where it goes.</param>
     /// <param name="ejectionForce">Its speed once it is out.</param>
-    public void EjectNew(BallDataSO data, Vector3 place, Vector2 direction, float ejectionForce)
+    /// <param name="onOut">Called once it is free, with the direction it really takes.</param>
+    public void EjectNew(BallDataSO data, Vector3 place, Vector2 direction, float ejectionForce, System.Action<BallEntity, Vector2> onOut = null)
     {
         BallEntity ball = BallPoolManager.Instance.SpawnBall(data, place);
         if (ball == null) return;
 
         ball.Lock();
         ball.Appear(BirthDuration);
-        Eject(ball, direction, ejectionForce);
+        Eject(ball, direction, ejectionForce, onOut: onOut);
     }
 
     /// <summary>
@@ -279,8 +280,9 @@ public class BallCaptureHandler : MonoBehaviour
     /// </summary>
     /// <param name="delay">Time the ball still waits in the machine, in seconds.</param>
     /// <param name="shift">What the ball slides aside on its way out, when its exit is not in front of its place.</param>
+    /// <param name="onOut">Called once it is free, with the direction it really takes.</param>
     /// <returns>The direction the ball really takes.</returns>
-    public Vector2 Eject(BallEntity ball, Vector2 direction, float ejectionForce, float delay = 0f, Vector2 shift = default)
+    public Vector2 Eject(BallEntity ball, Vector2 direction, float ejectionForce, float delay = 0f, Vector2 shift = default, System.Action<BallEntity, Vector2> onOut = null)
     {
         ball.Maker = _machine;
         Vector3 start = ball.transform.position + (Vector3)shift;
@@ -310,6 +312,7 @@ public class BallCaptureHandler : MonoBehaviour
 
                 // Temporarily increase mass to easily push other balls out of the way
                 ball.SetTemporaryHeavyMass(HeavyMassDuration);
+                onOut?.Invoke(ball, direction);
             });
         return direction;
     }

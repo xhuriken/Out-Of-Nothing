@@ -163,6 +163,7 @@ public static class WorldCapture
             storedBalls = machine is PressMachine press ? press.StoredBalls : laser != null ? laser.StoredBalls : 0,
             isSpoiled = machine is PressMachine { IsSpoiled: true },
             motorUses = machine is AcceleratorMachine accelerator ? accelerator.MotorUses : 0,
+            socketTurn = machine is PinballCore pinball ? pinball.SocketTurn : 0f,
             testBallId = machine is RedMaterialisatorMachine spawner && spawner.TestBall != null ? spawner.TestBall.id : laser != null && laser.StoredData != null ? laser.StoredData.id : string.Empty,
             isLit = sun != null && sun.IsLit,
             powerOffset = sun != null ? sun.PowerOffset : 0f,

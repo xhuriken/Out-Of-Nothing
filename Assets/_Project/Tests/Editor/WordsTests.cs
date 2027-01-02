@@ -53,6 +53,27 @@ public class WordsTests
         Assert.AreEqual("Settings", Words.In("Settings"));
     }
 
+    /// <summary>
+    /// In the strip of the journal, a long name must not go over the button next to it.
+    /// </summary>
+    [Test]
+    public void EveryName_StaysInTheStripOfTheJournal()
+    {
+        GameObject canvas = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Canvas.prefab"));
+        TMP_Text pointed = canvas.GetComponentsInChildren<TMP_Text>(true).Single(text => text.name == "Pointed Name");
+        for (Transform parent = pointed.transform; parent != null; parent = parent.parent) parent.gameObject.SetActive(true);
+        Vector2 size = pointed.rectTransform.rect.size;
+        var wide = new List<string>();
+        foreach (string name in Load<ItemData>().SelectMany(item => new[] { item.itemName, Words.In(item.itemName) }).Distinct())
+        {
+            pointed.text = name;
+            pointed.ForceMeshUpdate(true, true);
+            if (pointed.textBounds.size.x > size.x + 1f || pointed.textBounds.size.y > size.y + 4f) wide.Add($"{name} {pointed.textBounds.size}");
+        }
+        Object.DestroyImmediate(canvas);
+        Assert.IsEmpty(string.Join(", ", wide));
+    }
+
     private static IEnumerable<string> GetTexts()
     {
         NothingLines lines = NothingLines.Load();

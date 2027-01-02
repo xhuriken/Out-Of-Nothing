@@ -47,6 +47,25 @@ public class AcceleratorTests : BallPlayModeTests
     }
 
     [UnityTest]
+    public IEnumerator OrangeBall_LeavesAsARocket_OnTheSideOfTheArrow()
+    {
+        yield return CreateMachine(40f);
+        Spawn("GreenBallSO", new Vector2(0f, 1.8f));
+        yield return Play(0.6f);
+        Spawn("RedBallSO", new Vector2(0f, 1.8f));
+        Throw("YellowBallSO", new Vector2(0f, -3f), 8f);
+
+        float speed = 0f;
+        for (float end = Time.time + 6.5f; Time.time < end && speed < 40f;)
+        {
+            yield return null;
+            BallEntity orange = FindBall("OrangeBall");
+            if (orange != null) speed = orange.Rb.linearVelocity.x;
+        }
+        Assert.Greater(speed, 40f);
+    }
+
+    [UnityTest]
     public IEnumerator RedAndBlue_GiveAPurpleBall()
     {
         yield return CreateMachine(40f);

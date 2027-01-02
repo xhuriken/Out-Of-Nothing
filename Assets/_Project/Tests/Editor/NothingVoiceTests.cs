@@ -128,25 +128,31 @@ public class NothingVoiceTests : BallPlayModeTests
     {
         LogAssert.ignoreFailingMessages = true; // The score has no text here
         yield return StartVoice();
-        Shop shop = Create("Machines/Shop", new Vector2(20f, 0f)).GetComponentInChildren<Shop>();
+        Camera.main.gameObject.AddComponent<CameraController>();
+        Shop shop = Create("Machines/Shop", new Vector2(60f, 0f)).GetComponentInChildren<Shop>();
         RainbowMood mood = shop.GetComponent<RainbowMood>();
         foreach (Remark other in NothingLines.Load().lines.Where(line => !line.id.StartsWith("her."))) _voice.Skip(other.id); // The date of the day, for one
         _voice.Memory.playTime = 1000d;
         _voice.Memory.lastLine = 0d;
-        yield return Play(1.5f);
+        for (float end = Time.time + 40f; Time.time < end && MonologueManager.Instance.QuietTime < 16f;) yield return null;
+        _voice.Memory.lastLine = 0d;
         _hole.ConsumeEntity(Spawn("BlueBallSO", new Vector2(-50f, 0f)).gameObject);
 
         bool isAngry = false;
         bool hasReplied = false;
-        string reply = Words.In("What? I said it.");
-        for (float end = Time.time + 14f; Time.time < end && !(isAngry && hasReplied);)
+        bool hasLooked = false;
+        Renderer peek = mood.transform.Find("Peek").GetComponent<Renderer>();
+        string reply = "I said it.";
+        for (float end = Time.time + 40f; Time.time < end && !(isAngry && hasReplied);)
         {
             yield return null;
             isAngry |= mood.Current == Mood.Anger;
+            hasLooked |= peek.enabled;
             foreach (VoiceText text in Object.FindObjectsByType<VoiceText>(FindObjectsSortMode.None)) hasReplied |= text.GetComponent<TMPro.TMP_Text>().text.Contains(reply);
         }
-        CollectionAssert.Contains(_voice.Memory.said, "her.blue");
+        CollectionAssert.Contains(_voice.Memory.said, "her.blue", $"quiet {MonologueManager.Instance.QuietTime}, speaks {MonologueManager.Instance.IsSpeaking}, free {_voice.IsFree}, game {NothingGames.IsPlaying}, play {_voice.Memory.playTime}, line {_voice.Memory.lastLine}, story {_voice.Memory.story}, now {Time.time}, wish said {WishManager.Instance?.SaidTime}, step {WishManager.Instance?.StepTime}, shop {Object.FindAnyObjectByType<Shop>()}");
         Assert.IsTrue(isAngry, "she does not care");
+        Assert.IsTrue(hasLooked, "the player cannot see her: she looks in from the edge");
         Assert.IsTrue(hasReplied, "he does not answer her");
     }
 
@@ -161,10 +167,56 @@ public class NothingVoiceTests : BallPlayModeTests
         Camera.main.gameObject.AddComponent<CameraController>();
         yield return Play(0.5f);
         Spawn("BlueBallSO", isSeen ? Vector2.zero : new Vector2(500f, 0f));
-        yield return Play(4.5f);
+        yield return Play(2.5f);
         Assert.IsNull(_voice.Memory.FindGame("blue"), "the player just got it");
-        yield return Play(20f);
+        yield return Play(3f);
         Assert.AreEqual(isSeen, _voice.Memory.FindGame("blue") != null);
+    }
+
+    /// <summary>
+    /// Nothing waits until the player leaves the first ball of a kind alone, or for the next one. Then the text stays, and its thread follows the ball.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Line_StaysWhileThePlayerMovesTheThing()
+    {
+        yield return StartVoice();
+        foreach (Remark remark in NothingLines.Load().lines) _voice.Skip(remark.id);
+        Camera.main.gameObject.AddComponent<CameraController>();
+        yield return Play(0.5f);
+        BallEntity ball = Spawn("BlueBallSO", Vector2.zero);
+        yield return Play(1f);
+        BallPoolManager.Instance.ReleaseBall(ball);
+        yield return Play(3.5f);
+        ball = Spawn("BlueBallSO", Vector2.zero);
+        ball.OnDragStart();
+        yield return Play(5f);
+        Assert.IsNull(_voice.Memory.FindGame("blue"), "the first one is gone, and the player holds this one");
+        ball.OnDragEnd();
+        yield return Play(1.5f);
+        Assert.IsNotNull(_voice.Memory.FindGame("blue"));
+        Assert.IsTrue(MonologueManager.Instance.IsShowing);
+        ball.OnDragStart();
+
+        Shapes.Line thread = null;
+        for (int i = 0; i < 60; i++)
+        {
+            ball.transform.position = ball.Rb.position = new Vector2(2f + i * 0.02f, -1f);
+            yield return null;
+        }
+        foreach (Shapes.Line line in Object.FindObjectsByType<Shapes.Line>(FindObjectsSortMode.None))
+        {
+            if (line.name == "Thread") thread = line;
+        }
+        Assert.IsTrue(MonologueManager.Instance.IsShowing, "the line stays");
+        Assert.IsNotNull(thread);
+        Assert.Less(Vector2.Distance(thread.End, ball.transform.position), 1.2f, "it points at the ball");
+
+        BallPoolManager.Instance.ReleaseBall(ball);
+        yield return Play(0.5f);
+        Assert.IsTrue(MonologueManager.Instance.IsShowing, "the player still reads");
+        Assert.IsFalse(thread.gameObject.activeSelf);
+        yield return Play(5f);
+        Assert.IsFalse(MonologueManager.Instance.IsShowing);
     }
 
     /// <summary>

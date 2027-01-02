@@ -248,6 +248,7 @@ public class WorldRestorer
             press.IsSpoiled = data.isSpoiled;
         }
         if (machine.TryGetComponent(out AcceleratorMachine accelerator)) accelerator.MotorUses = data.motorUses;
+        if (machine.TryGetComponent(out PinballCore pinball)) pinball.SocketTurn = data.socketTurn;
 
         entity.IsOn = !data.isOff;
         if (entity is BumperMachine bumper)

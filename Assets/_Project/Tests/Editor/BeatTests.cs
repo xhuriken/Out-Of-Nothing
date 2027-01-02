@@ -147,34 +147,61 @@ public class BeatTests : BallPlayModeTests
         Assert.IsTrue(ball.Renderer.ColorOuter == full);
     }
 
+    /// <summary>
+    /// Three red machines around a press, on the same beat: it takes their balls at once, without moving its jaws, and keeps their pace.
+    /// </summary>
     [UnityTest]
-    public IEnumerator Press_BitesOneBallPerBeat_ThenSlamsOnTheNext()
+    public IEnumerator Press_KeepsThePaceOfThreeRedMachines()
     {
         Create("Managers/Energy&Tick");
         Create("Main/ZONE");
         PressMachine press = Create("Machines/PressMachine").GetComponent<PressMachine>();
-        BallCaptureHandler handler = press.GetComponent<BallCaptureHandler>();
-        press.CurrentEnergy = press.MaxStorage;
         yield return null;
-
-        List<double> bites = new List<double>();
-        double slam = 0;
-        int stored = 0;
-        yield return PlayBeats(12f, () =>
+        BallDataSO red = AssetDatabase.LoadAssetAtPath<BallDataSO>("Assets/_Project/Scripts/Entities/Balls/SO_Datas/RedBallSO.asset");
+        foreach (Vector2 side in new[] { Vector2.left, Vector2.up, Vector2.down })
         {
-            if (press.StoredBalls > stored) bites.Add(PowerTickManager.Instance.BeatTime);
-            if (press.StoredBalls < stored && slam == 0) slam = PowerTickManager.Instance.BeatTime;
-            stored = press.StoredBalls;
-            if (slam == 0 && stored < 3 && handler.CapturedBall == null && CountBalls("RedBall") == 0) Spawn("RedBallSO", press.CapturePosition);
-        });
+            GameObject maker = Create("Machines/RedMaterialisorMachine", (Vector2)press.CapturePosition + side * 5f);
+            maker.transform.right = -side;
+            maker.GetComponent<RedMaterialisatorMachine>().SetTestBall(red);
+        }
 
-        Assert.AreEqual(3, bites.Count);
-        foreach (double bite in bites) Assert.AreEqual(System.Math.Floor(bite), bite, BeatTolerance, "exactly on a beat");
-        Assert.AreEqual(1d, bites[1] - bites[0], BeatTolerance);
-        Assert.AreEqual(1d, bites[2] - bites[1], BeatTolerance);
-        Assert.AreEqual(1d, slam - bites[2], BeatTolerance);
-        Assert.AreEqual(1, CountBalls("BrownBall"));
-        Assert.AreEqual(0f, press.CurrentEnergy);
+        Transform jaw = press.transform.Find("Jaw Top Right");
+        Vector3 rest = jaw.localPosition;
+        List<double> slams = new List<double>();
+        int stored = 0;
+        yield return PlayBeats(26f, () =>
+        {
+            press.CurrentEnergy = press.MaxStorage;
+            if (press.StoredBalls is 1 or 2) Assert.Less(Vector3.Distance(rest, jaw.localPosition), 0.45f);
+            if (press.StoredBalls < stored) slams.Add(PowerTickManager.Instance.BeatTime);
+            stored = press.StoredBalls;
+        });
+        Assert.GreaterOrEqual(slams.Count, 5);
+        for (int i = 1; i < slams.Count; i++) Assert.AreEqual(4d, slams[i] - slams[i - 1], BeatTolerance, "one brown ball in each measure");
+        Assert.Less(CountBalls("RedBall"), 7, "none is left behind");
+    }
+
+    /// <summary>
+    /// One generator gives 4 sparks per measure: a red machine wants 2 of them, an oscillator at work 4 more.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Generator_TurnsRed_OnlyWhenTheMachinesWantMore()
+    {
+        Create("Managers/Energy&Tick");
+        GeneratorMachine generator = Create("Machines/GeneratorMachine").GetComponent<GeneratorMachine>();
+        Create("Machines/RedMaterialisorMachine", Vector2.left * 4.5f);
+        Create("Machines/RedMaterialisorMachine", Vector2.up * 4.5f);
+        yield return PlayBeats(16f, () => Assert.IsFalse(generator.IsOverloaded, "exactly enough"));
+
+        GameObject third = Create("Machines/RedMaterialisorMachine", Vector2.right * 4.5f);
+        yield return PlayBeats(14f, () => { });
+        Assert.IsTrue(generator.IsOverloaded);
+        Color color = generator.GetComponentInChildren<Shapes.Polyline>().Color;
+        Assert.Greater(color.r, color.g * 1.5f);
+
+        Object.Destroy(third);
+        yield return PlayBeats(14f, () => { });
+        Assert.IsFalse(generator.IsOverloaded);
     }
 
     [UnityTest]

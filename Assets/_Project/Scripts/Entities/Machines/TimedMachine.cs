@@ -152,7 +152,7 @@ public abstract class TimedMachine : MachineEntity
     /// <summary>
     /// Measures already counted by the timer.
     /// </summary>
-    public int TimerStep
+    public virtual int TimerStep
     {
         get => (int)GetRest(Measure - _timerStart, _timerMeasures);
         set => _timerStart = Measure - value;
@@ -161,7 +161,7 @@ public abstract class TimedMachine : MachineEntity
     /// <summary>
     /// Part of the wait of the timer already done, from 0 to 1. It is over when the machine strikes.
     /// </summary>
-    public float TimerProgress
+    public virtual float TimerProgress
     {
         get
         {
@@ -380,7 +380,7 @@ public abstract class TimedMachine : MachineEntity
     /// <summary>
     /// Counts from the last time the beat of the timer was played.
     /// </summary>
-    private void StartTimer()
+    protected virtual void StartTimer()
     {
         _timerStart = Mathf.FloorToInt((CurrentBeat - (PlayedBeat - 1)) / (float)PowerTickManager.BeatsPerMeasure);
         OnBeatsChanged();

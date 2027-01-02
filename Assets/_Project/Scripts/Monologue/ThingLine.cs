@@ -1,14 +1,13 @@
 using System.Collections.Generic;
 using Febucci.UI;
 using Shapes;
-using TMPro;
 using UnityEngine;
 
 /// <summary>
 /// The small line that Nothing writes next to the thing it talks about. There is only one at a time.
-/// It looks for a free place: above the thing, then on a side or under it, then farther with a thread. A ball of the shop has its text outside of the circle, in line with the center.
+/// It looks for a free place: above the thing, then on a side or under it, then farther.
 /// It stays on the screen whatever the view does, and only glides to another place when something hides it.
-/// It leaves as soon as the player takes the thing.
+/// The player can take the thing and go away with it: the text does not move, and a thread shows what it is about.
 /// </summary>
 public class ThingLine
 {
@@ -23,7 +22,6 @@ public class ThingLine
     private const float SideMargin = 0.015f;
     private const float TopMargin = 0.1f;
     private const float BottomMargin = 0.2f;
-    private const float RadialMargin = 0.03f; // Above and under the shop: its place is more important
 
     // What a place costs. The best one is the cheapest
     private const float SideCost = 0.5f;
@@ -41,6 +39,8 @@ public class ThingLine
 
     private const float ThreadWidth = 2f;
     private const float ThreadLight = 0.45f;
+    private const float ThreadFade = 0.15f; // In seconds
+    private const float ThreadDistance = 0.5f; // The thing went this far from its text
     private const string SortingLayer = "SomeParts";
     private const int SortingOrder = 60;
 
@@ -56,18 +56,19 @@ public class ThingLine
     private Line _thread;
     private BlackHole _hole;
 
-    // Where the thing was, and the side of the text. In the world, except the size of the text
+    // Where the thing is, where it was when the text chose its side, and this side. In the world, except the size of the text
     private Vector2 _place;
+    private Vector2 _base;
+    private Vector2 _shift; // From the thing to the middle of its body
     private Vector2 _half;
     private Vector2 _textHalf;
     private Vector2 _side;
     private int _distance;
-    private bool _isRadial; // The only side is away from the center of the shop
-    private float _reach; // From the center of a ball of the shop to the end of its price
     private Vector2 _glide; // What is left of the way to its place
     private float _nextLook;
     private float _time;
     private float _typed;
+    private float _threadLight;
 
     public bool IsShown => _text != null;
 
@@ -94,7 +95,7 @@ public class ThingLine
     /// Writes a line next to a thing, in place of the last one.
     /// </summary>
     /// <param name="time">Seconds on the screen once it is written.</param>
-    /// <returns>False if the player does not see the thing, or holds it.</returns>
+    /// <returns>False if the player does not see the thing.</returns>
     public bool Write(Component thing, string text, float time, object topic)
     {
         // Its own words are always at the bottom
@@ -111,10 +112,11 @@ public class ThingLine
         _textHalf = new Vector2(Mathf.Min(_text.Extent.x, Width), _text.Extent.y) * (Size * 0.5f);
 
         Bounds body = GetBody(thing);
-        _place = body.center;
+        _place = _base = body.center;
+        _shift = _place - (Vector2)thing.transform.position;
         _half = body.extents;
+        _threadLight = 0f;
         _hole = Object.FindAnyObjectByType<BlackHole>();
-        ReadShop();
         if (Choose() >= HoleCost)
         {
             _text.Drop();
@@ -135,13 +137,19 @@ public class ThingLine
         if (_text == null) return;
 
         if (!_text.IsTyping) _typed += Time.deltaTime;
-        if (_typed > _time || !IsThere(_thing))
+        if (_typed > _time)
         {
             Leave();
             return;
         }
 
-        LookAgain();
+        // Eaten or used in the meantime: the player still reads
+        if (!IsThere(_thing)) _thing = null;
+        if (_thing != null)
+        {
+            _place = (Vector2)_thing.transform.position + _shift;
+            if (!IsHeld(_thing)) LookAgain();
+        }
         _glide *= Mathf.Exp(-GlideSpeed * Time.deltaTime);
         Vector2 center = GetShown(_side, _distance) + _glide;
         RectTransformUtility.ScreenPointToLocalPointInRectangle(_panel, View.WorldToScreenPoint(center), _canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : View, out Vector2 place);
@@ -171,41 +179,20 @@ public class ThingLine
     #region Place
 
     /// <summary>
-    /// A ball of the shop: the text goes on the other side of the ball than the center, after the price.
-    /// </summary>
-    private void ReadShop()
-    {
-        _isRadial = false;
-        if (!(_thing is BallShop slot) || slot.ParentShop == null) return;
-
-        Vector2 way = _place - (Vector2)slot.ParentShop.transform.position;
-        if (way.sqrMagnitude < 0.01f) return;
-
-        _isRadial = true;
-        _side = way.normalized;
-        _reach = Mathf.Max(_half.x, _half.y);
-        TMP_Text price = slot.GetComponentInChildren<TMP_Text>();
-        if (price == null) return;
-
-        Bounds words = price.textBounds;
-        Vector2 half = Vector2.Scale(words.extents, price.transform.lossyScale);
-        _reach = Mathf.Max(_reach, Vector2.Dot((Vector2)price.transform.TransformPoint(words.center) - _place, _side) + Mathf.Abs(_side.x) * half.x + Mathf.Abs(_side.y) * half.y);
-    }
-
-    /// <summary>
     /// Something can come over the text, or the view can push it over something: it glides to a better place.
     /// </summary>
     private void LookAgain()
     {
-        if (_isRadial || Time.time < _nextLook) return;
+        if (Time.time < _nextLook) return;
 
         _nextLook = Time.time + LookPeriod;
         float trouble = GetTrouble(GetCenter(_side, _distance));
         if (trouble < TouchCost) return;
 
         Vector2 before = GetShown(_side, _distance);
-        (Vector2 side, int distance) = (_side, _distance);
-        if (Choose() > trouble - TouchCost * 0.5f) (_side, _distance) = (side, distance);
+        (Vector2 start, Vector2 side, int distance) = (_base, _side, _distance);
+        _base = _place;
+        if (Choose() > trouble - TouchCost * 0.5f) (_base, _side, _distance) = (start, side, distance);
         else _glide += before - GetShown(_side, _distance);
     }
 
@@ -217,25 +204,18 @@ public class ThingLine
     private Vector2 KeepOnScreen(Vector2 center)
     {
         Vector2 half = (_textHalf + Vector2.one * Padding) * Unit;
-        Vector2 low = (Vector2)View.ViewportToWorldPoint(new Vector3(SideMargin, _isRadial ? RadialMargin : BottomMargin)) + half;
-        Vector2 high = (Vector2)View.ViewportToWorldPoint(new Vector3(1f - SideMargin, 1f - (_isRadial ? RadialMargin : TopMargin))) - half;
+        Vector2 low = (Vector2)View.ViewportToWorldPoint(new Vector3(SideMargin, BottomMargin)) + half;
+        Vector2 high = (Vector2)View.ViewportToWorldPoint(new Vector3(1f - SideMargin, 1f - TopMargin)) - half;
         return new Vector2(Mathf.Clamp(center.x, low.x, Mathf.Max(low.x, high.x)), Mathf.Clamp(center.y, low.y, Mathf.Max(low.y, high.y)));
     }
 
     private Vector2 GetCenter(Vector2 side, int distance)
     {
         float unit = Unit;
-        if (_isRadial)
-        {
-            // Where the line from the center of the shop goes into the box of the text
-            Vector2 box = (_textHalf + Vector2.one * Gap) * unit;
-            return _place + side * (_reach + Mathf.Min(box.x / Mathf.Max(Mathf.Abs(side.x), 0.001f), box.y / Mathf.Max(Mathf.Abs(side.y), 0.001f)));
-        }
-
         Vector2 text = _textHalf * unit;
         float gap = (Gap + distance * FarStep * _textHalf.y * 2f) * unit;
         float x = side.y != 0f ? side.x * text.x : side.x * (text.x + _half.x + gap);
-        return _place + new Vector2(x, side.y * (text.y + _half.y + gap));
+        return _base + new Vector2(x, side.y * (text.y + _half.y + gap));
     }
 
     /// <summary>
@@ -245,8 +225,6 @@ public class ThingLine
     private float Choose()
     {
         _distance = 0;
-        if (_isRadial) return 0f;
-
         float best = Mathf.Infinity;
         for (int distance = 0; distance < Distances; distance++)
         {
@@ -292,11 +270,13 @@ public class ThingLine
     }
 
     /// <summary>
-    /// A thin line to the thing, only when the text had to go away from it.
+    /// A thin line to the thing, when it is not right next to the text.
     /// </summary>
     private void ShowThread(Vector2 center)
     {
-        bool isShown = _distance > 0;
+        bool isAway = _thing != null && (_distance > 0 || IsHeld(_thing) || Vector2.Distance(_place, _base) > ThreadDistance);
+        _threadLight = Mathf.MoveTowards(_threadLight, isAway ? ThreadLight : 0f, Time.deltaTime * ThreadLight / ThreadFade);
+        bool isShown = _threadLight > 0f;
         if (_thread == null)
         {
             if (!isShown) return;
@@ -304,7 +284,6 @@ public class ThingLine
             _thread = new GameObject("Thread").AddComponent<Line>();
             _thread.SortingLayerID = UnityEngine.SortingLayer.NameToID(SortingLayer);
             _thread.SortingOrder = SortingOrder;
-            _thread.Color = new Color(1f, 1f, 1f, ThreadLight);
         }
         if (_thread.gameObject.activeSelf != isShown) _thread.gameObject.SetActive(isShown);
         if (!isShown) return;
@@ -314,6 +293,7 @@ public class ThingLine
         _thread.Start = center + way * GetExit(way, text);
         _thread.End = _place - way * GetExit(way, _half);
         _thread.Thickness = ThreadWidth * Unit;
+        _thread.Color = new Color(1f, 1f, 1f, _threadLight);
     }
 
     // Part of a way that is still inside of a box around its start
@@ -345,9 +325,7 @@ public class ThingLine
         return view.x > 0f && view.x < 1f && view.y > 0f && view.y < 1f;
     }
 
-    private static bool IsThere(Component thing)
-    {
-        if (thing == null || !thing.gameObject.activeInHierarchy) return false;
-        return !(thing is BallEntity { IsBeingDragged: true }) && !(thing is MachineEntity { IsBeingDragged: true }) && !(thing is Shop { IsBeingDragged: true });
-    }
+    private static bool IsThere(Component thing) => thing != null && thing.gameObject.activeInHierarchy;
+
+    private static bool IsHeld(Component thing) => thing is BallEntity { IsBeingDragged: true } or MachineEntity { IsBeingDragged: true };
 }

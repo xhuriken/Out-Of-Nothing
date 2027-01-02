@@ -75,8 +75,8 @@ public class WishTests : BallPlayModeTests
         {
             "FirstBall", "RedBall", "BlueBall", "BrownBall", "YellowBall", "WhiteBall", "GreenBall", "OrangeBall", "PurpleBall", "BallShit", "BlackBall", "FireBall", "NightmareBall",
             "BlackHole", "Shop", "Bumper", "PistonMachine", "GeneratorMachine", "RedMaterialisorMachine", "BlueMachine", "PressMachine", "MultiSelectorMachine", "ClickMachine",
-            "SmallBatteryMachine", "CentrifugeMachine", "DoubleGeneratorMachine", "AcceleratorMachine", "MediumBatteryMachine", "PinballCoreMachine", "PinballTarget", "QuadGeneratorMachine",
-            "BeaconMachine", "MirrorMachine", "DefibrillatorMachine", "PenMachine", "BlueprintMachine", "FusionMachine", "LargeBatteryMachine", "LaserMachine", "SunMachine"
+            "SmallBatteryMachine", "CentrifugeMachine", "DoubleGeneratorMachine", "MediumBatteryMachine", "AcceleratorMachine", "PinballCoreMachine", "PinballTarget", "BeaconMachine",
+            "QuadGeneratorMachine", "MirrorMachine", "DefibrillatorMachine", "PenMachine", "BlueprintMachine", "FusionMachine", "LargeBatteryMachine", "LaserMachine", "SunMachine"
         };
         CollectionAssert.AreEqual(order, journal.Items.Select(item => item.previewPrefab.name), "Run Tools > Out Of Nothing > Apply The Wish Journey");
     }
@@ -162,7 +162,7 @@ public class WishTests : BallPlayModeTests
         ItemData piston = Item("Machines/Piston Machine");
         ItemData brown = Item("Balls/BrownBall");
         var told = new List<string>();
-        void Listen(News news) => told.Add($"{news.Item.previewPrefab.name} {news.Knowledge} {news.IsInShop}");
+        void Listen(News news) => told.Add($"{news.Item.previewPrefab.name} {news.Knowledge} {news.IsInShop}{(news.IsSilent ? " silent" : string.Empty)}");
         yield return StartWishes(Blues);
         Assert.IsFalse(WishManager.HasNews);
         WishManager.Learned += Listen;
@@ -170,13 +170,13 @@ public class WishTests : BallPlayModeTests
         {
             for (int i = 0; i < 8; i++) Feed("BlueBallSO");
             yield return Play(0.1f);
-            CollectionAssert.AreEqual(new[] { "BlueBall Known False", "BrownBall Known True", "PistonMachine Hinted False" }, told);
+            CollectionAssert.AreEqual(new[] { "BlueBall Known False", "BrownBall Known True", "PistonMachine Hinted False silent" }, told, "the piston comes with the brown ball");
 
             told.Clear();
             Spawn("BrownBallSO");
             Spawn("BrownBallSO");
             yield return Play(0.1f);
-            CollectionAssert.AreEqual(new[] { "BrownBall Known False", "PistonMachine Known False" }, told);
+            CollectionAssert.AreEqual(new[] { "BrownBall Known False silent", "PistonMachine Known False" }, told, "never the same thing twice");
 
             told.Clear();
             WishManager.MarkSeen(piston);
@@ -242,9 +242,9 @@ public class WishTests : BallPlayModeTests
         Assert.IsNull(_wishes.Current, "the player never had a blue ball");
 
         Spawn("BlueBallSO", new Vector2(-40f, 0f));
-        yield return Play(20f);
+        yield return Play(8f);
         Assert.IsNull(_wishes.Current, "he just got it");
-        yield return Play(30f);
+        yield return Play(8f);
         Assert.IsNotNull(_wishes.Current);
     }
 

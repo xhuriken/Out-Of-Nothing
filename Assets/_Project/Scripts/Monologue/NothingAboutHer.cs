@@ -4,11 +4,14 @@ using UnityEngine;
 
 /// <summary>
 /// What Nothing says about the Rainbow Hole. She makes, he undoes: he judges what she made, gives her orders, and never says that he likes her.
+/// The words about her have her colors, and the ball he judges has its own. She listens as soon as he speaks of her, from the edge of the view if the player does not see her.
 /// She answers with her moods only. NothingVoice still decides if he talks, and each line comes once.
 /// </summary>
 public class NothingAboutHer
 {
-    private const float Patience = 10f;
+
+    // A ball is often a step of a wish, and he is quiet for 15 seconds after a step
+    private const float Patience = 30f;
     private const float Gap = 300f; // Seconds of play between two lines about her
 
     private const float ReplyDelay = 6f;
@@ -55,19 +58,24 @@ public class NothingAboutHer
         Trash.Thrown -= OnThrownAway;
     }
 
-    private void Suggest(string id, float patience = Patience, float delay = 0f, Func<Component> where = null)
+    private void Suggest(string id, float patience = Patience, float delay = 0f, Func<Component> where = null, BallDataSO ball = null)
     {
-        if (_shop != null && Memory.playTime - _lastLine >= Gap) _voice.Suggest(id, patience, delay: delay, where: where);
+        if (_shop != null && Memory.playTime - _lastLine >= Gap) _voice.Suggest(id, patience, word: ball == null ? string.Empty : Name(ball), delay: delay, where: where);
     }
+
+    /// <summary>
+    /// The name of a ball, in its color.
+    /// </summary>
+    private static string Name(BallDataSO ball) => $"<color=#{ColorUtility.ToHtmlStringRGB(JournalPage.GetReadable(ball.color))}>{WishManager.GetName(ball)}</color>";
 
     #region What he notices
 
     private void OnEaten(BallEntity ball, double points)
     {
-        if (ball.Maker is RedMaterialisatorMachine && !ball.IsFromHand) Suggest("her.machine");
-        else if (ball.Data.id == BlueId) Suggest("her.blue");
-        else if (ball.Behavior is OrangeBallBehavior) Suggest("her.orange");
-        else if (ball.Behavior is PurpleBallBehavior) Suggest("her.purple");
+        if (ball.Maker is RedMaterialisatorMachine && !ball.IsFromHand) Suggest("her.machine", ball: ball.Data);
+        else if (ball.Data.id == BlueId) Suggest("her.blue", ball: ball.Data);
+        else if (ball.Behavior is OrangeBallBehavior) Suggest("her.orange", ball: ball.Data);
+        else if (ball.Behavior is PurpleBallBehavior) Suggest("her.purple", ball: ball.Data);
     }
 
     private void OnThrownAway(IDraggable thing)
@@ -136,11 +144,12 @@ public class NothingAboutHer
         if (!id.StartsWith("her.") || _shop == null) return;
 
         _lastLine = Memory.playTime;
+        _shop.Listen();
         switch (id)
         {
             case "her.blue":
                 Feel(Mood.Anger);
-                Add(ReplyDelay, null, () => _voice.SayInGame("her.blue.after", null));
+                Add(ReplyDelay, null, () => Answer("her.blue.after"));
                 break;
             case "her.orange":
                 Feel(Mood.Anger);
@@ -150,15 +159,28 @@ public class NothingAboutHer
                 break;
             case "her.order":
                 Feel(Mood.Refusal);
-                Add(ReplyDelay, null, () => _voice.SayInGame("her.order.after", null));
+                Add(ReplyDelay, null, () => Answer("her.order.after"));
                 break;
             case "her.near":
-                Add(StayDelay, () => _shop.IsNearHole, () => _voice.SayInGame("her.near.after", null));
+                Add(StayDelay, () => _shop.IsNearHole, () => Answer("her.near.after"));
+                break;
+            case "her.trash":
+                Feel(Mood.Sadness);
+                break;
+            case "her.copy":
+                Feel(Mood.Refusal);
                 break;
             case "her.far":
-                Add(FarDelay, () => Distance > _startDistance + FarWay, () => _voice.SayInGame("her.far.after", null));
+                Feel(Mood.Sadness);
+                Add(FarDelay, () => Distance > _startDistance + FarWay, () => Answer("her.far.after"));
                 break;
         }
+    }
+
+    private void Answer(string id)
+    {
+        _voice.SayInGame(id, null);
+        _shop.Listen();
     }
 
     private void Feel(Mood mood) => _next.Add((Time.time + MoodDelay, null, () => _shop.Feel(mood)));

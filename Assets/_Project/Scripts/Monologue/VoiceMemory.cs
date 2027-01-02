@@ -128,6 +128,7 @@ public class VoiceMemory
     /// </summary>
     public bool knowsFilter;
     public bool knowsMagnet;
+    public bool knowsGroupSwitch;
 
     /// <summary>
     /// The games. In a save from before them, the player already knows what most of them teach.

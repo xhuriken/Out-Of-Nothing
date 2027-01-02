@@ -8,7 +8,7 @@ public class ThrowGame : NothingGame
 {
     private const string RedBall = "RedBall";
     private const int FirstMeals = 12;
-    private const float FirstTime = 75f; // The player first looks at what was just born
+    private const float FirstTime = 40f; // The player first looks at what was just born
 
     // Time for a second throw after the first one
     private const float EncoreDuration = 12f;

@@ -22,9 +22,9 @@ MonoBehaviour:
   ask: "One blue in every measure. Slowly."
   again: "One blue in every measure. Let the machines do it."
   wrong: "Too slow."
-  done: "That was calm. Now, something that crashes."
+  done: "That was calm. Keep some for later."
   found: 
   newBalls: []
   newRecipes:
-  - {fileID: 11400000, guid: e3503e22d8414cc3baacca468f8d4aea, type: 2}
+  - {fileID: 11400000, guid: c33de6500dffcd44e9750d995cb8f6ff, type: 2}
   giftsAtOnce: 1

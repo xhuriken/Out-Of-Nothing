@@ -1,6 +1,134 @@
 {
   "words": [
     {
+      "en": "If I eat *Rainbow Hole*, who will make the next ones?",
+      "fr": "Si je mange *Rainbow Hole*, qui fera les suivantes ?"
+    },
+    {
+      "en": "*Her* {ball} one. Cold. A bit too round.",
+      "fr": "*Sa* {ball}. Froide. Un peu trop ronde."
+    },
+    {
+      "en": "*Her* {ball} one. Cold. Too round.",
+      "fr": "*Sa* {ball}. Froide. Trop ronde."
+    },
+    {
+      "en": "*She* was angry when she made this {ball} one.",
+      "fr": "*Elle* était en colère quand elle a fait cette {ball}."
+    },
+    {
+      "en": "*Her* {ball} one. Angry.",
+      "fr": "*Sa* {ball}. En colère."
+    },
+    {
+      "en": "*Her* {ball} one... Not bad. Do not tell her.",
+      "fr": "*Sa* {ball}... Pas mal. Ne lui dis pas."
+    },
+    {
+      "en": "*Her* {ball} one... Good. Do not tell her.",
+      "fr": "*Sa* {ball}... Bonne. Ne lui dis pas."
+    },
+    {
+      "en": "This {ball} one is not *hers*. I can tell.",
+      "fr": "Cette {ball} n'est pas d'*elle*. Ça se sent."
+    },
+    {
+      "en": "{Ball}. Not *hers*. I can tell.",
+      "fr": "{Ball}. Pas d'*elle*. Ça se sent."
+    },
+    {
+      "en": "*She* had worked on this ball.",
+      "fr": "*Elle* avait travaillé sur cette boule."
+    },
+    {
+      "en": "*She* made it. For you.",
+      "fr": "*Elle* l'avait faite. Pour toi."
+    },
+    {
+      "en": "*Rainbow Hole*. Too close to me.",
+      "fr": "*Rainbow Hole*. Trop près de moi."
+    },
+    {
+      "en": "*Rainbow Hole*. Too close.",
+      "fr": "*Rainbow Hole*. Trop près."
+    },
+    {
+      "en": "*Rainbow Hole*, over there. Good riddance.",
+      "fr": "*Rainbow Hole*, là-bas. Bon débarras."
+    },
+    {
+      "en": "*Rainbow Hole*. Gone. Good.",
+      "fr": "*Rainbow Hole*. Partie. Bien."
+    },
+    {
+      "en": "Tell *Rainbow Hole* to make a bigger one.",
+      "fr": "Dis à *Rainbow Hole* d'en faire une plus grosse."
+    },
+    {
+      "en": "*Rainbow Hole*. Bigger.",
+      "fr": "*Rainbow Hole*. Plus grosse."
+    },
+    {
+      "en": "*She* makes balls. I made one too. Invisible.",
+      "fr": "*Elle* fait des boules. J'en ai fait une aussi. Invisible."
+    },
+    {
+      "en": "*She* makes balls. Me too. Invisible.",
+      "fr": "*Elle* fait des boules. Moi aussi. Invisible."
+    },
+    {
+      "en": "What, *Rainbow Hole*? It is an opinion.",
+      "fr": "Quoi, *Rainbow Hole* ? C'est un avis."
+    },
+    {
+      "en": "What, *Rainbow Hole*? I said it.",
+      "fr": "Quoi, *Rainbow Hole* ? Je l'ai dit."
+    },
+    {
+      "en": "*She* is thinking about it.",
+      "fr": "*Elle* réfléchit."
+    },
+    {
+      "en": "*She* thinks.",
+      "fr": "*Elle* réfléchit."
+    },
+    {
+      "en": "...*She* can stay.",
+      "fr": "...*Elle* peut rester."
+    },
+    {
+      "en": "...*She* stays.",
+      "fr": "...*Elle* reste."
+    },
+    {
+      "en": "*Rainbow Hole* is far, over there?",
+      "fr": "*Rainbow Hole* est loin, là ?"
+    },
+    {
+      "en": "*Rainbow Hole*. Far?",
+      "fr": "*Rainbow Hole*. Loin ?"
+    },
+    {
+      "en": "I tasted everything here. Except *the one who sells*.",
+      "fr": "J'ai goûté à tout ici. Sauf à *celle qui vend*."
+    },
+    {
+      "en": "*Rainbow Hole* makes. I eat. It is well organized.",
+      "fr": "*Rainbow Hole* fait. Je mange. C'est bien organisé."
+    },
+    {
+      "en": "I watched how *she* does it. I understood nothing.",
+      "fr": "J'ai regardé comment *elle* fait. Je n'ai rien compris."
+    },
+    {
+      "en": "*She* makes things. I undo them. She keeps going.",
+      "fr": "*Elle* fait des choses. Je les défais. Elle continue quand même."
+    },
+    {
+      "en": "*She* makes things. How?",
+      "fr": "*Elle* fait des choses. Comment ?"
+    },
+    {
       "en": "You? ...I thought you were dead.",
       "fr": "Toi ? ...Je croyais que c'était fini."
     },
@@ -439,10 +567,6 @@
     {
       "en": "Tasty.",
       "fr": "Bon."
-    },
-    {
-      "en": "I tasted everything here. Except the one who sells.",
-      "fr": "J'ai goûté à tout ici. Sauf à celle qui vend."
     },
     {
       "en": "I ate everything.",
@@ -957,24 +1081,8 @@
       "fr": "Appuie sur R. Ça tourne."
     },
     {
-      "en": "Blue. This one never stops.",
-      "fr": "Bleue. Celle-là ne s'arrête jamais."
-    },
-    {
-      "en": "Blue. It moves.",
-      "fr": "Bleue. Elle bouge."
-    },
-    {
       "en": "Make it stop.",
       "fr": "Arrête-la."
-    },
-    {
-      "en": "This one is heavy. Like me.",
-      "fr": "Celle-là est lourde. Comme moi."
-    },
-    {
-      "en": "Heavy. Like me.",
-      "fr": "Lourde. Comme moi."
     },
     {
       "en": "That was not high.",
@@ -1045,14 +1153,6 @@
       "fr": "Ça, c'est {n}. Je sais compter."
     },
     {
-      "en": "This one goes in circles. It thinks it is going somewhere.",
-      "fr": "Celle-là tourne en rond. Elle croit qu'elle va quelque part."
-    },
-    {
-      "en": "This one turns. Always.",
-      "fr": "Celle-là tourne. Toujours."
-    },
-    {
       "en": "I have never looked at one for so long.",
       "fr": "Je n'en ai jamais regardé une aussi longtemps."
     },
@@ -1067,14 +1167,6 @@
     {
       "en": "I ate it. Sorry. Too close.",
       "fr": "Je l'ai mangée. Pardon. Trop près."
-    },
-    {
-      "en": "This one wants to leave. Any way will do.",
-      "fr": "Celle-là veut partir. N'importe où lui ira."
-    },
-    {
-      "en": "This one wants to go. Anywhere.",
-      "fr": "Celle-là veut partir. Partout."
     },
     {
       "en": "It hit me. You aimed. Did you aim?",
@@ -1111,14 +1203,6 @@
     {
       "en": "Over? Already?",
       "fr": "Fini ? Déjà ?"
-    },
-    {
-      "en": "You cannot keep this one where it is.",
-      "fr": "Celle-là, tu ne peux pas la garder où elle est."
-    },
-    {
-      "en": "It is here. Then not.",
-      "fr": "Elle est là. Puis non."
     },
     {
       "en": "One.",
@@ -1605,62 +1689,6 @@
       "fr": "Aide-la."
     },
     {
-      "en": "If I eat her, who will make the next ones?",
-      "fr": "Si je la mange, qui fera les suivantes ?"
-    },
-    {
-      "en": "Cold. A bit too round.",
-      "fr": "Froide. Un peu trop ronde."
-    },
-    {
-      "en": "Cold. Too round.",
-      "fr": "Froide. Trop ronde."
-    },
-    {
-      "en": "She was angry when she made that one.",
-      "fr": "Celle-là, elle l'a faite en colère."
-    },
-    {
-      "en": "She made it angry.",
-      "fr": "Faite en colère."
-    },
-    {
-      "en": "...Not bad. Do not tell her.",
-      "fr": "...Pas mal. Ne lui dis pas."
-    },
-    {
-      "en": "...Good. Do not tell her.",
-      "fr": "...Bonne. Ne lui dis pas."
-    },
-    {
-      "en": "That one is not hers. I can tell.",
-      "fr": "Celle-là n'est pas d'elle. Ça se sent."
-    },
-    {
-      "en": "Not hers. I can tell.",
-      "fr": "Pas d'elle. Ça se sent."
-    },
-    {
-      "en": "She had worked on it.",
-      "fr": "Elle avait travaillé dessus."
-    },
-    {
-      "en": "She worked on it.",
-      "fr": "Elle l'avait faite pour toi."
-    },
-    {
-      "en": "Too close to me.",
-      "fr": "Trop près."
-    },
-    {
-      "en": "Good riddance.",
-      "fr": "Bon débarras."
-    },
-    {
-      "en": "Gone. Good.",
-      "fr": "Partie. Bien."
-    },
-    {
       "en": "You find it pretty? Me too. Give.",
       "fr": "Tu la trouves jolie ? Moi aussi. Donne."
     },
@@ -1669,68 +1697,8 @@
       "fr": "Jolie ? Moi aussi. Donne."
     },
     {
-      "en": "Tell her to make a bigger one.",
-      "fr": "Dis-lui d'en faire une plus grosse."
-    },
-    {
-      "en": "Bigger one. Tell her.",
-      "fr": "Plus grosse. Dis-lui."
-    },
-    {
-      "en": "I made one too. It is invisible.",
-      "fr": "J'en ai fait une. Elle est invisible."
-    },
-    {
-      "en": "What? It is an opinion.",
-      "fr": "Quoi ? C'est un avis."
-    },
-    {
-      "en": "What? I said it.",
-      "fr": "Quoi ? Je l'ai dit."
-    },
-    {
-      "en": "She is thinking about it.",
-      "fr": "Elle réfléchit."
-    },
-    {
-      "en": "She thinks.",
-      "fr": "Elle réfléchit."
-    },
-    {
-      "en": "...She can stay.",
-      "fr": "...Elle peut rester."
-    },
-    {
-      "en": "...She stays.",
-      "fr": "...Elle reste."
-    },
-    {
-      "en": "She is far, over there?",
-      "fr": "Elle est loin, là ?"
-    },
-    {
-      "en": "She is far?",
-      "fr": "Loin ?"
-    },
-    {
-      "en": "She makes. I eat. It is well organized.",
-      "fr": "Elle fait. Je mange. C'est bien organisé."
-    },
-    {
-      "en": "I watched how she does it. I understood nothing.",
-      "fr": "J'ai regardé comment elle fait. Je n'ai rien compris."
-    },
-    {
-      "en": "She makes things. I undo them. She keeps going.",
-      "fr": "Elle fait des choses. Je les défais. Elle continue quand même."
-    },
-    {
       "en": "Her again.",
       "fr": "Encore elle."
-    },
-    {
-      "en": "She makes things. How?",
-      "fr": "Elle fait des choses. Comment ?"
     },
     {
       "en": "Welcome...",
@@ -2561,8 +2529,8 @@
       "fr": "Une seule mauvaise boule gâche les deux autres : tout ce qui sort est gris et ne vaut rien."
     },
     {
-      "en": "The bites are free. Only the last strike takes a spark, and it pushes the balls around.",
-      "fr": "Les bouchées sont gratuites. Seul le dernier coup prend une étincelle, et il pousse les boules autour."
+      "en": "The three balls can come together, from every side. Then it takes four sparks, strikes, and pushes the balls around.",
+      "fr": "Les trois boules peuvent entrer ensemble, de tous les côtés. Elle prend alors quatre étincelles, frappe, et pousse les boules autour."
     },
     {
       "en": "Quadruple Generator",
@@ -3117,8 +3085,8 @@
       "fr": "Réveillée ! Elle sait pas."
     },
     {
-      "en": "Hold Alt to put it on the ring of a machine. It makes it wait: one strike every two measures. Click it there for four, then eight. A bumper takes it too.",
-      "fr": "Maintiens Alt pour la poser sur l'anneau d'une machine. Elle la fait attendre : une frappe toutes les deux mesures. Clique dessus pour quatre, puis huit. Un Bumper la prend aussi."
+      "en": "Hold Alt to put it on the ring of a machine. It makes it wait: one strike every two measures. Click it there for four, then eight. On a bumper, it counts the balls: one out of two is launched, the others go through.",
+      "fr": "Maintiens Alt pour la poser sur l'anneau d'une machine. Elle la fait attendre : une frappe toutes les deux mesures. Clique dessus pour quatre, puis huit. Sur un Bumper, elle compte les boules : une sur deux est lancée, les autres passent."
     },
     {
       "en": "Hold Alt to put it on the ring of a machine, or to take it back. The machine then waits for the beat you choose, in place of the next one. A bumper takes it too.",
@@ -3233,8 +3201,8 @@
       "fr": "Une bleue à chaque mesure. Laisse faire les machines."
     },
     {
-      "en": "That was calm. Now, something that crashes.",
-      "fr": "C'était calme. Maintenant, je veux du choc."
+      "en": "That was calm. Keep some for later.",
+      "fr": "C'était calme. Gardes-en pour plus tard."
     },
     {
       "en": "Red, blue, green. In this order.",
@@ -3541,10 +3509,6 @@
       "fr": "Assez. Quelque chose qui tourne."
     },
     {
-      "en": "I made one. Invisible.",
-      "fr": "J'en ai fait une. Invisible."
-    },
-    {
       "en": "Turn it. To me.",
       "fr": "Tourne-le. Vers moi."
     },
@@ -3563,6 +3527,14 @@
     {
       "en": "Two! Good.",
       "fr": "Deux ! Bien."
+    },
+    {
+      "en": "So many machines. Press V. They all sleep together.",
+      "fr": "Tant de machines. Appuie sur V. Elles dorment toutes ensemble."
+    },
+    {
+      "en": "All of them. Press V. They sleep.",
+      "fr": "Toutes. Touche V. Elles dorment."
     },
     {
       "en": "Mouse here. Press V. It sleeps.",

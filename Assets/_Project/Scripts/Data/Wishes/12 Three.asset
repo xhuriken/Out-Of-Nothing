@@ -28,5 +28,5 @@ MonoBehaviour:
   newBalls:
   - {fileID: 11400000, guid: c7adedeceed543628b29fbb467e28896, type: 2}
   newRecipes:
-  - {fileID: 11400000, guid: c33de6500dffcd44e9750d995cb8f6ff, type: 2}
+  - {fileID: 11400000, guid: e3503e22d8414cc3baacca468f8d4aea, type: 2}
   giftsAtOnce: 1
