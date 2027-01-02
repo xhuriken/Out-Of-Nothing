@@ -18,16 +18,20 @@ public class NothingVoice : MonoBehaviour
     public static NothingVoice Instance { get; private set; }
 
     // Seconds of play it must have been quiet for, for each kind of remark
-    private const float MomentGap = 45f;
+    private const float MomentGap = 60f;
     private const float ReturnGap = 6f;
-    private const float AnswerGap = 180f;
-    private const float CraftGap = 8f;
-    private const float FirstGap = 480f;
-    private const float IdleGap = 900f;
+    private const float AnswerGap = 240f;
+    private const float CraftGap = 45f;
+    private const float FirstGap = 600f;
+    private const float IdleGap = 1200f;
 
     // It lets the player read its wish first
-    private const float WishGap = 25f;
-    private const float ShortWishGap = 6f;
+    private const float WishGap = 60f;
+    private const float ShortWishGap = 15f;
+
+    // And it was quiet for a while, whoever spoke
+    private const float Silence = 15f;
+    private const float ShortSilence = 4f;
 
     private const float LoadPause = 5f;
     private const float LookPeriod = 0.5f;
@@ -38,7 +42,7 @@ public class NothingVoice : MonoBehaviour
 
     // It learns to talk with what it eats, and with its wishes
     private static readonly int[] _eatenForAge = { 100, 800, 5000 };
-    private static readonly int[] _wishesForAge = { 2, 5, 9 };
+    private static readonly int[] _wishesForAge = { 3, 9, 15 };
     private const int TalkingAge = 2;
 
     private const float RestDuration = 30f;
@@ -63,11 +67,17 @@ public class NothingVoice : MonoBehaviour
     private readonly Dictionary<string, Remark> _remarks = new Dictionary<string, Remark>();
     private NothingSenses _senses;
     private NothingStories _stories;
+    private NothingAboutHer _aboutHer;
     private KeyboardStory _keyboard;
     private FilterLesson _filterLesson;
     private Coroutine _keyboardTest;
     private float _nextLook;
     private bool _hasBegun;
+
+    /// <summary>
+    /// It has just said a remark, with its id.
+    /// </summary>
+    public event Action<string> Said;
 
     /// <summary>
     /// What it remembers of the player.
@@ -106,6 +116,7 @@ public class NothingVoice : MonoBehaviour
         NothingLines all = NothingLines.Load();
         foreach (Remark remark in all.lines) _remarks[remark.id] = remark;
         _senses = new NothingSenses(this);
+        _aboutHer = new NothingAboutHer(this, _senses);
         _keyboard = new KeyboardStory(this, _senses);
         _filterLesson = new FilterLesson(this);
         _stories = new NothingStories(this, _senses, _keyboard, all.stories);
@@ -117,12 +128,14 @@ public class NothingVoice : MonoBehaviour
     private void OnEnable()
     {
         _senses.Listen();
+        _aboutHer.Listen();
         _filterLesson.Listen();
     }
 
     private void OnDisable()
     {
         _senses.StopListening();
+        _aboutHer.StopListening();
         _filterLesson.StopListening();
     }
 
@@ -149,6 +162,7 @@ public class NothingVoice : MonoBehaviour
 
         _nextLook = Time.time + LookPeriod;
         _senses.Look();
+        _aboutHer.Look();
         _keyboard.Look();
         _filterLesson.Look();
         if (CanSpeak() && !NothingGames.IsPlaying) Speak();
@@ -259,7 +273,7 @@ public class NothingVoice : MonoBehaviour
     /// <returns>True if it said it.</returns>
     public bool Teach(string id)
     {
-        if (!_remarks.TryGetValue(id, out Remark remark) || IsSilent || !CanSpeak() || !HasReadWish(ShortWishGap)) return false;
+        if (!_remarks.TryGetValue(id, out Remark remark) || IsSilent || !CanSpeak() || !HasReadWish(ShortWishGap) || MonologueManager.Instance.QuietTime < ShortSilence) return false;
 
         MonologueManager.Instance.TriggerMonologueDirect(GetText(remark), LineDuration);
         MarkLine();
@@ -317,7 +331,7 @@ public class NothingVoice : MonoBehaviour
     /// <summary>
     /// Tells if the player can read a line now.
     /// </summary>
-    private bool CanSpeak() => MonologueManager.Instance != null && !MonologueManager.Instance.IsSpeaking && IsFree;
+    public bool CanSpeak() => MonologueManager.Instance != null && !MonologueManager.Instance.IsSpeaking && IsFree;
 
     private static bool HasReadWish(float gap)
     {
@@ -327,13 +341,13 @@ public class NothingVoice : MonoBehaviour
 
     private void Speak()
     {
-        if (!HasReadWish(ShortWishGap)) return;
+        if (!HasReadWish(ShortWishGap) || MonologueManager.Instance.QuietTime < ShortSilence) return;
 
         bool isCalm = HasReadWish(WishGap);
         Offer? best = FindBest(isCalm);
         bool isMoment = best.HasValue && best.Value.Remark.Kind == RemarkKind.Moment;
         if (!isMoment && _stories.TryTell(SinceLine, isCalm)) return;
-        if (best.HasValue) Say(best.Value);
+        if (best.HasValue && (isMoment || MonologueManager.Instance.QuietTime >= Silence)) Say(best.Value);
     }
 
     private Offer? FindBest(bool isCalm)
@@ -350,6 +364,9 @@ public class NothingVoice : MonoBehaviour
             bool isSmall = offer.Remark.Kind >= RemarkKind.First;
             if (isSmall && (_stories.IsBusy || !isCalm)) continue;
             if (best.HasValue && !IsBefore(offer.Remark, best.Value.Remark)) continue;
+
+            // A line about a thing makes no sense when the player looks somewhere else
+            if (offer.Where != null && offer.Where() == null) continue;
 
             best = offer;
         }
@@ -383,6 +400,7 @@ public class NothingVoice : MonoBehaviour
         Memory.said.Add(GetKey(remark));
         MonologueManager.Instance.SayOn(offer.Where?.Invoke(), Complete(GetText(remark), offer.Word, offer.Number), LineDuration);
         MarkLine();
+        Said?.Invoke(remark.id);
         if (remark.Kind != RemarkKind.Return) return;
 
         // One is enough to say hello
@@ -394,11 +412,11 @@ public class NothingVoice : MonoBehaviour
     }
 
     /// <summary>
-    /// Writes a line of a story. The one before comes back first, small and dark, so the player finds the thread again.
+    /// Writes a line of a story.
     /// </summary>
-    public void Tell(string line, string before)
+    public void Tell(string line)
     {
-        MonologueManager.Instance.Continue(before, line, LineDuration);
+        MonologueManager.Instance.TriggerMonologueDirect(line, LineDuration);
         MarkLine();
     }
 

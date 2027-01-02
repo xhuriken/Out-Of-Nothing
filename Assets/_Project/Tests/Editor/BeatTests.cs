@@ -6,7 +6,7 @@ using UnityEngine;
 using UnityEngine.TestTools;
 
 /// <summary>
-/// The machines strike in time with the music: once per measure, on the first beat or on the one of their pearl.
+/// The machines strike in time with the music: once per measure, as soon as they can or on the beat of their pearl.
 /// </summary>
 public class BeatTests : BallPlayModeTests
 {
@@ -38,7 +38,7 @@ public class BeatTests : BallPlayModeTests
         {
             double beat = System.Math.Floor(strikes[i]);
             Assert.AreEqual(beat, strikes[i], BeatTolerance, "exactly on a beat");
-            Assert.AreEqual(Mathf.Max(1, pearlBeat), PowerTickManager.GetBeatInMeasure((long)beat));
+            if (pearlBeat > 0) Assert.AreEqual(pearlBeat, PowerTickManager.GetBeatInMeasure((long)beat));
             if (i > 0) Assert.AreEqual(PowerTickManager.BeatsPerMeasure, strikes[i] - strikes[i - 1], BeatTolerance);
         }
     }
@@ -148,7 +148,7 @@ public class BeatTests : BallPlayModeTests
     }
 
     [UnityTest]
-    public IEnumerator Press_BitesOneBallPerBeat_ThenSlamsOnTheFirst()
+    public IEnumerator Press_BitesOneBallPerBeat_ThenSlamsOnTheNext()
     {
         Create("Managers/Energy&Tick");
         Create("Main/ZONE");
@@ -172,7 +172,7 @@ public class BeatTests : BallPlayModeTests
         foreach (double bite in bites) Assert.AreEqual(System.Math.Floor(bite), bite, BeatTolerance, "exactly on a beat");
         Assert.AreEqual(1d, bites[1] - bites[0], BeatTolerance);
         Assert.AreEqual(1d, bites[2] - bites[1], BeatTolerance);
-        Assert.AreEqual(1, PowerTickManager.GetBeatInMeasure((long)slam));
+        Assert.AreEqual(1d, slam - bites[2], BeatTolerance);
         Assert.AreEqual(1, CountBalls("BrownBall"));
         Assert.AreEqual(0f, press.CurrentEnergy);
     }

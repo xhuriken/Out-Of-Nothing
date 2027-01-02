@@ -166,6 +166,7 @@ public static class WorldCapture
             testBallId = machine is RedMaterialisatorMachine spawner && spawner.TestBall != null ? spawner.TestBall.id : laser != null && laser.StoredData != null ? laser.StoredData.id : string.Empty,
             isLit = sun != null && sun.IsLit,
             powerOffset = sun != null ? sun.PowerOffset : 0f,
+            strikeAge = machine is BeatMachine player ? player.StrikeAge : 0,
             pearlBeat = timed != null ? timed.PearlBeat : 0,
             fireBeat = timed != null ? timed.FireBeat : 0,
             timerBeat = timed != null ? timed.TimerBeat : 0,

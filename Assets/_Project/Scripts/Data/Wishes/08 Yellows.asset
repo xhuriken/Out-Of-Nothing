@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1c7a5e90b3d24f6e8a21d5c0f7b6e341, type: 3}
+  m_Name: 08 Yellows
+  m_EditorClassIdentifier: Assembly-CSharp::WishSO
+  kind: 0
+  balls:
+  - {fileID: 11400000, guid: 4cec66ca4a186e640ab24beb347eeb1b, type: 2}
+  count: 10
+  points: 0
+  needs:
+  - {fileID: 11400000, guid: 9e2c2c6d25491bd488b65fba3ac9c5e4, type: 2}
+  ask: "Yellow. Light in me."
+  again: "Yellow. The piston makes it."
+  wrong: 
+  done: 
+  found: 
+  newBalls: []
+  newRecipes:
+  - {fileID: 11400000, guid: ba45dd4a329209d4da78459d36aaf4d2, type: 2}
+  - {fileID: 11400000, guid: dfa56a749afb1e1478eddb307d70d7b4, type: 2}
+  giftsAtOnce: 1

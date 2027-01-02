@@ -234,6 +234,7 @@ public class WorldRestorer
             player.FireBeat = data.fireBeat;
             player.IsModuleCut = data.isModuleCut;
         }
+        if (entity is BeatMachine striker) striker.StrikeAge = data.strikeAge;
 
         // The storages were larger in the old saves
         entity.CurrentEnergy = Mathf.Min(data.currentEnergy, entity.MaxStorage);

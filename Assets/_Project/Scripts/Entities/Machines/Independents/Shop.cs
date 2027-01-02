@@ -185,6 +185,11 @@ public class Shop : MonoBehaviour, IDraggable
     }
 
     /// <summary>
+    /// True while she touches the circle of the black hole.
+    /// </summary>
+    public bool IsNearHole => _mood != null && _mood.IsNearHole;
+
+    /// <summary>
     /// Shows what she feels.
     /// </summary>
     public void Feel(Mood mood)

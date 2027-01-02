@@ -75,9 +75,15 @@ public class RainbowMood : MonoBehaviour
     private Color _flash;
     private float _flashStart = Mathf.NegativeInfinity;
     private float _flashDuration = 1f;
+    private float _nextSearch;
     private float _nextShy;
     private float _nextSad;
     private bool _wasClose;
+
+    /// <summary>
+    /// True while she touches the circle of the black hole.
+    /// </summary>
+    public bool IsNearHole => _wasClose;
 
     /// <summary>
     /// What she feels now.
@@ -99,9 +105,9 @@ public class RainbowMood : MonoBehaviour
         Rest();
     }
 
-    private void OnThrown()
+    private void OnThrown(IDraggable thing)
     {
-        if (Time.time < _nextSad) return;
+        if (!(thing is BallEntity) || Time.time < _nextSad) return;
 
         _nextSad = Time.time + SadPause;
         Feel(Mood.Sadness);
@@ -152,12 +158,12 @@ public class RainbowMood : MonoBehaviour
 
     private void Update()
     {
-        if (Time.time < _nextShy) return;
-
         if (_hole == null)
         {
+            if (Time.time < _nextSearch) return;
+
             _hole = FindAnyObjectByType<BlackHole>();
-            _nextShy = Time.time + 1f;
+            _nextSearch = Time.time + 1f;
             if (_hole == null) return;
             _pull = _hole.GetComponent<BlackHolePhysics>();
         }
@@ -165,7 +171,7 @@ public class RainbowMood : MonoBehaviour
         // Once for each visit, and only if the player brought her
         float limit = _hole.GRadius + _pull.AttractRadiusOffset + _shop.GRadius + ShyDistance;
         bool isClose = Vector2.Distance(transform.position, _hole.transform.position) < limit;
-        if (isClose && !_wasClose && _mood == Mood.Calm)
+        if (isClose && !_wasClose && _mood == Mood.Calm && Time.time >= _nextShy)
         {
             Feel(Mood.Shyness);
             _nextShy = Time.time + ShyPause;

@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1c7a5e90b3d24f6e8a21d5c0f7b6e341, type: 3}
+  m_Name: 10 Greens
+  m_EditorClassIdentifier: Assembly-CSharp::WishSO
+  kind: 0
+  balls:
+  - {fileID: 11400000, guid: b87d463b792347048e114244ef356e71, type: 2}
+  count: 8
+  points: 0
+  needs:
+  - {fileID: 11400000, guid: 3d0252e6d4b2447ea0d2493e27314f9a, type: 2}
+  ask: "Green. It still turns when I swallow it."
+  again: "Green again. A blue and a yellow, turning together, make it by themselves."
+  wrong: 
+  done: 
+  found: 
+  newBalls: []
+  newRecipes:
+  - {fileID: 11400000, guid: 39c7bfaa191b06a41be932a069daf871, type: 2}
+  giftsAtOnce: 1

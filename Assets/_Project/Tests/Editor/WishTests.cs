@@ -16,8 +16,8 @@ public class WishTests : BallPlayModeTests
     private const int Blues = 1;
     private const int Light = 2;
     private const int RedPace = 3;
-    private const int RedBlue = 4;
-    private const int Feast = 6;
+    private const int RedBlue = 8;
+    private const int Feast = 13;
 
     private WishManager _wishes;
     private BlackHole _hole;
@@ -40,6 +40,7 @@ public class WishTests : BallPlayModeTests
 
             // The player makes the ball of a dream
             if (wish.kind == WishKind.Dream) balls.UnionWith(wish.balls);
+            Assert.IsTrue(wish.needs.All(recipes.Contains), $"{wish.name} waits for a machine that no wish gave yet");
             Assert.IsTrue(wish.balls.All(balls.Contains), $"{wish.name} asks for a ball that the player cannot have");
             Assert.IsNotEmpty(wish.ask, wish.name);
             Assert.IsNotEmpty(wish.again, wish.name);
@@ -73,9 +74,9 @@ public class WishTests : BallPlayModeTests
         string[] order =
         {
             "FirstBall", "RedBall", "BlueBall", "BrownBall", "YellowBall", "WhiteBall", "GreenBall", "OrangeBall", "PurpleBall", "BallShit", "BlackBall", "FireBall", "NightmareBall",
-            "BlackHole", "Shop", "Bumper", "PistonMachine", "GeneratorMachine", "RedMaterialisorMachine", "BlueMachine", "ClickMachine", "PressMachine", "MultiSelectorMachine",
-            "SmallBatteryMachine", "CentrifugeMachine", "AcceleratorMachine", "DoubleGeneratorMachine", "PinballCoreMachine", "PinballTarget", "MediumBatteryMachine", "BeaconMachine",
-            "MirrorMachine", "QuadGeneratorMachine", "DefibrillatorMachine", "PenMachine", "FusionMachine", "LargeBatteryMachine", "LaserMachine", "SunMachine"
+            "BlackHole", "Shop", "Bumper", "PistonMachine", "GeneratorMachine", "RedMaterialisorMachine", "BlueMachine", "PressMachine", "MultiSelectorMachine", "ClickMachine",
+            "SmallBatteryMachine", "CentrifugeMachine", "DoubleGeneratorMachine", "AcceleratorMachine", "MediumBatteryMachine", "PinballCoreMachine", "PinballTarget", "QuadGeneratorMachine",
+            "BeaconMachine", "MirrorMachine", "DefibrillatorMachine", "PenMachine", "BlueprintMachine", "FusionMachine", "LargeBatteryMachine", "LaserMachine", "SunMachine"
         };
         CollectionAssert.AreEqual(order, journal.Items.Select(item => item.previewPrefab.name), "Run Tools > Out Of Nothing > Apply The Wish Journey");
     }
@@ -206,6 +207,10 @@ public class WishTests : BallPlayModeTests
     {
         Assert.GreaterOrEqual(new SerializedObject(FindInCanvas()).FindProperty("_silence").floatValue, 30f);
         yield return StartWishes(Light);
+        SaveData data = Capture();
+        data.knownItems.Add("RedMaterialisorMachine"); // The next wish needs it
+        _wishes.Restore(data);
+        yield return Play(6.5f);
         Object.Destroy(NothingGames.Instance); // The free time after a gift is longer than this test
         SerializedObject wishes = new SerializedObject(_wishes);
         wishes.FindProperty("_silence").floatValue = 3f;
@@ -219,6 +224,43 @@ public class WishTests : BallPlayModeTests
         Assert.IsNull(_wishes.Current);
         yield return Play(1f);
         Assert.IsNotNull(_wishes.Current);
+    }
+
+    /// <summary>
+    /// The case of the play test: Nothing wanted purple balls before the player bought one.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Wish_WaitsUntilThePlayerHadItsBall()
+    {
+        yield return StartWishes(Reds);
+        Object.Destroy(NothingGames.Instance);
+        SerializedObject wishes = new SerializedObject(_wishes);
+        wishes.FindProperty("_silence").floatValue = 1f;
+        wishes.ApplyModifiedPropertiesWithoutUndo();
+        for (int i = 0; i < 30; i++) Feed("RedBallSO");
+        yield return Play(12f);
+        Assert.IsNull(_wishes.Current, "the player never had a blue ball");
+
+        Spawn("BlueBallSO", new Vector2(-40f, 0f));
+        yield return Play(20f);
+        Assert.IsNull(_wishes.Current, "he just got it");
+        yield return Play(30f);
+        Assert.IsNotNull(_wishes.Current);
+    }
+
+    /// <summary>
+    /// A save of the first journey keeps all it had in the longer one.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator SaveOfTheFirstJourney_FindsItsPlace()
+    {
+        yield return StartWishes(Reds);
+        _wishes.Restore(new SaveData { version = 1, wish = 5 });
+        Assert.AreEqual(12, Capture().wish);
+        Assert.IsTrue(WishManager.IsSold(Data("GreenBallSO")));
+        Assert.IsFalse(WishManager.IsSold(Data("PurpleBallSO")));
+        _wishes.Restore(Capture());
+        Assert.AreEqual(12, Capture().wish);
     }
 
     /// <summary>
@@ -261,14 +303,14 @@ public class WishTests : BallPlayModeTests
         Assert.IsTrue(green.IsLocked);
 
         // The green ball is the reward of this one
-        _wishes.Restore(new SaveData { wish = RedBlue });
+        _wishes.Restore(Save(RedBlue));
         yield return Play(1f);
         Color shown = look.GetComponentInChildren<Shapes.Disc>().ColorOuter;
         Assert.IsTrue(look.gameObject.activeSelf);
         Assert.IsTrue(green.IsLocked);
         Assert.AreEqual(shown.r, shown.g, 0.001f);
 
-        _wishes.Restore(new SaveData { wish = RedBlue + 1 });
+        _wishes.Restore(Save(RedBlue + 1));
         yield return Play(1f);
         Assert.IsFalse(green.IsLocked);
         shown = look.GetComponentInChildren<Shapes.Disc>().ColorOuter;
@@ -303,7 +345,7 @@ public class WishTests : BallPlayModeTests
     public IEnumerator Pace_ForgivesTheMeasureThatHadAlreadyBegun()
     {
         yield return StartWishes(RedPace);
-        _wishes.Restore(new SaveData { wish = RedPace, wishProgress = 3 });
+        _wishes.Restore(new SaveData { version = SaveData.CurrentVersion, wish = RedPace, wishProgress = 3 });
         while (_wishes.Current == null) yield return null;
         yield return WaitForMeasure();
         Assert.AreEqual(3, _wishes.Progress);
@@ -387,7 +429,7 @@ public class WishTests : BallPlayModeTests
     public IEnumerator LastWish_IsTheEnd()
     {
         yield return StartWishes(Feast);
-        _wishes.Restore(new SaveData { wish = int.MaxValue });
+        _wishes.Restore(Save(int.MaxValue));
         yield return Play(6.5f);
         Assert.IsNull(_wishes.Current);
         Assert.IsTrue(WishManager.IsSold(Data("PurpleBallSO")));
@@ -404,10 +446,12 @@ public class WishTests : BallPlayModeTests
         Create("Machines/Shop", new Vector2(-50f, 50f));
         _wishes = CreateCanvasWithVoice().GetComponentInChildren<WishManager>();
         yield return null;
-        _wishes.Restore(new SaveData { wish = done });
+        _wishes.Restore(Save(done));
         yield return Play(6.5f);
         Assert.IsNotNull(_wishes.Current);
     }
+
+    private static SaveData Save(int done) => new SaveData { version = SaveData.CurrentVersion, wish = done };
 
     private void Feed(string ball) => _hole.ConsumeEntity(Spawn(ball, new Vector2(-50f, 0f)).gameObject);
 

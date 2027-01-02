@@ -16,7 +16,7 @@ public class NothingSenses
     private const float ReturnPatience = 150f;
     private const float MomentPatience = 90f;
     private const float AnswerPatience = 10f;
-    private const float CraftPatience = 20f;
+    private const float CraftPatience = 75f;
     private const float LongPatience = 1800f;
 
     // Input
@@ -310,7 +310,7 @@ public class NothingSenses
         if (thing is BallEntity { IsAttracted: true }) _voice.Suggest("food.stolen", AnswerPatience);
     }
 
-    private void OnThrownAway()
+    private void OnThrownAway(IDraggable thing)
     {
         _voice.Suggest("trash.first", AnswerPatience);
         if (CountNew(_trashes, TrashWindow) >= Trashes) _voice.Suggest("trash.many", AnswerPatience);

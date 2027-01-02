@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using UnityEditor;
@@ -45,6 +46,40 @@ public class FactoryTests : BallPlayModeTests
         }
         Assert.Greater(CountBalls("BlueBall"), 5);
         Assert.That(CountBalls("RedBall"), Is.InRange(0, 3));
+    }
+
+    /// <summary>
+    /// Nobody chooses a beat: each ball gives the start of the machine that takes it, and the line still makes one ball per measure.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator TheBallGivesTheStart()
+    {
+        yield return CreateLine();
+        List<double> waits = new List<double>();
+        List<double> strikes = new List<double>();
+        double since = 0d;
+        float last = Mathf.Infinity;
+        BallCaptureHandler holder = _blue.GetComponent<BallCaptureHandler>();
+        for (float end = Time.time + 6f * Measure; Time.time < end;)
+        {
+            _blue.CurrentEnergy = _blue.MaxStorage;
+            bool isReady = holder.HoldsBall;
+            yield return null;
+            double now = PowerTickManager.Instance.BeatTime;
+            if (!isReady && holder.HoldsBall) since = now;
+            if (_blue.BeatsSinceStrike < last && !float.IsInfinity(_blue.BeatsSinceStrike))
+            {
+                strikes.Add(now);
+                waits.Add(now - since);
+            }
+            last = _blue.BeatsSinceStrike;
+        }
+        Assert.GreaterOrEqual(strikes.Count, 4);
+        for (int i = 1; i < strikes.Count; i++)
+        {
+            Assert.AreEqual(4d, strikes[i] - strikes[i - 1], 0.1d);
+            Assert.Less(waits[i], 1.7d, "it does not wait for the next measure");
+        }
     }
 
     [UnityTest]

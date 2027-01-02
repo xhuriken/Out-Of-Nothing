@@ -69,6 +69,8 @@ public class ThingLine
     private float _time;
     private float _typed;
 
+    public bool IsShown => _text != null;
+
     public bool IsTyping => _text != null && _text.IsTyping;
 
     /// <summary>

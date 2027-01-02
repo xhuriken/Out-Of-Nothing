@@ -101,6 +101,31 @@ public class BallMachineTests : BallPlayModeTests
         Assert.Greater(gone, count / 2);
     }
 
+    /// <summary>
+    /// A bumper pulls the ball back before it throws it. The one right behind must not take it, whatever its side.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Bumper_KeepsItsBallFromTheOneBehind([Values(0f, 180f)] float angle)
+    {
+        Create("Managers/Energy&Tick");
+        yield return null;
+        Create("Machines/Bumper");
+        float distance = angle == 0f ? 0.97f : 0.12f; // Against each other
+        BumperMachine behind = Create("Machines/Bumper", new Vector2(0f, distance)).GetComponent<BumperMachine>();
+        behind.transform.rotation = Quaternion.Euler(0f, 0f, angle);
+        yield return Play(0.1f);
+
+        int taken = 0;
+        void Count(BumperMachine bumper, BallEntity ball) => taken += bumper == behind ? 1 : 0;
+        BumperMachine.Pushed += Count;
+        BallEntity thrown = Spawn("RedBallSO", new Vector2(0f, -0.9f));
+        yield return Play(1.5f);
+        BumperMachine.Pushed -= Count;
+
+        Assert.AreEqual(0, taken, "the one behind took the ball");
+        Assert.Less(thrown.Rb.position.y, -3f);
+    }
+
     [UnityTest]
     public IEnumerator Bumper_GrowsWithoutItsColliders()
     {

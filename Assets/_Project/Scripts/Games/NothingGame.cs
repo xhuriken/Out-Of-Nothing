@@ -23,24 +23,36 @@ public abstract class NothingGame
     public virtual float Patience => 120f;
 
     /// <summary>
-    /// True if the view goes to the thing when the game starts.
-    /// </summary>
-    public virtual bool ShowsThing => true;
-
-    /// <summary>
     /// The thing it talks about. IsReady finds it.
     /// </summary>
     public Component Target { get; protected set; }
 
     /// <summary>
-    /// A ball that comes next to the target, to be put on it. Null without one.
+    /// The ball to put on the target. Null without one.
     /// </summary>
     public BallEntity Guest { get; protected set; }
+
+    /// <summary>
+    /// False for a game that is only a joke: a player who did it alone did not learn anything.
+    /// </summary>
+    public virtual bool CanBeLearned => true;
+
+    /// <summary>
+    /// True while the game looks at the player without a word. If he does it alone, Nothing has nothing to teach.
+    /// </summary>
+    public bool IsWatching { get; private set; }
+
+    /// <summary>
+    /// True once the player did it alone.
+    /// </summary>
+    public bool IsLearned { get; private set; }
 
     /// <summary>
     /// True once the game is over.
     /// </summary>
     public bool IsOver { get; private set; }
+
+    private const string WinKey = "win";
 
     protected NothingGames Games { get; private set; }
 
@@ -64,12 +76,6 @@ public abstract class NothingGame
     public abstract bool IsReady();
 
     /// <summary>
-    /// Finds the thing alone, to show it before the game can start.
-    /// </summary>
-    /// <returns>False if the first words of the game make no sense without the rest.</returns>
-    public virtual bool CanShow() => false;
-
-    /// <summary>
     /// The key of the question. The same game can ask in another way when Nothing is older.
     /// </summary>
     public virtual string Question => "ask";
@@ -82,6 +88,27 @@ public abstract class NothingGame
         IsOver = false;
         StartTime = Time.time;
         OnStart();
+    }
+
+    /// <summary>
+    /// Starts to look at the player without a word.
+    /// </summary>
+    public void Watch()
+    {
+        IsWatching = true;
+        IsLearned = false;
+        Start();
+    }
+
+    /// <summary>
+    /// Stops to look, before it speaks or because something is missing.
+    /// </summary>
+    public void StopWatching()
+    {
+        if (!IsWatching) return;
+
+        OnEnd();
+        IsWatching = false;
     }
 
     protected virtual void OnStart() { }
@@ -106,7 +133,11 @@ public abstract class NothingGame
     /// <param name="speed">Speed of the fastest thing.</param>
     public virtual void OnReleased(IReadOnlyList<IDraggable> things, float speed) { }
 
-    protected void Say(string key, Component thing = null, int number = 0) => Games.Say(this, key, thing, number);
+    protected void Say(string key, Component thing = null, int number = 0)
+    {
+        if (!IsWatching) Games.Say(this, key, thing, number);
+        else if (key.StartsWith(WinKey)) IsLearned = true;
+    }
 
     /// <summary>
     /// Ends the game with a last line.

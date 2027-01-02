@@ -17,12 +17,13 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
   count: 30
   points: 0
+  needs: []
   ask: "Red. Red. Red."
   again: "Red. You know how. Click."
-  half: "Red... again."
-  last: "One more."
   wrong: 
   done: "Enough red. Something cold."
+  found: 
   newBalls:
   - {fileID: 11400000, guid: 8d01071631ac25e4fa82dc5636359ba7, type: 2}
   newRecipes: []
+  giftsAtOnce: 1

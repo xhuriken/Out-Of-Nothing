@@ -18,7 +18,7 @@ MonoBehaviour:
     exposureTime: 0
   conditionType: 5
   triggerOnlyOnce: 1
-  startDelay: 2
+  startDelay: 40
   ballRequirements: []
   targetRecipe: {fileID: 0}
   triggerChance: 0.3

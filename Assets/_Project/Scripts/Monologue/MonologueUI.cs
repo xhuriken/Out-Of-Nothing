@@ -3,8 +3,8 @@ using Febucci.UI;
 using UnityEngine;
 
 /// <summary>
-/// The lines of Nothing, at the bottom of the screen. A line never cuts another one, and is never written twice:
-/// the one before goes up, smaller and darker, and leaves from there. What Nothing wants now stays under them, see WishWords.
+/// The lines of Nothing, at the bottom of the screen. There is only one at a time: the next one waits until it left, then a moment more. Nothing speaks slowly.
+/// Only a short word can come with a line, when the player needs an answer at once.
 /// </summary>
 public class MonologueUI : MonoBehaviour
 {
@@ -20,34 +20,32 @@ public class MonologueUI : MonoBehaviour
     private const string Birth = "{fade d=0.5}{offset a=-2 d=2.5}";
 
     // The stack: the newest line is at the bottom
-    private const int MaxLines = 3;
+    private const int MaxLines = 2;
     private const float LineGap = 6f;
     private const float OldSize = 0.72f;
-    private static readonly float[] _lights = { 1f, 0.5f, 0.25f };
+    private static readonly float[] _lights = { 1f, 0.5f };
 
     // Time to read a line once it is written, whatever its own time says
     private const float ReadingTime = 0.9f;
     private const float ReadingTimePerLetter = 0.03f;
 
-    // About the speed of the typewriter: an old line waits for the end of the new one
-    private const float TypingTimePerLetter = 0.05f;
+    // Between two lines
+    private const float Breath = 1.2f;
 
-    // Between two lines. When others wait, Nothing speaks faster
-    private const float Breath = 0.5f;
-    private const float Hurry = 2.5f;
+    // Only the last ones still make sense
+    private const int MaxWaiting = 2;
 
     // Nothing says nothing during the nightmare and the heritage
     private const float SilenceDuration = 0.35f;
 
     /// <summary>
-    /// A line that waits for the end of the one before.
+    /// A line that waits until the one before left.
     /// </summary>
     private struct Waiting
     {
         public string Text;
         public float Time;
         public object Topic;
-        public string Before; // Null without one
     }
 
     /// <summary>
@@ -57,6 +55,7 @@ public class MonologueUI : MonoBehaviour
     {
         public VoiceText Text;
         public float Time;
+        public float Read; // Shortest time for the player to read it
         public float Typed; // Time since its last letter
         public object Topic;
         public bool IsWord;
@@ -64,6 +63,7 @@ public class MonologueUI : MonoBehaviour
 
     private CanvasGroup _panel;
     private ThingLine _thingLine;
+    private float _empty = Mathf.Infinity; // Seconds since the last line left
     private readonly List<Waiting> _waiting = new List<Waiting>();
     private readonly List<Line> _lines = new List<Line>(); // From the oldest to the newest
 
@@ -71,6 +71,11 @@ public class MonologueUI : MonoBehaviour
     /// Whether a line is being written, or waits to be.
     /// </summary>
     public bool IsSpeaking => _thingLine != null && _thingLine.IsTyping || _waiting.Count > 0 || _lines.Exists(line => !line.IsWord && line.Text.IsTyping);
+
+    /// <summary>
+    /// Whether the player can see a line, or is about to.
+    /// </summary>
+    public bool IsShowing => _waiting.Count > 0 || _thingLine != null && _thingLine.IsShown || _lines.Exists(line => !line.IsWord);
 
     private void Awake()
     {
@@ -81,12 +86,11 @@ public class MonologueUI : MonoBehaviour
     }
 
     /// <summary>
-    /// Writes a line as soon as the one before is written.
+    /// Writes a line once the one before left.
     /// </summary>
     /// <param name="exposureTime">Seconds on the screen once it is written. A long line stays longer.</param>
     /// <param name="topic">What the line is about. See Forget.</param>
-    /// <param name="before">An older line that this one follows. It comes back over it, small and dark, already written.</param>
-    public void ShowLine(string text, float exposureTime, object topic = null, string before = null)
+    public void ShowLine(string text, float exposureTime, object topic = null)
     {
         if (typewriter == null)
         {
@@ -94,7 +98,8 @@ public class MonologueUI : MonoBehaviour
             return;
         }
 
-        _waiting.Add(new Waiting { Text = text, Time = Mathf.Max(exposureTime, ReadingTime + ReadingTimePerLetter * text.Length), Topic = topic, Before = before });
+        if (_waiting.Count == MaxWaiting) _waiting.RemoveAt(0);
+        _waiting.Add(new Waiting { Text = text, Time = Mathf.Max(exposureTime, GetReadingTime(text)), Topic = topic });
     }
 
     /// <summary>
@@ -105,8 +110,10 @@ public class MonologueUI : MonoBehaviour
     {
         if (_thingLine == null || SaveManager.IsNightmare || HeritageSequence.IsRunning) return false;
 
-        return _thingLine.Write(thing, AddMysteriousTags(text), Mathf.Max(exposureTime, ReadingTime + ReadingTimePerLetter * text.Length), topic);
+        return _thingLine.Write(thing, AddMysteriousTags(text), Mathf.Max(exposureTime, GetReadingTime(text)), topic);
     }
+
+    private static float GetReadingTime(string text) => ReadingTime + ReadingTimePerLetter * text.Length;
 
     /// <summary>
     /// Says a short word at once, without typing it. It takes the place of the word before, and cuts no line.
@@ -130,11 +137,11 @@ public class MonologueUI : MonoBehaviour
         foreach (Line line in _lines.FindAll(line => line.Topic == topic)) Remove(line);
     }
 
-    private void Push(string text, float time, object topic, bool isWord, bool isOld = false)
+    private void Push(string text, float time, object topic, bool isWord)
     {
         VoiceText voice = VoiceText.Take(typewriter, monologuePanel.transform);
-        voice.Write(AddMysteriousTags(text), Vector2.zero, isOld ? OldSize : 1f, isOld ? _lights[1] : 1f, !isWord && !isOld);
-        _lines.Add(new Line { Text = voice, Time = time, Topic = topic, IsWord = isWord });
+        voice.Write(AddMysteriousTags(text), Vector2.zero, 1f, 1f, !isWord);
+        _lines.Add(new Line { Text = voice, Time = time, Read = GetReadingTime(text), Topic = topic, IsWord = isWord });
         if (_lines.Count > MaxLines) Remove(_lines[0]);
     }
 
@@ -172,12 +179,12 @@ public class MonologueUI : MonoBehaviour
 
         _thingLine?.Follow();
 
-        Line last = _lines.FindLast(line => !line.IsWord);
-        if (_waiting.Count > 0 && (last == null || last.Typed > Breath))
+        bool isEmpty = !_lines.Exists(line => !line.IsWord) && (_thingLine == null || !_thingLine.IsTyping);
+        _empty = isEmpty ? _empty + Time.deltaTime : 0f;
+        if (_waiting.Count > 0 && _empty > Breath)
         {
             Waiting next = _waiting[0];
             _waiting.RemoveAt(0);
-            if (next.Before != null) Push(next.Before, next.Time + TypingTimePerLetter * next.Text.Length, next.Topic, false, true);
             Push(next.Text, next.Time, next.Topic, false);
         }
 
@@ -186,10 +193,10 @@ public class MonologueUI : MonoBehaviour
         for (int i = _lines.Count - 1; i >= 0; i--)
         {
             Line line = _lines[i];
-            if (line.Text.IsTyping) line.Text.SetSpeed(_waiting.Count > 0 ? Hurry : 1f);
-            else line.Typed += Time.deltaTime;
+            if (!line.Text.IsTyping) line.Typed += Time.deltaTime;
 
-            if (line.Typed > line.Time)
+            // It makes room for the next one as soon as the player has read it
+            if (line.Typed > (_waiting.Count > 0 ? line.Read : line.Time))
             {
                 Remove(line);
                 continue;

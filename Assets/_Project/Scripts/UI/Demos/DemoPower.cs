@@ -61,7 +61,7 @@ internal static partial class DemoScenes
         ShowSource(stage, generator, rate, leaves, isSwitched ? Off * Beat : float.PositiveInfinity, On * Beat);
         ShowLinks(stage, props, new Link { From = generator, To = cable, Leaves = leaves }, new Link { From = cable, To = machine, Leaves = leaves, Delay = SparkFlight * Beat });
 
-        // It strikes on the first beat of a measure, if its gauge is full
+        // It strikes once per measure, if its gauge is full
         float[] strikes = isSwitched ? new[] { 1f * Beat, 5f * Beat } : new[] { 2f * Beat, 6f * Beat };
         Work(stage, machine, target, strikes);
         bool isRed = target == props.redMaterialiser;

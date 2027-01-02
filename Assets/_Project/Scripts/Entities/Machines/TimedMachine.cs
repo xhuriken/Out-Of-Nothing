@@ -32,7 +32,7 @@ public abstract class TimedMachine : MachineEntity
     private BeatGauge _gauge;
     [SerializeField] private BeatPearl _pearlPrefab;
     [SerializeField, Range(0, PowerTickManager.BeatsPerMeasure)]
-    [Tooltip("Beat chosen by the pearl. 0: no pearl, the machine strikes on the first beat.")]
+    [Tooltip("Beat chosen by the pearl. 0: no pearl, the machine strikes as soon as it can.")]
     private int _pearlBeat;
     [SerializeField, Range(0, PowerTickManager.BeatsPerMeasure)]
     [Tooltip("Beat of the strike that the fire ball adds. 0: no fire ball.")]
@@ -488,7 +488,7 @@ public abstract class TimedMachine : MachineEntity
     }
 
     /// <summary>
-    /// A module is a ball again, in the hand of the player. Without a pearl or a timer, the machine goes back to the first beat.
+    /// A module is a ball again, in the hand of the player. Without a pearl or a timer, the machine strikes as soon as it can.
     /// </summary>
     public void LetModuleGo(BallEntity ball)
     {

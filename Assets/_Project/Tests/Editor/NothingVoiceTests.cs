@@ -75,7 +75,7 @@ public class NothingVoiceTests : BallPlayModeTests
     }
 
     [UnityTest]
-    public IEnumerator Story_GoesOn_AndShowsTheLineBefore()
+    public IEnumerator Story_GoesOn()
     {
         yield return StartVoice();
         VoiceMemory memory = _voice.Memory;
@@ -93,7 +93,6 @@ public class NothingVoiceTests : BallPlayModeTests
         memory.playTime += 500d;
         yield return Play(1.5f);
         Assert.AreEqual(2, memory.FindStory("hunger").step);
-        Assert.AreEqual(2, Object.FindObjectsByType<VoiceText>(FindObjectsSortMode.None).Count(text => text.transform.parent.name == "PanelMonologue"), "the line before is back");
     }
 
     [UnityTest]
@@ -122,6 +121,68 @@ public class NothingVoiceTests : BallPlayModeTests
         Assert.AreEqual(0d, _hole.ConsumeEntity(gift.gameObject));
         Assert.AreEqual(1, _voice.Memory.counts.gifts);
         Assert.IsTrue(NothingVoice.IsGift(Spawn("GreenBallSO", new Vector2(-50f, 0f)).Data));
+    }
+
+    [UnityTest]
+    public IEnumerator Critic_JudgesHerBall_AndSheAnswersWithoutAWord()
+    {
+        LogAssert.ignoreFailingMessages = true; // The score has no text here
+        yield return StartVoice();
+        Shop shop = Create("Machines/Shop", new Vector2(20f, 0f)).GetComponentInChildren<Shop>();
+        RainbowMood mood = shop.GetComponent<RainbowMood>();
+        foreach (Remark other in NothingLines.Load().lines.Where(line => !line.id.StartsWith("her."))) _voice.Skip(other.id); // The date of the day, for one
+        _voice.Memory.playTime = 1000d;
+        _voice.Memory.lastLine = 0d;
+        yield return Play(1.5f);
+        _hole.ConsumeEntity(Spawn("BlueBallSO", new Vector2(-50f, 0f)).gameObject);
+
+        bool isAngry = false;
+        bool hasReplied = false;
+        string reply = Words.In("What? I said it.");
+        for (float end = Time.time + 14f; Time.time < end && !(isAngry && hasReplied);)
+        {
+            yield return null;
+            isAngry |= mood.Current == Mood.Anger;
+            foreach (VoiceText text in Object.FindObjectsByType<VoiceText>(FindObjectsSortMode.None)) hasReplied |= text.GetComponent<TMPro.TMP_Text>().text.Contains(reply);
+        }
+        CollectionAssert.Contains(_voice.Memory.said, "her.blue");
+        Assert.IsTrue(isAngry, "she does not care");
+        Assert.IsTrue(hasReplied, "he does not answer her");
+    }
+
+    /// <summary>
+    /// The case of the play test: Nothing explained something while the player looked somewhere else.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Game_OnlySpeaksAboutWhatThePlayerSees([Values(true, false)] bool isSeen)
+    {
+        yield return StartVoice();
+        foreach (Remark remark in NothingLines.Load().lines) _voice.Skip(remark.id);
+        Camera.main.gameObject.AddComponent<CameraController>();
+        yield return Play(0.5f);
+        Spawn("BlueBallSO", isSeen ? Vector2.zero : new Vector2(500f, 0f));
+        yield return Play(4.5f);
+        Assert.IsNull(_voice.Memory.FindGame("blue"), "the player just got it");
+        yield return Play(20f);
+        Assert.AreEqual(isSeen, _voice.Memory.FindGame("blue") != null);
+    }
+
+    /// <summary>
+    /// The player who already played with a ball for a while hears nothing about it.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Game_IsSkipped_WhenThePlayerKnowsTheBall()
+    {
+        yield return StartVoice();
+        foreach (Remark remark in NothingLines.Load().lines) _voice.Skip(remark.id);
+        BallEntity ball = Spawn("BrownBallSO");
+        yield return Play(0.5f);
+        for (int i = 0; i < 10; i++)
+        {
+            ball.ReceiveClick();
+        }
+        yield return null;
+        Assert.AreEqual(1, _voice.Memory.FindGame("brown")?.plays);
     }
 
     /// <summary>

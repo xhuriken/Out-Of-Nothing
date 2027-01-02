@@ -14,7 +14,7 @@ public static class Trash
     /// <summary>
     /// Raised when the player throws something away.
     /// </summary>
-    public static event System.Action Thrown;
+    public static event System.Action<IDraggable> Thrown;
 
     /// <summary>
     /// Tells if the player can throw something away. The First Ball, the Sun, the shop and the black hole always stay.
@@ -48,7 +48,7 @@ public static class Trash
     /// </summary>
     public static void Throw(IDraggable target)
     {
-        Thrown?.Invoke();
+        Thrown?.Invoke(target);
         int points = GetRefund(target);
         if (points > 0 && IncrementManager.Instance != null)
         {

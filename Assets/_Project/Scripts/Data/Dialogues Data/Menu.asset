@@ -16,12 +16,12 @@ MonoBehaviour:
   lines:
   - text: Press Tab. Look.
     exposureTime: 0
-  conditionType: 2
+  conditionType: 5
   triggerOnlyOnce: 1
-  startDelay: 2
+  startDelay: 60
   ballRequirements:
   - ballData: {fileID: 11400000, guid: 80d61bba963ad264f8475d89dc001b50, type: 2}
     requiredCount: 5
   targetRecipe: {fileID: 0}
   triggerChance: 0.3
-  requiredPoints: 30
+  requiredPoints: 80

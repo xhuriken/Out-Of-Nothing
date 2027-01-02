@@ -68,7 +68,7 @@ public class WordsTests
         }
         foreach (WishSO wish in Load<WishSO>())
         {
-            foreach (string text in new[] { wish.ask, wish.again, wish.half, wish.last, wish.wrong, wish.done, wish.found }) yield return text;
+            foreach (string text in new[] { wish.ask, wish.again, wish.wrong, wish.done, wish.found }) yield return text;
         }
         foreach (ItemData item in Load<ItemData>())
         {

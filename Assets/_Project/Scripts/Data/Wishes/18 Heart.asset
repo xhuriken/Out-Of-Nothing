@@ -10,7 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1c7a5e90b3d24f6e8a21d5c0f7b6e341, type: 3}
-  m_Name: 09 Heart
+  m_Name: 18 Heart
   m_EditorClassIdentifier: Assembly-CSharp::WishSO
   kind: 2
   balls:
@@ -18,13 +18,15 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 0421b8b06b6f4673ac5360ef3bb08532, type: 2}
   count: 8
   points: 0
+  needs:
+  - {fileID: 11400000, guid: e3503e22d8414cc3baacca468f8d4aea, type: 2}
   ask: "Orange and purple, together. Again, and again. Like a heart."
   again: "One orange and one purple in every measure. Two crashes at the same time."
-  half: "It beats. Do not let go."
-  last: "Almost."
   wrong: "I lost it."
   done: "I heard it. All these colours want to be one thing."
+  found: 
   newBalls: []
   newRecipes:
   - {fileID: 11400000, guid: f3a341c5095e7c9d3e9bee3f0c902f57, type: 2}
   - {fileID: 11400000, guid: d500dd64a00ecc349a1c4e63f26b8b43, type: 2}
+  giftsAtOnce: 1

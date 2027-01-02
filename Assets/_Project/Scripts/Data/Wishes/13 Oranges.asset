@@ -10,24 +10,21 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1c7a5e90b3d24f6e8a21d5c0f7b6e341, type: 3}
-  m_Name: 06 Greens
+  m_Name: 13 Oranges
   m_EditorClassIdentifier: Assembly-CSharp::WishSO
   kind: 0
   balls:
-  - {fileID: 11400000, guid: b87d463b792347048e114244ef356e71, type: 2}
-  count: 12
-  points: 0
-  ask: "Green tastes like time. Give me more of it."
-  again: "Green again. A blue and a yellow, turning together, make it by themselves."
-  half: "Half of it. Keep turning."
-  last: "One more green."
-  wrong: 
-  done: "I am full of time now. Let us play a little."
-  newBalls:
   - {fileID: 11400000, guid: c7adedeceed543628b29fbb467e28896, type: 2}
+  count: 6
+  points: 0
+  needs: []
+  ask: "Orange. If you can catch it."
+  again: "Orange again. It goes everywhere. Aim it at me."
+  wrong: 
+  done: "Come, let us play a little."
+  found: 
+  newBalls: []
   newRecipes:
   - {fileID: 11400000, guid: ad448cb2399c44a0b22f81d04eff1f95, type: 2}
   - {fileID: 11400000, guid: ded0ba5c67714557b22f6b2e06d6eaa6, type: 2}
-  - {fileID: 11400000, guid: c33de6500dffcd44e9750d995cb8f6ff, type: 2}
-  - {fileID: 11400000, guid: b15fa3d6e82c907ef91c36b5c0e7d48a, type: 2}
   giftsAtOnce: 2

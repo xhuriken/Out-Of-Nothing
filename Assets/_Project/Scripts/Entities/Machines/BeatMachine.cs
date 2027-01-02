@@ -2,8 +2,8 @@ using DG.Tweening;
 using UnityEngine;
 
 /// <summary>
-/// A machine that strikes in time with the music: once per measure, as soon as it has its energy and its balls.
-/// It strikes on the beats that its balls choose: a pearl moves the strike, it never makes it faster.
+/// A machine that strikes in time with the music: on the next beat, as soon as it has its energy and its balls. Then it rests for a measure.
+/// The ball gives the start, so the machines of a line follow each other without any setting. A green ball or a timer chooses the beat instead.
 /// A fire ball adds one strike in each measure, at the same price: the machine stores twice as much energy.
 /// A factory needs no tuning: a machine whose last ball still waits for a place in the next one does not strike (see BallCaptureHandler).
 /// The machine arms before the strike. It pays and acts exactly on the beat, where its movement is at its strongest.
@@ -26,7 +26,8 @@ public abstract class BeatMachine : TimedMachine
     // The strikes in a measure with a fire ball
     private const float FireStrikes = 2f;
 
-    private const long NoBeat = -1;
+    // Far from the first beat: a loaded machine can have struck before it
+    private const long NoBeat = long.MinValue;
 
     private long _strikeBeat = NoBeat;
     private long _armedTick;
@@ -42,6 +43,28 @@ public abstract class BeatMachine : TimedMachine
     public override float BeatsBeforeStrike => IsArmed ? (float)(_strikeBeat - PowerTickManager.Instance.BeatTime) : Mathf.Infinity;
 
     public override bool IsWaitingForBalls => !IsReady && CanPay(CurrentEnergy);
+
+    /// <summary>
+    /// True if no ball chooses the beat: the machine strikes as soon as it can.
+    /// </summary>
+    public bool IsFree => PearlBeat + TimerBeat == 0;
+
+    /// <summary>
+    /// Beat of the next strikes, from 1 to 4, when nothing makes the machine wait.
+    /// </summary>
+    public int ExpectedBeat => IsFree ? ChargeStart : PlayedBeat;
+
+    /// <summary>
+    /// Whole beats since the last strike, up to a measure. The machines of a loaded game keep their place in the music.
+    /// </summary>
+    public int StrikeAge
+    {
+        get => _struckBeat == NoBeat ? PowerTickManager.BeatsPerMeasure : (int)System.Math.Min(CurrentBeat - _struckBeat, PowerTickManager.BeatsPerMeasure);
+        set => _struckBeat = CurrentBeat - value;
+    }
+
+    // Beats between two strikes of a free machine
+    private int RestBeats => PowerTickManager.BeatsPerMeasure / (FireBeat > 0 ? (int)FireStrikes : 1);
 
     /// <summary>
     /// True during the wind-up of a strike.
@@ -139,7 +162,7 @@ public abstract class BeatMachine : TimedMachine
         // With a timer, the next strike can be far away: there is nothing to do before the wind-up
         int windUpTicks = WindUpBeats * PowerTickManager.TicksPerBeat;
         long lastBeat = (tick + windUpTicks) / PowerTickManager.TicksPerBeat;
-        while (!IsPlayed(nextBeat))
+        while (!CanStrikeOn(nextBeat))
         {
             if (++nextBeat > lastBeat) return;
         }
@@ -155,6 +178,8 @@ public abstract class BeatMachine : TimedMachine
         OnArmed();
     }
 
+    private bool CanStrikeOn(long beat) => IsFree ? _struckBeat == NoBeat || beat - _struckBeat >= RestBeats : IsPlayed(beat);
+
     /// <summary>
     /// Finds the beat of the strike for a ball that is in its place at a moment, both counted from the start of a measure. For the ghosts.
     /// </summary>
@@ -162,7 +187,7 @@ public abstract class BeatMachine : TimedMachine
     {
         // Half a wind-up is the shortest one
         int beat = Mathf.CeilToInt(ready + WindUpBeats * 0.5f);
-        while (!PlaysOn(beat % PowerTickManager.BeatsPerMeasure + 1)) beat++;
+        while (!IsFree && !PlaysOn(beat % PowerTickManager.BeatsPerMeasure + 1)) beat++;
         return beat;
     }
 
@@ -190,6 +215,13 @@ public abstract class BeatMachine : TimedMachine
     /// </summary>
     public override float GetNeed(int beats)
     {
+        if (IsFree)
+        {
+            long next = _struckBeat == NoBeat ? CurrentBeat + 1 : System.Math.Max(CurrentBeat + 1, _struckBeat + RestBeats);
+            long left = CurrentBeat + beats - next;
+            return left < 0 ? 0f : (left / RestBeats + 1) * EnergyCost;
+        }
+
         int strikes = 0;
         for (long beat = CurrentBeat + 1; beat <= CurrentBeat + beats; beat++)
         {

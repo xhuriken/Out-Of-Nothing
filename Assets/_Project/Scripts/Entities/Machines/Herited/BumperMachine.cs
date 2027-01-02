@@ -222,6 +222,9 @@ public class BumperMachine : TimedMachine
                     return;
                 }
 
+                // The spring is back: what is right behind the bumper must not take the ball
+                ball.transform.position = HoldPlace;
+
                 // The machine it comes from let it go through its walls for a moment. Sent back there, it must go in or bounce
                 ball.CollideWithMachines();
                 Vector2 pushDirection = PushDirection;

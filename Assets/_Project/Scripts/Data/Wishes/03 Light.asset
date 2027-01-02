@@ -17,16 +17,15 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 4cec66ca4a186e640ab24beb347eeb1b, type: 2}
   count: 1
   points: 0
+  needs:
+  - {fileID: 11400000, guid: ce1459557f8b05745a8119c5203cc8c6, type: 2}
   ask: "I saw a light. Small. Angry."
-  again: "The light... something red was held still. Something heavy fell on it."
-  half: 
-  last: 
+  again: "Red, still. Something heavy on it. Then... light."
   wrong: "Not this."
-  done: "...Yes. It stings. Make it run between things."
-  found: "You made a light. Small. Angry. I want it."
+  done: "...Yes. It stings."
+  found: "Your light. Small. Angry. Give."
   newBalls: []
   newRecipes:
   - {fileID: 11400000, guid: 9e2c2c6d25491bd488b65fba3ac9c5e4, type: 2}
   - {fileID: 11400000, guid: 08965d79a10b3284eb2a5194734dac61, type: 2}
-  - {fileID: 11400000, guid: 853523ad1167ef344930150006c7bc92, type: 2}
   giftsAtOnce: 2

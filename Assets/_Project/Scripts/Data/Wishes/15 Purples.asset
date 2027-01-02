@@ -10,21 +10,21 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1c7a5e90b3d24f6e8a21d5c0f7b6e341, type: 3}
-  m_Name: 07 Feast
+  m_Name: 15 Purples
   m_EditorClassIdentifier: Assembly-CSharp::WishSO
-  kind: 4
-  balls: []
-  count: 1
-  points: 100
-  ask: "Do not feed me. Fill me. All at once."
-  again: "Keep a lot of balls near me, then let them all go. Or bring me what the game gives you."
-  half: 
-  last: 
-  wrong: "Not enough."
-  done: "...Oh. Yes. I felt that everywhere."
-  newBalls:
+  kind: 0
+  balls:
   - {fileID: 11400000, guid: 0421b8b06b6f4673ac5360ef3bb08532, type: 2}
+  count: 6
+  points: 0
+  needs: []
+  ask: "Purple. The one that never stays where you put it."
+  again: "Purple again. Click on it, then find it."
+  wrong: 
+  done: 
+  found: 
+  newBalls: []
   newRecipes:
   - {fileID: 11400000, guid: f6bfb878ff41431692b6c839aa346b83, type: 2}
   - {fileID: 11400000, guid: 5d2a56a11d3a43d2bbc9725787c55aba, type: 2}
-  - {fileID: 11400000, guid: b30e5f084a24fab499485140a6bb3348, type: 2}
+  giftsAtOnce: 1

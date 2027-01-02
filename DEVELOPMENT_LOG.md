@@ -13,6 +13,33 @@
 
 
 
+## [2027-01-02] - La boule donne le départ
+
+- **Plus de premier temps imposé** (`BeatMachine.IsFree`) : une machine frappe au temps suivant dès qu'elle a son énergie et ses boules, puis se repose une mesure. Une ligne se cale toute seule, sans réglage. La cadence reste d'un coup par mesure, et tout reste en musique.
+- **Modules** : la verte et la bleue choisissent toujours le temps, mais elles ne sont plus nécessaires. La boule de feu fait frapper tous les 2 temps.
+- **Sauvegarde** : chaque machine retrouve son décalage (`strikeAge`).
+- **Journal** : textes de la verte, de l'oscillateur, de la centrifugeuse et de l'accélérateur, avec le bon nombre d'étincelles.
+
+## [2027-01-02] - Nothing laisse de la place au joueur (retours du play test)
+
+- **Envies** : 20 au lieu de 11, avec moins de choses à débloquer à chaque fois. Une envie n'arrive que si le joueur a déjà eu sa boule depuis 45 s et fabriqué la machine qu'il faut (`WishSO.needs`), s'il ne construit pas, et après 45 s de silence. Les rappels viennent après 7 minutes, et il n'y a plus de phrase à la moitié ni avant la dernière. Une sauvegarde d'avant retrouve sa place dans le nouveau parcours.
+- **Une seule phrase à la fois** en bas : la suivante attend que la première soit partie (`MonologueUI`). Les mots de l'envie ne doublent plus la phrase qui l'explique.
+- **Jeux** : Nothing regarde d'abord sans rien dire. Un joueur qui fait la chose tout seul, ou qui a touché une boule 10 fois, n'entend rien. Sinon il attend que la chose soit à l'écran et que les mains du joueur soient libres depuis 4 s. Une phrase sur une chose hors de la vue attend qu'on la regarde, ou ne vient pas.
+- **Boule bleue** : un simple commentaire à la place du jeu. **Modules** : les trois jeux disent quoi faire, puis ce que ça change.
+- **Début** : « Appuie sur Espace » et « Appuie sur Tab » viennent après un long silence, l'un après l'autre.
+- **Français** : une soixantaine de phrases revues.
+- **Jeune, il dit peu de mots** : ses phrases de jeux et les 9 premières envies sont plus courtes, et quatre histoires attendent qu'il parle bien.
+
+## [2027-01-02] - Bumpers collés
+
+- La boule part de sa place normale, plus de sa position reculée : une machine juste derrière le bumper ne la récupère plus.
+
+## [2027-01-01] - Nothing parle du Rainbow Hole
+
+- **Répliques** (`NothingAboutHer`, `NothingLines.json`) : il juge ses boules, lui donne des ordres, et réagit quand on l'approche, qu'on l'éloigne ou qu'on jette une boule. Elle répond seulement avec ses expressions. Chaque réplique vient une fois, avec au moins 5 minutes entre deux.
+- **Histoire « her »** : trois phrases très étalées, puis une dernière juste avant le premier héritage.
+- **Tristesse** : seulement quand une boule va à la poubelle, plus pour une machine.
+
 ## [2027-01-01] - La naissance du Rainbow Hole et ses expressions
 
 - **Naissance** (`RainbowBirth`, `RainbowBirth.shader`) : à 20 points, le Rainbow Hole n'apparaît plus tout seul. Quelque chose pousse sous le sol et ses couleurs passent par les fissures. Chaque clic dessus ouvre un septième de cercle. Au septième : silence, explosion, sept ondes, et elle crée ses premières boules. Avant ça, le shop n'existe pas pour le reste du jeu, et une partie rechargée reprend la naissance au début.

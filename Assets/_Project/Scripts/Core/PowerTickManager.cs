@@ -114,5 +114,5 @@ public class PowerTickManager : MonoBehaviour
     /// <summary>
     /// Gives the place of a beat in its measure, from 1 to 4.
     /// </summary>
-    public static int GetBeatInMeasure(long beat) => (int)(beat % BeatsPerMeasure) + 1;
+    public static int GetBeatInMeasure(long beat) => (int)((beat % BeatsPerMeasure + BeatsPerMeasure) % BeatsPerMeasure) + 1;
 }
