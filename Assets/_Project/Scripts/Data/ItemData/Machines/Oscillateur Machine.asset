@@ -33,7 +33,7 @@ MonoBehaviour:
     leave:
     - {fileID: 11400000, guid: a767d7307313452ea8965f42905dbad9, type: 2}
   - title: Energy
-    text: A ball takes one spark. The strike comes on the first beat of a measure, once the gauge is full.
+    text: 'It takes four sparks. Once the gauge is full, the ball gives the start: the machine strikes on the next beat.'
     demo: 14
     enter: []
     leave: []

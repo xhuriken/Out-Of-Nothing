@@ -88,7 +88,7 @@ public class GhostPlan
         _found.RemoveAll(trip => trip.Source == machine);
         if (machine.FindThrow(out BallThrow first))
         {
-            Throw(machine, first, machine is TimedMachine timed ? timed.PlayedBeat - 1 : 0f, machine.MaxRate);
+            Throw(machine, first, machine is BeatMachine player ? player.ExpectedBeat - 1 : 0f, machine.MaxRate);
             return;
         }
 

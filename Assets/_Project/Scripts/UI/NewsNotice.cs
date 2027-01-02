@@ -84,6 +84,8 @@ public class NewsNotice : MonoBehaviour
     /// </summary>
     public void Add(News news)
     {
+        if (news.IsSilent) return;
+
         // What was a hint can be known before the notice comes
         _waiting.RemoveAll(other => other.Item == news.Item);
         _waiting.Add(news);

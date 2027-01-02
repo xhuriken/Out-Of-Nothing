@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Tells the stories of Nothing, one at a time and in the order of the file. The lines of a story are close enough to be followed,
-/// and each one starts by showing the one before. A story whose moment does not come leaves its place, and goes on when the moment is there.
+/// Tells the stories of Nothing, one at a time and in the order of the file. The lines of a story are close enough to be followed.
+/// A story whose moment does not come leaves its place, and goes on when the moment is there.
 /// </summary>
 public class NothingStories
 {
@@ -14,7 +14,6 @@ public class NothingStories
     private const float LineGap = 60f; // After a remark
     private const float StoryRest = 1200f; // Between two stories
     private const float Hold = 1500f; // It keeps its place for this long after a line
-    private const float RecallGap = 60f;
 
     private const float SilenceDuration = 1800f;
     private const float HandsDuration = 3600f;
@@ -48,6 +47,10 @@ public class NothingStories
             ["hunger.2"] = last => Counts.eaten >= last.counts.eaten + 150,
             ["hunger.3"] = last => _senses.HasFeasted,
             ["hunger.4"] = last => _senses.SinceMeal > 60f && _senses.IsPresent,
+
+            ["her.1"] = last => Counts.eaten >= 250 && UnityEngine.Object.FindAnyObjectByType<Shop>() != null,
+            ["her.2"] = last => Counts.eaten >= last.counts.eaten + 300,
+            ["her.3"] = last => Counts.eaten >= last.counts.eaten + 600,
 
             ["first.1"] = last => Counts.refusals > 0,
             ["first.2"] = last => Counts.refusals > last.counts.refusals,
@@ -196,8 +199,7 @@ public class NothingStories
         // The second line of the lie depends on what the player did
         bool isOther = !string.IsNullOrEmpty(step.other) && IsBack(told);
         string line = _voice.Complete(Words.In(isOther ? step.other : step.text), number: Mathf.Max(3, Memory.kept));
-        bool isFar = told.lines.Count > 0 && Memory.playTime - told.time > RecallGap;
-        _voice.Tell(line, isFar ? told.lines[told.lines.Count - 1] : null);
+        _voice.Tell(line, step.id);
 
         told.lines.Add(line);
         told.step++;

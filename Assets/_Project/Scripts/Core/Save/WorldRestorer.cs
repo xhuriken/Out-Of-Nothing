@@ -234,6 +234,7 @@ public class WorldRestorer
             player.FireBeat = data.fireBeat;
             player.IsModuleCut = data.isModuleCut;
         }
+        if (entity is BeatMachine striker) striker.StrikeAge = data.strikeAge;
 
         // The storages were larger in the old saves
         entity.CurrentEnergy = Mathf.Min(data.currentEnergy, entity.MaxStorage);
@@ -247,6 +248,7 @@ public class WorldRestorer
             press.IsSpoiled = data.isSpoiled;
         }
         if (machine.TryGetComponent(out AcceleratorMachine accelerator)) accelerator.MotorUses = data.motorUses;
+        if (machine.TryGetComponent(out PinballCore pinball)) pinball.SocketTurn = data.socketTurn;
 
         entity.IsOn = !data.isOff;
         if (entity is BumperMachine bumper)

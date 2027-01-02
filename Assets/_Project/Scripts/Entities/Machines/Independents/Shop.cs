@@ -185,6 +185,19 @@ public class Shop : MonoBehaviour, IDraggable
     }
 
     /// <summary>
+    /// True while she touches the circle of the black hole.
+    /// </summary>
+    public bool IsNearHole => _mood != null && _mood.IsNearHole;
+
+    /// <summary>
+    /// Nothing speaks of her: she turns to him, and looks in if she is out of the view.
+    /// </summary>
+    public void Listen()
+    {
+        if (_mood != null) _mood.Listen();
+    }
+
+    /// <summary>
     /// Shows what she feels.
     /// </summary>
     public void Feel(Mood mood)
@@ -196,11 +209,6 @@ public class Shop : MonoBehaviour, IDraggable
     /// Gets whether the player can see what it sells.
     /// </summary>
     public bool IsOpen => _isShopActive;
-
-    /// <summary>
-    /// Finds the slot of a ball, or null.
-    /// </summary>
-    public BallShop FindSlot(BallDataSO ball) => _ballShops.Find(slot => slot.identity.BallData == ball);
 
     /// <summary>
     /// Gets whether the shop is currently in a transition animation.

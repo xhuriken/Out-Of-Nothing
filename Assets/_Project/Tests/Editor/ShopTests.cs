@@ -74,18 +74,18 @@ public class ShopTests
         BallShop[] slots = Object.FindObjectsByType<BallShop>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         BallShop white = slots.Single(slot => slot.identity.BallData.prefab.GetComponent<WhiteBallBehavior>() != null);
         double[] others = slots.Where(slot => slot != white).Select(slot => slot.Price).ToArray();
-        Assert.AreEqual(100d, white.Price);
+        Assert.AreEqual(150d, white.Price);
 
         BallEntity ball = BallPoolManager.Instance.SpawnBall(white.identity.BallData, new Vector2(6f, 0f));
-        Assert.AreEqual(200d, white.Price);
+        Assert.AreEqual(450d, white.Price);
         ball.Behavior.OnDuplicate(ball);
-        Assert.AreEqual(200d, white.Price);
+        Assert.AreEqual(450d, white.Price);
         for (int i = 0; i < 100; i++) yield return null;
         Assert.IsFalse(ball.gameObject.activeSelf);
-        Assert.AreEqual(200d, white.Price);
+        Assert.AreEqual(450d, white.Price);
 
         BallPoolManager.Instance.SpawnBall(white.identity.BallData, new Vector2(6f, 0f));
-        Assert.AreEqual(400d, white.Price);
+        Assert.AreEqual(1350d, white.Price);
         CollectionAssert.AreEqual(others, slots.Where(slot => slot != white).Select(slot => slot.Price).ToArray());
     }
 }

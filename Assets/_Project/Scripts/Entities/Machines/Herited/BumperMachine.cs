@@ -7,7 +7,8 @@ using UnityEngine;
 /// A machine that push balls on contact.
 /// Requires no energy or storage. It also works in the hand of the player.
 /// Improved with a ball, it takes the color of this ball and pushes nothing else: the others go through it.
-/// With a timer or a pearl, it is only lit on their beat. The rest of the time it is dark, and every ball goes through it.
+/// With a pearl, it is only lit on its beat. The rest of the time it is dark, and every ball goes through it.
+/// With a timer, it counts the balls and not the music: it lets them go through, and turns one out of 2, 4 or 8. So it works whatever the moment they come.
 /// Its solid collider only stops machines (Exclude Layers on the prefab): balls go through it and meet the "Bumper" trigger.
 /// </summary>
 public class BumperMachine : TimedMachine
@@ -73,6 +74,13 @@ public class BumperMachine : TimedMachine
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ForgetBalls() => _heldBalls.Clear();
 
+    // With a timer: the balls that it let through, until they are far enough
+    private const float PassedDistance = 2f;
+    private const float CountSpeed = 8f; // In parts of the face per second
+    private readonly List<BallEntity> _letThrough = new List<BallEntity>();
+    private int _passed;
+    private float _shownCount;
+
     // Beats of the throws to come
     private readonly List<double> _throwBeats = new List<double>();
     private float _pull;
@@ -109,9 +117,25 @@ public class BumperMachine : TimedMachine
     public bool IsFilterCut { get; set; }
 
     /// <summary>
-    /// False when the bumper is off, or waits for the beat of its timer or its pearl: it pushes nothing.
+    /// False when the bumper is off, waits for the beat of its pearl, or lets the next ball go through.
     /// </summary>
-    public bool IsLit => IsOn && IsPlayed(CurrentBeat);
+    public bool IsLit => IsOn && (CountsBalls ? _passed >= TimerMeasures - 1 : IsPlayed(CurrentBeat));
+
+    /// <summary>
+    /// Balls that went through since the last one it pushed, with a timer.
+    /// </summary>
+    public override int TimerStep
+    {
+        get => _passed;
+        set => _passed = Mathf.Clamp(value, 0, TimerMeasures - 1);
+    }
+
+    /// <summary>
+    /// One part for each ball, and the whole face when the next one is for it.
+    /// </summary>
+    public override float TimerProgress => _shownCount / TimerMeasures;
+
+    private bool CountsBalls => TimerBeat > 0;
 
     // It needs none
     protected override bool HasCurrent => true;
@@ -139,6 +163,8 @@ public class BumperMachine : TimedMachine
     protected override void Update()
     {
         base.Update();
+        _letThrough.RemoveAll(ball => ball == null || !ball.isActiveAndEnabled || Vector2.Distance(ball.transform.position, transform.position) > PassedDistance);
+        _shownCount = Mathf.MoveTowards(_shownCount, _passed + 1, CountSpeed * Time.deltaTime);
         bool isLit = IsLit;
         float light = Mathf.MoveTowards(_light, isLit ? 1f : 0f, Time.deltaTime / LightDuration);
         if (light == _light) return;
@@ -148,7 +174,7 @@ public class BumperMachine : TimedMachine
         if (isLit) PhysicsCollider.attachedRigidbody.WakeUp();
     }
 
-    protected override bool PlaysOn(int beatInMeasure) => PearlBeat + TimerBeat == 0 || base.PlaysOn(beatInMeasure);
+    protected override bool PlaysOn(int beatInMeasure) => PearlBeat == 0 || base.PlaysOn(beatInMeasure);
 
     protected override void OnDrawGizmos()
     {
@@ -185,7 +211,7 @@ public class BumperMachine : TimedMachine
     /// <param name="isComingBack">True if the ball surely comes back from its last push: it needs no cooldown.</param>
     public void Push(BallEntity ball, bool isComingBack = false)
     {
-        if (!IsLit || ball.IsUnmovable || _filter != null && ball.Data != _filter) return;
+        if (!IsLit && !(IsOn && CountsBalls) || ball.IsUnmovable || _filter != null && ball.Data != _filter) return;
         if (ball.Behavior is BlackBallBehavior black && black.IsRaging) return; // Too heavy: it eats the bumper
 
         // A ball about to split or used by a craft stays on its way. Any other ball is taken over, even from the machine that ejects it.
@@ -194,6 +220,8 @@ public class BumperMachine : TimedMachine
 
         if (_heldBalls.Contains(ball)) return;
         if (WasJustPushed(ball) && !isComingBack) return; // Cooldown active, prevent double-push
+
+        if (CountsBalls && !IsForIt(ball)) return;
 
         // The player cannot hold it back
         GameInputManager.Instance?.ForceDrop(ball);
@@ -222,6 +250,9 @@ public class BumperMachine : TimedMachine
                     return;
                 }
 
+                // The spring is back: what is right behind the bumper must not take the ball
+                ball.transform.position = HoldPlace;
+
                 // The machine it comes from let it go through its walls for a moment. Sent back there, it must go in or bounce
                 ball.CollideWithMachines();
                 Vector2 pushDirection = PushDirection;
@@ -231,6 +262,29 @@ public class BumperMachine : TimedMachine
                 ball.Throw(pushDirection * GetThrowSpeed(ball.CanRoll));
                 ball.Behavior?.OnBumped(ball, pushDirection);
             });
+    }
+
+    /// <summary>
+    /// Counts a ball that comes, only once. The last one of each turn of the timer is for the bumper.
+    /// </summary>
+    private bool IsForIt(BallEntity ball)
+    {
+        if (_letThrough.Contains(ball)) return false;
+        if (IsLit)
+        {
+            _passed = 0;
+            return true;
+        }
+
+        _passed++;
+        _letThrough.Add(ball);
+        return false;
+    }
+
+    protected override void StartTimer()
+    {
+        _passed = 0;
+        OnBeatsChanged();
     }
 
     /// <summary>

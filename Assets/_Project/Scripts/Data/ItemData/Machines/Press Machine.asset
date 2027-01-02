@@ -37,7 +37,7 @@ MonoBehaviour:
     leave:
     - {fileID: 11400000, guid: a767d7307313452ea8965f42905dbad9, type: 2}
   - title: Energy
-    text: The bites are free. Only the last strike takes a spark, and it pushes the balls around.
+    text: The three balls can come together, from every side. Then it takes four sparks, strikes, and pushes the balls around.
     demo: 14
     enter: []
     leave: []

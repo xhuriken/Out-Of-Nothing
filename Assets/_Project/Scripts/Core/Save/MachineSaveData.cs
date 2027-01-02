@@ -48,6 +48,11 @@ public class MachineSaveData
     public string testBallId;
 
     /// <summary>
+    /// How far the socket of a pinball is from its first place, in degrees. 0 for the others.
+    /// </summary>
+    public float socketTurn;
+
+    /// <summary>
     /// Whether a Sun is lit.
     /// </summary>
     public bool isLit;
@@ -56,6 +61,11 @@ public class MachineSaveData
     /// What a Sun adds to the least power it needs.
     /// </summary>
     public float powerOffset;
+
+    /// <summary>
+    /// Beats since the last strike of a machine, from 0 to 4.
+    /// </summary>
+    public int strikeAge;
 
     /// <summary>
     /// The beat chosen by the green pearl of a machine, from 1 to 4. 0 without a pearl.

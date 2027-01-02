@@ -285,7 +285,7 @@ public class JournalManager : MonoBehaviour, IScrollHandler
     {
         IReadOnlyList<string> lines = NothingVoice.CurrentLines;
         string text = string.Empty;
-        for (int i = Mathf.Max(0, lines.Count - ShownLines); i < lines.Count; i++) text += $"{lines[i]}\n";
+        for (int i = Mathf.Max(0, lines.Count - ShownLines); i < lines.Count; i++) text += $"{VoiceEffects.Strip(lines[i])}\n";
         return $"<i>{text.TrimEnd()}</i>";
     }
 

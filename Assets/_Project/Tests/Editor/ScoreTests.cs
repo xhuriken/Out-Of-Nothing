@@ -11,7 +11,7 @@ using UnityEngine.TestTools;
 /// </summary>
 public class ScoreTests : BallPlayModeTests
 {
-    private const int RedBlue = 4; // Place in the journey
+    private const int RedBlue = 8; // Place in the journey
     private const float ComeTime = 2f;
     private const float LeaveTime = 7f;
 
@@ -47,7 +47,7 @@ public class ScoreTests : BallPlayModeTests
         WishSign sign = Object.FindAnyObjectByType<WishSign>();
         WishManager wishes = Object.FindAnyObjectByType<WishManager>();
         Create("Machines/Shop", new Vector2(-50f, 50f));
-        wishes.Restore(new SaveData { wish = RedBlue, hasWishBegun = true });
+        wishes.Restore(new SaveData { version = SaveData.CurrentVersion, wish = RedBlue, hasWishBegun = true });
         float end = Time.time + 15f;
         while (wishes.Current == null && Time.time < end) yield return null;
         yield return Play(ComeTime);
@@ -56,7 +56,7 @@ public class ScoreTests : BallPlayModeTests
         Assert.Greater(GetPool().size.y, empty + 30f);
 
         // The shop that was born can still have its notice
-        wishes.Restore(new SaveData { wish = RedBlue, hasWishBegun = false });
+        wishes.Restore(new SaveData { version = SaveData.CurrentVersion, wish = RedBlue, hasWishBegun = false });
         yield return Play(ComeTime);
         end = Time.time + 15f;
         while (_notice.Extent.width > 0f && Time.time < end) yield return null;

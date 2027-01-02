@@ -8,7 +8,7 @@ public class ThrowGame : NothingGame
 {
     private const string RedBall = "RedBall";
     private const int FirstMeals = 12;
-    private const float FirstTime = 75f; // The player first looks at what was just born
+    private const float FirstTime = 40f; // The player first looks at what was just born
 
     // Time for a second throw after the first one
     private const float EncoreDuration = 12f;
@@ -21,7 +21,7 @@ public class ThrowGame : NothingGame
     private int _misses;
 
     public override string Id => "throw";
-    public override bool ShowsThing => false;
+    public override bool CanBeLearned => false;
 
     public override string Question => Games.CountPlays(Id) == 0 ? "ask" : Games.Age >= 3 ? "ask.old" : "ask.again";
 
@@ -78,63 +78,21 @@ public class ThrowGame : NothingGame
 }
 
 /// <summary>
-/// The blue ball never stops swinging. Nothing asks for the impossible.
+/// The blue ball never stops swinging. There is nothing to learn: Nothing only says a word about it.
 /// </summary>
 public class BlueGame : NothingGame
 {
-    private const float HoldDuration = 0.5f;
-    private const float AnswerDelay = 1.3f;
-
-    private float _answerTime;
-    private float _holdTime;
-    private BallEntity _ball;
-
     public override string Id => "blue";
     public override string Thing => "BlueBall";
-    public override bool ShowsThing => false;
+    public override bool CanBeLearned => false;
 
     public override bool IsReady()
     {
-        Target = _ball = FindBall<BlueBallBehavior>(ViewCenter);
+        Target = FindBall<BlueBallBehavior>(ViewCenter);
         return Target != null;
     }
 
-    protected override void OnStart()
-    {
-        _answerTime = Mathf.Infinity;
-        _holdTime = 0f;
-    }
-
-    public override void Look()
-    {
-        IDraggable held = GameInputManager.Instance != null ? GameInputManager.Instance.CurrentDraggedObject : null;
-        _holdTime = held is BallEntity { Behavior: BlueBallBehavior _ } ? _holdTime + Time.deltaTime : _holdTime;
-        if (Time.time > _answerTime) Finish("win", IsFree(_ball) ? _ball : null);
-    }
-
-    public override void OnReleased(IReadOnlyList<IDraggable> things, float speed)
-    {
-        // Held still, then let go: it swings again
-        if (_holdTime > HoldDuration && things.Count == 1 && things[0] is BallEntity { Behavior: BlueBallBehavior _ } ball)
-        {
-            _ball = ball;
-            _answerTime = Time.time + AnswerDelay;
-        }
-        _holdTime = 0f;
-    }
-
-    public override void OnClicked(BallEntity ball)
-    {
-        if (!(ball.Behavior is BlueBallBehavior) || !float.IsInfinity(_answerTime)) return;
-
-        _ball = ball;
-        _answerTime = Time.time + AnswerDelay;
-    }
-
-    public override void OnEaten(BallEntity ball, bool isThrown)
-    {
-        if (ball.Behavior is BlueBallBehavior) Finish("cheat");
-    }
+    protected override void OnStart() => Finish(null);
 }
 
 /// <summary>
@@ -151,7 +109,6 @@ public class BrownGame : NothingGame
 
     public override string Id => "brown";
     public override string Thing => "BrownBall";
-    public override bool ShowsThing => false;
 
     public override bool IsReady()
     {
@@ -204,7 +161,7 @@ public class GreenGame : NothingGame
 
     public override string Id => "green";
     public override string Thing => "GreenBall";
-    public override bool ShowsThing => false;
+    public override bool CanBeLearned => false;
 
     public override bool IsReady()
     {
@@ -246,7 +203,6 @@ public class OrangeGame : NothingGame
 
     public override string Id => "orange";
     public override string Thing => "OrangeBall";
-    public override bool ShowsThing => false;
 
     public override bool IsReady()
     {
@@ -296,7 +252,7 @@ public class PurpleGame : NothingGame
 
     public override string Id => "purple";
     public override string Thing => "PurpleBall";
-    public override bool ShowsThing => false;
+    public override bool CanBeLearned => false;
 
     public override bool IsReady()
     {
@@ -341,6 +297,7 @@ public class BlackGame : NothingGame
 
     public override string Id => "black";
     public override string Thing => "BlackBall";
+    public override bool CanBeLearned => false;
 
     public override bool IsReady()
     {

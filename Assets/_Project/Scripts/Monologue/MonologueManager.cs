@@ -67,6 +67,11 @@ public class MonologueManager : MonoBehaviour
     private readonly HashSet<MonologueEventSO> _triggeredEvents = new HashSet<MonologueEventSO>();
     private readonly HashSet<MonologueEventSO> _metBallRequirements = new HashSet<MonologueEventSO>();
 
+    // Lines whose condition is there, and that wait for a calm moment
+    private readonly List<MonologueEventSO> _due = new List<MonologueEventSO>();
+    private const float LongDelay = 5f; // A line that waits longer teaches a key
+    private const int ShopPoints = 20;
+
     /// <summary>
     /// Sets the singleton and finds the monologue panel if it is not assigned.
     /// </summary>
@@ -176,15 +181,6 @@ public class MonologueManager : MonoBehaviour
     private readonly Dictionary<string, (float time, bool isOnThing)> _placed = new Dictionary<string, (float, bool)>();
 
     /// <summary>
-    /// Goes on with a story: the line before is shown again, small and dark, over the new one.
-    /// </summary>
-    /// <param name="before">Null without one.</param>
-    public void Continue(string before, string text, float exposureTime)
-    {
-        if (monologueUI != null) monologueUI.ShowLine(text, exposureTime, null, before);
-    }
-
-    /// <summary>
     /// Makes Nothing say a short word at once, for what cannot wait. See MonologueUI.Say.
     /// </summary>
     public void Say(string text, float exposureTime, object topic = null)
@@ -204,6 +200,18 @@ public class MonologueManager : MonoBehaviour
     /// Whether Nothing is writing a line, or has others to write.
     /// </summary>
     public bool IsSpeaking => monologueUI != null && monologueUI.IsSpeaking;
+
+    /// <summary>
+    /// Whether a line is on the screen, or about to be.
+    /// </summary>
+    public bool IsShowing => monologueUI != null && monologueUI.IsShowing;
+
+    /// <summary>
+    /// Seconds since the last line of Nothing left, wherever it came from.
+    /// </summary>
+    public float QuietTime { get; private set; }
+
+    private void Update() => QuietTime = IsShowing ? 0f : QuietTime + Time.deltaTime;
 
     /// <summary>
     /// Nothing is the Black Hole: it says nothing before it is there, whole.
@@ -234,7 +242,7 @@ public class MonologueManager : MonoBehaviour
     private bool ShouldEvaluate(MonologueEventSO mEvent)
     {
         if (mEvent == null) return false;
-        if (mEvent.TriggerOnlyOnce && _triggeredEvents.Contains(mEvent)) return false;
+        if (mEvent.TriggerOnlyOnce && _triggeredEvents.Contains(mEvent) || _due.Contains(mEvent)) return false;
         return true;
     }
 
@@ -292,13 +300,6 @@ public class MonologueManager : MonoBehaviour
         {
             yield return wait;
 
-            // Check if 20 points are reached to trigger monologue and shop spawn
-            if (!_hasTriggered20PointsEvent && IncrementManager.Instance != null && IncrementManager.Instance.Points >= 20)
-            {
-                _hasTriggered20PointsEvent = true;
-                RequestShopSpawn();
-            }
-
             bool hasVoice = HasVoice;
             foreach (var mEvent in monologueEvents)
             {
@@ -317,12 +318,11 @@ public class MonologueManager : MonoBehaviour
                     // Trigger on positive transition (not-met -> met)
                     if (currentlyMet && !previouslyMet)
                     {
-                        _triggeredEvents.Add(mEvent);
-                        if (!isBirth) TriggerMonologue(mEvent);
-
                         // 10 balls event (represented by BlackHoleStart) triggers the Black Hole spawn
-                        if (isBirth)
+                        if (!isBirth) _due.Add(mEvent);
+                        else
                         {
+                            _triggeredEvents.Add(mEvent);
                             StartCoroutine(Co_SayFirstWords(mEvent));
                             if (_blackHoleSpawnDelay > 0f)
                             {
@@ -346,14 +346,37 @@ public class MonologueManager : MonoBehaviour
                 }
                 else if (mEvent.ConditionType == MonologueConditionType.PointsCount)
                 {
-                    if (IncrementManager.Instance != null && IncrementManager.Instance.Points >= mEvent.RequiredPoints)
-                    {
-                        TriggerMonologue(mEvent);
-                        _triggeredEvents.Add(mEvent);
-                    }
+                    // What is about the shop comes with it
+                    bool isTime = mEvent.RequiredPoints < ShopPoints || _hasTriggered20PointsEvent;
+                    if (isTime && IncrementManager.Instance != null && IncrementManager.Instance.Points >= mEvent.RequiredPoints) _due.Add(mEvent);
                 }
             }
+
+            // The player first learns the keys, then something else comes out of the ground
+            if (!_hasTriggered20PointsEvent && IncrementManager.Instance != null && IncrementManager.Instance.Points >= ShopPoints && !_due.Exists(line => line.StartDelay > LongDelay))
+            {
+                _hasTriggered20PointsEvent = true;
+                RequestShopSpawn();
+            }
+            SayDue();
         }
+    }
+
+    /// <summary>
+    /// Says the next line that waits, once Nothing was quiet for as long as it needs. Start Delay is that time, in seconds.
+    /// A line about a key never comes while something wants to come out of the ground.
+    /// </summary>
+    private void SayDue()
+    {
+        if (_due.Count == 0 || !HasVoice) return;
+
+        MonologueEventSO next = _due[0];
+        if (QuietTime < next.StartDelay) return;
+        if (next.StartDelay > LongDelay && RainbowBirth.Current != null) return;
+
+        _due.RemoveAt(0);
+        _triggeredEvents.Add(next);
+        TriggerMonologue(next);
     }
 
     /// <summary>
@@ -580,6 +603,7 @@ public class MonologueManager : MonoBehaviour
     {
         _hasTriggered20PointsEvent = hasTriggered20PointsEvent;
         _triggeredEvents.Clear();
+        _due.Clear();
 
         if (triggeredEventNames != null)
         {

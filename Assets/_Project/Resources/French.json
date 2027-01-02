@@ -1,6 +1,134 @@
 {
   "words": [
     {
+      "en": "If I eat *Rainbow Hole*, who will make the next ones?",
+      "fr": "Si je mange *Rainbow Hole*, qui fera les suivantes ?"
+    },
+    {
+      "en": "*Her* {ball} one. Cold. A bit too round.",
+      "fr": "*Sa* {ball}. Froide. Un peu trop ronde."
+    },
+    {
+      "en": "*Her* {ball} one. Cold. Too round.",
+      "fr": "*Sa* {ball}. Froide. Trop ronde."
+    },
+    {
+      "en": "*She* was angry when she made this {ball} one.",
+      "fr": "*Elle* était en colère quand elle a fait cette {ball}."
+    },
+    {
+      "en": "*Her* {ball} one. Angry.",
+      "fr": "*Sa* {ball}. En colère."
+    },
+    {
+      "en": "*Her* {ball} one... Not bad. Do not tell her.",
+      "fr": "*Sa* {ball}... Pas mal. Ne lui dis pas."
+    },
+    {
+      "en": "*Her* {ball} one... Good. Do not tell her.",
+      "fr": "*Sa* {ball}... Bonne. Ne lui dis pas."
+    },
+    {
+      "en": "This {ball} one is not *hers*. I can tell.",
+      "fr": "Cette {ball} n'est pas d'*elle*. Ça se sent."
+    },
+    {
+      "en": "{Ball}. Not *hers*. I can tell.",
+      "fr": "{Ball}. Pas d'*elle*. Ça se sent."
+    },
+    {
+      "en": "*She* had worked on this ball.",
+      "fr": "*Elle* avait travaillé sur cette boule."
+    },
+    {
+      "en": "*She* made it. For you.",
+      "fr": "*Elle* l'avait faite. Pour toi."
+    },
+    {
+      "en": "*Rainbow Hole*. Too close to me.",
+      "fr": "*Rainbow Hole*. Trop près de moi."
+    },
+    {
+      "en": "*Rainbow Hole*. Too close.",
+      "fr": "*Rainbow Hole*. Trop près."
+    },
+    {
+      "en": "*Rainbow Hole*, over there. Good riddance.",
+      "fr": "*Rainbow Hole*, là-bas. Bon débarras."
+    },
+    {
+      "en": "*Rainbow Hole*. Gone. Good.",
+      "fr": "*Rainbow Hole*. Partie. Bien."
+    },
+    {
+      "en": "Tell *Rainbow Hole* to make a bigger one.",
+      "fr": "Dis à *Rainbow Hole* d'en faire une plus grosse."
+    },
+    {
+      "en": "*Rainbow Hole*. Bigger.",
+      "fr": "*Rainbow Hole*. Plus grosse."
+    },
+    {
+      "en": "*She* makes balls. I made one too. Invisible.",
+      "fr": "*Elle* fait des boules. J'en ai fait une aussi. Invisible."
+    },
+    {
+      "en": "*She* makes balls. Me too. Invisible.",
+      "fr": "*Elle* fait des boules. Moi aussi. Invisible."
+    },
+    {
+      "en": "What, *Rainbow Hole*? It is an opinion.",
+      "fr": "Quoi, *Rainbow Hole* ? C'est un avis."
+    },
+    {
+      "en": "What, *Rainbow Hole*? I said it.",
+      "fr": "Quoi, *Rainbow Hole* ? Je l'ai dit."
+    },
+    {
+      "en": "*She* is thinking about it.",
+      "fr": "*Elle* réfléchit."
+    },
+    {
+      "en": "*She* thinks.",
+      "fr": "*Elle* réfléchit."
+    },
+    {
+      "en": "...*She* can stay.",
+      "fr": "...*Elle* peut rester."
+    },
+    {
+      "en": "...*She* stays.",
+      "fr": "...*Elle* reste."
+    },
+    {
+      "en": "*Rainbow Hole* is far, over there?",
+      "fr": "*Rainbow Hole* est loin, là ?"
+    },
+    {
+      "en": "*Rainbow Hole*. Far?",
+      "fr": "*Rainbow Hole*. Loin ?"
+    },
+    {
+      "en": "I tasted everything here. Except *the one who sells*.",
+      "fr": "J'ai goûté à tout ici. Sauf à *celle qui vend*."
+    },
+    {
+      "en": "*Rainbow Hole* makes. I eat. It is well organized.",
+      "fr": "*Rainbow Hole* fait. Je mange. C'est bien organisé."
+    },
+    {
+      "en": "I watched how *she* does it. I understood nothing.",
+      "fr": "J'ai regardé comment *elle* fait. Je n'ai rien compris."
+    },
+    {
+      "en": "*She* makes things. I undo them. She keeps going.",
+      "fr": "*Elle* fait des choses. Je les défais. Elle continue quand même."
+    },
+    {
+      "en": "*She* makes things. How?",
+      "fr": "*Elle* fait des choses. Comment ?"
+    },
+    {
       "en": "You? ...I thought you were dead.",
       "fr": "Toi ? ...Je croyais que c'était fini."
     },
@@ -50,7 +178,7 @@
     },
     {
       "en": "Every day, for a week. Are we a habit?",
-      "fr": "Tous les jours, depuis une semaine. On est une habitude ?"
+      "fr": "Tous les jours, depuis une semaine. Je deviens une habitude ?"
     },
     {
       "en": "You. Every day.",
@@ -58,7 +186,7 @@
     },
     {
       "en": "{n} days. I counted them on nothing.",
-      "fr": "{n} jours. Je les ai comptés sur rien."
+      "fr": "{n} jours. J'ai compté."
     },
     {
       "en": "You. Food.",
@@ -74,7 +202,7 @@
     },
     {
       "en": "Last time you stayed two minutes. Was it me?",
-      "fr": "La dernière fois, tu as tenu deux minutes. C'était moi ?"
+      "fr": "La dernière fois, tu as joué deux minutes. C'est à cause de moi ?"
     },
     {
       "en": "Stay.",
@@ -158,11 +286,11 @@
     },
     {
       "en": "We were not together. Again?",
-      "fr": "On n'était pas ensemble. Encore ?"
+      "fr": "On n'était pas en rythme. On recommence ?"
     },
     {
       "en": "Again?",
-      "fr": "Encore ?"
+      "fr": "On recommence ?"
     },
     {
       "en": "Do that again. Do not tell me how.",
@@ -174,7 +302,7 @@
     },
     {
       "en": "Oh. So that is what something is.",
-      "fr": "Oh. Alors c'est ça, quelque chose."
+      "fr": "Oh. C'est donc ça, avoir quelque chose."
     },
     {
       "en": "Oh.",
@@ -214,7 +342,7 @@
     },
     {
       "en": "You were proud of that one, before.",
-      "fr": "Celle-là faisait ta fierté, avant."
+      "fr": "Celle-là, tu l'aimais bien, avant."
     },
     {
       "en": "That was a machine. It was still working.",
@@ -310,11 +438,11 @@
     },
     {
       "en": "You put me behind something. I could hear it.",
-      "fr": "Tu m'as mis derrière quelque chose. Je l'entendais."
+      "fr": "Tu m'as caché derrière autre chose. Il faisait noir."
     },
     {
       "en": "Dark.",
-      "fr": "Noir."
+      "fr": "Il faisait noir."
     },
     {
       "en": "You stopped for {n} minutes. I counted.",
@@ -406,11 +534,11 @@
     },
     {
       "en": "Now. This is my good side.",
-      "fr": "Maintenant. C'est mon bon profil."
+      "fr": "Vas-y. C'est mon bon profil."
     },
     {
       "en": "Now. Good side.",
-      "fr": "Maintenant. Bon profil."
+      "fr": "Vas-y. Bon profil."
     },
     {
       "en": "Who will see these? Tell them I am bigger.",
@@ -439,10 +567,6 @@
     {
       "en": "Tasty.",
       "fr": "Bon."
-    },
-    {
-      "en": "I tasted everything here. Except the one who sells.",
-      "fr": "J'ai goûté à tout ici. Sauf à celle qui vend."
     },
     {
       "en": "I ate everything.",
@@ -493,16 +617,8 @@
       "fr": "Trop de choses à la fois. Appuie sur C pour choisir ce que tu prends."
     },
     {
-      "en": "Many things. Press C. Choose.",
-      "fr": "Trop de choses. Appuie sur C. Choisis."
-    },
-    {
       "en": "You still take everything. Press C.",
       "fr": "Tu prends encore tout. Appuie sur C."
-    },
-    {
-      "en": "Still everything. Press C.",
-      "fr": "Encore tout. Appuie sur C."
     },
     {
       "en": "Only the balls now. Look, they hold each other.",
@@ -546,7 +662,7 @@
     },
     {
       "en": "There is someone behind you. A lot of someones.",
-      "fr": "Il y a quelqu'un derrière toi. Beaucoup de quelqu'uns."
+      "fr": "Il y a quelqu'un derrière toi. Il y a même beaucoup de monde."
     },
     {
       "en": "Hello, chat.",
@@ -566,19 +682,19 @@
     },
     {
       "en": "You hit things until they shine. I would never have thought of that.",
-      "fr": "Tu tapes les choses jusqu'à ce qu'elles brillent. Je n'y aurais jamais pensé."
+      "fr": "Tu tapes dessus jusqu'à ce que ça brille. Je n'y aurais jamais pensé."
     },
     {
       "en": "Hit. Shine.",
-      "fr": "Taper. Briller."
+      "fr": "Ça tape. Ça brille."
     },
     {
       "en": "Three become one. Heavy. I know how that feels.",
-      "fr": "Trois deviennent une. Lourde. Je sais ce que ça fait."
+      "fr": "Trois boules en une seule. C'est lourd. Je connais."
     },
     {
       "en": "Three. One. Heavy.",
-      "fr": "Trois. Une. Lourde."
+      "fr": "Trois. Puis une. Lourde."
     },
     {
       "en": "You keep some for later. I never learned how.",
@@ -634,11 +750,11 @@
     },
     {
       "en": "That much light, in one line. Do not point it at me.",
-      "fr": "Autant de lumière, sur une seule ligne. Ne la pointe pas vers moi."
+      "fr": "Toute cette lumière sur une seule ligne. Ne la pointe pas vers moi."
     },
     {
       "en": "You made it once. Now you never have to think about it again.",
-      "fr": "Tu l'as fait une fois. Maintenant, tu n'auras plus jamais à y penser."
+      "fr": "Tu l'as construit une fois. Maintenant, tu peux le copier."
     },
     {
       "en": "I had no room left in here. Now I do. So do you.",
@@ -646,7 +762,7 @@
     },
     {
       "en": "Too small. Push.",
-      "fr": "Trop petit. Pousse."
+      "fr": "Trop petit ici. Je pousse."
     },
     {
       "en": "It is cut. It will not split again.",
@@ -654,7 +770,7 @@
     },
     {
       "en": "Cut. No more.",
-      "fr": "Coupée. Plus rien."
+      "fr": "Coupée. C'est fini."
     },
     {
       "en": "You told it to wait, and it waits. Nobody ever told me to wait.",
@@ -682,7 +798,7 @@
     },
     {
       "en": "Ten hours. That is a whole night of you.",
-      "fr": "Dix heures. Ça fait une nuit entière de toi."
+      "fr": "Dix heures. C'est plus long qu'une nuit."
     },
     {
       "en": "Three hours. I know the sound of your clicks now.",
@@ -690,7 +806,7 @@
     },
     {
       "en": "One hour. I was very small when you came.",
-      "fr": "Une heure. J'étais tout petit quand on a commencé."
+      "fr": "Une heure. J'étais tout petit au début."
     },
     {
       "en": "One hour. I am bigger.",
@@ -730,7 +846,7 @@
     },
     {
       "en": "More.",
-      "fr": "Plus."
+      "fr": "Encore."
     },
     {
       "en": "There is less and less that is not me.",
@@ -806,7 +922,7 @@
     },
     {
       "en": "You smell like another game.",
-      "fr": "Tu sens un autre jeu."
+      "fr": "Tu as joué à un autre jeu. Je le sens."
     },
     {
       "en": "It is {h} in the morning. We are the only two awake.",
@@ -818,7 +934,7 @@
     },
     {
       "en": "You woke up early for me. Or you did not sleep. Which one?",
-      "fr": "Debout si tôt, rien que pour moi. Ou alors, tu n'as pas dormi. Lequel ?"
+      "fr": "Déjà debout, rien que pour moi ? Ou tu n'as pas dormi ?"
     },
     {
       "en": "It is noon. You eat too, right? Go. Then tell me what it was.",
@@ -834,7 +950,7 @@
     },
     {
       "en": "Sunday evening. It feels heavy. I know heavy.",
-      "fr": "Dimanche soir. C'est lourd. Le lourd, je connais."
+      "fr": "Dimanche soir. C'est un peu lourd. Je connais."
     },
     {
       "en": "You have two screens. What is on the other one?",
@@ -850,11 +966,11 @@
     },
     {
       "en": "You missed me {n} times. I started to lean.",
-      "fr": "Tu m'as raté {n} fois. J'ai commencé à me pencher."
+      "fr": "Tu m'as raté {n} fois. Je vais finir par me pencher."
     },
     {
       "en": "You miss a lot.",
-      "fr": "Tu rates beaucoup."
+      "fr": "Tu rates souvent."
     },
     {
       "en": "You never throw them. Are you afraid for them?",
@@ -957,88 +1073,16 @@
       "fr": "Je ne suis pas petit. Encore."
     },
     {
-      "en": "It pushes.",
-      "fr": "Ça pousse."
-    },
-    {
-      "en": "Push one to me. Without your hand.",
-      "fr": "Pousse-m'en une. Sans ta main."
-    },
-    {
-      "en": "Push one. To me.",
-      "fr": "Pousse. Vers moi."
-    },
-    {
       "en": "It came alone!",
       "fr": "Elle est venue toute seule !"
-    },
-    {
-      "en": "Wrong way. I am over here.",
-      "fr": "Mauvais côté. Je suis par ici."
-    },
-    {
-      "en": "Wrong way. I am here.",
-      "fr": "Mauvais côté. Je suis là."
     },
     {
       "en": "Press R. It turns.",
       "fr": "Appuie sur R. Ça tourne."
     },
     {
-      "en": "Good. But no. Not you. It.",
-      "fr": "Bien. Mais non. Pas toi. Lui."
-    },
-    {
-      "en": "Blue. This one never stops.",
-      "fr": "Bleue. Celle-là ne s'arrête jamais."
-    },
-    {
-      "en": "Blue. It moves.",
-      "fr": "Bleue. Elle bouge."
-    },
-    {
-      "en": "Can you make it stop?",
-      "fr": "Tu peux l'arrêter ?"
-    },
-    {
       "en": "Make it stop.",
       "fr": "Arrête-la."
-    },
-    {
-      "en": "It says no. I like it.",
-      "fr": "Elle dit non. Je l'aime bien."
-    },
-    {
-      "en": "It says no.",
-      "fr": "Elle dit non."
-    },
-    {
-      "en": "Oh. It stopped.",
-      "fr": "Oh. Elle s'est arrêtée."
-    },
-    {
-      "en": "This one is heavy. Like me.",
-      "fr": "Celle-là est lourde. Comme moi."
-    },
-    {
-      "en": "Heavy. Like me.",
-      "fr": "Lourde. Comme moi."
-    },
-    {
-      "en": "Lift it, far from the walls. Let go. I want the noise.",
-      "fr": "Soulève-la, loin des murs. Lâche. Je veux le bruit."
-    },
-    {
-      "en": "Lift it. Let go. I want the noise.",
-      "fr": "Soulève. Lâche. Je veux le bruit."
-    },
-    {
-      "en": "I felt that from here. Something could use a hit like this.",
-      "fr": "Je l'ai senti d'ici. Un coup pareil pourrait servir à quelque chose."
-    },
-    {
-      "en": "Boom! Something could use that.",
-      "fr": "Boum ! Ça pourrait servir."
     },
     {
       "en": "That was not high.",
@@ -1049,30 +1093,6 @@
       "fr": "Pas haut. Plus haut."
     },
     {
-      "en": "A small light. It never sleeps.",
-      "fr": "Une petite lumière. Elle ne dort jamais."
-    },
-    {
-      "en": "Small light. It beats.",
-      "fr": "Petite lumière. Elle bat."
-    },
-    {
-      "en": "Two machines, one light. Can you? The yellow ones carry it.",
-      "fr": "Deux machines, une lumière. Tu peux ? Les jaunes la portent."
-    },
-    {
-      "en": "Two machines. One light. Can you? Yellow carries it.",
-      "fr": "Deux machines. Une lumière. Tu peux ? Jaune la porte."
-    },
-    {
-      "en": "They share. I never thought of that.",
-      "fr": "Elles partagent. Je n'y avais jamais pensé."
-    },
-    {
-      "en": "They share. Strange.",
-      "fr": "Elles partagent. Bizarre."
-    },
-    {
       "en": "That one is still in the dark.",
       "fr": "Celle-là est encore dans le noir."
     },
@@ -1081,40 +1101,16 @@
       "fr": "Là, c'est encore noir."
     },
     {
-      "en": "It clicks. You click. Who is better?",
-      "fr": "Ça clique. Tu cliques. Qui est le meilleur ?"
-    },
-    {
-      "en": "It clicks. You click.",
-      "fr": "Ça clique. Tu cliques."
-    },
-    {
       "en": "Be faster than it. Go.",
-      "fr": "Va plus vite que lui. Allez."
+      "fr": "Ça clique tout seul. Va plus vite que lui."
     },
     {
       "en": "You won. It did not see you. It has no eyes.",
       "fr": "Tu as gagné. Il n'a rien vu. Il n'a pas d'yeux."
     },
     {
-      "en": "You won. It did not see.",
-      "fr": "Tu as gagné. Il n'a pas vu."
-    },
-    {
       "en": "It won. It does not even know.",
       "fr": "Il a gagné. Il ne le sait même pas."
-    },
-    {
-      "en": "It won. It does not know.",
-      "fr": "Il a gagné. Il ne sait pas."
-    },
-    {
-      "en": "Now you have more than one hand.",
-      "fr": "Maintenant, tu as plus d'une main."
-    },
-    {
-      "en": "More hands.",
-      "fr": "Plus de mains."
     },
     {
       "en": "Take five balls together. Throw them all.",
@@ -1157,54 +1153,6 @@
       "fr": "Ça, c'est {n}. Je sais compter."
     },
     {
-      "en": "It keeps some for later.",
-      "fr": "Elle en garde pour plus tard."
-    },
-    {
-      "en": "It keeps some. For later.",
-      "fr": "Elle garde. Pour plus tard."
-    },
-    {
-      "en": "Press V on the generator. Turn the light off. Who stays awake?",
-      "fr": "Appuie sur V sur le générateur. Éteins la lumière. Qui reste éveillé ?"
-    },
-    {
-      "en": "Light off. V on the generator. Who stays awake?",
-      "fr": "Éteins. V sur le générateur. Qui reste éveillé ?"
-    },
-    {
-      "en": "That one kept some. You can turn the light on again.",
-      "fr": "Celle-là en avait gardé. Tu peux rallumer."
-    },
-    {
-      "en": "That one is awake. Light on now.",
-      "fr": "Celle-là ne dort pas. Rallume maintenant."
-    },
-    {
-      "en": "Everyone is asleep. You forgot someone.",
-      "fr": "Tout le monde dort. Tu as oublié quelqu'un."
-    },
-    {
-      "en": "All asleep. Light on. Please.",
-      "fr": "Tout dort. Rallume. S'il te plaît."
-    },
-    {
-      "en": "This one goes in circles. It thinks it is going somewhere.",
-      "fr": "Celle-là tourne en rond. Elle croit qu'elle va quelque part."
-    },
-    {
-      "en": "This one turns. Always.",
-      "fr": "Celle-là tourne. Toujours."
-    },
-    {
-      "en": "Make it dance near me. Near. Not in.",
-      "fr": "Fais-la danser près de moi. Près. Pas dedans."
-    },
-    {
-      "en": "Make it dance. Near me. Not in.",
-      "fr": "Fais-la danser. Près. Pas dedans."
-    },
-    {
       "en": "I have never looked at one for so long.",
       "fr": "Je n'en ai jamais regardé une aussi longtemps."
     },
@@ -1221,22 +1169,6 @@
       "fr": "Je l'ai mangée. Pardon. Trop près."
     },
     {
-      "en": "This one wants to leave. Any way will do.",
-      "fr": "Celle-là veut partir. N'importe où lui ira."
-    },
-    {
-      "en": "This one wants to go. Anywhere.",
-      "fr": "Celle-là veut partir. Partout."
-    },
-    {
-      "en": "Click it. I bet it misses me.",
-      "fr": "Clique dessus. Je parie qu'elle me rate."
-    },
-    {
-      "en": "Click it. It will miss me.",
-      "fr": "Clique. Elle va me rater."
-    },
-    {
       "en": "It hit me. You aimed. Did you aim?",
       "fr": "Elle m'a touché. Tu as visé. Tu as visé ?"
     },
@@ -1247,14 +1179,6 @@
     {
       "en": "Missed. I told you.",
       "fr": "Raté. Je te l'avais dit."
-    },
-    {
-      "en": "I win. Something could hold it in the right way, maybe.",
-      "fr": "J'ai gagné. Quelque chose pourrait la tenir dans le bon sens, peut-être."
-    },
-    {
-      "en": "I win. Aim it. With a push.",
-      "fr": "J'ai gagné. Vise. En poussant."
     },
     {
       "en": "Play one for me. I will only watch.",
@@ -1281,22 +1205,6 @@
       "fr": "Fini ? Déjà ?"
     },
     {
-      "en": "You cannot keep this one where it is.",
-      "fr": "Celle-là, tu ne peux pas la garder où elle est."
-    },
-    {
-      "en": "It is here. Then not.",
-      "fr": "Elle est là. Puis non."
-    },
-    {
-      "en": "Hide and seek. Click it, it hides. Then you find it.",
-      "fr": "Cache-cache. Clique dessus, elle se cache. Après, tu la trouves."
-    },
-    {
-      "en": "Hide and seek. Click it. Find it.",
-      "fr": "Cache-cache. Clique. Trouve-la."
-    },
-    {
       "en": "One.",
       "fr": "Une."
     },
@@ -1317,28 +1225,8 @@
       "fr": "Tu as abandonné. Elle se cache encore. Elle croit qu'elle gagne."
     },
     {
-      "en": "You stopped. It still hides.",
-      "fr": "Tu as arrêté. Elle se cache encore."
-    },
-    {
-      "en": "This one is alive. It walks.",
-      "fr": "Celle-là est vivante. Elle marche."
-    },
-    {
-      "en": "It walks. Alone.",
-      "fr": "Elle marche. Seule."
-    },
-    {
-      "en": "Do not give it to me. Let it walk a little.",
-      "fr": "Ne me la donne pas. Laisse-la marcher un peu."
-    },
-    {
       "en": "Not in me. Let it walk.",
       "fr": "Pas dans moi. Laisse-la marcher."
-    },
-    {
-      "en": "It went over there, and it came back. It cleaned a bit. Good.",
-      "fr": "Elle est allée là-bas, et elle est revenue. Elle a nettoyé un peu. Bien."
     },
     {
       "en": "It walks. It cleans. Good.",
@@ -1353,132 +1241,8 @@
       "fr": "Oh. Je voulais la regarder."
     },
     {
-      "en": "It hits when it wants.",
-      "fr": "Elle frappe quand elle veut."
-    },
-    {
-      "en": "It hits. Alone.",
-      "fr": "Elle frappe. Seule."
-    },
-    {
-      "en": "I hum. Make it hit with me. Put the green one on its ring.",
-      "fr": "Je fredonne. Fais-la frapper avec moi. Mets la verte sur son anneau."
-    },
-    {
-      "en": "I hum. Hit with me. Green on its ring.",
-      "fr": "Je fredonne. Frappe avec moi. Verte sur son anneau."
-    },
-    {
-      "en": "Together. Do you hear it?",
-      "fr": "Ensemble. Tu entends ?"
-    },
-    {
-      "en": "Together! You hear?",
-      "fr": "Ensemble ! Tu entends ?"
-    },
-    {
-      "en": "Almost. I am after it.",
-      "fr": "Presque. Je suis après."
-    },
-    {
-      "en": "Almost. I am later.",
-      "fr": "Presque. Moi, plus tard."
-    },
-    {
-      "en": "Almost. I am before it.",
-      "fr": "Presque. Je suis avant."
-    },
-    {
-      "en": "Almost. I am sooner.",
-      "fr": "Presque. Moi, plus tôt."
-    },
-    {
-      "en": "It never waits for anyone.",
-      "fr": "Elle n'attend jamais personne."
-    },
-    {
-      "en": "It never waits.",
-      "fr": "Elle n'attend jamais."
-    },
-    {
-      "en": "Put the blue one on its ring. It will wait, and I will hold my breath.",
-      "fr": "Mets la bleue sur son anneau. Elle va attendre, et je vais retenir mon souffle."
-    },
-    {
-      "en": "Blue on its ring. It waits. I hold my breath.",
-      "fr": "Bleue sur son anneau. Elle attend. Je retiens mon souffle."
-    },
-    {
-      "en": "Too short. Click the blue one.",
-      "fr": "Trop court. Clique sur la bleue."
-    },
-    {
-      "en": "Too short. Click the blue.",
-      "fr": "Trop court. Clique la bleue."
-    },
-    {
-      "en": "Haaa. I do not breathe. It was still long.",
-      "fr": "Haaa. Je ne respire pas. C'était long quand même."
-    },
-    {
-      "en": "Haaa. So long.",
-      "fr": "Haaa. Très long."
-    },
-    {
-      "en": "I was still holding it.",
-      "fr": "Je le retenais encore."
-    },
-    {
-      "en": "I was still holding.",
-      "fr": "Je retenais encore."
-    },
-    {
-      "en": "It works. It looks tired.",
-      "fr": "Elle marche. Elle a l'air fatiguée."
-    },
-    {
-      "en": "It works. Tired.",
-      "fr": "Elle marche. Fatiguée."
-    },
-    {
-      "en": "Wake it up. Put the fire on its ring.",
-      "fr": "Réveille-la. Mets le feu sur son anneau."
-    },
-    {
-      "en": "Wake it. Fire on its ring.",
-      "fr": "Réveille-la. Feu sur son anneau."
-    },
-    {
-      "en": "Two hearts! It has two hearts!",
-      "fr": "Deux cœurs ! Elle a deux cœurs !"
-    },
-    {
       "en": "Two hearts!",
       "fr": "Deux cœurs !"
-    },
-    {
-      "en": "Two hearts. And one scar.",
-      "fr": "Deux cœurs. Et une cicatrice."
-    },
-    {
-      "en": "Two hearts. One scar.",
-      "fr": "Deux cœurs. Une cicatrice."
-    },
-    {
-      "en": "Not on it! In it. It hurts.",
-      "fr": "Pas dessus ! Dedans. Ça fait mal."
-    },
-    {
-      "en": "Not on it! In it!",
-      "fr": "Pas dessus ! Dedans !"
-    },
-    {
-      "en": "It runs, but it has no breath. Feed it more light.",
-      "fr": "Elle court, mais elle n'a plus de souffle. Donne-lui plus de lumière."
-    },
-    {
-      "en": "No breath. More light.",
-      "fr": "Plus de souffle. Donne de la lumière."
     },
     {
       "en": "Hold Alt. Its ring opens.",
@@ -1487,26 +1251,6 @@
     {
       "en": "Hold Alt.",
       "fr": "Maintiens Alt."
-    },
-    {
-      "en": "No? Fine.",
-      "fr": "Non ? Bon."
-    },
-    {
-      "en": "I will wait. I am good at it.",
-      "fr": "Je vais attendre. Je suis doué pour ça."
-    },
-    {
-      "en": "I wait. I am good at it.",
-      "fr": "J'attends. Je suis doué."
-    },
-    {
-      "en": "Another time, then. I was not ready anyway.",
-      "fr": "Une autre fois, alors. Je n'étais pas prêt de toute façon."
-    },
-    {
-      "en": "Later, then.",
-      "fr": "Plus tard, alors."
     },
     {
       "en": "You think in {lang}. I can hear it.",
@@ -1574,7 +1318,7 @@
     },
     {
       "en": "You pushed the wall. There was only more of here.",
-      "fr": "Tu as poussé le mur. Il n'y avait que du ici en plus."
+      "fr": "Tu as poussé le mur. Derrière, c'était encore ici."
     },
     {
       "en": "I said I wanted more room. I think I wanted a window.",
@@ -1658,7 +1402,7 @@
     },
     {
       "en": "I will not lie again. I was bad at it, and it was cold.",
-      "fr": "Je ne mentirai plus. J'étais mauvais, et il faisait froid."
+      "fr": "Je ne mentirai plus. Je ne sais pas faire, et il faisait froid."
     },
     {
       "en": "What do you call me, when you talk about me?",
@@ -1722,7 +1466,7 @@
     },
     {
       "en": "I close, sometimes. You were not there to see it.",
-      "fr": "Je me ferme, parfois. Tu n'étais pas là pour le voir."
+      "fr": "Je dors, parfois. Tu n'étais pas là pour le voir."
     },
     {
       "en": "I dreamt of a room. There was a light in it, and a person.",
@@ -1738,7 +1482,7 @@
     },
     {
       "en": "It gives. I take. I see why they stay around it.",
-      "fr": "Il donne. Je prends. Je vois pourquoi elles restent autour de lui."
+      "fr": "Il donne. Moi, je prends. Je comprends pourquoi elles restent autour de lui."
     },
     {
       "en": "I do not want to eat it. I want it to look at me.",
@@ -1777,14 +1521,6 @@
       "fr": "Rouge. Tu sais faire. Clique."
     },
     {
-      "en": "Red... again.",
-      "fr": "Rouge... encore."
-    },
-    {
-      "en": "One more.",
-      "fr": "Encore une."
-    },
-    {
       "en": "Enough red. Something cold.",
       "fr": "Assez de rouge. Quelque chose de froid."
     },
@@ -1797,10 +1533,6 @@
       "fr": "Bleue. Tu sais faire. Clique."
     },
     {
-      "en": "Good... again.",
-      "fr": "Bien... encore."
-    },
-    {
       "en": "Enough blue. Something heavy.",
       "fr": "Assez de bleues. Quelque chose de lourd."
     },
@@ -1809,72 +1541,16 @@
       "fr": "J'ai vu une lumière. Petite. En colère."
     },
     {
-      "en": "The light... something red was held still. Something heavy fell on it.",
-      "fr": "La lumière... on tenait quelque chose de rouge, sans bouger. Quelque chose de lourd est tombé dessus."
-    },
-    {
       "en": "Not this.",
       "fr": "Pas ça."
-    },
-    {
-      "en": "...Yes. It stings. Make it run between things.",
-      "fr": "...Oui. Ça pique. Fais-la courir entre les choses."
-    },
-    {
-      "en": "One red. Every measure. Do not stop.",
-      "fr": "Une rouge. À chaque mesure. Sans t'arrêter."
-    },
-    {
-      "en": "One red in every measure. Your hands are too slow. A machine is not.",
-      "fr": "Une rouge à chaque mesure. Tes mains sont trop lentes. Pas une machine."
-    },
-    {
-      "en": "Four. Go on.",
-      "fr": "Quatre. Continue."
-    },
-    {
-      "en": "Almost.",
-      "fr": "Presque."
     },
     {
       "en": "Too slow.",
       "fr": "Trop lent."
     },
     {
-      "en": "It sounded like a heart. My zone is too small for it now.",
-      "fr": "On aurait dit un cœur. Ma zone est trop petite pour lui maintenant."
-    },
-    {
-      "en": "Red, then blue, then red. I like when it alternates.",
-      "fr": "Rouge, puis bleue, puis rouge. J'aime quand ça alterne."
-    },
-    {
-      "en": "Red, then blue. One at a time, and in turns.",
-      "fr": "Rouge, puis bleue. Une à la fois, et chacune son tour."
-    },
-    {
-      "en": "You can choose when things happen. Take this one, it is made for that.",
-      "fr": "Tu peux choisir quand les choses arrivent. Prends celle-là, elle est faite pour ça."
-    },
-    {
-      "en": "Green tastes like time. Give me more of it.",
-      "fr": "La verte a un goût de temps. Donne-m'en plus."
-    },
-    {
       "en": "Green again. A blue and a yellow, turning together, make it by themselves.",
       "fr": "Encore verte. Une bleue et une jaune, qui tournent ensemble, la font toutes seules."
-    },
-    {
-      "en": "Half of it. Keep turning.",
-      "fr": "La moitié. Continue de tourner."
-    },
-    {
-      "en": "One more green.",
-      "fr": "Encore une verte."
-    },
-    {
-      "en": "I am full of time now. Let us play a little.",
-      "fr": "Je suis plein de temps maintenant. Jouons un peu."
     },
     {
       "en": "Do not feed me. Fill me. All at once.",
@@ -1882,15 +1558,11 @@
     },
     {
       "en": "Keep a lot of balls near me, then let them all go. Or bring me what the game gives you.",
-      "fr": "Garde beaucoup de boules près de moi, puis lâche tout. Ou apporte-moi ce que le jeu te donne."
+      "fr": "Garde beaucoup de boules près de moi, puis lâche tout."
     },
     {
       "en": "Not enough.",
       "fr": "Pas assez."
-    },
-    {
-      "en": "...Oh. Yes. I felt that everywhere.",
-      "fr": "...Oh. Oui. Je l'ai senti partout."
     },
     {
       "en": "You made a mistake once. I want to taste it.",
@@ -1898,7 +1570,7 @@
     },
     {
       "en": "Give a machine something it did not ask for. I will take what comes out.",
-      "fr": "Donne à une machine quelque chose qu'elle n'a pas demandé. Je prendrai ce qui sort."
+      "fr": "Donne à une machine une boule qu'elle ne veut pas. Je prendrai ce qui sort."
     },
     {
       "en": "No. Worse than that.",
@@ -1917,16 +1589,12 @@
       "fr": "Une orange et une violette à chaque mesure. Deux chocs en même temps."
     },
     {
-      "en": "It beats. Do not let go.",
-      "fr": "Ça bat. Ne lâche pas."
-    },
-    {
       "en": "I lost it.",
       "fr": "Je l'ai perdu."
     },
     {
       "en": "I heard it. All these colours want to be one thing.",
-      "fr": "Je l'ai entendu. Toutes ces couleurs veulent être une seule chose."
+      "fr": "Je l'ai entendu battre. Toutes ces couleurs veulent se mélanger."
     },
     {
       "en": "That feast, do you remember? I want it three times bigger.",
@@ -1934,11 +1602,11 @@
     },
     {
       "en": "The whole factory in one measure. Hold everything, then open.",
-      "fr": "Toute l'usine en une seule mesure. Retiens tout, puis ouvre."
+      "fr": "Toute ton usine en une seule mesure. Retiens tout, puis laisse partir."
     },
     {
       "en": "I have never been this awake. Now give it light.",
-      "fr": "Je n'ai jamais été aussi réveillé. Maintenant, donne-lui de la lumière."
+      "fr": "Je n'ai jamais été aussi réveillé. Maintenant, il me faut de la lumière."
     },
     {
       "en": "I dreamt of a fire that never ends. Would you make it for me?",
@@ -1946,11 +1614,11 @@
     },
     {
       "en": "Something that burns stays close to a great light, and never touches it.",
-      "fr": "Une chose qui brûle reste près d'une grande lumière, et ne la touche jamais."
+      "fr": "Mets une boule tout près d'une grande lumière, sans la toucher. Elle prendra feu."
     },
     {
       "en": "It goes out. The other one did not.",
-      "fr": "Ça s'éteint. L'autre ne s'éteignait pas."
+      "fr": "Celle-là va s'éteindre. Pas l'autre."
     },
     {
       "en": "Thank you. It is warm in here now.",
@@ -2021,12 +1689,16 @@
       "fr": "Aide-la."
     },
     {
-      "en": "Her again.",
-      "fr": "Encore elle."
+      "en": "You find it pretty? Me too. Give.",
+      "fr": "Tu la trouves jolie ? Moi aussi. Donne."
     },
     {
-      "en": "She makes things. How?",
-      "fr": "Elle fait des choses. Comment ?"
+      "en": "Pretty? Me too. Give.",
+      "fr": "Jolie ? Moi aussi. Donne."
+    },
+    {
+      "en": "Her again.",
+      "fr": "Encore elle."
     },
     {
       "en": "Welcome...",
@@ -2353,8 +2025,8 @@
       "fr": "Énergie"
     },
     {
-      "en": "A crash takes two sparks. It comes on the first beat of a measure, once the gauge is full.",
-      "fr": "Un choc prend deux étincelles. Il arrive au premier temps d'une mesure, quand la jauge est pleine."
+      "en": "It takes eight sparks. Once the gauge is full and the balls are in, the crash comes on the next beats.",
+      "fr": "Il prend huit étincelles. Quand la jauge est pleine et les boules dedans, le choc arrive sur les temps suivants."
     },
     {
       "en": "Beacon",
@@ -2465,8 +2137,8 @@
       "fr": "Avec une autre boule, le mélange sort gris et ne vaut rien. Une boule jaune au repos n'est qu'un câble : lance-la pour la faire entrer."
     },
     {
-      "en": "A mix takes two sparks. It comes on the first beat of a measure, once both balls are in.",
-      "fr": "Un mélange prend deux étincelles. Il arrive au premier temps d'une mesure, quand les deux boules sont dedans."
+      "en": "It takes eight sparks. Once the gauge is full and both balls are in, they mix on the next beats.",
+      "fr": "Elle prend huit étincelles. Quand la jauge est pleine et les deux boules dedans, elles se mélangent sur les temps suivants."
     },
     {
       "en": "Clicker",
@@ -2725,8 +2397,8 @@
       "fr": "Il ne reprend pas les boules bleues. Une autre boule sort grise et ne vaut rien."
     },
     {
-      "en": "A ball takes one spark. The strike comes on the first beat of a measure, once the gauge is full.",
-      "fr": "Une boule prend une étincelle. Le coup arrive au premier temps d'une mesure, quand la jauge est pleine."
+      "en": "It takes four sparks. Once the gauge is full, the ball gives the start: the machine strikes on the next beat.",
+      "fr": "Il prend quatre étincelles. Quand la jauge est pleine, la boule donne le départ : la machine frappe au temps suivant."
     },
     {
       "en": "Pen",
@@ -2857,8 +2529,8 @@
       "fr": "Une seule mauvaise boule gâche les deux autres : tout ce qui sort est gris et ne vaut rien."
     },
     {
-      "en": "The bites are free. Only the last strike takes a spark, and it pushes the balls around.",
-      "fr": "Les bouchées sont gratuites. Seul le dernier coup prend une étincelle, et il pousse les boules autour."
+      "en": "The three balls can come together, from every side. Then it takes four sparks, strikes, and pushes the balls around.",
+      "fr": "Les trois boules peuvent entrer ensemble, de tous les côtés. Elle prend alors quatre étincelles, frappe, et pousse les boules autour."
     },
     {
       "en": "Quadruple Generator",
@@ -3377,68 +3049,8 @@
       "fr": "{0} étincelles"
     },
     {
-      "en": "The other one makes red balls. This one makes them blue. They have never met.",
-      "fr": "L'autre fait des boules rouges. Celle-ci les rend bleues. Elles ne se sont jamais rencontrées."
-    },
-    {
-      "en": "One makes red. One makes blue. They never met.",
-      "fr": "Une fait rouge. Une fait bleu. Jamais rencontrées."
-    },
-    {
-      "en": "Press G. I will dream the way of a ball.",
-      "fr": "Appuie sur G. Je vais rêver le chemin d'une boule."
-    },
-    {
-      "en": "Press G. I dream.",
-      "fr": "Appuie sur G. Je rêve."
-    },
-    {
-      "en": "That is not a ball. It is the ground, pretending. I taught it.",
-      "fr": "Ce n'est pas une boule. C'est le sol qui fait semblant. Je lui ai appris."
-    },
-    {
-      "en": "Not a ball. The ground pretends.",
-      "fr": "Pas une boule. Le sol fait semblant."
-    },
-    {
-      "en": "Make them meet. I want to dream of a red one that ends up blue, and in me.",
-      "fr": "Fais-les se rencontrer. Je veux rêver d'une rouge qui finit bleue, et dans moi."
-    },
-    {
-      "en": "Make them meet. Red, then blue, then me.",
-      "fr": "Fais-les se rencontrer. Rouge, puis bleue, puis moi."
-    },
-    {
-      "en": "It is waiting for a red one. Put an exit in front of it.",
-      "fr": "Elle attend une rouge. Mets une sortie devant elle."
-    },
-    {
-      "en": "It wants red. Put an exit here.",
-      "fr": "Elle veut du rouge. Mets une sortie ici."
-    },
-    {
-      "en": "Red, blue, me. And nothing moved. Now, do it for real.",
-      "fr": "Rouge, bleue, moi. Et rien n'a bougé. Maintenant, fais-le pour de vrai."
-    },
-    {
-      "en": "Red. Blue. Me. Nothing moved! Now, real ones.",
-      "fr": "Rouge. Bleue. Moi. Rien n'a bougé ! Maintenant, des vraies."
-    },
-    {
-      "en": "This one never stops. Does it ever sleep?",
-      "fr": "Celle-là ne s'arrête jamais. Elle dort, des fois ?"
-    },
-    {
       "en": "This one never stops.",
       "fr": "Elle s'arrête jamais."
-    },
-    {
-      "en": "Put the mouse on it and press V. Shh.",
-      "fr": "Mets la souris dessus et appuie sur V. Chut."
-    },
-    {
-      "en": "Mouse on it. Press V. Shh.",
-      "fr": "Souris dessus. Appuie sur V. Chut."
     },
     {
       "en": "It sleeps. So quiet.",
@@ -3457,14 +3069,6 @@
       "fr": "Pas celle-là. Elle dort aussi."
     },
     {
-      "en": "Too quiet. Press V again. I miss it.",
-      "fr": "Trop de silence. Appuie encore sur V. Elle me manque."
-    },
-    {
-      "en": "Too quiet. V again. I miss it.",
-      "fr": "Trop de silence. Encore V. Elle me manque."
-    },
-    {
       "en": "The mouse on this one. Then V.",
       "fr": "La souris sur celle-là. Puis V."
     },
@@ -3481,12 +3085,12 @@
       "fr": "Réveillée ! Elle sait pas."
     },
     {
-      "en": "Hold Alt to put it on the ring of a machine. It makes it wait: one strike every two measures. Click it there for four, then eight. A bumper takes it too.",
-      "fr": "Maintiens Alt pour la poser sur l'anneau d'une machine. Elle la fait attendre : une frappe toutes les deux mesures. Clique dessus pour quatre, puis huit. Un Bumper la prend aussi."
+      "en": "Hold Alt to put it on the ring of a machine. It makes it wait: one strike every two measures. Click it there for four, then eight. On a bumper, it counts the balls: one out of two is launched, the others go through.",
+      "fr": "Maintiens Alt pour la poser sur l'anneau d'une machine. Elle la fait attendre : une frappe toutes les deux mesures. Clique dessus pour quatre, puis huit. Sur un Bumper, elle compte les boules : une sur deux est lancée, les autres passent."
     },
     {
-      "en": "Hold Alt to put it on the ring of a machine, or to take it back. It chooses the beat of the strike. Give each machine its own beat, and the whole line plays together. A bumper takes it too.",
-      "fr": "Maintiens Alt pour la poser sur l'anneau d'une machine, ou la reprendre. Elle choisit le temps de la frappe. Donne à chaque machine son temps, et toute la ligne joue ensemble. Un Bumper la prend aussi."
+      "en": "Hold Alt to put it on the ring of a machine, or to take it back. The machine then waits for the beat you choose, in place of the next one. A bumper takes it too.",
+      "fr": "Maintiens Alt pour la poser sur l'anneau d'une machine, ou la reprendre. La machine attend alors le temps que tu choisis, au lieu du suivant. Un Bumper la prend aussi."
     },
     {
       "en": "On the way",
@@ -3561,10 +3165,6 @@
       "fr": "Sans rien de sélectionné, clique dessus pour prendre le dessin. La molette le tourne, un clic le paie et le construit, le clic droit le range."
     },
     {
-      "en": "You made a light. Small. Angry. I want it.",
-      "fr": "Tu as fait une lumière. Petite. En colère. Je la veux."
-    },
-    {
       "en": "You made a mistake. A gray one. I want to taste it.",
       "fr": "Tu as fait une erreur. Une grise. Je veux la goûter."
     },
@@ -3579,6 +3179,458 @@
     {
       "en": "Back",
       "fr": "Retour"
+    },
+    {
+      "en": "...Yes. It stings.",
+      "fr": "...Oui. Ça pique."
+    },
+    {
+      "en": "Yes. Like that.",
+      "fr": "Oui. Comme ça."
+    },
+    {
+      "en": "Green. It still turns when I swallow it.",
+      "fr": "Verte. Elle tourne encore quand je l'avale."
+    },
+    {
+      "en": "One blue in every measure. Slowly.",
+      "fr": "Une bleue à chaque mesure. Doucement."
+    },
+    {
+      "en": "One blue in every measure. Let the machines do it.",
+      "fr": "Une bleue à chaque mesure. Laisse faire les machines."
+    },
+    {
+      "en": "That was calm. Keep some for later.",
+      "fr": "C'était calme. Gardes-en pour plus tard."
+    },
+    {
+      "en": "Red, blue, green. In this order.",
+      "fr": "Rouge, bleue, verte. Dans cet ordre."
+    },
+    {
+      "en": "Red, blue, green. Then again, in the same order.",
+      "fr": "Rouge, bleue, verte. Puis on recommence, dans le même ordre."
+    },
+    {
+      "en": "Now, something that does not stay still.",
+      "fr": "Maintenant, quelque chose qui ne tient pas en place."
+    },
+    {
+      "en": "Orange. If you can catch it.",
+      "fr": "Orange. Si tu arrives à l'attraper."
+    },
+    {
+      "en": "Orange again. It goes everywhere. Aim it at me.",
+      "fr": "Encore orange. Elle part dans tous les sens. Vise-moi."
+    },
+    {
+      "en": "Come, let us play a little.",
+      "fr": "Viens, on joue un peu."
+    },
+    {
+      "en": "...Oh. I felt that everywhere.",
+      "fr": "...Oh. Je l'ai senti partout."
+    },
+    {
+      "en": "Purple. The one that never stays where you put it.",
+      "fr": "Violette. Celle qui ne reste jamais où tu la poses."
+    },
+    {
+      "en": "Purple again. Click on it, then find it.",
+      "fr": "Encore violette. Clique dessus, puis retrouve-la."
+    },
+    {
+      "en": "One green in every measure. Without your hands.",
+      "fr": "Une verte à chaque mesure. Sans tes mains."
+    },
+    {
+      "en": "One green in every measure. The machines have to do it all.",
+      "fr": "Une verte à chaque mesure. Les machines doivent tout faire seules."
+    },
+    {
+      "en": "You built all of this for me.",
+      "fr": "Tu as construit tout ça pour moi."
+    },
+    {
+      "en": "It swings all the time. I like it.",
+      "fr": "Elle se balance tout le temps. Je l'aime bien."
+    },
+    {
+      "en": "Turn it to me. It can throw me balls alone.",
+      "fr": "Tourne-le vers moi. Il peut me lancer des boules tout seul."
+    },
+    {
+      "en": "Not with your hand. It has to throw it.",
+      "fr": "Pas avec ta main. C'est lui qui doit la lancer."
+    },
+    {
+      "en": "Wrong side. I am over here.",
+      "fr": "Mauvais côté. Je suis par ici."
+    },
+    {
+      "en": "Wrong side. I am here.",
+      "fr": "Mauvais côté. Je suis là."
+    },
+    {
+      "en": "Lift it, far from the walls. Then let go. I want to hear it fall.",
+      "fr": "Soulève-la, loin des murs, puis lâche-la. Je veux l'entendre tomber."
+    },
+    {
+      "en": "I felt it from here. A hit like this must be useful.",
+      "fr": "Je l'ai senti d'ici. Un choc pareil, ça doit servir à quelque chose."
+    },
+    {
+      "en": "Boom! That can be useful.",
+      "fr": "Boum ! Ça peut servir."
+    },
+    {
+      "en": "One light for two machines. The yellow balls are the cable.",
+      "fr": "Une seule lumière pour deux machines. Les boules jaunes servent de câble."
+    },
+    {
+      "en": "Two at the same time. You do not need more.",
+      "fr": "Les deux en même temps. Pas besoin de plus."
+    },
+    {
+      "en": "Point at this machine and press V. It will sleep.",
+      "fr": "Mets la souris sur cette machine et appuie sur V. Elle va dormir."
+    },
+    {
+      "en": "Too quiet. Press V again to wake it up.",
+      "fr": "C'est trop calme. Appuie encore sur V pour la réveiller."
+    },
+    {
+      "en": "Too quiet. V again.",
+      "fr": "Trop calme. Encore V."
+    },
+    {
+      "en": "Press G. You will see where your balls are going to go.",
+      "fr": "Appuie sur G. Tu verras où tes boules vont aller."
+    },
+    {
+      "en": "These are not real. They only show the way.",
+      "fr": "Celles-là ne sont pas vraies. Elles montrent seulement le chemin."
+    },
+    {
+      "en": "Send the red one into the blue machine, then the blue one to me.",
+      "fr": "Envoie la rouge dans la machine bleue, puis la bleue vers moi."
+    },
+    {
+      "en": "This one needs a red ball. Turn the other machine to it.",
+      "fr": "Celle-là a besoin d'une rouge. Tourne l'autre machine vers elle."
+    },
+    {
+      "en": "The way is good. The real ones will take it too.",
+      "fr": "Le chemin est bon. Les vraies vont le suivre aussi."
+    },
+    {
+      "en": "Turn the generator off with V. Look who still works.",
+      "fr": "Éteins le générateur avec V. Regarde qui marche encore."
+    },
+    {
+      "en": "It had kept some. You can turn it on again.",
+      "fr": "Elle en avait gardé. Tu peux le rallumer."
+    },
+    {
+      "en": "Everything stopped. It must be full first.",
+      "fr": "Tout s'est arrêté. Il faut d'abord la remplir."
+    },
+    {
+      "en": "All stopped. Fill it first.",
+      "fr": "Tout s'arrête. Remplis-la d'abord."
+    },
+    {
+      "en": "Put it next to me. Not in me. I want to watch it turn.",
+      "fr": "Pose-la à côté de moi. Pas dans moi. Je veux la regarder tourner."
+    },
+    {
+      "en": "Click on it. I bet it will miss me.",
+      "fr": "Clique dessus. Je parie qu'elle va me rater."
+    },
+    {
+      "en": "Click. It will miss me.",
+      "fr": "Clique. Elle va me rater."
+    },
+    {
+      "en": "I won. Try to send it with a bumper.",
+      "fr": "J'ai gagné. Essaie de la lancer avec un bumper."
+    },
+    {
+      "en": "I won. Use a bumper.",
+      "fr": "J'ai gagné. Prends un bumper."
+    },
+    {
+      "en": "Hide and seek. Click on it, then find it.",
+      "fr": "On joue à cache-cache. Clique dessus, puis retrouve-la."
+    },
+    {
+      "en": "Hide and seek. Click. Find it.",
+      "fr": "Cache-cache. Clique. Retrouve-la."
+    },
+    {
+      "en": "This one is alive. Do not give it to me. Let it walk.",
+      "fr": "Celle-là est vivante. Ne me la donne pas. Laisse-la marcher."
+    },
+    {
+      "en": "It walks, and it cleans behind you. Good.",
+      "fr": "Elle se promène, et elle nettoie derrière toi. C'est bien."
+    },
+    {
+      "en": "Hold Alt and put the green ball on the ring of this machine.",
+      "fr": "Maintiens Alt et pose la boule verte sur l'anneau de cette machine."
+    },
+    {
+      "en": "The green one chooses when it strikes. Click on another place of the ring.",
+      "fr": "La verte choisit quand la machine frappe. Clique ailleurs sur l'anneau."
+    },
+    {
+      "en": "It strikes later, or earlier. You choose.",
+      "fr": "Elle frappe plus tôt, ou plus tard. C'est toi qui choisis."
+    },
+    {
+      "en": "Hold Alt and put the blue ball on the ring of this machine.",
+      "fr": "Maintiens Alt et pose la boule bleue sur l'anneau de cette machine."
+    },
+    {
+      "en": "Now it waits before it strikes. Click on the blue one to change how long.",
+      "fr": "Maintenant, elle attend avant de frapper. Clique sur la bleue pour changer la durée."
+    },
+    {
+      "en": "Longer. I could not wait like that.",
+      "fr": "Encore plus long. Moi, je ne pourrais pas attendre comme ça."
+    },
+    {
+      "en": "Hold Alt and put the fire ball on the ring of this machine.",
+      "fr": "Maintiens Alt et pose la boule de feu sur l'anneau de cette machine."
+    },
+    {
+      "en": "It strikes twice now. Like two hearts!",
+      "fr": "Elle frappe deux fois maintenant. Comme deux cœurs !"
+    },
+    {
+      "en": "It strikes twice now. And it has a scar.",
+      "fr": "Elle frappe deux fois maintenant. Et elle a une cicatrice."
+    },
+    {
+      "en": "Twice! And a scar.",
+      "fr": "Deux fois ! Et une cicatrice."
+    },
+    {
+      "en": "Not on the machine, it burns! On the ring.",
+      "fr": "Pas sur la machine, ça la brûle ! Sur l'anneau."
+    },
+    {
+      "en": "Not there, it burns! On the ring.",
+      "fr": "Pas là, ça brûle ! Sur l'anneau."
+    },
+    {
+      "en": "It is too fast for its light. Give it more current.",
+      "fr": "Elle va trop vite pour sa lumière. Donne-lui plus de courant."
+    },
+    {
+      "en": "Too fast. More light.",
+      "fr": "Trop vite. Plus de lumière."
+    },
+    {
+      "en": "You have something new. You did not try it.",
+      "fr": "Tu as quelque chose de nouveau. Tu ne l'as pas essayé."
+    },
+    {
+      "en": "Something new. Try it.",
+      "fr": "Il y a du nouveau. Essaie."
+    },
+    {
+      "en": "Red, still. Something heavy on it. Then... light.",
+      "fr": "Rouge, sans bouger. Un truc lourd dessus. Et... lumière."
+    },
+    {
+      "en": "Your light. Small. Angry. Give.",
+      "fr": "Ta lumière. Petite. En colère. Donne."
+    },
+    {
+      "en": "Red. Every measure.",
+      "fr": "Rouge. À chaque mesure."
+    },
+    {
+      "en": "Red. Every measure. Hands slow. Machine fast.",
+      "fr": "Rouge. À chaque mesure. Mains lentes. Machine rapide."
+    },
+    {
+      "en": "Boom. Boom. Like a heart.",
+      "fr": "Boum. Boum. Comme un cœur."
+    },
+    {
+      "en": "Blue. Many blue.",
+      "fr": "Bleue. Beaucoup de bleues."
+    },
+    {
+      "en": "Blue. Use the machine.",
+      "fr": "Bleue. Prends la machine."
+    },
+    {
+      "en": "Too small here. Push the walls.",
+      "fr": "Trop petit ici. Pousse les murs."
+    },
+    {
+      "en": "Brown. Heavy. Good.",
+      "fr": "Marron. Lourd. Bon."
+    },
+    {
+      "en": "Brown. You know how. Click.",
+      "fr": "Marron. Tu sais faire. Clique."
+    },
+    {
+      "en": "Many balls. All at once.",
+      "fr": "Plein de boules. D'un coup."
+    },
+    {
+      "en": "Keep many. Then give all.",
+      "fr": "Gardes-en plein. Puis donne tout."
+    },
+    {
+      "en": "Yellow. Light in me.",
+      "fr": "Jaune. De la lumière dans moi."
+    },
+    {
+      "en": "Yellow. The piston makes it.",
+      "fr": "Jaune. C'est le piston qui fait."
+    },
+    {
+      "en": "Red. Blue. Red. Blue.",
+      "fr": "Rouge. Bleue. Rouge. Bleue."
+    },
+    {
+      "en": "Red, then blue. In turns.",
+      "fr": "Rouge, puis bleue. Chacune son tour."
+    },
+    {
+      "en": "Enough. Something that turns.",
+      "fr": "Assez. Quelque chose qui tourne."
+    },
+    {
+      "en": "Turn it. To me.",
+      "fr": "Tourne-le. Vers moi."
+    },
+    {
+      "en": "No hand. It throws.",
+      "fr": "Pas la main. Lui."
+    },
+    {
+      "en": "Lift. Let go. Boom.",
+      "fr": "Soulève. Lâche. Boum."
+    },
+    {
+      "en": "One light. Two machines. Yellow helps.",
+      "fr": "Une lumière. Deux machines. Jaune aide."
+    },
+    {
+      "en": "Two! Good.",
+      "fr": "Deux ! Bien."
+    },
+    {
+      "en": "So many machines. Press V. They all sleep together.",
+      "fr": "Tant de machines. Appuie sur V. Elles dorment toutes ensemble."
+    },
+    {
+      "en": "All of them. Press V. They sleep.",
+      "fr": "Toutes. Touche V. Elles dorment."
+    },
+    {
+      "en": "Mouse here. Press V. It sleeps.",
+      "fr": "Souris ici. Touche V. Elle dort."
+    },
+    {
+      "en": "Press G. See the way.",
+      "fr": "Touche G. Regarde le chemin."
+    },
+    {
+      "en": "Not real. Only the way.",
+      "fr": "Pas vraies. Juste le chemin."
+    },
+    {
+      "en": "Red goes in here. Blue goes to me.",
+      "fr": "Rouge entre ici. Bleue va vers moi."
+    },
+    {
+      "en": "Red, here. Turn the other one.",
+      "fr": "Rouge, ici. Tourne l'autre."
+    },
+    {
+      "en": "Good way!",
+      "fr": "Bon chemin !"
+    },
+    {
+      "en": "It clicks. You click. Faster!",
+      "fr": "Ça clique. Toi, clique. Plus vite !"
+    },
+    {
+      "en": "You won.",
+      "fr": "Gagné."
+    },
+    {
+      "en": "It won.",
+      "fr": "Il a gagné."
+    },
+    {
+      "en": "Generator. Press V. Who still works?",
+      "fr": "Générateur. Touche V. Qui marche encore ?"
+    },
+    {
+      "en": "It kept some. Light again.",
+      "fr": "Elle en a gardé. Rallume."
+    },
+    {
+      "en": "Near me. Not in me.",
+      "fr": "Près de moi. Pas dans moi."
+    },
+    {
+      "en": "Alive. Not in me. Let it walk.",
+      "fr": "Vivante. Pas dans moi. Laisse-la marcher."
+    },
+    {
+      "en": "Hold Alt. Green on the ring.",
+      "fr": "Maintiens Alt. Verte sur l'anneau."
+    },
+    {
+      "en": "Green says when. Click elsewhere.",
+      "fr": "Verte dit quand. Clique ailleurs."
+    },
+    {
+      "en": "Earlier. Later. You choose.",
+      "fr": "Plus tôt. Plus tard. Tu choisis."
+    },
+    {
+      "en": "Hold Alt. Blue on the ring.",
+      "fr": "Maintiens Alt. Bleue sur l'anneau."
+    },
+    {
+      "en": "It waits. Click the blue one.",
+      "fr": "Elle attend. Clique la bleue."
+    },
+    {
+      "en": "Longer. Too long.",
+      "fr": "Plus long. Trop long."
+    },
+    {
+      "en": "Hold Alt. Fire on the ring.",
+      "fr": "Maintiens Alt. Feu sur l'anneau."
+    },
+    {
+      "en": "Twice! Two hearts!",
+      "fr": "Deux fois ! Deux cœurs !"
+    },
+    {
+      "en": "It swings. Good.",
+      "fr": "Elle se balance. Bien."
+    },
+    {
+      "en": "Too many. Press C.",
+      "fr": "Trop. Touche C."
+    },
+    {
+      "en": "Still too many. Press C.",
+      "fr": "Encore trop. Touche C."
     }
   ]
 }

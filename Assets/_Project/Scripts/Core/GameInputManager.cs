@@ -187,6 +187,27 @@ public class GameInputManager : MonoBehaviour
     public static event System.Action<int> Selected;
 
     /// <summary>
+    /// The player has just turned several selected machines off or on together.
+    /// </summary>
+    public static event System.Action SelectionSwitched;
+
+    /// <summary>
+    /// How many selected machines the key can turn off.
+    /// </summary>
+    public int SelectedMachines
+    {
+        get
+        {
+            int count = 0;
+            foreach (IDraggable selected in _selectedObjects.Keys)
+            {
+                if (CanSwitchInGroup(selected, out _)) count++;
+            }
+            return count;
+        }
+    }
+
+    /// <summary>
     /// The player has just chosen another filter for the Multi Selector.
     /// </summary>
     public static event System.Action<SelectionFilter> FilterChanged;
@@ -662,7 +683,7 @@ public class GameInputManager : MonoBehaviour
     }
 
     /// <summary>
-    /// The key turns off what the player holds or what is under the mouse, or on again.
+    /// The key turns off what the player holds or what is under the mouse, or on again. On the empty ground, it is for the whole selection.
     /// </summary>
     private void UpdatePower()
     {
@@ -670,7 +691,11 @@ public class GameInputManager : MonoBehaviour
 
         MachineEntity machine = CurrentDraggedObject as MachineEntity;
         if (machine == null && _canExamine && _draggedObjects.Count == 0) machine = FindClosestTarget<MachineEntity>(_examinedPlace, CursorActionRadius, ~0);
-        if (machine == null) return;
+        if (machine == null)
+        {
+            SwitchSelection();
+            return;
+        }
 
         if (machine.HasSwitch) Switch(machine, !machine.IsOn);
         else GameCursor.Instance?.PlayRefusal();
@@ -873,15 +898,46 @@ public class GameInputManager : MonoBehaviour
     private void Switch(MachineEntity machine, bool isOn)
     {
         machine.IsOn = isOn;
-        Shockwaves.Emit(machine.transform.position, SwitchWave, isOn ? SwitchOnColor : SwitchOffColor);
+        ShowSwitch(machine);
         if (!_selectedObjects.ContainsKey(machine)) return;
 
         foreach (IDraggable selected in _selectedObjects.Keys)
         {
-            // Without its Multi Selector, the selection would be lost
-            if (selected is MachineEntity { HasSwitch: true } other && !(other is MultiSelectorMachine)) other.IsOn = isOn;
+            if (CanSwitchInGroup(selected, out MachineEntity other)) other.IsOn = isOn;
         }
+        if (SelectedMachines > 1) SelectionSwitched?.Invoke();
     }
+
+    /// <summary>
+    /// Turns all the selected machines off, or on again if none of them works.
+    /// </summary>
+    private void SwitchSelection()
+    {
+        bool isAnyOn = false;
+        foreach (IDraggable selected in _selectedObjects.Keys)
+        {
+            if (CanSwitchInGroup(selected, out MachineEntity machine)) isAnyOn |= machine.IsOn;
+        }
+        foreach (IDraggable selected in _selectedObjects.Keys)
+        {
+            if (!CanSwitchInGroup(selected, out MachineEntity machine) || machine.IsOn == !isAnyOn) continue;
+
+            machine.IsOn = !isAnyOn;
+            ShowSwitch(machine);
+        }
+        if (SelectedMachines > 1) SelectionSwitched?.Invoke();
+    }
+
+    /// <summary>
+    /// Without its Multi Selector, the selection would be lost: it stays on.
+    /// </summary>
+    private static bool CanSwitchInGroup(IDraggable selected, out MachineEntity machine)
+    {
+        machine = selected as MachineEntity;
+        return machine != null && machine.HasSwitch && !(machine is MultiSelectorMachine);
+    }
+
+    private static void ShowSwitch(MachineEntity machine) => Shockwaves.Emit(machine.transform.position, SwitchWave, machine.IsOn ? SwitchOnColor : SwitchOffColor);
 
     #region Helpers
     /// <summary>
@@ -1356,7 +1412,8 @@ public class GameInputManager : MonoBehaviour
             IDraggable draggable = col.GetComponentInParent<IDraggable>();
             if (draggable == null || !((MonoBehaviour)draggable).isActiveAndEnabled) continue;
 
-            if (!_filter.Takes(draggable)) continue;
+            // A part of its machine
+            if (draggable is PinballSocket || !_filter.Takes(draggable)) continue;
 
             // Exclude NightmareBall
             if (draggable is BallEntity ball && ball.Behavior is NightmareBall) continue;

@@ -15,6 +15,8 @@ public class MachineLight : MonoBehaviour
     private const float FlashLight = 0.9f;
     private const float FlashDuration = 0.3f;
 
+    private const float AlarmGreen = 0.08f;
+
     private MachineEntity _machine;
 
     // The shapes, with the colors their scripts gave them and the ones they show
@@ -22,6 +24,7 @@ public class MachineLight : MonoBehaviour
     private Color[] _givenColors;
     private Color[] _shownColors;
     private float _shownLight = 1f;
+    private float _shownAlarm;
     private float _on = 1f; // From 0, off, to 1
     private bool _wasOn;
     private float _flash;
@@ -30,6 +33,11 @@ public class MachineLight : MonoBehaviour
     /// Part of the colors that the current leaves, from 0 to 1. Set by the gauge.
     /// </summary>
     public float Current { private get; set; } = 1f;
+
+    /// <summary>
+    /// How much the colors turn red, from 0 to 1.
+    /// </summary>
+    public float Alarm { private get; set; }
 
     /// <summary>
     /// Part of the light that the switch leaves, for what is not a shape.
@@ -62,9 +70,10 @@ public class MachineLight : MonoBehaviour
     /// <param name="light">Part of their colors that is left, from 0 to 1.</param>
     private void Show(float light)
     {
-        if (light == 1f && _shownLight == 1f) return;
+        if (light == 1f && _shownLight == 1f && Alarm == 0f && _shownAlarm == 0f) return;
 
         _shownLight = light;
+        _shownAlarm = Alarm;
         for (int i = 0; i < _shapes.Length; i++)
         {
             if (_shapes[i] == null) continue;
@@ -73,11 +82,20 @@ public class MachineLight : MonoBehaviour
             if (HasSameHue(current, _shownColors[i])) _givenColors[i].a = current.a;
             else _givenColors[i] = current;
 
-            Color color = _givenColors[i] * light;
+            Color color = Redden(_givenColors[i]) * light;
             color.a = _givenColors[i].a;
             _shownColors[i] = color;
             if (current != color) _shapes[i].Color = color;
         }
+    }
+
+    /// <summary>
+    /// Gives a color with the red of the alarm. It keeps its brightness: black stays black.
+    /// </summary>
+    public Color Redden(Color color)
+    {
+        float light = color.maxColorComponent;
+        return Color.Lerp(color, new Color(light, AlarmGreen * light, AlarmGreen * light, color.a), Alarm);
     }
 
     private static bool HasSameHue(Color a, Color b)

@@ -38,16 +38,16 @@ public class WishSO : ScriptableObject
     [Tooltip("Only for a feast: the points to give in one measure.")]
     public double points;
 
+    [Tooltip("The machines that the player must have made before: the wish waits for them, and for its balls. The balls are never in this list.")]
+    public List<CraftRecipeSO> needs = new List<CraftRecipeSO>();
+
     [Header("Lines")]
     [TextArea] public string ask;
     [Tooltip("The other way to say it, for the reminders. It can help a bit more.")]
     [TextArea] public string again;
-    [Tooltip("Said halfway. Can be empty.")]
-    [TextArea] public string half;
-    [Tooltip("Said before the last one. Can be empty.")]
-    [TextArea] public string last;
     [Tooltip("Said when a measure is missed, a feast is too small or a dream gets another ball. An order says the right ball by itself.")]
     [TextArea] public string wrong;
+    [Tooltip("Said at the end. Empty when it has nothing to add.")]
     [TextArea] public string done;
     [Tooltip("Only for a dream: said in place of the others when the player already has the ball.")]
     [TextArea] public string found;

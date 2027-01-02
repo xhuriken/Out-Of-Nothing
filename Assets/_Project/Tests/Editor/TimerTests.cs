@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.TestTools;
 
 /// <summary>
-/// The blue ball on a machine: a timer that lets it strike in one measure out of 2, 4 or 8. On a bumper, it says when the bumper pushes.
+/// The blue ball on a machine: a timer that lets it strike in one measure out of 2, 4 or 8. On a bumper, it counts the balls.
 /// </summary>
 public class TimerTests : BallPlayModeTests
 {
@@ -98,6 +98,9 @@ public class TimerTests : BallPlayModeTests
         Assert.AreEqual(5, saved.timerStep);
     }
 
+    /// <summary>
+    /// Whatever the moment they come: the music does not count.
+    /// </summary>
     [UnityTest]
     public IEnumerator Bumper_TurnsOneBallOutOfTwo()
     {
@@ -107,15 +110,15 @@ public class TimerTests : BallPlayModeTests
         bumper.TimerBeat = 2;
         bumper.TimerStep = 0;
 
-        for (int measure = 0; measure < 4; measure++)
+        for (int ball = 0; ball < 6; ball++)
         {
-            yield return PlayTo(measure * PowerTickManager.BeatsPerMeasure + 1);
+            yield return PlayTo(ball * 2.3d + 1d);
             red.Rb.position = new Vector2(-3f, 0f);
             red.Throw(Vector2.right * 13f);
-            yield return Play(0.45f);
+            yield return Play(0.65f); // It holds the ball until the next half beat
 
             bool isTurned = Vector2.Dot(red.Rb.linearVelocity, bumper.PushDirection) > 10f;
-            Assert.AreEqual(measure % 2 == 0, isTurned, $"measure {measure}");
+            Assert.AreEqual(ball % 2 == 1, isTurned, $"ball {ball}");
             if (!isTurned) Assert.AreEqual(0f, red.Rb.linearVelocity.y, 0.1f, "it goes through");
         }
     }
@@ -124,16 +127,15 @@ public class TimerTests : BallPlayModeTests
     public IEnumerator Bumper_ThrowsTheBallThatWaitsOnIt_WhenItLightsUp()
     {
         BumperMachine bumper = CreateBumper();
-        bumper.TimerBeat = 3;
-        bumper.TimerStep = 1;
+        bumper.PearlBeat = 3;
         BallEntity red = Spawn("RedBallSO", bumper.transform.position);
 
-        yield return PlayTo(5.9d);
+        yield return PlayTo(1.9d);
         Assert.IsFalse(red.IsProcessing, "the bumper is off");
         Assert.Less(red.Rb.linearVelocity.magnitude, 0.1f);
 
-        // Beat 3 of the second measure
-        yield return PlayTo(6.2d);
+        // Beat 3
+        yield return PlayTo(2.2d);
         Assert.IsTrue(red.IsProcessing || red.Rb.linearVelocity.magnitude > 10f, $"thrown at once, awake: {red.Rb.IsAwake()}");
     }
 

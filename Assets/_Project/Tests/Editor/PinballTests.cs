@@ -46,6 +46,32 @@ public class PinballTests : BallPlayModeTests
     }
 
     [UnityTest]
+    public IEnumerator Socket_SlidesAlongTheCircle_StaysFree_AndIsSaved()
+    {
+        yield return CreateCore();
+        PinballTarget target = CreateTarget(new Vector2(0f, 4f));
+        yield return Play(0.3f);
+        PinballSocket socket = _core.GetComponentInChildren<PinballSocket>();
+        Vector2 center = _core.transform.position;
+        Assert.AreEqual(-_core.FieldRadius, socket.transform.position.x - center.x, 0.01f);
+
+        Assert.IsTrue(socket.OnDragStart());
+        _core.MoveSocket(center + new Vector2(0f, -9f));
+        Vector2 place = (Vector2)socket.transform.position - center;
+        Assert.AreEqual(-_core.FieldRadius, place.y, 0.01f);
+        Assert.AreEqual(place, ((IEnergyNode)_core).Position - center, "the energy comes there");
+        Assert.AreEqual(90f, _core.SocketTurn, 0.1f);
+        Assert.AreEqual(90f, System.Array.Find(WorldCapture.Capture().machines.ToArray(), machine => machine.socketTurn != 0f).socketTurn, 0.1f);
+
+        _core.MoveSocket(target.transform.position);
+        Assert.Greater(Vector2.Distance(socket.transform.position, target.transform.position), 1.1f, "two things on the same place");
+        _core.MoveSocket(center + Vector2.right * 9f);
+        Assert.Greater(Vector2.Distance(socket.transform.position, center + Vector2.right * _core.FieldRadius), 1.3f, "the jackpot leaves there");
+        socket.OnDragEnd();
+        Assert.AreEqual(center, (Vector2)_core.transform.position, "the core stays");
+    }
+
+    [UnityTest]
     public IEnumerator Target_GivesItsPoints_TimesTheBalls()
     {
         yield return CreateCore();

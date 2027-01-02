@@ -24,10 +24,14 @@ public readonly struct News
     /// <summary>Whether it is a slot of the shop that opened. Else it is a page of the journal.</summary>
     public readonly bool IsInShop;
 
-    public News(ItemData item, Knowledge knowledge, bool isInShop)
+    /// <summary>Whether the player already saw a notice about it, or will see a better one: only its page changes.</summary>
+    public readonly bool IsSilent;
+
+    public News(ItemData item, Knowledge knowledge, bool isInShop, bool isSilent = false)
     {
         Item = item;
         Knowledge = knowledge;
         IsInShop = isInShop;
+        IsSilent = isSilent;
     }
 }

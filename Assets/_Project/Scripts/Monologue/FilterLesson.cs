@@ -1,9 +1,10 @@
 using UnityEngine;
 
 /// <summary>
-/// Nothing teaches the filter of the Multi Selector.
+/// Nothing teaches what the player can do with a selection: first the filter of the Multi Selector.
 /// At a selection, it gives the key, and comes back at a later one as long as the player does not press it, less and less often.
 /// Once the player takes only the balls, it says one time that they stick together.
+/// With several machines, it says one time that they can sleep together, if the player already knows the key for one machine.
 /// </summary>
 public class FilterLesson
 {
@@ -17,6 +18,8 @@ public class FilterLesson
     private const string FirstLine = "filter.first";
     private const string AgainLine = "filter.again";
     private const string MagnetLine = "magnet";
+    private const string SwitchLine = "group.switch";
+    private const string SwitchGame = "switch";
 
     private readonly NothingVoice _voice;
     private SelectionFilter _filter;
@@ -34,12 +37,14 @@ public class FilterLesson
     {
         GameInputManager.Selected += OnSelected;
         GameInputManager.FilterChanged += OnFilterChanged;
+        GameInputManager.SelectionSwitched += OnSwitched;
     }
 
     public void StopListening()
     {
         GameInputManager.Selected -= OnSelected;
         GameInputManager.FilterChanged -= OnFilterChanged;
+        GameInputManager.SelectionSwitched -= OnSwitched;
     }
 
     /// <summary>
@@ -60,6 +65,10 @@ public class FilterLesson
         {
             _voice.Memory.knowsMagnet = true;
         }
+        else if (_line == SwitchLine)
+        {
+            _voice.Memory.knowsGroupSwitch = true;
+        }
         else
         {
             _rest = _rest == 0d ? FirstRest : System.Math.Min(_rest * 2d, LongestRest);
@@ -72,6 +81,15 @@ public class FilterLesson
     {
         if (count > 1) Prepare();
     }
+
+    // The player found it alone
+    private void OnSwitched()
+    {
+        _voice.Memory.knowsGroupSwitch = true;
+        if (_line == SwitchLine) _line = null;
+    }
+
+    private bool CanTeachSwitch => !_voice.Memory.knowsGroupSwitch && _voice.Memory.FindGame(SwitchGame) != null && GameInputManager.Instance != null && GameInputManager.Instance.SelectedMachines > 1;
 
     private void OnFilterChanged(SelectionFilter filter)
     {
@@ -87,6 +105,7 @@ public class FilterLesson
     private void Prepare()
     {
         if (_filter == SelectionFilter.Balls && !_voice.Memory.knowsMagnet) _line = MagnetLine;
+        else if (CanTeachSwitch) _line = SwitchLine;
         else if (!_voice.Memory.knowsFilter && _voice.Memory.playTime >= _nextTime) _line = _rest == 0d ? FirstLine : AgainLine;
         else return;
 

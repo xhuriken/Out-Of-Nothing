@@ -6,15 +6,15 @@ using UnityEngine;
 using UnityEngine.TestTools;
 
 /// <summary>
-/// The voice of Nothing in the real canvas: its lines pile up and are written once, and the words of its wish follow the game.
+/// The voice of Nothing in the real canvas: its lines come one at a time, and the words of its wish follow the game.
 /// </summary>
 public class VoiceTests : BallPlayModeTests
 {
     private const int Reds = 0;
     private const int Blues = 1;
     private const int RedPace = 3;
-    private const int RedBlue = 4;
-    private const int Feast = 6;
+    private const int RedBlue = 8;
+    private const int Feast = 13;
 
     private MonologueUI _voice;
     private WishManager _wishes;
@@ -47,28 +47,57 @@ public class VoiceTests : BallPlayModeTests
     public IEnumerator Words_ComeBack_WhenAMeasureIsMissed()
     {
         yield return StartWish(RedPace, 6);
-        Assert.AreEqual(2, _words.Count);
+        int progress = _wishes.Progress;
+        Assert.AreEqual(Mathf.Min(5, 8 - progress), _words.Count);
         float end = Time.time + 8f;
-        while (_wishes.Progress == 6 && Time.time < end) yield return null;
+        while (_wishes.Progress == progress && Time.time < end) yield return null;
         yield return null;
-        Assert.AreEqual(3, _words.Count);
+        Assert.AreEqual(progress - 1, _wishes.Progress);
+        Assert.AreEqual(Mathf.Min(5, 9 - progress), _words.Count);
     }
 
     /// <summary>
-    /// The case of the bug: the names came with the end of the sentence that explains them. A wish that is only names has nothing to wait for.
+    /// One text at a time: the names of the balls only come when no line said the wish, or when the player asks again.
     /// </summary>
     [UnityTest]
-    public IEnumerator Words_WaitAfterTheSentence([Values(Reds, Blues)] int wish)
+    public IEnumerator Words_DoNotRepeatTheSentence([Values(Reds, Blues)] int wish)
     {
         yield return StartWorld(wish);
         while (_wishes.Current == null) yield return null;
         Assert.AreEqual(wish == Blues, _wishes.IsExplained);
         do yield return null;
-        while (MonologueManager.Instance.IsSpeaking);
-        yield return Play(4f);
+        while (MonologueManager.Instance.IsShowing);
+        yield return Play(1.5f);
         Assert.AreEqual(wish == Blues, _words.Count == 0);
+
+        _wishes.Repeat();
         yield return Play(1.5f);
         Assert.Greater(_words.Count, 0);
+    }
+
+    /// <summary>
+    /// The case of the play test: two lines at the bottom at the same time.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Lines_ComeOneAtATime()
+    {
+        yield return StartVoice();
+        _voice.ShowLine("The first one.", 1f);
+        _voice.ShowLine("The second one.", 1f);
+        int seen = 0;
+        VoiceText last = null;
+        for (float end = Time.time + 12f; Time.time < end;)
+        {
+            yield return null;
+            VoiceText[] shown = Shown(_voice).Where(text => text.Light > 0f).ToArray();
+            Assert.LessOrEqual(shown.Length, 1);
+            if (shown.Length == 0) last = null;
+            if (shown.Length == 0 || shown[0] == last) continue;
+
+            last = shown[0];
+            seen++;
+        }
+        Assert.AreEqual(2, seen);
     }
 
     /// <summary>
@@ -146,7 +175,7 @@ public class VoiceTests : BallPlayModeTests
         yield return StartVoice();
         _hole = Create("Machines/BlackHole", new Vector2(50f, 50f)).GetComponent<BlackHole>();
         Create("Machines/Shop", new Vector2(-50f, 50f));
-        _wishes.Restore(new SaveData { wish = wish, wishProgress = progress });
+        _wishes.Restore(new SaveData { version = SaveData.CurrentVersion, wish = wish, wishProgress = progress });
     }
 
     /// <summary>

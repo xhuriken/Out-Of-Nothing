@@ -92,6 +92,33 @@ public class InputSelectionTests : InputPlayModeBench
         Assert.That(filter, Is.EqualTo(SelectionFilter.Balls));
     }
 
+    /// <summary>
+    /// The mouse is over nothing: the key turns all the selected machines off, then on again.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator TheKeyOfThePowerSwitchesTheSelection_OnTheEmptyGround()
+    {
+        MultiSelectorMachine selector = Spawn<MultiSelectorMachine>(MachinePath, new Vector2(-8f, 0f));
+        GeneratorMachine[] generators = { Spawn<GeneratorMachine>("Prefabs/Machines/GeneratorMachine.prefab"), Spawn<GeneratorMachine>("Prefabs/Machines/GeneratorMachine.prefab", new Vector2(4f, 0f)) };
+        generators[1].IsOn = false;
+        yield return null;
+
+        yield return HoldKey(Key.LeftShift);
+        yield return SetMouse(new Vector2(-3f, -3f), MouseButton.Right);
+        yield return SetMouse(new Vector2(7f, 4f), MouseButton.Right);
+        yield return SetMouse(new Vector2(7f, 4f));
+        yield return HoldKey();
+        Assert.That(Input.SelectedMachines, Is.EqualTo(2));
+
+        yield return SetMouse(new Vector2(0f, 7f));
+        yield return HoldKey(Key.V);
+        yield return HoldKey();
+        Assert.That(generators[0].IsOn || generators[1].IsOn, Is.False);
+        yield return HoldKey(Key.V);
+        yield return HoldKey();
+        Assert.That(generators[0].IsOn && generators[1].IsOn && selector.IsOn, Is.True);
+    }
+
     [UnityTest]
     public IEnumerator MultiSelectorIsActiveOnlyWhileOneIsInTheScene()
     {

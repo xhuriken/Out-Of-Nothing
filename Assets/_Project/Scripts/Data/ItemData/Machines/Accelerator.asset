@@ -44,7 +44,7 @@ MonoBehaviour:
     leave:
     - {fileID: 11400000, guid: 0421b8b06b6f4673ac5360ef3bb08532, type: 2}
   - title: Energy
-    text: A crash takes two sparks. It comes on the first beat of a measure, once the gauge is full.
+    text: It takes eight sparks. Once the gauge is full and the balls are in, the crash comes on the next beats.
     demo: 14
     enter: []
     leave: []

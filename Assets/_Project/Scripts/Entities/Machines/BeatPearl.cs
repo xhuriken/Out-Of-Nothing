@@ -295,8 +295,8 @@ public class BeatPearl : MonoBehaviour
         float entered = Mathf.SmoothStep(0f, 1f, (Time.time - _enterTime) / EnterDuration);
         _body.position = Vector3.Lerp(_enterStart, place, entered);
 
-        // Only for the strikes of its own beat
-        float left = _machine.ChargeStart == Beat ? 1f - Mathf.Clamp01(_machine.BeatsSinceStrike * PowerTickManager.Instance.BeatDuration / StrikeDuration) : 0f;
+        // Only for the strikes of its own beat. A machine without a chosen beat burns on each strike
+        float left = _machine.ChargeStart == Beat || _machine is BeatMachine { IsFree: true } ? 1f - Mathf.Clamp01(_machine.BeatsSinceStrike * PowerTickManager.Instance.BeatDuration / StrikeDuration) : 0f;
         if (_fire != null) _fire.Hot = StrikeHeat * left * left;
         float growth = Mathf.Max(StrikeGrowth * left * left, PearlJump * jump * _reveal);
         if (IsTimer) ShowFace();

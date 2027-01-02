@@ -17,6 +17,6 @@ MonoBehaviour:
     count: 3
   - ballData: {fileID: 11400000, guid: 4cec66ca4a186e640ab24beb347eeb1b, type: 2}
     count: 2
-  - ballData: {fileID: 11400000, guid: b87d463b792347048e114244ef356e71, type: 2}
+  - ballData: {fileID: 11400000, guid: c7adedeceed543628b29fbb467e28896, type: 2}
     count: 2
   resultPrefab: {fileID: 5471821104077837392, guid: ff09b48b71ed40f6a2dfd0c62a89e52c, type: 3}

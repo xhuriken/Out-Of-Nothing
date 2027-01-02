@@ -958,22 +958,22 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 5eb0fc18c8612264ebcee5c512e8c645, type: 2}
   - {fileID: 11400000, guid: 02966c1591e295f40ad99310174315f0, type: 2}
   - {fileID: 11400000, guid: 4b4355b5c6efa48499d353daa3d12e6d, type: 2}
-  - {fileID: 11400000, guid: 7d58060743b5bd54d824b4e45389744b, type: 2}
   - {fileID: 11400000, guid: 4afc204519f942848a5874b9ff1d09aa, type: 2}
   - {fileID: 11400000, guid: 3bfa571f0af500c469ae9a358e64dcc5, type: 2}
+  - {fileID: 11400000, guid: 7d58060743b5bd54d824b4e45389744b, type: 2}
   - {fileID: 11400000, guid: 58eba97063cffc14aa77acdeeb8d9d19, type: 2}
   - {fileID: 11400000, guid: 8ecdc88775d74032919d372dd689ce78, type: 2}
-  - {fileID: 11400000, guid: da74eb510f43d6e48ac488e5e6f09ea7, type: 2}
-  - {fileID: 11400000, guid: c260b4e7f93da18f0a2d47c6d1f8e59b, type: 2}
   - {fileID: 11400000, guid: 25fb5adf89a837246ba7ac6a44072277, type: 2}
+  - {fileID: 11400000, guid: f57d480db2d373446a2d0432b8024d39, type: 2}
+  - {fileID: 11400000, guid: da74eb510f43d6e48ac488e5e6f09ea7, type: 2}
   - {fileID: 11400000, guid: 9cd31257133988f49b1e03724ae9bc08, type: 2}
   - {fileID: 11400000, guid: 1c11067233668c048932b68644459116, type: 2}
-  - {fileID: 11400000, guid: f57d480db2d373446a2d0432b8024d39, type: 2}
   - {fileID: 11400000, guid: 5d158e686e3e5924ca73957a1888a6c6, type: 2}
-  - {fileID: 11400000, guid: 26f136661afc55a4a9fa6fb51cef5e6b, type: 2}
   - {fileID: 11400000, guid: 031cc31b6e2abbf4f8f1422b5fb041e1, type: 2}
+  - {fileID: 11400000, guid: 26f136661afc55a4a9fa6fb51cef5e6b, type: 2}
   - {fileID: 11400000, guid: cad178d878adb164ba0fdc894ca1921b, type: 2}
   - {fileID: 11400000, guid: c79773f55423748449af9b63c0d894f0, type: 2}
+  - {fileID: 11400000, guid: c260b4e7f93da18f0a2d47c6d1f8e59b, type: 2}
   - {fileID: 11400000, guid: 79df53ccc98f7d44cba35b1fba99e95b, type: 2}
   - {fileID: 11400000, guid: adb3667ccdd4abb4c922a192e945a8c1, type: 2}
   - {fileID: 11400000, guid: f922b09da69eaca43a44297c578e8c71, type: 2}
@@ -2919,10 +2919,19 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 72d0b4f619128afc4e0873b26fd1c4a1, type: 2}
   - {fileID: 11400000, guid: 72d0b4f619138afc4e0873b26fd1c4a2, type: 2}
   - {fileID: 11400000, guid: 72d0b4f619148afc4e0873b26fd1c4a3, type: 2}
+  - {fileID: 11400000, guid: 88e8cfe6bfb315f59f269c35a8632407, type: 2}
+  - {fileID: 11400000, guid: 79cf7423c5485a3fddc68f77c5a2070d, type: 2}
+  - {fileID: 11400000, guid: 9c6c13fa0af5ed4aba862694e89351a9, type: 2}
+  - {fileID: 11400000, guid: 8d2f9cf583efde3ccd2df4bf996673b0, type: 2}
   - {fileID: 11400000, guid: 72d0b4f619158afc4e0873b26fd1c4a4, type: 2}
   - {fileID: 11400000, guid: 72d0b4f619168afc4e0873b26fd1c4a5, type: 2}
+  - {fileID: 11400000, guid: e2fdfbc90eabaf8ce67b7881adbc24ac, type: 2}
+  - {fileID: 11400000, guid: f708972ec1c4541d535801833a91b1da, type: 2}
+  - {fileID: 11400000, guid: d8f9e69e7ad8ba044f488ade4c5f1fa2, type: 2}
   - {fileID: 11400000, guid: 72d0b4f619178afc4e0873b26fd1c4a6, type: 2}
+  - {fileID: 11400000, guid: 22d24cb088beb2536fd163f3348ce7be, type: 2}
   - {fileID: 11400000, guid: 72d0b4f619188afc4e0873b26fd1c4a7, type: 2}
+  - {fileID: 11400000, guid: a482c62ea382a1b166c6f181bff98706, type: 2}
   - {fileID: 11400000, guid: 72d0b4f619198afc4e0873b26fd1c4a8, type: 2}
   - {fileID: 11400000, guid: 72d0b4f6191a8afc4e0873b26fd1c4a9, type: 2}
   - {fileID: 11400000, guid: 72d0b4f6191b8afc4e0873b26fd1c4aa, type: 2}
@@ -2936,7 +2945,7 @@ MonoBehaviour:
   - ball: {fileID: 11400000, guid: 76f6322c132b4b84a94d4a6e501880f2, type: 2}
     recipe: {fileID: 11400000, guid: c40dfa86b6994208b75be57957bd9cd9, type: 2}
     line: It eats, like me.
-  _silence: 30
+  _silence: 45
 --- !u!1 &3526548236904614438
 GameObject:
   m_ObjectHideFlags: 0
@@ -7730,7 +7739,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 390, y: 0}
-  m_SizeDelta: {x: 222, y: 60}
+  m_SizeDelta: {x: 222, y: 76}
   m_Pivot: {x: 1, y: 0.5}
 --- !u!222 &7495338192537916265
 CanvasRenderer:
@@ -7804,7 +7813,7 @@ MonoBehaviour:
   m_lineSpacingMax: 0
   m_paragraphSpacing: 0
   m_charWidthMaxAdj: 0
-  m_TextWrappingMode: 0
+  m_TextWrappingMode: 1
   m_wordWrappingRatios: 0.4
   m_overflowMode: 0
   m_linkedTextComponent: {fileID: 0}

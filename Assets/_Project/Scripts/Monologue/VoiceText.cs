@@ -147,11 +147,6 @@ public class VoiceText : MonoBehaviour
     public void Change(string text) => _animator.SwapText(text);
 
     /// <summary>
-    /// Types faster or slower than usual.
-    /// </summary>
-    public void SetSpeed(float speed) => _typewriter.SetTypewriterSpeed(speed);
-
-    /// <summary>
     /// Lets the text go up and fade, out of the way of the next one. Then it is free again.
     /// </summary>
     public void Leave()

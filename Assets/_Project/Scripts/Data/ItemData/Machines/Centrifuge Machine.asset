@@ -38,8 +38,7 @@ MonoBehaviour:
     leave:
     - {fileID: 11400000, guid: a767d7307313452ea8965f42905dbad9, type: 2}
   - title: Energy
-    text: A mix takes two sparks. It comes on the first beat of a measure, once both
-      balls are in.
+    text: It takes eight sparks. Once the gauge is full and both balls are in, they mix on the next beats.
     demo: 14
     enter: []
     leave: []

@@ -11,7 +11,7 @@ public class SaveData
     /// <summary>
     /// The version this game writes. Raise it when the meaning of the data changes.
     /// </summary>
-    public const int CurrentVersion = 1;
+    public const int CurrentVersion = 2;
 
     /// <summary>
     /// The version the file was written with. The first saves had none: they read as 0 and load like version 1.

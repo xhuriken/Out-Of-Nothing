@@ -120,7 +120,7 @@ public class PinballCore : MachineEntity, IEnergyConsumer
     private const float SocketClearance = 1.15f;
     private const float ExitClearance = 1.4f;
     private const float ExitAngle = 0f;
-    private const float SocketAngle = 180f;
+    private const float FirstSocketAngle = 180f;
     private const float PlaceTolerance = 0.01f;
 
     // Visibility of the force field
@@ -196,6 +196,8 @@ public class PinballCore : MachineEntity, IEnergyConsumer
     private float _jackpotTime;
     private double _shownScore = -1d;
 
+    private float _socketAngle = FirstSocketAngle;
+
     public float ConsumptionPerAction => _consumptionPerAction;
 
     // A ball only enters if the field can still hold until the next spark
@@ -264,6 +266,7 @@ public class PinballCore : MachineEntity, IEnergyConsumer
     /// <summary>
     /// Finds the free place of the circle nearest to a position.
     /// </summary>
+    /// <param name="target">What looks for a place. Null for the socket.</param>
     /// <param name="angle">Angle of the place, in degrees from the exit.</param>
     /// <returns>False if the circle is full.</returns>
     public bool TryFindPlace(PinballTarget target, Vector2 position, out float angle)
@@ -274,10 +277,10 @@ public class PinballCore : MachineEntity, IEnergyConsumer
 
         TryPlace(target, wanted, wanted, ref angle, ref nearestGap);
         TryPlacesAround(target, ExitAngle, ExitClearance, wanted, ref angle, ref nearestGap);
-        TryPlacesAround(target, SocketAngle, SocketClearance, wanted, ref angle, ref nearestGap);
+        if (target != null) TryPlacesAround(target, _socketAngle, SocketClearance, wanted, ref angle, ref nearestGap);
         foreach (PinballTarget other in _targets)
         {
-            if (other != target) TryPlacesAround(target, other.Angle, TargetClearance, wanted, ref angle, ref nearestGap);
+            if (other != target) TryPlacesAround(target, other.Angle, GetClearance(target), wanted, ref angle, ref nearestGap);
         }
         return nearestGap < float.MaxValue;
     }
@@ -308,10 +311,12 @@ public class PinballCore : MachineEntity, IEnergyConsumer
 
     private bool IsFree(PinballTarget target, float candidate)
     {
-        if (IsTooClose(candidate, ExitAngle, ExitClearance) || IsTooClose(candidate, SocketAngle, SocketClearance)) return false;
+        if (IsTooClose(candidate, ExitAngle, ExitClearance) || target != null && IsTooClose(candidate, _socketAngle, SocketClearance)) return false;
 
-        return !_targets.Exists(other => other != target && IsTooClose(candidate, other.Angle, TargetClearance));
+        return !_targets.Exists(other => other != target && IsTooClose(candidate, other.Angle, GetClearance(target)));
     }
+
+    private static float GetClearance(PinballTarget target) => target != null ? TargetClearance : SocketClearance;
 
     private bool IsTooClose(float first, float second, float clearance)
     {
@@ -333,12 +338,40 @@ public class PinballCore : MachineEntity, IEnergyConsumer
         base.Awake();
 
         // The exit is on the right
-        Vector3 socketPosition = Vector3.left * _fieldRadius;
-        _socket.transform.localPosition = socketPosition;
-        _socketBackground.transform.localPosition = socketPosition;
-        _cable.Start = socketPosition + Vector3.right * _socket.Radius;
-        _cable.End = Vector3.left * _border.Radius;
+        PlaceSocket(FirstSocketAngle);
+        PinballSocket.Create(this, _socket.transform, _socket.Radius);
     }
+
+    #region Socket
+
+    /// <summary>
+    /// How far the player moved the socket along the circle, in degrees. 0 in front of the exit.
+    /// </summary>
+    public float SocketTurn
+    {
+        get => Mathf.DeltaAngle(FirstSocketAngle, _socketAngle);
+        set => PlaceSocket(FirstSocketAngle + value);
+    }
+
+    /// <summary>
+    /// Slides the socket along the circle, to the free place nearest to a position.
+    /// </summary>
+    public void MoveSocket(Vector2 position)
+    {
+        if (TryFindPlace(null, position, out float angle)) PlaceSocket(angle);
+    }
+
+    private void PlaceSocket(float angle)
+    {
+        _socketAngle = angle;
+        Vector3 way = Quaternion.Euler(0f, 0f, angle) * Vector3.right;
+        _socket.transform.localPosition = way * _fieldRadius;
+        _socketBackground.transform.localPosition = way * _fieldRadius;
+        _cable.Start = way * (_fieldRadius - _socket.Radius);
+        _cable.End = way * _border.Radius;
+    }
+
+    #endregion
 
     protected override void OnEnable()
     {

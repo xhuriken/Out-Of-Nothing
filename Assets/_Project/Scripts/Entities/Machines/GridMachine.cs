@@ -23,5 +23,8 @@ public abstract class GridMachine : BeatMachine, IEnergyConsumer
     /// </summary>
     protected override bool HasCurrent => CurrentEnergy >= EnergyCost - EnergyNetwork.Tolerance || BeatsSinceSpark < PoweredBeats;
 
+    // Between two balls of a factory, it still works
+    public bool IsUsingEnergy => IsReady || BeatsSinceStrike <= PowerTickManager.BeatsPerMeasure + 1f;
+
     protected override float EnergyCost => _consumptionPerAction;
 }

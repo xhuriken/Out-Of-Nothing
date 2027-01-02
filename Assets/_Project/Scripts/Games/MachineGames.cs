@@ -14,12 +14,6 @@ public abstract class MachineGame<T> : NothingGame where T : MachineEntity
         return Machine != null;
     }
 
-    public override bool CanShow()
-    {
-        Target = Games.FindMachine<T>(machine => true);
-        return Target != null;
-    }
-
     protected virtual bool CanPlayWith(T machine) => true;
 
     /// <summary>
@@ -220,9 +214,6 @@ public class TripGame : MachineGame<BlueOscillator>
     public override string Thing => "BlueMachine";
     public override float Patience => 300f;
 
-    // It talks about the two machines
-    public override bool CanShow() => false;
-
     protected override bool CanPlayWith(BlueOscillator machine)
     {
         _red = Games.FindMachine<RedMaterialisatorMachine>(red => true);
@@ -281,6 +272,7 @@ public class ClickerGame : MachineGame<ClickerMachine>
 
     public override string Id => "clicker";
     public override string Thing => "ClickMachine";
+    public override bool CanBeLearned => false;
 
     protected override bool CanPlayWith(ClickerMachine machine) => machine.IsPowered;
 

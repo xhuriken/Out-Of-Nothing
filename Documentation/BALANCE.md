@@ -53,7 +53,7 @@ Other hypotheses [guess]:
 | `PurpleBall` | Accelerator: 1 red, 1 blue, 8 sparks, 1/10 green | 5 | 1.7 | 8.8 | 6 | 0.68 | 400 |
 | `BallShit` | A wrong ball in a machine. Cheapest: a blue ball in a Piston | - | 1.7 | 3.0 | 0 | 0 | - |
 | `BlackBall` | Defibrillator: BallShit, red, blue, green, 6 sparks | - | - | 18.0 | 0 + what it ate | - | 600 |
-| `WhiteBall` | Shop only. 10 clicks make the zone 25% bigger | - | 100 | 100 | 1 | 0.01 | 100, then x2 each time |
+| `WhiteBall` | Shop only. 10 clicks make the zone 25% bigger | - | 100 | 100 | 1 | 0.01 | 150, then x3 each time |
 | `FireBall` | Any ball, 15 s next to a lit Sun, 12 at once | - | - | 6.7 to 69 | 40 | 0.6 to 6 | - |
 
 - Points, clicks, prices and recipes are [code]. The costs in R are computed from them.
@@ -82,7 +82,7 @@ Stages: **1** red only. **2** shop. **3** electricity (first yellow). **4** firs
 | Pen | 3 yellow, 2 blue, 1 brown | 14 | 24 | 0.4, + 0.08 per ball | 1/10 | Keeps balls | - | 3 |
 | Multi Selector | 2 yellow, 2 blue, 2 brown, 2 white | **218** | 26 + 200 points | 0 | 0 | Comfort | - | 3 |
 | Centrifuge | 2 blue, 2 yellow, 2 green | 24 | 28 | 8 | 2 | 1 green | 8 (21 s) | 4 |
-| Accelerator | 3 red, 2 yellow, 2 green | 21, + 8 for the motor | 27 + 6 | 8 | 2 | 1 orange or purple | 9 (25 s) | 4 |
+| Accelerator | 3 red, 2 yellow, 2 orange (2 green before 2027-01-02) | 21, + 8 for the motor | 27 + 6 | 8 | 2 | 1 orange or purple | 9 (25 s) | 4 |
 | Laser | 3 yellow, 2 blue, 1 orange | 15.8 | 25 | 0.8, + 0.53 ball | 1/5 | Heats the Sun | - | 5 |
 | Mirror | 2 blue, 2 yellow, 1 purple | 16.8 | 21 | 0 | 0 | Bends beams | - | 5 |
 | Beacon | 2 purple, 2 yellow, 1 blue | 22.6 | 21 | 2 per call | 1/2 for one call | Calls purple balls | - | 5 |
@@ -180,7 +180,7 @@ The shop sells a ball for 16 to 19 times its factory cost, but orange and purple
 - **A new yellow ball is full**: a Piston gives 1 spark per measure without a generator. It is not a loop: the red ball took 2 sparks, the yellow one gives 1 back.
 - **Large battery**: if each battery gives 1 spark per beat, four small ones give 4 times more at once than a large one, for 28 R against 22.8 R.
 - **Green balls in a Laser**: power 3 for 8 R, like brown for 5 R. Red and orange are the best.
-- **Only the white ball gets more expensive**: 100, 200, 400... It doubles for each white ball in the game and each one that already made the zone larger (`PriceGrowth` of its slot in `Shop.prefab`). The tenth Generator still costs the same as the first. A Red Materialisator with half a Generator pays itself back in 8 measures, so only the room and the time to craft slow the player down.
+- **Only the white ball gets more expensive**: 150, 450, 1350, 4050... (it was 100, then x2: too easy with the factories of 2027-01-02). It triples for each white ball in the game and each one that already made the zone larger (`PriceGrowth` of its slot in `Shop.prefab`). The tenth Generator still costs the same as the first. A Red Materialisator with half a Generator pays itself back in 8 measures, so only the room and the time to craft slow the player down.
 
 ---
 
@@ -243,7 +243,7 @@ Kept on purpose:
 - The recipes of the double and quadruple generators and of the small and medium batteries. The large battery takes a purple ball instead of a green one: see section 8.
 - Four small batteries give 4 sparks per beat, one large battery gives 1: it is a choice between flow and room.
 - The Pulsar still throws 14 balls of each color: it is a game of skill, a clean run must pay.
-- Shop prices of red, blue, brown and green, and the first price of white.
+- Shop prices of red, blue, brown and green.
 
 ### 7.3 Why these values
 
@@ -292,7 +292,7 @@ Machine and its share of generators (7 R for 4 sparks), divided by the points it
 | 2 | Small battery | 2 yellow, 1 brown | Yellow | 4. One red per measure | 8 |
 | 3 | Double generator | 4 yellow, 1 green | Green | 5. Red, blue, red, blue | 15 |
 | 4 | Medium battery | 3 yellow, 2 brown | Yellow | 6. 12 greens, just before the first feast | 15 |
-| 5 | Quadruple generator | 6 yellow, 1 green, 1 orange | Orange | 7. The first feast | 26 |
+| 5 | Quadruple generator | 6 yellow, 1 green, 1 orange | Orange | 15. Six purples, after the Beacon | 26 |
 | 6 | Large battery | 4 yellow, 2 brown, 1 purple | Purple | 9. One orange and one purple per measure | 28 |
 
 **Why this order:**

@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1c7a5e90b3d24f6e8a21d5c0f7b6e341, type: 3}
+  m_Name: 11 Blue pace
+  m_EditorClassIdentifier: Assembly-CSharp::WishSO
+  kind: 2
+  balls:
+  - {fileID: 11400000, guid: 8d01071631ac25e4fa82dc5636359ba7, type: 2}
+  count: 8
+  points: 0
+  needs:
+  - {fileID: 11400000, guid: 853523ad1167ef344930150006c7bc92, type: 2}
+  ask: "One blue in every measure. Slowly."
+  again: "One blue in every measure. Let the machines do it."
+  wrong: "Too slow."
+  done: "That was calm. Keep some for later."
+  found: 
+  newBalls: []
+  newRecipes:
+  - {fileID: 11400000, guid: c33de6500dffcd44e9750d995cb8f6ff, type: 2}
+  giftsAtOnce: 1

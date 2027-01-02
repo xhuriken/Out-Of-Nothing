@@ -3,7 +3,7 @@ using UnityEngine;
 /// <summary>
 /// Machine that sends sparks in time with the music. It always has the next one ready, and keeps it as long as nobody wants it.
 /// Its gauge has one bar for each spark of the measure. Each spark that leaves turns one off, and they all come back just before the next measure.
-/// When it has nobody to feed, the gauge stays full.
+/// When it has nobody to feed, the gauge stays full. When the machines want more than it can give, it turns red.
 /// No ball improves it: a stronger generator is another machine.
 /// </summary>
 public class GeneratorMachine : MachineEntity, IEnergyProducer
@@ -17,6 +17,15 @@ public class GeneratorMachine : MachineEntity, IEnergyProducer
 
     // The gauge is full again half a beat before the measure, so the player sees all of its sparks before the first one leaves
     private const int RefillTicks = PowerTickManager.TicksPerBeat / 2;
+
+    // It must be short for a while: a new machine first fills up. The red breathes with the music
+    private const float AlarmDelay = 4f; // In seconds
+    private const float AlarmFade = 0.6f;
+    private const float LowAlarm = 0.6f;
+
+    private float _shortTime;
+    private float _alarm;
+    private bool _isAlarmed;
 
     // Sparks that left in the last measure with some
     private int _sentSparks;
@@ -49,6 +58,23 @@ public class GeneratorMachine : MachineEntity, IEnergyProducer
     /// It makes its own energy: it always has some, except in the hand of the player.
     /// </summary>
     protected override bool HasCurrent => !IsBeingDragged;
+
+    /// <summary>
+    /// True if the machines it feeds want more than what the generators make.
+    /// </summary>
+    public bool IsOverloaded => _isAlarmed;
+
+    private void Update()
+    {
+        bool isShort = IsOn && !IsBeingDragged && CurrentNetwork != null && CurrentNetwork.IsShort;
+        _shortTime = Mathf.Clamp(_shortTime + (isShort ? Time.deltaTime : -Time.deltaTime), 0f, AlarmDelay);
+        if (_shortTime == AlarmDelay) _isAlarmed = true;
+        else if (_shortTime == 0f || !IsOn) _isAlarmed = false;
+
+        _alarm = Mathf.MoveTowards(_alarm, _isAlarmed ? 1f : 0f, Time.deltaTime / AlarmFade);
+        float breath = PowerTickManager.Instance == null ? 1f : 0.5f + 0.5f * Mathf.Cos((float)(PowerTickManager.Instance.BeatTime % 2d) * Mathf.PI);
+        Light.Alarm = _alarm * Mathf.Lerp(LowAlarm, 1f, breath);
+    }
 
     public void GiveSpark()
     {

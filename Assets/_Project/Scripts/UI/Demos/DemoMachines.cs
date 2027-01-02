@@ -184,38 +184,37 @@ internal static partial class DemoScenes
     }
 
     /// <summary>
-    /// Each ball is crushed by a bite. With three of them, the jaws open wide, then slam.
+    /// The balls melt together as they come. With three of them, the jaws open wide, then slam.
     /// </summary>
     private static void Press(DemoStage stage, DemoProps props, ItemData item, DocPage page)
     {
         DemoActor machine = stage.AddMachine(item.previewPrefab, Vector2.zero);
         Vector2[] ways = { Vector2.right, Vector2.down, Vector2.up };
-        float[] bites = new float[page.enter.Count];
-        for (int i = 0; i < bites.Length; i++)
+        float[] entries = new float[page.enter.Count];
+        for (int i = 0; i < entries.Length; i++)
         {
             DemoActor ball = stage.Add(page.enter[i]);
-            bites[i] = (2f + 2f * i) * Beat;
+            entries[i] = (2f + i) * Beat;
             float way = stage.View.x;
             if (i > 0) way = stage.View.y;
-            stage.Come(ball, bites[i] - Wait - 0.4f - (way - 1.2f) / DemoStage.Speed, ways[i % ways.Length], Vector2.zero);
-            stage.Play(bites[i], 0.05f, progress => ball.Size = 0f);
-            stage.Wave(bites[i], Vector2.zero, 1.4f, page.enter[i].color);
+            stage.Come(ball, entries[i] - 0.4f - (way - 1.2f) / DemoStage.Speed, ways[i % ways.Length], Vector2.zero);
+            stage.Play(entries[i], 0.05f, progress => ball.Size = 0f);
         }
 
-        float slam = bites[bites.Length - 1] + 2f * Beat;
+        float slam = entries[entries.Length - 1] + 2f * Beat;
         BallDataSO result = page.leave[0];
         DemoActor crushed = stage.AddDisc(out Disc core, page.enter[0].color, 0.3f, 0f, 0);
         DemoPart[] jaws = System.Array.ConvertAll(new[] { "Jaw Top Right", "Jaw Top Left", "Jaw Bottom Left", "Jaw Bottom Right" }, path => new DemoPart(machine, path));
         stage.Always(time =>
         {
             int count = 0;
-            foreach (float bite in bites) count += time >= bite ? 1 : 0;
+            foreach (float entry in entries) count += time >= entry ? 1 : 0;
             crushed.Size = count > 0 && time < slam ? 1f : 0f;
-            float fill = (float)count / bites.Length;
+            float fill = (float)count / entries.Length;
             core.Radius = result.radius * Mathf.Lerp(0.5f, 1f, fill);
             core.Color = Color.Lerp(page.enter[0].color, result.color, fill);
 
-            float close = GetJaws(time, bites, slam);
+            float close = GetJaws(time - slam);
             for (int i = 0; i < jaws.Length; i++)
             {
                 Vector2 corner = new Vector2(i is 0 or 3 ? 1f : -1f, i < 2 ? 1f : -1f);
@@ -236,29 +235,17 @@ internal static partial class DemoScenes
     }
 
     /// <summary>
-    /// How far the jaws are from their place. Each ball leaves them a bit more closed.
+    /// How far the jaws are from their place: they open wide during the last beat, slam, then come back.
     /// </summary>
-    private static float GetJaws(float time, float[] bites, float slam)
+    private static float GetJaws(float since)
     {
-        const float Notch = 0.085f;
-        float rest = 0f;
-        for (int i = 0; i <= bites.Length; i++)
-        {
-            bool isSlam = i == bites.Length;
-            float since = time - (isSlam ? slam : bites[i]);
-            float ready = isSlam ? Beat : 0.25f;
-            float open = isSlam ? -0.12f : rest - 0.08f;
-            float shut = isSlam ? 0.47f : 0.4f;
-            if (since < -ready) return rest;
-            if (since < -0.06f) return Mathf.SmoothStep(rest, open, (since + ready) / (ready - 0.06f));
-            if (since < 0f) return Mathf.Lerp(open, shut, Mathf.Pow(1f + since / 0.06f, 2f));
-
-            float next = isSlam ? 0f : rest + Notch;
-            if (since < 0.08f) return shut;
-            if (since < 0.36f) return DOVirtual.EasedValue(shut, next, (since - 0.08f) / 0.28f, Ease.OutQuad);
-            rest = next;
-        }
-        return rest;
+        const float Open = -0.12f;
+        const float Shut = 0.47f;
+        if (since < -Beat) return 0f;
+        if (since < -0.06f) return Mathf.SmoothStep(0f, Open, (since + Beat) / (Beat - 0.06f));
+        if (since < 0f) return Mathf.Lerp(Open, Shut, Mathf.Pow(1f + since / 0.06f, 2f));
+        if (since < 0.08f) return Shut;
+        return DOVirtual.EasedValue(Shut, 0f, Mathf.Clamp01((since - 0.08f) / 0.28f), Ease.OutQuad);
     }
 
     /// <summary>

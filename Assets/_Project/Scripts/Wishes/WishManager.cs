@@ -7,7 +7,8 @@ using UnityEngine.InputSystem;
 
 /// <summary>
 /// What Nothing wants now, and what the player gets for it: the balls of the shop and the machines of the journal.
-/// The wishes come one after the other, once the shop is there and after a silence. A wish waits as long as it takes, and never punishes.
+/// The wishes come one after the other, once the shop is there. Each one waits until the player had what it is about for a while, tried what the last one gave, and has his hands free.
+/// A wish waits as long as it takes, and never punishes.
 /// After the last one, Nothing is sated and the game goes on freely.
 /// Without a story in the scene (MonologueManager), nothing is hidden.
 /// </summary>
@@ -46,18 +47,27 @@ public class WishManager : MonoBehaviour
     [Header("Timing")]
     [SerializeField]
     [Tooltip("Seconds without a word of Nothing before a new wish. Each line starts them again.")]
-    private float _silence = 30f;
+    private float _silence = 45f;
 
     // Seconds without any progress before a reminder. Each one comes twice later than the one before
-    private const float FirstReminder = 180f;
-    private const float LastReminder = 900f;
+    private const float FirstReminder = 420f;
+    private const float LastReminder = 1800f;
     private const float DreamRefusalPause = 60f;
 
-    // The next machine of a wish comes just after the player made the last one, or with the next wish: never out of nowhere
-    private const float GiftPause = 5f;
+    // The next machine of a wish comes some time after the player made the last one, or with the next wish: never out of nowhere
+    private const float GiftPause = 60f;
 
-    // A dream is a hint: it must come before the player finds its ball alone
-    private const float DreamSilence = 14f;
+    // The player plays with a ball for this long before a wish about it
+    private const float TryTime = 45f;
+
+    // The first wishes, up to the one that gives the machine that makes red balls, follow each other faster
+    private const int EarlyWishes = 3;
+    private const float EarlyPace = 0.25f;
+
+    // The next wish waits for something the player did not try: a word about it, rarely
+    private const float FirstHelp = 300f;
+    private const float HelpPause = 900f;
+    private const string HelpLine = "wish.try";
 
     // A wish that a save cuts comes back sooner than a new one
     private const float ReturnDelay = 6f;
@@ -66,12 +76,16 @@ public class WishManager : MonoBehaviour
     private const float WordDuration = 1.4f;
 
     // A factory can give the wrong ball all the time: Nothing does not repeat itself
-    private const float RefusalPause = 30f;
+    private const float RefusalPause = 60f;
 
     // Part of a feast that is worth a word when it was not enough
     private const double GoodTry = 0.3;
     private const float ShopWave = 1.2f;
     private const long NoMeasure = -1;
+
+    // In a save of version 1, there were 11 wishes. The place of each one in the longer journey: the player keeps at least all he had
+    private const int OldStart = 2;
+    private static readonly int[] _oldPlaces = { 0, 1, 2, 4, 8, 12, 13, 15, 16, 18, 19, 20 };
 
     // What comes into the game without a craft, by the name of its prefab
     private const string HoleName = "BlackHole";
@@ -89,6 +103,7 @@ public class WishManager : MonoBehaviour
     // What the player was last told of each item, and the balls that were already sold. Empty until the game is there
     private readonly Dictionary<ItemData, Knowledge> _told = new Dictionary<ItemData, Knowledge>();
     private readonly HashSet<string> _openSlots = new HashSet<string>();
+    private readonly HashSet<ItemData> _noticed = new HashSet<ItemData>(); // One notice for each thing
     private bool _canKnowMore = true;
 
     // What the player did not look at yet, by the same names
@@ -100,6 +115,9 @@ public class WishManager : MonoBehaviour
     private int _index;
     private int _keptGifts; // Machines of the last wish that it did not give yet
     private float _giftTime;
+    private float _missingTime; // How long the next wish has been waiting for something the player never had
+    private float _nextHelp = FirstHelp;
+    private readonly Dictionary<string, float> _metTimes = new Dictionary<string, float>();
     private bool _isFound; // The player already had the ball of this dream
     private bool _hasBegun; // Nothing already said the wish that comes after them
     private int _savedProgress;
@@ -149,7 +167,7 @@ public class WishManager : MonoBehaviour
     public bool IsSated => Current == null && _wishes.Count > 0 && _index >= _wishes.Count;
 
     /// <summary>
-    /// Whether a line just explained the wish: the names of its balls can wait a bit. Not when the player asks again.
+    /// Whether a line just said the wish: its words would say it twice. Not when the player asks again.
     /// </summary>
     public bool IsExplained { get; private set; }
 
@@ -184,6 +202,13 @@ public class WishManager : MonoBehaviour
     /// When Nothing last said no.
     /// </summary>
     public float RefusalTime { get; private set; } = Mathf.NegativeInfinity;
+
+    /// <summary>
+    /// True until the player can make the machine that makes red balls: the start of the game goes faster.
+    /// </summary>
+    public static bool IsEarly => HidesThings && Instance._index < EarlyWishes;
+
+    private static float Pace(float time) => IsEarly ? time * EarlyPace : time;
 
     private static bool HidesThings => Instance != null && MonologueManager.Instance != null && !Instance._knowsEverything;
 
@@ -243,10 +268,11 @@ public class WishManager : MonoBehaviour
                 return;
             }
 
-            _quiet = MonologueManager.Instance.IsSpeaking ? 0f : _quiet + Time.deltaTime;
-            bool isDream = _wishes[_index].kind == WishKind.Dream;
-            float pause = _hasBegun ? ReturnDelay : isDream ? Mathf.Min(DreamSilence, _silence) : _silence;
-            bool isHeld = !_hasBegun && (isDream ? NothingGames.IsPlaying : NothingGames.HoldsWishes);
+            _quiet = Mathf.Min(_quiet + Time.deltaTime, MonologueManager.Instance.QuietTime);
+            bool isReady = _hasBegun || IsReady(_wishes[_index]);
+            if (!isReady) HelpToTry();
+            float pause = _hasBegun ? ReturnDelay : Pace(_silence);
+            bool isHeld = !_hasBegun && (!isReady || NothingGames.HoldsWishes || !IsEarly && NothingGames.IsBuilding);
             bool isTime = _quiet >= pause && !isHeld || IsSkipping;
             if (isTime && FindAnyObjectByType<Shop>() != null) Begin(_wishes[_index]);
             return;
@@ -259,11 +285,35 @@ public class WishManager : MonoBehaviour
 
     #region Wish
 
+    /// <summary>
+    /// A wish only comes about things that the player already had, and for long enough to play with them. In a dream, he has never seen the ball.
+    /// </summary>
+    private bool IsReady(WishSO wish)
+    {
+        if (!HidesThings) return true;
+        if (!wish.needs.TrueForAll(recipe => _known.Contains(recipe.resultPrefab.name))) return false;
+
+        return wish.kind == WishKind.Dream || wish.balls.TrueForAll(ball => IsKnown(ball) && (!_metTimes.TryGetValue(ball.id, out float time) || Time.time - time >= Pace(TryTime)));
+    }
+
+    /// <summary>
+    /// The player has something new and did not see it, or forgot it.
+    /// </summary>
+    private void HelpToTry()
+    {
+        _missingTime += IsEarly ? Time.deltaTime / EarlyPace : Time.deltaTime;
+        if (_missingTime < _nextHelp || NothingGames.IsPlaying || NothingGames.IsBuilding || NothingVoice.Instance == null || !NothingVoice.Instance.Teach(HelpLine)) return;
+
+        _nextHelp = _missingTime + HelpPause;
+    }
+
     private void Begin(WishSO wish)
     {
         Current = wish;
         _hasBegun = true;
         _keptGifts = 0;
+        _missingTime = 0f;
+        _nextHelp = FirstHelp;
         _canKnowMore = true;
         Progress = Mathf.Min(_savedProgress, wish.count - 1);
         _savedProgress = 0;
@@ -272,13 +322,13 @@ public class WishManager : MonoBehaviour
         _isMeasureFed = false;
         _ready = new int[wish.balls.Count];
         _feast = 0d;
-        _reminder = FirstReminder;
+        _reminder = Pace(FirstReminder);
         _isFound = wish.kind == WishKind.Dream && wish.found.Length > 0 && IsKnown(wish.balls[0]);
         Ask(FirstWords);
     }
 
     /// <summary>
-    /// Says the wish. WishWords shows the names of the balls under the line, or the whole sentence when there is no name.
+    /// Says the wish, in only one text: a line that explains it, or else its words, see WishWords. The sign under the score stays.
     /// </summary>
     private void Ask(string sentence)
     {
@@ -305,7 +355,7 @@ public class WishManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Says the wish again, for a player who missed it.
+    /// Shows the words of the wish again, for a player who missed it.
     /// </summary>
     public void Repeat()
     {
@@ -315,7 +365,6 @@ public class WishManager : MonoBehaviour
         SaidTime = Time.time;
         _sinceSaid = 0f;
         IsExplained = false;
-        if (HasLine) MonologueManager.Instance.Say(Paint(Sentence), LineDuration, Current);
     }
 
     /// <summary>
@@ -364,10 +413,8 @@ public class WishManager : MonoBehaviour
         Progress++;
         StepTime = Time.time;
         _sinceSaid = 0f;
-        _reminder = FirstReminder;
+        _reminder = Pace(FirstReminder);
         if (Progress >= Current.count) Fulfill();
-        else if (Progress == Current.count - 1) Speak(Words.In(Current.last));
-        else if (Progress == Current.count / 2) Speak(Words.In(Current.half));
     }
 
     /// <summary>
@@ -398,7 +445,7 @@ public class WishManager : MonoBehaviour
         foreach (BallDataSO ball in done.newBalls) ShowInShop(ball);
 
         _keptGifts = Mathf.Max(0, done.newRecipes.Count - done.giftsAtOnce);
-        _giftTime = GiftPause;
+        _giftTime = Pace(GiftPause);
         _index++;
         _hasBegun = false;
         _canKnowMore = true;
@@ -423,7 +470,7 @@ public class WishManager : MonoBehaviour
         if (_giftTime > 0f) return;
 
         _keptGifts--;
-        _giftTime = GiftPause;
+        _giftTime = Pace(GiftPause);
         _canKnowMore = true;
     }
 
@@ -441,6 +488,7 @@ public class WishManager : MonoBehaviour
         _savedProgress = 0;
         StepTime = Time.time;
         _told.Clear();
+        _noticed.Clear();
         _openSlots.Clear();
         _canKnowMore = true;
         Debug.Log("[WishManager] All the wishes are done.");
@@ -640,6 +688,8 @@ public class WishManager : MonoBehaviour
     {
         if (!_known.Add(prefab)) return false;
 
+        _metTimes[prefab] = Time.time;
+
         _canKnowMore = true;
         return true;
     }
@@ -659,6 +709,7 @@ public class WishManager : MonoBehaviour
     /// </summary>
     public void Capture(SaveData data)
     {
+        data.version = SaveData.CurrentVersion;
         data.wish = _index;
         data.hasWishBegun = _hasBegun;
         data.keptGifts = _keptGifts;
@@ -677,11 +728,15 @@ public class WishManager : MonoBehaviour
         if (Current != null && MonologueManager.Instance != null) MonologueManager.Instance.Forget(Current);
         Current = null;
         _farewell = null;
-        _index = Mathf.Clamp(data.wish, 0, _wishes.Count);
-        _hasBegun = data.hasWishBegun && _index < _wishes.Count;
-        _keptGifts = _index > 0 ? Mathf.Clamp(data.keptGifts, 0, Mathf.Max(0, _wishes[_index - 1].newRecipes.Count - 1)) : 0;
-        _giftTime = GiftPause;
-        _savedProgress = data.wishProgress;
+        bool isOldJourney = data.version < 2 && data.wish > OldStart;
+        _index = Mathf.Clamp(isOldJourney ? _oldPlaces[Mathf.Min(data.wish, _oldPlaces.Length - 1)] : data.wish, 0, _wishes.Count);
+        _hasBegun = data.hasWishBegun && !isOldJourney && _index < _wishes.Count;
+        _keptGifts = _index > 0 && !isOldJourney ? Mathf.Clamp(data.keptGifts, 0, Mathf.Max(0, _wishes[_index - 1].newRecipes.Count - 1)) : 0;
+        _giftTime = Pace(GiftPause);
+        _savedProgress = isOldJourney ? 0 : data.wishProgress;
+        _metTimes.Clear();
+        _missingTime = 0f;
+        _nextHelp = FirstHelp;
         _quiet = 0f;
         _known.Clear();
         _known.UnionWith(data.knownItems);
@@ -689,6 +744,7 @@ public class WishManager : MonoBehaviour
 
         // Nothing of it is news
         _told.Clear();
+        _noticed.Clear();
         _openSlots.Clear();
         _canKnowMore = true;
         _newPages.Clear();
@@ -769,7 +825,7 @@ public class WishManager : MonoBehaviour
 
         _canKnowMore = false;
         bool isStart = _told.Count == 0;
-        var news = new List<News>();
+        var news = new List<(ItemData item, Knowledge knowledge, bool isInShop)>();
         foreach (ItemData item in _journal.Items)
         {
             Knowledge knowledge = GetKnowledge(item);
@@ -781,13 +837,18 @@ public class WishManager : MonoBehaviour
             {
                 _newSlots.Add(ball.Data.id);
                 _isShopSeen = false;
-                news.Add(new News(item, Knowledge.Known, true));
+                news.Add((item, Knowledge.Known, true));
             }
-            else if (isMore) news.Add(new News(item, knowledge, false));
+            else if (isMore) news.Add((item, knowledge, false));
         }
 
         // Once all of it is up to date
-        foreach (News one in news) Learned?.Invoke(one);
+        foreach (var (item, knowledge, isInShop) in news)
+        {
+            // A machine in grey still misses a ball. With this ball in the shop, its notice comes when the player can make it
+            bool isTooSoon = knowledge == Knowledge.Hinted && (item.previewPrefab.TryGetComponent(out BallEntity _) || news.Exists(one => one.isInShop));
+            Learned?.Invoke(new News(item, knowledge, isInShop, isTooSoon || !_noticed.Add(item)));
+        }
     }
 
     #endregion

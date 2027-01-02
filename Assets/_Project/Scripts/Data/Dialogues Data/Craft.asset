@@ -15,11 +15,11 @@ MonoBehaviour:
   selectionMode: 0
   lines:
   - text: Press Space. Make things.
-    exposureTime: 0
+    exposureTime: 4
   conditionType: 5
   triggerOnlyOnce: 1
-  startDelay: 2
+  startDelay: 6
   ballRequirements: []
   targetRecipe: {fileID: 0}
   triggerChance: 0.3
-  requiredPoints: 30
+  requiredPoints: 6
